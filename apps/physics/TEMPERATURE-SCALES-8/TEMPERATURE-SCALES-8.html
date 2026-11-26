@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temperature Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       CSS variables — light / dark color themes
+       ============================================================ */
+    :root {
+      --bg:            #f0f2f5;
+      --surface:       #ffffff;
+      --surface-2:     #f7f8fc;
+      --border:        rgba(0,0,0,0.07);
+      --text:          #0f1117;
+      --text-muted:    #6b7280;
+      --accent:        #3b5bdb;
+      --accent-2:      #7950f2;
+      --c-celsius:     #1971c2;
+      --c-fahrenheit:  #c2410c;
+      --c-kelvin:      #7048e8;
+      --c-rankine:     #2f9e44;
+      --shadow-sm:     0 1px 4px rgba(0,0,0,0.06);
+      --shadow-md:     0 4px 20px rgba(0,0,0,0.08);
+      --shadow-lg:     0 12px 40px rgba(0,0,0,0.12);
+      --thumb:         #3b5bdb;
+      --track:         rgba(0,0,0,0.1);
+      --toggle-bg:     #e2e8f0;
+      --modal-bg:      rgba(0,0,0,0.45);
+      --modal-surface: #ffffff;
+    }
+
+    [data-theme="dark"] {
+      --bg:            #0d0f14;
+      --surface:       #161922;
+      --surface-2:     #1e2230;
+      --border:        rgba(255,255,255,0.06);
+      --text:          #e8ecf4;
+      --text-muted:    #8892a4;
+      --accent:        #748ffc;
+      --accent-2:      #b197fc;
+      --c-celsius:     #74c0fc;
+      --c-fahrenheit:  #ffa94d;
+      --c-kelvin:      #b197fc;
+      --c-rankine:     #8ce99a;
+      --shadow-sm:     0 1px 4px rgba(0,0,0,0.3);
+      --shadow-md:     0 4px 20px rgba(0,0,0,0.4);
+      --shadow-lg:     0 12px 40px rgba(0,0,0,0.6);
+      --thumb:         #748ffc;
+      --track:         rgba(255,255,255,0.1);
+      --toggle-bg:     #2c3347;
+      --modal-bg:      rgba(0,0,0,0.7);
+      --modal-surface: #1e2230;
+    }
+
+    /* ============================================================
+       Reset & base styles
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px 60px;
+      transition: background-color .35s, color .35s;
+
+      /* Background grid for depth */
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* ============================================================
+       Main container
+       ============================================================ */
+    .container {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 40px 44px 48px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      max-width: 960px;
+      width: 100%;
+      transition: background .35s, box-shadow .35s;
+    }
+
+    /* ============================================================
+       Page header
+       ============================================================ */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 36px;
+      gap: 16px;
+    }
+
+    .page-title {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(1.05rem, 2vw, 1.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .page-title span.icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-radius: 12px;
+      font-size: 1.05rem;
+    }
+
+    /* ============================================================
+       Controls panel (toggles)
+       ============================================================ */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* -- Generic pill toggle (theme & language) -- */
+    .pill-toggle {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 3px 6px;
+      display: flex;
+      gap: 3px;
+    }
+
+    .pill-toggle button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 50px;
+      min-width: 28px;
+      height: 24px;
+      padding: 0 8px;
+      font-size: .72rem;
+      font-weight: 600;
+      font-family: 'Space Mono', monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .25s, transform .2s, color .2s;
+      color: var(--text-muted);
+    }
+
+    .pill-toggle button.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(59,91,219,.35);
+    }
+
+    /* -- Integer / decimal toggle -- */
+    .precision-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: .02em;
+      white-space: nowrap;
+    }
+
+    /* Custom toggle-switch */
+    .switch { position: relative; display: inline-block; width: 46px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-track {
+      position: absolute; inset: 0;
+      background: var(--toggle-bg);
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background .3s;
+    }
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      left: 3px; top: 3px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,.25);
+      transition: transform .3s cubic-bezier(.4,0,.2,1);
+    }
+    .switch input:checked + .switch-track { background: var(--accent); }
+    .switch input:checked + .switch-track::after { transform: translateX(22px); }
+
+    /* ============================================================
+       Scales grid
+       ============================================================ */
+    .scales-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 20px;
+    }
+
+    /* ============================================================
+       Individual scale card
+       ============================================================ */
+    .scale-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px 20px;
+      box-shadow: var(--shadow-sm);
+      transition: transform .25s, box-shadow .25s, background .35s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Colored accent bar at the top of each card */
+    .scale-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 18px 18px 0 0;
+    }
+
+    .scale-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Accent colors per scale */
+    .scale-card.celsius::before    { background: var(--c-celsius); }
+    .scale-card.fahrenheit::before { background: var(--c-fahrenheit); }
+    .scale-card.kelvin::before     { background: var(--c-kelvin); }
+    .scale-card.rankine::before    { background: var(--c-rankine); }
+
+    /* -- Card header -- */
+    .scale-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .scale-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scale-name {
+      font-family: 'Space Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.01em;
+    }
+
+    /* Info button */
+    .info-btn {
+      width: 24px; height: 24px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: .7rem;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+      transition: background .2s, color .2s, transform .2s;
+    }
+    .info-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      transform: scale(1.15);
+      border-color: transparent;
+    }
+
+    /* Scale symbol (°C, °F, K, °R) */
+    .scale-symbol {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      opacity: .85;
+    }
+    .celsius    .scale-symbol { color: var(--c-celsius); }
+    .fahrenheit .scale-symbol { color: var(--c-fahrenheit); }
+    .kelvin     .scale-symbol { color: var(--c-kelvin); }
+    .rankine    .scale-symbol { color: var(--c-rankine); }
+
+    /* -- Numeric input field -- */
+    .temp-input {
+      width: 100%;
+      padding: 10px 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-align: center;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      margin-bottom: 14px;
+    }
+    .temp-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    /* Hide number input spinners */
+    .temp-input::-webkit-outer-spin-button,
+    .temp-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .temp-input[type=number] { -moz-appearance: textfield; }
+
+    /* -- Slider -- */
+    .slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 5px;
+      background: var(--track);
+      outline: none;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--thumb);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--thumb) 25%, transparent);
+      cursor: grab;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.2);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--thumb) 20%, transparent);
+    }
+    .slider::-moz-range-thumb {
+      width: 20px; height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: var(--thumb);
+      cursor: grab;
+      transition: transform .15s;
+    }
+    .slider::-moz-range-thumb:active { cursor: grabbing; transform: scale(1.2); }
+
+    /* Slider thumb colors per scale */
+    .celsius    .slider::-webkit-slider-thumb { background: var(--c-celsius); }
+    .fahrenheit .slider::-webkit-slider-thumb { background: var(--c-fahrenheit); }
+    .kelvin     .slider::-webkit-slider-thumb { background: var(--c-kelvin); }
+    .rankine    .slider::-webkit-slider-thumb { background: var(--c-rankine); }
+    .celsius    .slider::-moz-range-thumb { background: var(--c-celsius); }
+    .fahrenheit .slider::-moz-range-thumb { background: var(--c-fahrenheit); }
+    .kelvin     .slider::-moz-range-thumb { background: var(--c-kelvin); }
+    .rankine    .slider::-moz-range-thumb { background: var(--c-rankine); }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: .72rem;
+      color: var(--text-muted);
+      font-family: 'Space Mono', monospace;
+      letter-spacing: -.02em;
+    }
+
+    /* ============================================================
+       Info modal
+       ============================================================ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--modal-bg);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(6px);
+      animation: fadeOverlay .25s ease;
+    }
+    .modal-overlay.show { display: flex; }
+
+    @keyframes fadeOverlay { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-box {
+      background: var(--modal-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 580px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: slideModal .28s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes slideModal {
+      from { transform: translateY(28px) scale(.97); opacity: 0; }
+      to   { transform: translateY(0) scale(1);  opacity: 1; }
+    }
+
+    /* Custom modal scrollbar */
+    .modal-box::-webkit-scrollbar { width: 6px; }
+    .modal-box::-webkit-scrollbar-track { background: transparent; }
+    .modal-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-close {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 32px; height: 32px;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, color .2s, transform .2s;
+    }
+    .modal-close:hover { background: #ef4444; color: #fff; transform: scale(1.05); }
+
+    /* Modal body content */
+    .modal-body { color: var(--text); line-height: 1.7; font-size: .9rem; }
+    .modal-body h3 {
+      font-family: 'Space Mono', monospace;
+      font-size: .85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--text-muted);
+      margin: 22px 0 10px;
+    }
+    .modal-body h3:first-child { margin-top: 0; }
+    .modal-body p { margin-bottom: 10px; color: var(--text-muted); }
+
+    .ref-point {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 9px 14px;
+      margin-bottom: 7px;
+      font-size: .85rem;
+    }
+    .ref-point strong {
+      font-family: 'Space Mono', monospace;
+      color: var(--accent);
+      margin-right: 6px;
+    }
+
+    /* ============================================================
+       Responsiveness
+       ============================================================ */
+    /* Header stacks at a FIXED breakpoint regardless of text length,
+       so switching EN/UK never shifts the controls layout. */
+    @media (max-width: 640px) {
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .page-title { font-size: 1.15rem; }
+      .controls { flex-wrap: wrap; }
+    }
+
+    @media (max-width: 720px) {
+      .container { padding: 24px 20px 32px; }
+      .scales-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- ===== Header ===== -->
+    <div class="page-header">
+      <h1 class="page-title">
+        <span class="icon">🌡️</span>
+        <span data-i18n="title">Temperature Converter</span>
+      </h1>
+
+      <div class="controls">
+        <!-- Language toggle -->
+        <div class="pill-toggle" role="group" aria-label="Language">
+          <button id="lang-en" title="English" onclick="setLang('en')" class="active">EN</button>
+          <button id="lang-uk" title="Українська" onclick="setLang('uk')">UK</button>
+        </div>
+
+        <!-- Theme toggle -->
+        <div class="pill-toggle" role="group" aria-label="Theme">
+          <button id="btn-light" title="Light theme" onclick="setTheme('light')">☀️</button>
+          <button id="btn-dark"  title="Dark theme"  onclick="setTheme('dark')" class="active">🌙</button>
+        </div>
+
+        <!-- Precision toggle -->
+        <label class="precision-group">
+          <span data-i18n="precisionInt">Integer</span>
+          <label class="switch">
+            <input type="checkbox" id="decimal-toggle" />
+            <span class="switch-track"></span>
+          </label>
+          <span data-i18n="precisionDec">Decimal</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ===== Scales grid ===== -->
+    <div class="scales-grid">
+
+      <!-- Celsius -->
+      <div class="scale-card celsius">
+        <div class="scale-header">
+          <div class="scale-name-wrap">
+            <span class="scale-name" data-i18n="name_celsius">Celsius</span>
+            <button class="info-btn" data-scale="celsius" data-i18n-aria="aria_celsius" aria-label="Information about the Celsius scale">ℹ</button>
+          </div>
+          <span class="scale-symbol">°C</span>
+        </div>
+        <input type="number" id="celsius-input" class="temp-input" step="0.1" data-i18n-aria="input_celsius" aria-label="Temperature in Celsius" />
+        <input type="range"  id="celsius-slider" class="slider" min="-273.15" max="300" step="0.1" value="20" />
+        <div class="range-labels"><span>−273.15°C</span><span>300°C</span></div>
+      </div>
+
+      <!-- Fahrenheit -->
+      <div class="scale-card fahrenheit">
+        <div class="scale-header">
+          <div class="scale-name-wrap">
+            <span class="scale-name" data-i18n="name_fahrenheit">Fahrenheit</span>
+            <button class="info-btn" data-scale="fahrenheit" data-i18n-aria="aria_fahrenheit" aria-label="Information about the Fahrenheit scale">ℹ</button>
+          </div>
+          <span class="scale-symbol">°F</span>
+        </div>
+        <input type="number" id="fahrenheit-input" class="temp-input" step="0.1" data-i18n-aria="input_fahrenheit" aria-label="Temperature in Fahrenheit" />
+        <input type="range"  id="fahrenheit-slider" class="slider" min="-459.67" max="572" step="0.1" value="68" />
+        <div class="range-labels"><span>−459.67°F</span><span>572°F</span></div>
+      </div>
+
+      <!-- Kelvin -->
+      <div class="scale-card kelvin">
+        <div class="scale-header">
+          <div class="scale-name-wrap">
+            <span class="scale-name" data-i18n="name_kelvin">Kelvin</span>
+            <button class="info-btn" data-scale="kelvin" data-i18n-aria="aria_kelvin" aria-label="Information about the Kelvin scale">ℹ</button>
+          </div>
+          <span class="scale-symbol">K</span>
+        </div>
+        <input type="number" id="kelvin-input" class="temp-input" step="0.1" data-i18n-aria="input_kelvin" aria-label="Temperature in Kelvin" />
+        <input type="range"  id="kelvin-slider" class="slider" min="0" max="573.15" step="0.1" value="293.15" />
+        <div class="range-labels"><span>0 K</span><span>573.15 K</span></div>
+      </div>
+
+      <!-- Rankine -->
+      <div class="scale-card rankine">
+        <div class="scale-header">
+          <div class="scale-name-wrap">
+            <span class="scale-name" data-i18n="name_rankine">Rankine</span>
+            <button class="info-btn" data-scale="rankine" data-i18n-aria="aria_rankine" aria-label="Information about the Rankine scale">ℹ</button>
+          </div>
+          <span class="scale-symbol">°R</span>
+        </div>
+        <input type="number" id="rankine-input" class="temp-input" step="0.1" data-i18n-aria="input_rankine" aria-label="Temperature in Rankine" />
+        <input type="range"  id="rankine-slider" class="slider" min="0" max="1031.67" step="0.1" value="527.67" />
+        <div class="range-labels"><span>0°R</span><span>1031.67°R</span></div>
+      </div>
+
+    </div>
+  </div><!-- /.container -->
+
+  <!-- ===== Info modal ===== -->
+  <div id="modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-title-text"></h2>
+        <button class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. TRANSLATIONS (i18n)
+       ============================================================ */
+    const translations = {
+      en: {
+        title: 'Temperature Converter',
+        precisionInt: 'Integer',
+        precisionDec: 'Decimal',
+        name_celsius: 'Celsius',
+        name_fahrenheit: 'Fahrenheit',
+        name_kelvin: 'Kelvin',
+        name_rankine: 'Rankine',
+        aria_celsius: 'Information about the Celsius scale',
+        aria_fahrenheit: 'Information about the Fahrenheit scale',
+        aria_kelvin: 'Information about the Kelvin scale',
+        aria_rankine: 'Information about the Rankine scale',
+        input_celsius: 'Temperature in Celsius',
+        input_fahrenheit: 'Temperature in Fahrenheit',
+        input_kelvin: 'Temperature in Kelvin',
+        input_rankine: 'Temperature in Rankine',
+        modalClose: 'Close',
+        scaleInfo: {
+          celsius: {
+            title: 'Celsius Scale (°C)',
+            html: `
+              <h3>📜 History</h3>
+              <p>Proposed by Swedish astronomer Anders Celsius in 1742. Originally 0° was the boiling point and 100° the freezing point of water — the scale was later reversed.</p>
+              <h3>🎯 Reference Points</h3>
+              <div class="ref-point"><strong>0°C</strong> Freezing point of water (standard pressure)</div>
+              <div class="ref-point"><strong>100°C</strong> Boiling point of water (standard pressure)</div>
+              <div class="ref-point"><strong>−273.15°C</strong> Absolute zero</div>
+              <div class="ref-point"><strong>37°C</strong> Normal human body temperature</div>
+              <h3>💡 Fun Facts</h3>
+              <p>The standard in most countries and in science. Exactly 100 degrees separate the freezing and boiling points of water, hence "centigrade".</p>
+            `
+          },
+          fahrenheit: {
+            title: 'Fahrenheit Scale (°F)',
+            html: `
+              <h3>📜 History</h3>
+              <p>Developed by German physicist Daniel Gabriel Fahrenheit in 1724. He set 0°F as the temperature of a brine (ice, water and salt) mixture, and roughly 96°F as human body temperature (later recalibrated to 98.6°F).</p>
+              <h3>🎯 Reference Points</h3>
+              <div class="ref-point"><strong>32°F</strong> Freezing point of water</div>
+              <div class="ref-point"><strong>212°F</strong> Boiling point of water</div>
+              <div class="ref-point"><strong>−459.67°F</strong> Absolute zero</div>
+              <div class="ref-point"><strong>98.6°F</strong> Normal human body temperature</div>
+              <h3>💡 Fun Facts</h3>
+              <p>Still used today in the United States, the Bahamas and the Cayman Islands. There are exactly 180 degrees between the freezing and boiling points of water.</p>
+            `
+          },
+          kelvin: {
+            title: 'Kelvin Scale (K)',
+            html: `
+              <h3>📜 History</h3>
+              <p>Proposed by British physicist William Thomson (Lord Kelvin) in 1848. It is an absolute thermodynamic scale starting at absolute zero, the theoretical point where all molecular motion stops.</p>
+              <h3>🎯 Reference Points</h3>
+              <div class="ref-point"><strong>0 K</strong> Absolute zero (−273.15°C)</div>
+              <div class="ref-point"><strong>273.15 K</strong> Freezing point of water</div>
+              <div class="ref-point"><strong>373.15 K</strong> Boiling point of water</div>
+              <div class="ref-point"><strong>310.15 K</strong> Normal human body temperature</div>
+              <h3>💡 Fun Facts</h3>
+              <p>The base unit of temperature in the SI system. The degree symbol (°) is not used — one kelvin equals one degree Celsius in interval size.</p>
+            `
+          },
+          rankine: {
+            title: 'Rankine Scale (°R)',
+            html: `
+              <h3>📜 History</h3>
+              <p>Proposed by Scottish engineer and physicist William John Macquorn Rankine in 1859. It is an absolute thermodynamic scale that uses Fahrenheit-sized degrees, an Imperial-system counterpart to Kelvin.</p>
+              <h3>🎯 Reference Points</h3>
+              <div class="ref-point"><strong>0°R</strong> Absolute zero (−459.67°F)</div>
+              <div class="ref-point"><strong>491.67°R</strong> Freezing point of water (32°F)</div>
+              <div class="ref-point"><strong>671.67°R</strong> Boiling point of water (212°F)</div>
+              <div class="ref-point"><strong>558.27°R</strong> Normal human body temperature (98.6°F)</div>
+              <h3>💡 Fun Facts</h3>
+              <p>Rarely used in everyday life, but it does appear in some engineering thermodynamic calculations in the US. °R = °F + 459.67</p>
+            `
+          }
+        }
+      },
+      uk: {
+        title: 'Конвертер температур',
+        precisionInt: 'Цілі',
+        precisionDec: 'Дробові',
+        name_celsius: 'Цельсій',
+        name_fahrenheit: 'Фаренгейт',
+        name_kelvin: 'Кельвін',
+        name_rankine: 'Ранкін',
+        aria_celsius: 'Інформація про шкалу Цельсія',
+        aria_fahrenheit: 'Інформація про шкалу Фаренгейта',
+        aria_kelvin: 'Інформація про шкалу Кельвіна',
+        aria_rankine: 'Інформація про шкалу Ранкіна',
+        input_celsius: 'Температура в Цельсіях',
+        input_fahrenheit: 'Температура у Фаренгейтах',
+        input_kelvin: 'Температура в Кельвінах',
+        input_rankine: 'Температура в Ранкінах',
+        modalClose: 'Закрити',
+        scaleInfo: {
+          celsius: {
+            title: 'Шкала Цельсія (°C)',
+            html: `
+              <h3>📜 Історія</h3>
+              <p>Запропонована шведським астрономом Андерсом Цельсієм у 1742 р. Спочатку 0° = кипіння, 100° = замерзання — пізніше шкалу перевернули.</p>
+              <h3>🎯 Реперні точки</h3>
+              <div class="ref-point"><strong>0°C</strong> Замерзання води (норм. тиск)</div>
+              <div class="ref-point"><strong>100°C</strong> Кипіння води (норм. тиск)</div>
+              <div class="ref-point"><strong>−273.15°C</strong> Абсолютний нуль</div>
+              <div class="ref-point"><strong>37°C</strong> Температура тіла людини</div>
+              <h3>💡 Цікавинки</h3>
+              <p>Стандарт у більшості країн та в науці. Між замерзанням і кипінням рівно 100°.</p>
+            `
+          },
+          fahrenheit: {
+            title: 'Шкала Фаренгейта (°F)',
+            html: `
+              <h3>📜 Історія</h3>
+              <p>Розроблена Даніелем Фаренгейтом у 1724 р. 0°F — суміш льоду, солі та води; 96°F — тіло людини (пізніше перекаліброване до 98.6°F).</p>
+              <h3>🎯 Реперні точки</h3>
+              <div class="ref-point"><strong>32°F</strong> Замерзання води</div>
+              <div class="ref-point"><strong>212°F</strong> Кипіння води</div>
+              <div class="ref-point"><strong>−459.67°F</strong> Абсолютний нуль</div>
+              <div class="ref-point"><strong>98.6°F</strong> Температура тіла людини</div>
+              <h3>💡 Цікавинки</h3>
+              <p>Досі використовується в США, на Багамах та Кайманових островах. Між замерзанням та кипінням — 180°.</p>
+            `
+          },
+          kelvin: {
+            title: 'Шкала Кельвіна (K)',
+            html: `
+              <h3>📜 Історія</h3>
+              <p>Запропонована Вільямом Томсоном (лорд Кельвін) у 1848 р. Абсолютна термодинамічна шкала — починається з теоретичного абсолютного нуля.</p>
+              <h3>🎯 Реперні точки</h3>
+              <div class="ref-point"><strong>0 K</strong> Абсолютний нуль (−273.15°C)</div>
+              <div class="ref-point"><strong>273.15 K</strong> Замерзання води</div>
+              <div class="ref-point"><strong>373.15 K</strong> Кипіння води</div>
+              <div class="ref-point"><strong>310.15 K</strong> Температура тіла людини</div>
+              <h3>💡 Цікавинки</h3>
+              <p>Базова одиниця SI. Знак градуса (°) не використовується. 1 K = 1°C за величиною інтервалу.</p>
+            `
+          },
+          rankine: {
+            title: 'Шкала Ранкіна (°R)',
+            html: `
+              <h3>📜 Історія</h3>
+              <p>Запропонована Вільямом Ранкіним у 1859 р. Абсолютна шкала з інтервалами Фаренгейта — аналог Кельвіна для американської системи.</p>
+              <h3>🎯 Реперні точки</h3>
+              <div class="ref-point"><strong>0°R</strong> Абсолютний нуль (−459.67°F)</div>
+              <div class="ref-point"><strong>491.67°R</strong> Замерзання води (32°F)</div>
+              <div class="ref-point"><strong>671.67°R</strong> Кипіння води (212°F)</div>
+              <div class="ref-point"><strong>558.27°R</strong> Температура тіла людини (98.6°F)</div>
+              <h3>💡 Цікавинки</h3>
+              <p>Рідко використовується у побуті, але зустрічається в інженерних термодинамічних розрахунках у США. °R = °F + 459.67</p>
+            `
+          }
+        }
+      }
+    };
+
+    /** Currently active language (default: English) */
+    let currentLang = 'uk';
+
+
+    /* ============================================================
+       2. LANGUAGE SWITCHER
+       ============================================================ */
+
+    /**
+     * Applies the chosen language to all elements marked with
+     * data-i18n / data-i18n-aria, updates <html lang>, persists
+     * the choice and refreshes the currently open modal (if any).
+     */
+    function setLang(lang) {
+      currentLang = lang;
+      const dict = translations[lang];
+
+      document.documentElement.setAttribute('lang', lang);
+      localStorage.setItem('lang', lang);
+
+      // Toggle active state on the language buttons
+      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+      document.getElementById('lang-uk').classList.toggle('active', lang === 'uk');
+
+      // Translate text content
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      // Translate aria-label attributes
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+        const key = el.getAttribute('data-i18n-aria');
+        if (dict[key]) el.setAttribute('aria-label', dict[key]);
+      });
+
+      // Document <title>
+      document.title = dict.title;
+
+      // Modal close button aria-label
+      document.querySelector('.modal-close').setAttribute('aria-label', dict.modalClose);
+
+      // If the info modal is currently open, refresh its content in the new language
+      if (modal.classList.contains('show') && modal.dataset.currentScale) {
+        openModal(modal.dataset.currentScale);
+      }
+    }
+
+    // Modal elements (needed by setLang/openModal, so declared before initLang runs)
+    const modal      = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title-text');
+    const modalBody  = document.getElementById('modal-body');
+
+    // Restore saved language, defaulting to Ukrainian
+    (function initLang() {
+      const saved = localStorage.getItem('lang');
+      setLang(saved === 'en' ? 'en' : 'uk');
+    })();
+
+
+    /* ============================================================
+       3. THEME SWITCHER
+       ============================================================ */
+
+    /**
+     * Sets the color theme (dark | light) and persists the choice.
+     */
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      document.getElementById('btn-light').classList.toggle('active', theme === 'light');
+      document.getElementById('btn-dark') .classList.toggle('active', theme === 'dark');
+    }
+
+    // Restore saved theme or fall back to system preference
+    (function initTheme() {
+      const saved = localStorage.getItem('theme');
+      const preferred = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      setTheme(saved || preferred);
+    })();
+
+
+    /* ============================================================
+       4. DOM ELEMENTS
+       ============================================================ */
+    const inputs = {
+      celsius:    { input: document.getElementById('celsius-input'),    slider: document.getElementById('celsius-slider')    },
+      fahrenheit: { input: document.getElementById('fahrenheit-input'), slider: document.getElementById('fahrenheit-slider') },
+      kelvin:     { input: document.getElementById('kelvin-input'),     slider: document.getElementById('kelvin-slider')     },
+      rankine:    { input: document.getElementById('rankine-input'),    slider: document.getElementById('rankine-slider')    },
+    };
+
+    const decimalToggle = document.getElementById('decimal-toggle');
+
+
+    /* ============================================================
+       5. TEMPERATURE CONVERSION
+       All formulas convert through Celsius as the base scale.
+       ============================================================ */
+
+    /** Convert other scales → Celsius */
+    const toCelsius = {
+      celsius:    c => c,
+      fahrenheit: f => (f - 32) * 5 / 9,
+      kelvin:     k => k - 273.15,
+      rankine:    r => (r - 491.67) * 5 / 9,
+    };
+
+    /** Convert Celsius → other scales */
+    const fromCelsius = {
+      celsius:    c => c,
+      fahrenheit: c => c * 9 / 5 + 32,
+      kelvin:     c => c + 273.15,
+      rankine:    c => (c + 273.15) * 9 / 5,
+    };
+
+    /**
+     * Formats a number depending on the precision mode:
+     *  - decimalToggle checked → 2 decimal places
+     *  - unchecked              → rounded integer
+     */
+    function fmt(value) {
+      return decimalToggle.checked ? value.toFixed(2) : Math.round(value).toString();
+    }
+
+
+    /* ============================================================
+       6. VALUE SYNCHRONIZATION
+       ============================================================ */
+
+    /** Guard flag to prevent recursive update loops */
+    let updating = false;
+
+    /**
+     * Updates every field from a base Celsius value.
+     * @param {number} celsius — base temperature used for recalculation
+     */
+    function syncAll(celsius) {
+      if (isNaN(celsius)) return;
+
+      updating = true;
+
+      Object.keys(inputs).forEach(scale => {
+        const val = fromCelsius[scale](celsius);
+        const formatted = fmt(val);
+        const { input, slider } = inputs[scale];
+
+        // Only touch the DOM if the value actually changed
+        if (input.value !== formatted) input.value = formatted;
+
+        const sliderNum = parseFloat(slider.value);
+        if (Math.abs(sliderNum - val) > 0.001) slider.value = val;
+      });
+
+      updating = false;
+    }
+
+    /**
+     * Binds input & slider event listeners for a given scale.
+     * @param {string} scale — scale key ('celsius', 'fahrenheit', …)
+     */
+    function bindScale(scale) {
+      const { input, slider } = inputs[scale];
+
+      // Numeric field: recalculate on any change
+      input.addEventListener('input', () => {
+        if (updating) return;
+        const raw = parseFloat(input.value);
+        if (!isNaN(raw)) syncAll(toCelsius[scale](raw));
+      });
+
+      // Slider: recalculate while dragging
+      slider.addEventListener('input', () => {
+        if (updating) return;
+        syncAll(toCelsius[scale](parseFloat(slider.value)));
+      });
+    }
+
+    // Bind all four scales
+    Object.keys(inputs).forEach(bindScale);
+
+    // Recalculate (reformat) when precision mode changes
+    decimalToggle.addEventListener('change', () => {
+      const current = parseFloat(inputs.celsius.slider.value);
+      syncAll(current);
+    });
+
+
+    /* ============================================================
+       7. INFO MODAL
+       ============================================================ */
+
+    /** Opens the modal with localized info for the given scale */
+    function openModal(scale) {
+      const info = translations[currentLang].scaleInfo[scale];
+      modal.dataset.currentScale = scale;
+      modalTitle.textContent = info.title;
+      modalBody.innerHTML = info.html;
+      modal.classList.add('show');
+      document.body.style.overflow = 'hidden'; // lock background scroll
+    }
+
+    /** Closes the modal */
+    function closeModal() {
+      modal.classList.remove('show');
+      delete modal.dataset.currentScale;
+      document.body.style.overflow = '';
+    }
+
+    // ℹ buttons on each card
+    document.querySelectorAll('.info-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        openModal(btn.dataset.scale);
+      });
+    });
+
+    // × close button
+    document.querySelector('.modal-close').addEventListener('click', closeModal);
+
+    // Click outside the modal box closes it
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+    // Escape key closes it
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && modal.classList.contains('show')) closeModal();
+    });
+
+
+    /* ============================================================
+       8. INITIALIZATION — start at 20°C
+       ============================================================ */
+    syncAll(20);
+  </script>
+</body>
+</html>

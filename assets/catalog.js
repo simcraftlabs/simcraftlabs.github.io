@@ -2,13 +2,15 @@
   Каталог SimCraft Labs — єдине джерело даних для сайту.
 
   Щоб додати матеріал, допишіть один запис у MATERIALS.
+  Після змін оновіть дату в catalog.js?v=... в index.html і material.html,
+  інакше браузери ще до 10 хвилин показуватимуть старий каталог.
   Поля:
     id        — коротка латинська назва (для адреси material.html?id=...)
     title     — назва українською
     subject   — physics | geography | informatics | logic
     grades    — масив класів, наприклад [8] або [8, 9]
     topic     — тема програми (має збігатися з однією з SUBJECTS[...].topics)
-    type      — simulation | lab | atlas | drill | game | builder | handout
+    type      — simulation | lab | atlas | drill | game | builder | handout | tool
     summary   — одне-два речення для картки
     features  — що можна робити на уроці (список)
     open      — шлях до HTML-файлу матеріалу
@@ -35,7 +37,8 @@ window.SIMCRAFT = {
         "Теплові явища",
         "Електричні явища",
         "Магнітні явища",
-        "Світлові явища"
+        "Світлові явища",
+        "Молекулярна фізика"
       ]
     },
     geography: {
@@ -59,7 +62,8 @@ window.SIMCRAFT = {
     drill: "Тренажер",
     game: "Гра",
     builder: "Конструктор",
-    handout: "Роздатка"
+    handout: "Роздатка",
+    tool: "Інструмент"
   },
 
   MATERIALS: [
@@ -153,6 +157,279 @@ window.SIMCRAFT = {
       download: "archives/HEAT-TRANSFER-8.zip",
       size: "20 КБ",
       thumb: "assets/thumbs/heat-transfer-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "scales-lab-7",
+      title: "Вимірювання маси тіл",
+      subject: "physics",
+      grades: [7],
+      topic: "Фізичні величини",
+      type: "lab",
+      summary: "Важільні терези й набір важків: перетягуйте тіло на одну шальку, важки на іншу, доки терези не врівноважаться.",
+      features: [
+        "Перетягування тіл і важків на шальки",
+        "Коромисло нахиляється пропорційно різниці мас",
+        "Сигнал рівноваги з точністю до 0,5 г",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/SCALES-LAB-7/SCALES-LAB-7.html",
+      download: "archives/SCALES-LAB-7.zip",
+      size: "12 КБ",
+      thumb: "assets/thumbs/scales-lab-7.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "motion-lab-7",
+      title: "Лабораторія руху",
+      subject: "physics",
+      grades: [7],
+      topic: "Механічний рух",
+      type: "simulation",
+      summary: "П'ять модулів з кінематики: шлях і переміщення, середня швидкість, види руху, відносність руху й графіки.",
+      features: [
+        "Тягніть ровер — малюється траєкторія, лічильники шляху й переміщення",
+        "Середня швидкість на ділянках маршруту",
+        "Відносність руху: пасажир у потязі, v = v₁ + v₂",
+        "Графіки x(t) і v(t) малюються синхронно з рухом"
+      ],
+      open: "apps/physics/MOTION-LAB-7/MOTION-LAB-7.html",
+      download: "archives/MOTION-LAB-7.zip",
+      size: "24 КБ",
+      thumb: "assets/thumbs/motion-lab-7.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "liquid-layers-7",
+      title: "Змішування рідин різної густини",
+      subject: "physics",
+      grades: [7],
+      topic: "Взаємодія тіл. Сили",
+      type: "simulation",
+      summary: "Оберіть дві рідини з двадцяти — і подивіться, чи розшаруються вони, чи змішаються, і яка опиниться зверху.",
+      features: [
+        "20 рідин: від бензину й олії до меду й ртуті",
+        "Анімація розшарування або змішування",
+        "Густини й різниця густин на панелі",
+        "Таблиця густин із прикладами з життя"
+      ],
+      open: "apps/physics/LIQUID-LAYERS-7/LIQUID-LAYERS-7.html",
+      download: "archives/LIQUID-LAYERS-7.zip",
+      size: "214 КБ",
+      thumb: "assets/thumbs/liquid-layers-7.png",
+      mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "hydrostatic-weighing-7",
+      title: "Гідростатичне зважування",
+      subject: "physics",
+      grades: [7],
+      topic: "Тиск",
+      type: "lab",
+      summary: "Визначення густини твердого тіла методом гідростатичного зважування за законом Архімеда.",
+      features: [
+        "Режим «Лабораторна робота»: учень вводить власні виміри",
+        "Режим «Симуляція»: обираєте тіло й рідину — застосунок показує результат",
+        "Обчислення виштовхувальної сили, об'єму й густини",
+        "Порівняння з табличними густинами: з чого виготовлене тіло"
+      ],
+      open: "apps/physics/HYDROSTATIC-WEIGHING-7/HYDROSTATIC-WEIGHING-7.html",
+      download: "archives/HYDROSTATIC-WEIGHING-7.zip",
+      size: "18 КБ",
+      thumb: "assets/thumbs/hydrostatic-weighing-7.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "ship-archimedes-7",
+      title: "Закон Архімеда: корабель і повітряна куля",
+      subject: "physics",
+      grades: [7],
+      topic: "Тиск",
+      type: "simulation",
+      summary: "Чому плаває судно і піднімається повітряна куля: змінюйте розміри, масу й вантаж і стежте за силами.",
+      features: [
+        "Судно у воді: довжина, висота борту, маса, вантаж",
+        "Повітряна куля: підіймальна сила",
+        "Сили на схемі й формула закону Архімеда",
+        "Українська й англійська"
+      ],
+      open: "apps/physics/SHIP-ARCHIMEDES-7/SHIP-ARCHIMEDES-7.html",
+      download: "archives/SHIP-ARCHIMEDES-7.zip",
+      size: "204 КБ",
+      thumb: "assets/thumbs/ship-archimedes-7.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "gas-buoyancy-7",
+      title: "Плавучість газів",
+      subject: "physics",
+      grades: [7],
+      topic: "Тиск",
+      type: "simulation",
+      summary: "Закон Архімеда для газів: бульбашка з одного газу спливає, опускається чи зависає в іншому.",
+      features: [
+        "8 газів — від водню до вуглекислого газу",
+        "Бульбашка рухається залежно від різниці густин",
+        "Таблиця густин газів",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/GAS-BUOYANCY-7/GAS-BUOYANCY-7.html",
+      download: "archives/GAS-BUOYANCY-7.zip",
+      size: "208 КБ",
+      thumb: "assets/thumbs/gas-buoyancy-7.png",
+      mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "thermal-expansion-8",
+      title: "Теплове розширення речовин",
+      subject: "physics",
+      grades: [8],
+      topic: "Теплові явища",
+      type: "simulation",
+      summary: "Як розширюються під час нагрівання тверді тіла, рідини й гази — три наочні досліди.",
+      features: [
+        "Тверді тіла: кулі, що стуляються, і латунний стрижень зі стрілкою",
+        "Рідини: стовпчик у капілярі, як у термометрі",
+        "Нагрівання й охолодження одним повзунком",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/THERMAL-EXPANSION-8/THERMAL-EXPANSION-8.html",
+      download: "archives/THERMAL-EXPANSION-8.zip",
+      size: "20 КБ",
+      thumb: "assets/thumbs/thermal-expansion-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "temperature-scales-8",
+      title: "Конвертер температур",
+      subject: "physics",
+      grades: [8],
+      topic: "Теплові явища",
+      type: "tool",
+      summary: "Цельсій, Фаренгейт, Кельвін і Ранкін одночасно: змініть одне значення — решта перерахуються.",
+      features: [
+        "Чотири шкали з полями й повзунками",
+        "Цілі або дробові значення",
+        "Довідка з історією кожної шкали",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/TEMPERATURE-SCALES-8/TEMPERATURE-SCALES-8.html",
+      download: "archives/TEMPERATURE-SCALES-8.zip",
+      size: "13 КБ",
+      thumb: "assets/thumbs/temperature-scales-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "ice-melting-8",
+      title: "Питома теплота плавлення льоду",
+      subject: "physics",
+      grades: [8],
+      topic: "Теплові явища",
+      type: "lab",
+      summary: "Віртуальна лабораторна робота: від підготовки й вимірювань до обчислення λ за рівнянням теплового балансу.",
+      features: [
+        "Два режими: віртуальний експеримент і лабораторна робота з власними даними",
+        "П'ять етапів: підготовка, експеримент, обчислення, результати, рефлексія",
+        "Інструктаж з техніки безпеки",
+        "Порівняння з табличним значенням і похибка"
+      ],
+      open: "apps/physics/ICE-MELTING-8/ICE-MELTING-8.html",
+      download: "archives/ICE-MELTING-8.zip",
+      size: "14 КБ",
+      thumb: "assets/thumbs/ice-melting-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "galvanic-cell-8",
+      title: "Гальванічний елемент",
+      subject: "physics",
+      grades: [8],
+      topic: "Електричні явища",
+      type: "simulation",
+      summary: "Два метали в електроліті й лампочка: звідки береться струм і від чого залежить напруга батареї.",
+      features: [
+        "12 металів з електрохімічного ряду й кілька електролітів",
+        "Напруга, сила струму й яскравість лампи в реальному часі",
+        "Навчальний режим із покроковим поясненням",
+        "5 задач на кшталт «отримай напругу понад 1 В»"
+      ],
+      open: "apps/physics/GALVANIC-CELL-8/GALVANIC-CELL-8.html",
+      download: "archives/GALVANIC-CELL-8.zip",
+      size: "20 КБ",
+      thumb: "assets/thumbs/galvanic-cell-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "electric-circuit-7",
+      title: "Тренажер «Електричне коло»",
+      subject: "physics",
+      grades: [7],
+      topic: "Електричні явища",
+      type: "builder",
+      summary: "Зберіть коло з резисторів, ламп, ключів і приладів — застосунок розрахує струми й напруги або перевірить ваші відповіді.",
+      features: [
+        "8 елементів: резистор, батарея, лампа, ключ, амперметр, вольтметр, реостат, запобіжник",
+        "Послідовне, паралельне й мішане з'єднання",
+        "Режим задач: учень вводить I, U, R — помилки підсвічуються",
+        "Анімація струму, коротке замикання, перегоряння запобіжника"
+      ],
+      open: "apps/physics/ELECTRIC-CIRCUIT-7/ELECTRIC-CIRCUIT-7.html",
+      download: "archives/ELECTRIC-CIRCUIT-7.zip",
+      size: "46 КБ",
+      thumb: "assets/thumbs/electric-circuit-7.png",
+      mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "optics-lab-9",
+      title: "Оптична лабораторія",
+      subject: "physics",
+      grades: [9],
+      topic: "Світлові явища",
+      type: "simulation",
+      summary: "Лінзи, окуляри, мікроскоп і телескоп: тягніть предмет і дивіться, як будується зображення.",
+      features: [
+        "Збиральна й розсіювальна лінзи, хід променів",
+        "Короткозорість і далекозорість та їх корекція",
+        "Мікроскоп і телескоп Кеплера й Галілея",
+        "Конструктор: скільки завгодно лінз"
+      ],
+      open: "apps/physics/OPTICS-LAB-9/OPTICS-LAB-9.html",
+      download: "archives/OPTICS-LAB-9.zip",
+      size: "32 КБ",
+      thumb: "assets/thumbs/optics-lab-9.png",
+      mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "gas-laws-10",
+      title: "Лабораторія газових законів",
+      subject: "physics",
+      grades: [10],
+      topic: "Молекулярна фізика",
+      type: "simulation",
+      summary: "Тиск газу виникає з ударів частинок у симуляції — і з них же «самі» з'являються закони Бойля–Маріотта, Гей-Люссака й Шарля.",
+      features: [
+        "Модель газу: манометр рахує реальні зіткнення частинок",
+        "Ізотермічний, ізобарний та ізохорний процеси з графіками",
+        "Пісочниця з рівнянням Менделєєва–Клапейрона",
+        "Різні гази: H₂, He, N₂, O₂, CO₂"
+      ],
+      open: "apps/physics/GAS-LAWS-10/GAS-LAWS-10.html",
+      download: "archives/GAS-LAWS-10.zip",
+      size: "19 КБ",
+      thumb: "assets/thumbs/gas-laws-10.png",
       mobile: true,
       added: "2026-11-27"
     },

@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motion Lab — Кінематика</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1424; --surface:#141c30; --surface2:#1b2540; --ink:#e9eef8;
+  --muted:#8fa0ba; --line:#27344f;
+  --path:#ffb454; --disp:#5aa9ff; --vel:#3fd9a4; --acc:#ff7a8a; --ghost:#a08bff;
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+}
+[data-theme="light"]{
+  --bg:#eef2f8; --surface:#ffffff; --surface2:#e5ebf5; --ink:#182338;
+  --muted:#5b6b86; --line:#d4dcea;
+  --path:#d97f00; --disp:#1e6fd8; --vel:#0c9d6d; --acc:#e14e68; --ghost:#7a5ce0;
+  --shadow:0 8px 24px rgba(30,50,90,.12);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.55 Inter,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+  max-width:1100px;margin:0 auto;padding:22px 20px 6px}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(22px,3.4vw,30px);
+  margin:0;letter-spacing:.2px;display:flex;align-items:center;gap:12px}
+.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.top-actions{display:flex;gap:8px;flex-shrink:0}
+.icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;padding:8px 14px;font:600 13px Inter;cursor:pointer}
+.icon-btn:hover{border-color:var(--disp)}
+.tabs{max-width:1100px;margin:14px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  border-radius:999px;padding:9px 15px;font:600 13.5px Inter;cursor:pointer;transition:.15s}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);border-color:var(--disp);
+  background:color-mix(in srgb,var(--disp) 16%,var(--surface))}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 40px}
+.module[hidden]{display:none}
+.lead{color:var(--muted);margin:2px 0 12px;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.scene{position:relative;overflow:hidden;box-shadow:var(--shadow)}
+canvas{display:block;width:100%;touch-action:none}
+#cv-path{height:400px;cursor:grab}
+#cv-speed{height:310px}
+#cv-motion{height:280px}
+#cv-frames{height:330px}
+#cv-track{height:110px}
+.graph-cv{height:250px}
+.readouts{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;
+  flex-wrap:wrap;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(4px);
+  border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:11.5px;color:var(--muted)}
+.chip b{display:block;font:700 15px "Space Mono",ui-monospace,monospace;color:var(--ink);white-space:nowrap}
+.chip.c-path b{color:var(--path)} .chip.c-disp b{color:var(--disp)}
+.chip.c-vel b{color:var(--vel)} .chip.c-acc b{color:var(--acc)} .chip.c-ghost b{color:var(--ghost)}
+.controls{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:10px;padding:9px 16px;font:600 14px Inter;cursor:pointer}
+.btn.primary{background:var(--disp);border-color:var(--disp);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.pills{display:inline-flex;background:var(--surface2);border:1px solid var(--line);
+  border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.pill{border:none;background:transparent;color:var(--muted);border-radius:999px;
+  padding:7px 13px;font:600 13px Inter;cursor:pointer}
+.pill.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.28)}
+.sl{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.sl b{color:var(--ink);font-family:"Space Mono",monospace;font-size:12.5px}
+input[type=range]{width:150px;accent-color:var(--disp)}
+.hint{width:100%;font-size:13.5px;font-weight:600;color:var(--path);min-height:20px;margin:2px 0 0}
+.explain{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ex h4{margin:0 0 6px;font:700 11px Inter;letter-spacing:.12em;text-transform:uppercase}
+.ex p{margin:0;font-size:13.5px;color:color-mix(in srgb,var(--ink) 88%,var(--muted))}
+.ex.k-see h4{color:var(--path)} .ex.k-why h4{color:var(--disp)} .ex.k-rule h4{color:var(--vel)}
+.panel{padding:14px 16px;margin-top:12px}
+.vel-table{border-collapse:collapse;font-size:13.5px;width:100%;max-width:460px}
+.vel-table td{border-bottom:1px solid var(--line);padding:7px 10px}
+.vel-table td:last-child{font-family:"Space Mono",monospace;font-weight:700;text-align:right}
+.formula{margin-top:10px;font:700 14px "Space Mono",monospace;color:var(--disp)}
+.graphs-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+footer{max-width:1100px;margin:0 auto;padding:0 20px 28px;color:var(--muted);font-size:12.5px}
+:focus-visible{outline:2px solid var(--disp);outline-offset:2px}
+@media(max-width:760px){
+  .explain{grid-template-columns:1fr}
+  .graphs-grid{grid-template-columns:1fr}
+  .top{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>
+      <svg width="88" height="14" viewBox="0 0 88 14" aria-hidden="true">
+        <circle cx="6"  cy="7" r="4" fill="var(--path)" opacity=".35"/>
+        <circle cx="19" cy="7" r="4" fill="var(--path)" opacity=".55"/>
+        <circle cx="36" cy="7" r="4" fill="var(--path)" opacity=".75"/>
+        <circle cx="58" cy="7" r="4" fill="var(--path)"/>
+        <circle cx="84" cy="7" r="4" fill="var(--disp)"/>
+      </svg>
+      <span data-i18n="app.title">Motion Lab</span>
+    </h1>
+    <p class="sub" data-i18n="app.sub"></p>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" data-action="lang" id="btn-lang" aria-label="Language">EN</button>
+    <button class="icon-btn" data-action="theme" id="btn-theme" aria-label="Theme">☀️</button>
+  </div>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-action="tab" data-tab="path"   data-i18n="tab.path"></button>
+  <button class="tab" data-action="tab" data-tab="speed"  data-i18n="tab.speed"></button>
+  <button class="tab" data-action="tab" data-tab="motion" data-i18n="tab.motion"></button>
+  <button class="tab" data-action="tab" data-tab="frames" data-i18n="tab.frames"></button>
+  <button class="tab" data-action="tab" data-tab="graphs" data-i18n="tab.graphs"></button>
+</nav>
+<main>
+
+<!-- ===================== 1. PATH vs DISPLACEMENT ===================== -->
+<section class="module" data-module="path">
+  <p class="lead" data-i18n="path.lead"></p>
+  <div class="card scene">
+    <canvas id="cv-path"></canvas>
+    <div class="readouts">
+      <div class="chip c-path"><span data-i18n="path.ro.s"></span><b id="ro-path-s">0.0 m</b></div>
+      <div class="chip c-disp"><span data-i18n="path.ro.d"></span><b id="ro-path-d">0.0 m</b></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn primary" data-action="path-demo" data-i18n="path.demo"></button>
+    <button class="btn" data-action="path-reset" data-i18n="common.reset"></button>
+    <p class="hint" id="path-hint"></p>
+  </div>
+  <div class="explain">
+    <div class="ex k-see"><h4 data-i18n="ex.see"></h4><p data-i18n="path.see"></p></div>
+    <div class="ex k-why"><h4 data-i18n="ex.why"></h4><p data-i18n="path.why"></p></div>
+    <div class="ex k-rule"><h4 data-i18n="ex.rule"></h4><p data-i18n="path.rule"></p></div>
+  </div>
+</section>
+
+<!-- ===================== 2. AVERAGE SPEED ===================== -->
+<section class="module" data-module="speed" hidden>
+  <p class="lead" data-i18n="speed.lead"></p>
+  <div class="card scene">
+    <canvas id="cv-speed"></canvas>
+    <div class="readouts">
+      <div class="chip"><span>t</span><b id="ro-sp-t">0.0 s</b></div>
+      <div class="chip c-vel"><span data-i18n="speed.ro.inst"></span><b id="ro-sp-inst">—</b></div>
+      <div class="chip c-path"><span data-i18n="speed.ro.avg"></span><b id="ro-sp-avg">—</b></div>
+      <div class="chip c-ghost"><span data-i18n="speed.ro.ghost"></span><b id="ro-sp-ghost">—</b></div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="pills" id="pills-speed-mode">
+      <button class="pill active" data-action="speed-mode" data-arg="dist" data-i18n="speed.mode.dist"></button>
+      <button class="pill" data-action="speed-mode" data-arg="time" data-i18n="speed.mode.time"></button>
+    </div>
+    <label class="sl"><span data-i18n="speed.v1"></span>
+      <input type="range" min="10" max="90" step="5" value="30" data-param="sp-v1"><b id="val-sp-v1">30 km/h</b></label>
+    <label class="sl"><span data-i18n="speed.v2"></span>
+      <input type="range" min="10" max="90" step="5" value="60" data-param="sp-v2"><b id="val-sp-v2">60 km/h</b></label>
+    <button class="btn primary" data-action="speed-start" data-i18n="common.start"></button>
+    <button class="btn" data-action="speed-pause" id="btn-speed-pause"></button>
+    <button class="btn" data-action="speed-reset" data-i18n="common.reset"></button>
+    <p class="hint" id="speed-result"></p>
+  </div>
+  <div class="explain">
+    <div class="ex k-see"><h4 data-i18n="ex.see"></h4><p data-i18n="speed.see"></p></div>
+    <div class="ex k-why"><h4 data-i18n="ex.why"></h4><p data-i18n="speed.why"></p></div>
+    <div class="ex k-rule"><h4 data-i18n="ex.rule"></h4><p data-i18n="speed.rule"></p></div>
+  </div>
+</section>
+
+<!-- ===================== 3. TYPES OF MOTION ===================== -->
+<section class="module" data-module="motion" hidden>
+  <p class="lead" data-i18n="motion.lead"></p>
+  <div class="card scene">
+    <canvas id="cv-motion"></canvas>
+    <div class="readouts">
+      <div class="chip"><span>t</span><b id="ro-mo-t">0.0 s</b></div>
+      <div class="chip c-disp"><span>x</span><b id="ro-mo-x">0.0 m</b></div>
+      <div class="chip c-vel"><span>v</span><b id="ro-mo-v">0.0 m/s</b></div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="pills" id="pills-motion-type">
+      <button class="pill active" data-action="motion-type" data-arg="uni" data-i18n="motion.type.uni"></button>
+      <button class="pill" data-action="motion-type" data-arg="acc" data-i18n="motion.type.acc"></button>
+      <button class="pill" data-action="motion-type" data-arg="dec" data-i18n="motion.type.dec"></button>
+    </div>
+    <label class="sl"><span data-i18n="motion.v0"></span>
+      <input type="range" min="0" max="15" step="1" value="6" data-param="mo-v0"><b id="val-mo-v0">6 m/s</b></label>
+    <label class="sl" id="sl-mo-a"><span data-i18n="motion.a"></span>
+      <input type="range" min="0.5" max="4" step="0.5" value="1.5" data-param="mo-a"><b id="val-mo-a">1.5 m/s²</b></label>
+    <button class="btn primary" data-action="motion-start" data-i18n="common.start"></button>
+    <button class="btn" data-action="motion-pause" id="btn-motion-pause"></button>
+    <button class="btn" data-action="motion-reset" data-i18n="common.reset"></button>
+  </div>
+  <div class="explain">
+    <div class="ex k-see"><h4 data-i18n="ex.see"></h4><p data-i18n="motion.see"></p></div>
+    <div class="ex k-why"><h4 data-i18n="ex.why"></h4><p data-i18n="motion.why"></p></div>
+    <div class="ex k-rule"><h4 data-i18n="ex.rule"></h4><p data-i18n="motion.rule"></p></div>
+  </div>
+</section>
+
+<!-- ===================== 4. RELATIVITY OF MOTION ===================== -->
+<section class="module" data-module="frames" hidden>
+  <p class="lead" data-i18n="frames.lead"></p>
+  <div class="card scene">
+    <canvas id="cv-frames"></canvas>
+  </div>
+  <div class="controls">
+    <span class="sl"><span data-i18n="frames.frame"></span></span>
+    <div class="pills" id="pills-frames">
+      <button class="pill active" data-action="frames-frame" data-arg="ground" data-i18n="frames.f.ground"></button>
+      <button class="pill" data-action="frames-frame" data-arg="train" data-i18n="frames.f.train"></button>
+      <button class="pill" data-action="frames-frame" data-arg="walker" data-i18n="frames.f.walker"></button>
+    </div>
+    <label class="sl"><span data-i18n="frames.vt"></span>
+      <input type="range" min="0" max="20" step="1" value="10" data-param="fr-vt"><b id="val-fr-vt">10 m/s</b></label>
+    <label class="sl"><span data-i18n="frames.vw"></span>
+      <input type="range" min="-5" max="5" step="1" value="2" data-param="fr-vw"><b id="val-fr-vw">2 m/s</b></label>
+  </div>
+  <div class="card panel">
+    <table class="vel-table">
+      <tr><td data-i18n="frames.row.ground"></td><td id="vt-ground">0 m/s</td></tr>
+      <tr><td data-i18n="frames.row.train"></td><td id="vt-train">0 m/s</td></tr>
+      <tr><td data-i18n="frames.row.walker"></td><td id="vt-walker">0 m/s</td></tr>
+    </table>
+    <p class="formula" id="frames-formula"></p>
+  </div>
+  <div class="explain">
+    <div class="ex k-see"><h4 data-i18n="ex.see"></h4><p data-i18n="frames.see"></p></div>
+    <div class="ex k-why"><h4 data-i18n="ex.why"></h4><p data-i18n="frames.why"></p></div>
+    <div class="ex k-rule"><h4 data-i18n="ex.rule"></h4><p data-i18n="frames.rule"></p></div>
+  </div>
+</section>
+
+<!-- ===================== 5. GRAPHS ===================== -->
+<section class="module" data-module="graphs" hidden>
+  <p class="lead" data-i18n="graphs.lead"></p>
+  <div class="card scene">
+    <canvas id="cv-track"></canvas>
+    <div class="readouts">
+      <div class="chip"><span>t</span><b id="ro-gr-t">0.0 s</b></div>
+      <div class="chip c-disp"><span>x</span><b id="ro-gr-x">0.0 m</b></div>
+      <div class="chip c-vel"><span>v</span><b id="ro-gr-v">0.0 m/s</b></div>
+      <div class="chip c-vel"><span data-i18n="graphs.ro.area"></span><b id="ro-gr-area">0.0 m</b></div>
+    </div>
+  </div>
+  <div class="graphs-grid">
+    <div class="card scene"><canvas id="cv-gx" class="graph-cv"></canvas></div>
+    <div class="card scene"><canvas id="cv-gv" class="graph-cv"></canvas></div>
+  </div>
+  <div class="controls">
+    <div class="pills" id="pills-graphs">
+      <button class="pill" data-action="graphs-preset" data-arg="rest" data-i18n="graphs.p.rest"></button>
+      <button class="pill active" data-action="graphs-preset" data-arg="uni" data-i18n="graphs.p.uni"></button>
+      <button class="pill" data-action="graphs-preset" data-arg="acc" data-i18n="graphs.p.acc"></button>
+      <button class="pill" data-action="graphs-preset" data-arg="dec" data-i18n="graphs.p.dec"></button>
+      <button class="pill" data-action="graphs-preset" data-arg="trip" data-i18n="graphs.p.trip"></button>
+    </div>
+    <button class="btn primary" data-action="graphs-start" data-i18n="common.start"></button>
+    <button class="btn" data-action="graphs-pause" id="btn-graphs-pause"></button>
+    <button class="btn" data-action="graphs-reset" data-i18n="common.reset"></button>
+  </div>
+  <div class="explain">
+    <div class="ex k-see"><h4 data-i18n="ex.see"></h4><p data-i18n="graphs.see"></p></div>
+    <div class="ex k-why"><h4 data-i18n="ex.why"></h4><p data-i18n="graphs.why"></p></div>
+    <div class="ex k-rule"><h4 data-i18n="ex.rule"></h4><p data-i18n="graphs.rule"></p></div>
+  </div>
+</section>
+
+</main>
+<footer data-i18n="app.foot"></footer>
+<script>
+/* ============================ I18N ============================ */
+const I18N = {
+en: {
+ "app.title":"Motion Lab",
+ "app.sub":"Interactive kinematics: path, velocity, frames of reference and graphs · grades 7–9",
+ "app.foot":"Motion Lab · a single-file app for physics lessons",
+ "tab.path":"Path & displacement","tab.speed":"Average speed","tab.motion":"Types of motion",
+ "tab.frames":"Relativity of motion","tab.graphs":"Graphs",
+ "common.start":"Start","common.reset":"Reset","common.pause":"Pause","common.resume":"Resume",
+ "ex.see":"What we see","ex.why":"Why","ex.rule":"The rule",
+ "u.m":"m","u.s":"s","u.ms":"m/s","u.ms2":"m/s²","u.kmh":"km/h",
+
+ "path.lead":"Drag the rover with a mouse or finger — a trajectory is drawn behind it. Watch the two counters.",
+ "path.ro.s":"Path S","path.ro.d":"Displacement |d|",
+ "path.demo":"Demo: a loop",
+ "path.hint.turn":"The path follows the curve, the displacement is the straight line — the curve is always longer!",
+ "path.hint.zero":"Back at the start: the path is large, and the displacement is zero!",
+ "path.lbl.start":"start","path.lbl.traj":"trajectory","path.lbl.d":"d",
+ "path.see":"The orange line is the trajectory. Path S is its length. The blue arrow from the start to the rover is the displacement d.",
+ "path.why":"The path only accumulates: every metre travelled is added. Displacement is just “start → finish”, so it can shrink and even become zero.",
+ "path.rule":"The path can never decrease, and |d| ≤ S. They are equal only for straight-line motion without turning back.",
+
+ "speed.lead":"A classic: half the way at v₁, half at v₂. Everyone shouts “45”. Let's check.",
+ "speed.mode.dist":"Equal distances","speed.mode.time":"Equal time intervals",
+ "speed.v1":"Speed v₁","speed.v2":"Speed v₂",
+ "speed.ro.inst":"Instantaneous v","speed.ro.avg":"Average so far","speed.ro.ghost":"Ghost v",
+ "speed.lbl.real":"real car","speed.lbl.ghost":"ghost: arithmetic mean",
+ "speed.lbl.halfdist":"½ of distance","speed.lbl.halftime":"½ of time",
+ "speed.res.dist":"The true average is {a} km/h — less than the arithmetic mean {b} km/h. The slow half eats up more time!",
+ "speed.res.time":"A tie! With equal time intervals the average is exactly (v₁+v₂)/2 = {b} km/h.",
+ "speed.see":"Two cars. The real one drives half of the route at v₁ and half at v₂. The ghost drives at the arithmetic mean the whole time.",
+ "speed.why":"Average speed is the whole path divided by the whole time: v = S/t. With equal distances the car spends more time on the slow half, so the slow speed “weighs” more.",
+ "speed.rule":"Equal distances: v = 2v₁v₂/(v₁+v₂) — the harmonic mean. Equal time intervals: v = (v₁+v₂)/2.",
+
+ "motion.lead":"Every half second the car leaves a strobe mark. The spacing of the marks is the fingerprint of the motion type.",
+ "motion.type.uni":"Uniform","motion.type.acc":"Uniformly accelerated","motion.type.dec":"Uniformly decelerated",
+ "motion.v0":"Initial speed v₀","motion.a":"Acceleration a",
+ "motion.see":"The car leaves a mark every 0.5 s, like on a stroboscopic photo. The green arrow is the velocity, the pink one is the acceleration.",
+ "motion.why":"In uniform motion the gaps between marks are equal. If the speed grows, the marks spread out; if it drops, they bunch together.",
+ "motion.rule":"Acceleration tells how the velocity changes: v = v₀ + at. Uniformly decelerated motion is just uniformly accelerated motion with a < 0.",
+
+ "frames.lead":"A train passes a platform, a passenger walks inside the train. Switch the frame of reference — the “eyes” we watch with.",
+ "frames.frame":"Frame of reference:",
+ "frames.f.ground":"Platform","frames.f.train":"Train","frames.f.walker":"Passenger",
+ "frames.vt":"Train speed v₁","frames.vw":"Passenger speed in the train v₂",
+ "frames.row.ground":"Trees & platform","frames.row.train":"Train","frames.row.walker":"Passenger",
+ "frames.formula":"Relative to the ground: v = v₁ + v₂ = {vt} + {vw} = {s} m/s",
+ "frames.see":"The same motion looks different in different frames. In the train's frame the trees fly backwards and the passenger strolls slowly.",
+ "frames.why":"Motion is relative: a body's velocity depends on the frame you measure it from. There is no “absolute” rest.",
+ "frames.rule":"For motion along one line velocities add with their signs: v = v₁ + v₂. Walking towards the locomotive adds, walking back subtracts.",
+
+ "graphs.lead":"On top the body moves along a straight line; below, the same story is told in the language of graphs — drawn live.",
+ "graphs.p.rest":"At rest","graphs.p.uni":"Uniform","graphs.p.acc":"Speeding up","graphs.p.dec":"Slowing down","graphs.p.trip":"A journey",
+ "graphs.ro.area":"Area under v(t)",
+ "graphs.ax.x":"x, m","graphs.ax.v":"v, m/s","graphs.ax.t":"t, s",
+ "graphs.see":"The x(t) and v(t) graphs are drawn synchronously with the motion. The shaded region is the area under v(t).",
+ "graphs.why":"The steeper x(t) is, the faster the body moves: velocity is the rate of change of the coordinate. A horizontal x(t) means the body is at rest.",
+ "graphs.rule":"The slope of x(t) is the velocity. The slope of v(t) is the acceleration. The area under v(t) equals the distance travelled."
+},
+uk: {
+ "app.title":"Лабораторія руху",
+ "app.sub":"Інтерактивна кінематика: шлях, швидкість, системи відліку та графіки · 7–9 клас",
+ "app.foot":"Лабораторія руху · застосунок в одному файлі для уроків фізики",
+ "tab.path":"Шлях і переміщення","tab.speed":"Середня швидкість","tab.motion":"Види руху",
+ "tab.frames":"Відносність руху","tab.graphs":"Графіки",
+ "common.start":"Старт","common.reset":"Скинути","common.pause":"Пауза","common.resume":"Продовжити",
+ "ex.see":"Що бачимо","ex.why":"Чому","ex.rule":"Правило",
+ "u.m":"м","u.s":"с","u.ms":"м/с","u.ms2":"м/с²","u.kmh":"км/год",
+
+ "path.lead":"Тягніть ровер мишкою або пальцем — за ним малюється траєкторія. Стежте за двома лічильниками.",
+ "path.ro.s":"Шлях S","path.ro.d":"Переміщення |d|",
+ "path.demo":"Демо: петля",
+ "path.hint.turn":"Шлях — уздовж кривої, переміщення — по прямій. Крива завжди довша!",
+ "path.hint.zero":"Повернулись у старт: шлях великий, а переміщення дорівнює нулю!",
+ "path.lbl.start":"старт","path.lbl.traj":"траєкторія","path.lbl.d":"d",
+ "path.see":"Помаранчева лінія — траєкторія. Шлях S — це її довжина. Синя стрілка від старту до ровера — переміщення d.",
+ "path.why":"Шлях лише накопичується: кожен пройдений метр додається. Переміщення — це тільки «старт → фініш», тому воно може зменшуватись і навіть стати нулем.",
+ "path.rule":"Шлях не може зменшуватися, і завжди |d| ≤ S. Рівні вони лише за прямолінійного руху без розворотів.",
+
+ "speed.lead":"Класична задача: половину шляху — зі швидкістю v₁, половину — з v₂. Усі кричать «45». Перевірмо.",
+ "speed.mode.dist":"Однакові відстані","speed.mode.time":"Однакові проміжки часу",
+ "speed.v1":"Швидкість v₁","speed.v2":"Швидкість v₂",
+ "speed.ro.inst":"Миттєва v","speed.ro.avg":"Середня досі","speed.ro.ghost":"Привид v",
+ "speed.lbl.real":"реальне авто","speed.lbl.ghost":"привид: середнє арифметичне",
+ "speed.lbl.halfdist":"½ шляху","speed.lbl.halftime":"½ часу",
+ "speed.res.dist":"Справжня середня — {a} км/год, менша за середнє арифметичне {b} км/год. Повільна половина «з'їдає» більше часу!",
+ "speed.res.time":"Нічия! За однакових проміжків часу середня — саме (v₁+v₂)/2 = {b} км/год.",
+ "speed.see":"Два авто. Реальне їде половину маршруту зі швидкістю v₁, а половину — з v₂. Привид увесь час їде із середнім арифметичним.",
+ "speed.why":"Середня швидкість — це весь шлях, поділений на весь час: v = S/t. За однакових відстаней авто довше їде повільною половиною, тож повільна швидкість «важить» більше.",
+ "speed.rule":"Однакові відстані: v = 2v₁v₂/(v₁+v₂) — середнє гармонічне. Однакові проміжки часу: v = (v₁+v₂)/2.",
+
+ "motion.lead":"Кожні пів секунди авто лишає мітку-«спалах». Відстані між мітками — це відбиток типу руху.",
+ "motion.type.uni":"Рівномірний","motion.type.acc":"Рівноприскорений","motion.type.dec":"Рівносповільнений",
+ "motion.v0":"Початкова швидкість v₀","motion.a":"Прискорення a",
+ "motion.see":"Авто лишає мітку кожні 0,5 с, як на стробоскопічному фото. Зелена стрілка — швидкість, рожева — прискорення.",
+ "motion.why":"За рівномірного руху відстані між мітками однакові. Якщо швидкість зростає — мітки розбігаються, якщо спадає — збігаються.",
+ "motion.rule":"Прискорення показує, як змінюється швидкість: v = v₀ + at. Рівносповільнений рух — це рівноприскорений із a < 0.",
+
+ "frames.lead":"Потяг їде повз платформу, пасажир іде вагоном. Перемикайте систему відліку — «очі», якими дивимось.",
+ "frames.frame":"Система відліку:",
+ "frames.f.ground":"Платформа","frames.f.train":"Потяг","frames.f.walker":"Пасажир",
+ "frames.vt":"Швидкість потяга v₁","frames.vw":"Швидкість пасажира у вагоні v₂",
+ "frames.row.ground":"Дерева й платформа","frames.row.train":"Потяг","frames.row.walker":"Пасажир",
+ "frames.formula":"Відносно землі: v = v₁ + v₂ = {vt} + {vw} = {s} м/с",
+ "frames.see":"Той самий рух у різних системах відліку виглядає по-різному. У системі потяга дерева «летять» назад, а пасажир повільно крокує.",
+ "frames.why":"Рух — відносний: швидкість тіла залежить від того, звідки її вимірюють. «Абсолютного» спокою не існує.",
+ "frames.rule":"Якщо тіла рухаються вздовж однієї прямої, швидкості додаються з урахуванням знаку: v = v₁ + v₂. Крок до локомотива — додає, крок назад — віднімає.",
+
+ "graphs.lead":"Зверху тіло рухається по прямій; знизу та сама історія мовою графіків x(t) і v(t) — вони малюються синхронно з рухом.",
+ "graphs.p.rest":"Спокій","graphs.p.uni":"Рівномірний","graphs.p.acc":"Рівноприскорений","graphs.p.dec":"Рівносповільнений","graphs.p.trip":"Подорож",
+ "graphs.ro.area":"Площа під v(t)",
+ "graphs.ax.x":"x, м","graphs.ax.v":"v, м/с","graphs.ax.t":"t, с",
+ "graphs.see":"Графіки x(t) і v(t) малюються синхронно з рухом. Зафарбована ділянка — площа під графіком v(t).",
+ "graphs.why":"Чим крутіший графік x(t), тим швидший рух: швидкість — це темп зміни координати. Горизонтальна ділянка x(t) — тіло стоїть.",
+ "graphs.rule":"Нахил x(t) — це швидкість. Нахил v(t) — це прискорення. Площа під графіком v(t) дорівнює пройденому шляху."
+}
+};
+
+/* ============================ CORE ============================ */
+let lang = 'uk', theme = 'dark', activeTab = 'path';
+const $ = s => document.querySelector(s);
+const PAL = {};
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const mod = (a,b) => ((a % b) + b) % b;
+function T(k){ return I18N[lang][k] ?? I18N.en[k] ?? k; }
+function fmt(n,d=1){ let s = n.toFixed(d); return lang==='uk' ? s.replace('.',',') : s; }
+function tpl(k,vars){ let s = T(k); for(const key in vars) s = s.replace('{'+key+'}', vars[key]); return s; }
+
+function readPalette(){
+  const cs = getComputedStyle(document.documentElement);
+  for(const k of ['bg','surface','surface2','ink','muted','line','path','disp','vel','acc','ghost'])
+    PAL[k] = cs.getPropertyValue('--'+k).trim();
+}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const s = I18N[lang][el.dataset.i18n];
+    if(s != null) el.textContent = s;
+  });
+  document.documentElement.lang = lang === 'uk' ? 'uk' : 'en';
+  document.title = lang === 'uk' ? 'Лабораторія руху — кінематика' : 'Motion Lab — Kinematics';
+  refreshParamLabels();
+  refreshPauseLabels();
+}
+function ctx2d(cv){
+  const r = cv.getBoundingClientRect();
+  if(r.width < 5 || r.height < 5) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.round(r.width*dpr), H = Math.round(r.height*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cv._w = r.width; cv._h = r.height;
+  return ctx;
+}
+function dotGrid(ctx,w,h){
+  ctx.save(); ctx.fillStyle = PAL.line; ctx.globalAlpha = .55;
+  for(let x=18; x<w; x+=36) for(let y=18; y<h; y+=36) ctx.fillRect(x-1,y-1,2,2);
+  ctx.restore();
+}
+function arrow(ctx,x1,y1,x2,y2,color,w=2.5,dash=null){
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy);
+  if(L < 3) return;
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const a = Math.atan2(dy,dx), hs = 7 + w;
+  ctx.beginPath(); ctx.moveTo(x2,y2);
+  ctx.lineTo(x2 - hs*Math.cos(a-0.45), y2 - hs*Math.sin(a-0.45));
+  ctx.lineTo(x2 - hs*Math.cos(a+0.45), y2 - hs*Math.sin(a+0.45));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function drawCar(ctx,x,y,color,scale=1){
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(-17,-13,34,10,3); ctx.fill();          // body
+  ctx.beginPath(); ctx.roundRect(-9,-20,17,8,[4,4,0,0]); ctx.fill(); // cabin
+  ctx.fillStyle = PAL.bg; ctx.beginPath(); ctx.roundRect(-6,-18,11,5,2); ctx.fill(); // window
+  ctx.fillStyle = PAL.ink;
+  ctx.beginPath(); ctx.arc(-9,-2,4,0,7); ctx.arc(9,-2,4,0,7); ctx.fill(); // wheels
+  ctx.restore();
+}
+function setPill(btn){
+  btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p === btn));
+}
+function setTab(t){
+  activeTab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('.module').forEach(s => s.hidden = s.dataset.module !== t);
+}
+function refreshParamLabels(){
+  $('#val-sp-v1').textContent = Speed.v1 + ' ' + T('u.kmh');
+  $('#val-sp-v2').textContent = Speed.v2 + ' ' + T('u.kmh');
+  $('#val-mo-v0').textContent = Motion.v0 + ' ' + T('u.ms');
+  $('#val-mo-a').textContent  = fmt(Motion.a) + ' ' + T('u.ms2');
+  $('#val-fr-vt').textContent = Frames.vt + ' ' + T('u.ms');
+  $('#val-fr-vw').textContent = Frames.vw + ' ' + T('u.ms');
+}
+/* Shared lifecycle for the animated scenes (Speed, Motion, Graphs).
+   Each scene supplies its own reset(), advance(dt) and render();
+   this mixin provides the common start / pause / step / draw wrappers. */
+const Animated = {
+  running:false, paused:false,
+  start(){ this.reset(); this.running = true; this.paused = false; },
+  togglePause(){ this.paused = !this.paused; },
+  step(dt){ if(this.running && !this.paused) this.advance(dt); },
+  draw(){ this.render(); }
+};
+const PAUSE_BTN = { speed:'#btn-speed-pause', motion:'#btn-motion-pause', graphs:'#btn-graphs-pause' };
+function refreshPauseLabels(){
+  for(const key in PAUSE_BTN){
+    const b = $(PAUSE_BTN[key]); if(!b) continue;
+    b.textContent = SCENES[key].paused ? T('common.resume') : T('common.pause');
+  }
+}
+
+/* ==================== 1. PATH vs DISPLACEMENT ==================== */
+const PX_PER_M = 12;
+const Path = {
+  cv:null, pts:[], len:0, start:null, pos:null, drag:false, demoT:null, hintKey:'',
+  init(){
+    this.cv = $('#cv-path');
+    const cv = this.cv;
+    cv.addEventListener('pointerdown', e => {
+      const r = cv.getBoundingClientRect();
+      this.ensure(r.width, r.height);
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if(Math.hypot(x - this.pos.x, y - this.pos.y) < 34){
+        this.drag = true; this.demoT = null;
+        cv.setPointerCapture(e.pointerId);
+        cv.style.cursor = 'grabbing';
+      }
+    });
+    cv.addEventListener('pointermove', e => {
+      if(!this.drag) return;
+      const r = cv.getBoundingClientRect();
+      this.moveTo(clamp(e.clientX - r.left, 16, r.width - 16),
+                  clamp(e.clientY - r.top, 16, r.height - 16));
+    });
+    const up = () => { this.drag = false; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+  },
+  ensure(w,h){
+    if(!this.start){
+      this.start = { x: w*0.18, y: h*0.58 };
+      this.pos = { ...this.start };
+    }
+  },
+  reset(){
+    this.pts = []; this.len = 0; this.start = null; this.pos = null;
+    this.demoT = null; this.hintKey = '';
+  },
+  demo(){ this.reset(); this.demoT = 0; },
+  moveTo(nx,ny){
+    const d = Math.hypot(nx - this.pos.x, ny - this.pos.y);
+    if(d > 1.2){
+      this.len += d;
+      this.pos = { x:nx, y:ny };
+      this.pts.push({ x:nx, y:ny });
+      if(this.pts.length > 3000) this.pts.splice(0, this.pts.length - 3000);
+    }
+  },
+  step(dt){
+    if(this.demoT == null) return;
+    const w = this.cv._w || 800, h = this.cv._h || 400;
+    this.ensure(w,h);
+    this.demoT += dt;
+    const DUR = 7.0;
+    const ease = k => 0.5 - 0.5*Math.cos(Math.PI*clamp(k,0,1));
+    const u = clamp(this.demoT / DUR, 0, 1);
+    // an elliptical loop starting and ending at the start point:
+    // displacement grows to a maximum on the far side, then shrinks back to zero
+    const Rx = Math.min(190, (w - this.start.x - 40) / 2);
+    const Ry = Math.min(120, h * 0.30);
+    const cx = this.start.x + Rx, cy = this.start.y;
+    const ang = Math.PI + ease(u) * Math.PI * 2;
+    this.moveTo(cx + Rx * Math.cos(ang), cy + Ry * Math.sin(ang));
+    if(u >= 1) this.demoT = null;
+  },
+  draw(){
+    const ctx = ctx2d(this.cv); if(!ctx) return;
+    const w = this.cv._w, h = this.cv._h;
+    this.ensure(w,h);
+    ctx.clearRect(0,0,w,h);
+    dotGrid(ctx,w,h);
+    // trajectory
+    if(this.pts.length > 1){
+      ctx.strokeStyle = PAL.path; ctx.lineWidth = 3;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(this.pts[0].x, this.pts[0].y);
+      for(const p of this.pts) ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      const mid = this.pts[Math.floor(this.pts.length/2)];
+      ctx.fillStyle = PAL.path; ctx.font = '600 12px Inter';
+      ctx.fillText(T('path.lbl.traj'), mid.x + 10, mid.y - 10);
+    }
+    // displacement vector
+    const dpx = Math.hypot(this.pos.x - this.start.x, this.pos.y - this.start.y);
+    if(dpx > 4){
+      arrow(ctx, this.start.x, this.start.y, this.pos.x, this.pos.y, PAL.disp, 2.5, [7,6]);
+      const lx = (this.start.x+this.pos.x)/2 + 8, ly = (this.start.y+this.pos.y)/2 + 18;
+      ctx.fillStyle = PAL.disp; ctx.font = '700 15px "Space Mono",monospace';
+      const letter = T('path.lbl.d');
+      ctx.fillText(letter, lx, ly);
+      // vector over-arrow above the letter (drawn, not a font glyph)
+      const aw = ctx.measureText(letter).width, ay = ly - 16;
+      ctx.strokeStyle = PAL.disp; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(lx - 1, ay); ctx.lineTo(lx + aw + 2, ay); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(lx + aw + 4, ay);
+      ctx.lineTo(lx + aw - 1, ay - 3);
+      ctx.lineTo(lx + aw - 1, ay + 3);
+      ctx.closePath(); ctx.fill();
+    }
+    // start marker
+    ctx.strokeStyle = PAL.muted; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(this.start.x, this.start.y, 7, 0, 7); ctx.stroke();
+    ctx.fillStyle = PAL.muted; ctx.font = '600 12px Inter';
+    ctx.fillText(T('path.lbl.start'), this.start.x - 14, this.start.y + 24);
+    // rover
+    ctx.fillStyle = PAL.surface2; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(this.pos.x, this.pos.y, 13, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PAL.path;
+    ctx.beginPath(); ctx.arc(this.pos.x, this.pos.y, 4, 0, 7); ctx.fill();
+    // readouts + hint
+    const S = this.len / PX_PER_M, d = dpx / PX_PER_M;
+    $('#ro-path-s').textContent = fmt(S) + ' ' + T('u.m');
+    $('#ro-path-d').textContent = fmt(d) + ' ' + T('u.m');
+    this.hintKey = (S > 4 && d < 0.5) ? 'path.hint.zero'
+                 : (S > 2.5 && d < S - 1.5) ? 'path.hint.turn' : '';
+    $('#path-hint').textContent = this.hintKey ? T(this.hintKey) : '';
+  }
+};
+
+/* ==================== 2. AVERAGE SPEED ==================== */
+const Speed = {
+  mode:'dist', v1:30, v2:60, t:0, running:false, done:false, TS:6, L:200, TT:16,
+  get m1(){ return this.v1/3.6 }, get m2(){ return this.v2/3.6 },
+  get vg(){ return (this.m1 + this.m2)/2 },
+  setMode(m,btn){ setPill(btn); this.mode = m; this.reset(); },
+  reset(){ this.t = 0; this.running = false; this.done = false; this.paused = false; },
+  // returns {x, seg} for the real car at time t
+  main(t){
+    if(this.mode === 'dist'){
+      const t1 = (this.L/2)/this.m1;
+      if(t <= t1) return { x: this.m1*t, seg: 1 };
+      return { x: Math.min(this.L, this.L/2 + this.m2*(t - t1)), seg: 2 };
+    } else {
+      const th = this.TT/2;
+      if(t <= th) return { x: this.m1*t, seg: 1 };
+      return { x: this.m1*th + this.m2*(Math.min(t,this.TT) - th), seg: 2 };
+    }
+  },
+  endT(){
+    return this.mode === 'dist'
+      ? Math.max((this.L/2)/this.m1 + (this.L/2)/this.m2, this.L/this.vg)
+      : this.TT;
+  },
+  advance(dt){
+    this.t += dt * this.TS;
+    if(this.t >= this.endT()){
+      this.t = this.endT();
+      this.running = false; this.done = true;
+    }
+  },
+  render(){
+    const cv = $('#cv-speed'), ctx = ctx2d(cv); if(!ctx) return;
+    const w = cv._w, h = cv._h;
+    ctx.clearRect(0,0,w,h);
+    const x0 = 60, x1 = w - 44;
+    const Ltot = this.mode === 'dist' ? this.L : this.vg * this.TT;
+    const mpx = (x1 - x0) / Ltot;
+    const y1 = h*0.42, y2 = h*0.80;
+    const m = this.main(this.t);
+    const gx = Math.min(Ltot, this.vg * this.t);
+    // lanes
+    for(const y of [y1, y2]){
+      ctx.strokeStyle = PAL.line; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    }
+    // segment tint on real lane + midpoint marker
+    let midM;             // metres where v switches
+    if(this.mode === 'dist') midM = this.L/2;
+    else midM = this.m1 * this.TT/2;
+    const midX = x0 + midM*mpx;
+    ctx.lineWidth = 5; ctx.globalAlpha = .5;
+    ctx.strokeStyle = PAL.path;
+    ctx.beginPath(); ctx.moveTo(x0,y1); ctx.lineTo(midX,y1); ctx.stroke();
+    ctx.strokeStyle = PAL.disp;
+    ctx.beginPath(); ctx.moveTo(midX,y1); ctx.lineTo(x1,y1); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = PAL.muted; ctx.setLineDash([5,5]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(midX, y1-30); ctx.lineTo(midX, y1+14); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = PAL.muted; ctx.font = '600 11px Inter'; ctx.textAlign = 'center';
+    ctx.fillText(T(this.mode==='dist' ? 'speed.lbl.halfdist' : 'speed.lbl.halftime'), midX, y1 - 38);
+    // v labels over halves
+    ctx.font = '700 12px "Space Mono",monospace';
+    ctx.fillStyle = PAL.path;
+    ctx.fillText('v₁ = ' + this.v1 + ' ' + T('u.kmh'), (x0+midX)/2, y1 - 56);
+    ctx.fillStyle = PAL.disp;
+    ctx.fillText('v₂ = ' + this.v2 + ' ' + T('u.kmh'), (midX+x1)/2, y1 - 56);
+    ctx.textAlign = 'left';
+    // finish flags
+    for(const y of [y1,y2]){
+      ctx.fillStyle = PAL.ink;
+      ctx.fillRect(x1+6, y-30, 2, 30);
+      for(let i=0;i<3;i++) for(let j=0;j<2;j++){
+        ctx.fillStyle = (i+j)%2 ? PAL.ink : PAL.bg;
+        ctx.fillRect(x1+8+i*5, y-30+j*5, 5, 5);
+      }
+    }
+    // lane captions
+    ctx.font = '600 11.5px Inter';
+    ctx.fillStyle = PAL.vel;   ctx.fillText(T('speed.lbl.real'),  x0, y1 + 22);
+    ctx.fillStyle = PAL.ghost; ctx.fillText(T('speed.lbl.ghost'), x0, y2 + 22);
+    // cars
+    drawCar(ctx, x0 + m.x*mpx, y1, PAL.vel);
+    drawCar(ctx, x0 + gx*mpx, y2, PAL.ghost);
+    // readouts
+    const started = this.t > 0.001;
+    $('#ro-sp-t').textContent = fmt(this.t) + ' ' + T('u.s');
+    const instV = m.seg === 1 ? this.v1 : this.v2;
+    $('#ro-sp-inst').textContent = started && (this.running||this.done) ? instV + ' ' + T('u.kmh') : '—';
+    $('#ro-sp-avg').textContent  = started ? fmt(m.x/this.t*3.6) + ' ' + T('u.kmh') : '—';
+    $('#ro-sp-ghost').textContent = fmt(this.vg*3.6) + ' ' + T('u.kmh');
+    // result line
+    let res = '';
+    if(this.done){
+      const b = fmt((this.v1+this.v2)/2);
+      if(this.mode === 'dist'){
+        const real = this.L / ((this.L/2)/this.m1 + (this.L/2)/this.m2) * 3.6;
+        res = tpl('speed.res.dist', { a: fmt(real), b });
+      } else res = tpl('speed.res.time', { b });
+    }
+    $('#speed-result').textContent = res;
+  }
+};
+
+/* ==================== 3. TYPES OF MOTION ==================== */
+const Motion = {
+  type:'uni', v0:6, a:1.5, t:0, x:0, v:0, running:false, dots:[], nextDot:0, LTRACK:120,
+  get asign(){ return this.type==='uni' ? 0 : this.type==='acc' ? this.a : -this.a; },
+  setType(arg,btn){
+    setPill(btn); this.type = arg;
+    const dv = { uni:6, acc:2, dec:12 }[arg];
+    this.v0 = dv;
+    document.querySelector('[data-param="mo-v0"]').value = dv;
+    $('#sl-mo-a').style.display = arg === 'uni' ? 'none' : '';
+    refreshParamLabels();
+    this.reset();
+  },
+  reset(){ this.t = 0; this.x = 0; this.v = this.v0; this.dots = [0]; this.nextDot = 0.5; this.running = false; this.paused = false; },
+  advance(dt){
+    this.t += dt;
+    this.v = Math.max(0, this.v0 + this.asign * this.t);
+    this.x += this.v * dt;
+    while(this.t >= this.nextDot){
+      const td = this.nextDot;
+      const vd = Math.max(0, this.v0 + this.asign * td);
+      let xd;
+      if(this.asign >= 0 || td <= this.v0/this.a)
+        xd = this.v0*td + 0.5*this.asign*td*td;
+      else xd = this.v0*this.v0/(2*this.a);
+      this.dots.push(Math.min(xd, this.LTRACK));
+      this.nextDot += 0.5;
+      if(vd <= 0) break;
+    }
+    if(this.x >= this.LTRACK){ this.x = this.LTRACK; this.running = false; }
+    if(this.type === 'dec' && this.v <= 0) this.running = false;
+  },
+  render(){
+    const cv = $('#cv-motion'), ctx = ctx2d(cv); if(!ctx) return;
+    const w = cv._w, h = cv._h;
+    ctx.clearRect(0,0,w,h);
+    const x0 = 56, x1 = w - 40, y = h*0.66;
+    const mpx = (x1-x0)/this.LTRACK;
+    // road + ticks
+    ctx.strokeStyle = PAL.line; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+    ctx.font = '600 10px "Space Mono",monospace'; ctx.textAlign = 'center';
+    for(let m=0; m<=this.LTRACK; m+=10){
+      const px = x0 + m*mpx;
+      ctx.strokeStyle = PAL.line; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px, y+4); ctx.lineTo(px, y+10); ctx.stroke();
+      if(m % 20 === 0){ ctx.fillStyle = PAL.muted; ctx.fillText(m, px, y+24); }
+    }
+    // strobe dots
+    for(const d of this.dots){
+      ctx.fillStyle = PAL.path;
+      ctx.beginPath(); ctx.arc(x0 + d*mpx, y, 4, 0, 7); ctx.fill();
+    }
+    // car + arrows
+    const cx = x0 + this.x*mpx;
+    drawCar(ctx, cx, y-3, PAL.disp, 1.15);
+    if(this.v > 0.05){
+      arrow(ctx, cx, y-46, cx + this.v*4.5, y-46, PAL.vel, 3);
+      ctx.fillStyle = PAL.vel; ctx.font = '700 12px "Space Mono",monospace';
+      ctx.fillText('v', cx + this.v*4.5 + 14, y-42);
+    }
+    if(this.asign !== 0){
+      arrow(ctx, cx, y-70, cx + Math.sign(this.asign)*34, y-70, PAL.acc, 3);
+      ctx.fillStyle = PAL.acc; ctx.font = '700 12px "Space Mono",monospace';
+      ctx.fillText('a', cx + Math.sign(this.asign)*34 + (this.asign>0?14:-14), y-66);
+    }
+    ctx.textAlign = 'left';
+    $('#ro-mo-t').textContent = fmt(this.t) + ' ' + T('u.s');
+    $('#ro-mo-x').textContent = fmt(this.x) + ' ' + T('u.m');
+    $('#ro-mo-v').textContent = fmt(this.v) + ' ' + T('u.ms');
+  }
+};
+
+/* ==================== 4. RELATIVITY OF MOTION ==================== */
+const Frames = {
+  frame:'ground', vt:10, vw:2, xt:0, xr:20, TRAIN:70, VIEW:96,
+  setFrame(f,btn){ setPill(btn); this.frame = f; },
+  vels(){
+    const vt = this.vt, vw = this.vw;
+    if(this.frame === 'ground') return { g:0, t:vt, w:vt+vw };
+    if(this.frame === 'train')  return { g:-vt, t:0, w:vw };
+    return { g:-(vt+vw), t:-vw, w:0 };
+  },
+  step(dt){
+    this.xt += this.vt * dt;
+    this.xr += this.vw * dt;
+    const lo = 6, hi = this.TRAIN - 6;
+    this.xr = lo + mod(this.xr - lo, hi - lo);
+    if(this.xt > 1e6) this.xt = mod(this.xt, 1e4);
+  },
+  draw(){
+    const cv = $('#cv-frames'), ctx = ctx2d(cv); if(!ctx) return;
+    const w = cv._w, h = cv._h;
+    ctx.clearRect(0,0,w,h);
+    const mpx = w / this.VIEW;
+    const yRail = h * 0.82;
+    // positions in view metres
+    let trainX, treeOff, walkerX;
+    if(this.frame === 'ground'){
+      const span = this.VIEW + this.TRAIN + 24;
+      trainX = mod(this.xt, span) - this.TRAIN - 12;
+      treeOff = 0;
+    } else if(this.frame === 'train'){
+      trainX = (this.VIEW - this.TRAIN)/2;
+      treeOff = this.xt;
+    } else {
+      walkerX = this.VIEW/2;
+      trainX = walkerX - this.xr;
+      treeOff = this.xt + this.xr;
+    }
+    if(walkerX === undefined) walkerX = trainX + this.xr;
+    // ground
+    ctx.strokeStyle = PAL.line; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, yRail+14); ctx.lineTo(w, yRail+14); ctx.stroke();
+    // rails
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, yRail+4); ctx.lineTo(w, yRail+4); ctx.stroke();
+    // trees + fence posts (fixed to the ground frame)
+    const SP = 16;
+    for(let k = -1; k <= this.VIEW/SP + 1; k++){
+      const xm = k*SP - mod(treeOff, SP);
+      const px = xm * mpx;
+      // fence post
+      ctx.strokeStyle = PAL.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px + 6*mpx, yRail+14); ctx.lineTo(px + 6*mpx, yRail+2); ctx.stroke();
+      // tree
+      ctx.strokeStyle = PAL.muted; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(px, yRail+14); ctx.lineTo(px, yRail-16); ctx.stroke();
+      ctx.fillStyle = PAL.vel; ctx.globalAlpha = .8;
+      ctx.beginPath(); ctx.arc(px, yRail-26, 12, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // train
+    const tx = trainX * mpx, tw = this.TRAIN * mpx, th = 46;
+    ctx.fillStyle = PAL.surface2; ctx.strokeStyle = PAL.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(tx, yRail - th, tw, th - 6, 8); ctx.fill(); ctx.stroke();
+    // windows
+    ctx.fillStyle = PAL.disp; ctx.globalAlpha = .35;
+    for(let m = 5; m < this.TRAIN - 4; m += 7)
+      ctx.fillRect(tx + m*mpx, yRail - th + 8, 4*mpx, 14);
+    ctx.globalAlpha = 1;
+    // wheels
+    ctx.fillStyle = PAL.ink;
+    for(let m = 6; m < this.TRAIN; m += 12){
+      ctx.beginPath(); ctx.arc(tx + m*mpx, yRail - 2, 6, 0, 7); ctx.fill();
+    }
+    // walker (inside the train, above the floor)
+    const wx = walkerX * mpx, wy = yRail - 14;
+    ctx.strokeStyle = PAL.path; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(wx, wy); ctx.lineTo(wx, wy - 12);            // body
+    ctx.moveTo(wx, wy); ctx.lineTo(wx - 5, wy + 9);          // legs
+    ctx.moveTo(wx, wy); ctx.lineTo(wx + 5, wy + 9);
+    ctx.moveTo(wx, wy - 9); ctx.lineTo(wx + 6*Math.sign(this.vw || 1), wy - 4); // arm
+    ctx.stroke();
+    ctx.fillStyle = PAL.path;
+    ctx.beginPath(); ctx.arc(wx, wy - 17, 5, 0, 7); ctx.fill();
+    // velocity arrows in the current frame
+    const V = this.vels(), AS = 5.5;
+    const alab = (x,y,val,color) => {
+      if(Math.abs(val) < 0.05) return;
+      arrow(ctx, x, y, x + val*AS, y, color, 3);
+      ctx.fillStyle = color; ctx.font = '700 12px "Space Mono",monospace';
+      ctx.textAlign = val >= 0 ? 'left' : 'right';
+      ctx.fillText(fmt(val,0) + ' ' + T('u.ms'), x + val*AS + Math.sign(val)*10, y + 4);
+      ctx.textAlign = 'left';
+    };
+    alab(tx + tw/2, yRail - th - 18, V.t, PAL.disp);
+    alab(wx, yRail - th - 46, V.w, PAL.path);
+    alab(3*SP*mpx - mod(treeOff,SP)*mpx, yRail - 56, V.g, PAL.vel);
+    // table + formula
+    $('#vt-ground').textContent = fmt(V.g,0) + ' ' + T('u.ms');
+    $('#vt-train').textContent  = fmt(V.t,0) + ' ' + T('u.ms');
+    $('#vt-walker').textContent = fmt(V.w,0) + ' ' + T('u.ms');
+    const vwS = this.vw < 0 ? '(' + fmt(this.vw,0) + ')' : fmt(this.vw,0);
+    $('#frames-formula').textContent =
+      tpl('frames.formula', { vt: fmt(this.vt,0), vw: vwS, s: fmt(this.vt + this.vw,0) });
+  }
+};
+
+/* ==================== 5. GRAPHS ==================== */
+const Graphs = {
+  preset:'uni', t:0, running:false, samples:[], dots:[], nextDot:1,
+  defs: {
+    rest:[{d:10,v:0,a:0}],
+    uni: [{d:10,v:6,a:0}],
+    acc: [{d:8,v:0,a:1.5}],
+    dec: [{d:8,v:12,a:-1.5}],
+    trip:[{d:4,v:0,a:2.5},{d:4,v:10,a:0},{d:4,v:10,a:-2.5}]
+  },
+  D:0, xmax:10, vmax:1,
+  setPreset(p,btn){ setPill(btn); this.preset = p; this.reset(); },
+  reset(){
+    const ph = this.defs[this.preset];
+    this.D = ph.reduce((s,p) => s + p.d, 0);
+    let x = 0, vm = 0;
+    for(const p of ph){
+      vm = Math.max(vm, p.v, p.v + p.a*p.d);
+      x += p.v*p.d + 0.5*p.a*p.d*p.d;
+    }
+    this.xmax = Math.max(10, x);
+    this.vmax = Math.max(1, vm);
+    this.t = 0; this.running = false;
+    this.samples = [{ t:0, x:0, v:this.defs[this.preset][0].v }];
+    this.dots = [0]; this.nextDot = 1; this.paused = false;
+  },
+  stateAt(t){
+    let x = 0, tt = t;
+    for(const p of this.defs[this.preset]){
+      if(tt <= p.d) return { x: x + p.v*tt + 0.5*p.a*tt*tt, v: Math.max(0, p.v + p.a*tt) };
+      x += p.v*p.d + 0.5*p.a*p.d*p.d;
+      tt -= p.d;
+    }
+    const lp = this.defs[this.preset].at(-1);
+    return { x, v: Math.max(0, lp.v + lp.a*lp.d) };
+  },
+  advance(dt){
+    this.t = Math.min(this.D, this.t + dt);
+    const s = this.stateAt(this.t);
+    this.samples.push({ t: this.t, x: s.x, v: s.v });
+    while(this.nextDot <= this.t){
+      this.dots.push(this.stateAt(this.nextDot).x);
+      this.nextDot += 1;
+    }
+    if(this.t >= this.D) this.running = false;
+  },
+  niceStep(range){
+    const raw = range / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    for(const m of [1,2,5,10]) if(raw <= m*p) return m*p;
+    return 10*p;
+  },
+  drawTrack(){
+    const cv = $('#cv-track'), ctx = ctx2d(cv); if(!ctx) return;
+    const w = cv._w, h = cv._h;
+    ctx.clearRect(0,0,w,h);
+    const x0 = 54, x1 = w - 34, y = h*0.58;
+    const mpx = (x1-x0)/this.xmax;
+    ctx.strokeStyle = PAL.line; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+    ctx.font = '600 10px "Space Mono",monospace'; ctx.fillStyle = PAL.muted; ctx.textAlign = 'center';
+    ctx.fillText('0', x0, y+20);
+    ctx.fillText(fmt(this.xmax,0) + ' ' + T('u.m'), x1, y+20);
+    ctx.textAlign = 'left';
+    for(const d of this.dots){
+      ctx.fillStyle = PAL.path;
+      ctx.beginPath(); ctx.arc(x0 + d*mpx, y, 3.5, 0, 7); ctx.fill();
+    }
+    const cur = this.samples.at(-1);
+    ctx.fillStyle = PAL.disp; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x0 + cur.x*mpx, y, 10, 0, 7); ctx.fill(); ctx.stroke();
+    $('#ro-gr-t').textContent = fmt(this.t) + ' ' + T('u.s');
+    $('#ro-gr-x').textContent = fmt(cur.x) + ' ' + T('u.m');
+    $('#ro-gr-v').textContent = fmt(cur.v) + ' ' + T('u.ms');
+    $('#ro-gr-area').textContent = fmt(cur.x) + ' ' + T('u.m');
+  },
+  drawGraph(cvId, key){
+    const cv = $(cvId), ctx = ctx2d(cv); if(!ctx) return;
+    const w = cv._w, h = cv._h;
+    ctx.clearRect(0,0,w,h);
+    const L = 48, R = 14, Tm = 26, B = 32;
+    const pw = w - L - R, ph = h - Tm - B;
+    const ymax = key === 'x' ? this.xmax*1.08 : this.vmax*1.15;
+    const X = t => L + t/this.D*pw;
+    const Y = v => Tm + ph - v/ymax*ph;
+    // grid + ticks
+    const ts = this.niceStep(this.D), ys = this.niceStep(ymax);
+    ctx.font = '600 10px "Space Mono",monospace'; ctx.fillStyle = PAL.muted;
+    ctx.strokeStyle = PAL.line; ctx.lineWidth = 1; ctx.globalAlpha = .6;
+    for(let t = 0; t <= this.D + 0.001; t += ts){
+      ctx.beginPath(); ctx.moveTo(X(t), Tm); ctx.lineTo(X(t), Tm+ph); ctx.stroke();
+    }
+    for(let v = 0; v <= ymax + 0.001; v += ys){
+      ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L+pw, Y(v)); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center';
+    for(let t = 0; t <= this.D + 0.001; t += ts) ctx.fillText(fmt(t,0), X(t), Tm+ph+16);
+    ctx.textAlign = 'right';
+    for(let v = 0; v <= ymax + 0.001; v += ys) ctx.fillText(fmt(v,0), L-6, Y(v)+3);
+    ctx.textAlign = 'left';
+    // axes
+    ctx.strokeStyle = PAL.muted; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(L, Tm); ctx.lineTo(L, Tm+ph); ctx.lineTo(L+pw, Tm+ph); ctx.stroke();
+    // axis titles
+    ctx.font = '700 12px "Space Mono",monospace'; ctx.fillStyle = PAL.ink;
+    ctx.fillText(T(key === 'x' ? 'graphs.ax.x' : 'graphs.ax.v'), L - 36, Tm - 10);
+    ctx.textAlign = 'right';
+    ctx.fillText(T('graphs.ax.t'), L + pw, Tm + ph + 28);
+    ctx.textAlign = 'left';
+    // area under v(t)
+    if(key === 'v' && this.samples.length > 1){
+      ctx.fillStyle = PAL.vel; ctx.globalAlpha = .16;
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+      for(const s of this.samples) ctx.lineTo(X(s.t), Y(s.v));
+      ctx.lineTo(X(this.samples.at(-1).t), Y(0));
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // curve
+    if(this.samples.length > 1){
+      ctx.strokeStyle = key === 'x' ? PAL.disp : PAL.vel;
+      ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for(let i = 0; i < this.samples.length; i++){
+        const s = this.samples[i], px = X(s.t), py = Y(key === 'x' ? s.x : s.v);
+        i ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
+      }
+      ctx.stroke();
+    }
+    // current point
+    const cur = this.samples.at(-1);
+    ctx.fillStyle = key === 'x' ? PAL.disp : PAL.vel;
+    ctx.beginPath(); ctx.arc(X(cur.t), Y(key==='x' ? cur.x : cur.v), 4.5, 0, 7); ctx.fill();
+  },
+  render(){
+    this.drawTrack();
+    this.drawGraph('#cv-gx','x');
+    this.drawGraph('#cv-gv','v');
+  }
+};
+
+/* ==================== EVENTS & LOOP ==================== */
+const SCENES = { path: Path, speed: Speed, motion: Motion, frames: Frames, graphs: Graphs };
+[Speed, Motion, Graphs].forEach(s => Object.setPrototypeOf(s, Animated));
+
+// Variant pickers (pill groups + the Path demo). Each mutates its own scene.
+const SELECTORS = {
+  'path-demo':     () => Path.demo(),
+  'speed-mode':    (b) => Speed.setMode(b.dataset.arg, b),
+  'motion-type':   (b) => Motion.setType(b.dataset.arg, b),
+  'frames-frame':  (b) => Frames.setFrame(b.dataset.arg, b),
+  'graphs-preset': (b) => Graphs.setPreset(b.dataset.arg, b)
+};
+// "<scene>-<start|pause|reset>" is handled generically via the mixin.
+const LIFECYCLE = /^(path|speed|motion|frames|graphs)-(start|pause|reset)$/;
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]');
+  if(!b) return;
+  const a = b.dataset.action;
+  if(a === 'lang'){
+    lang = lang === 'en' ? 'uk' : 'en';
+    $('#btn-lang').textContent = lang === 'en' ? 'УКР' : 'EN';
+    applyI18n();
+  } else if(a === 'theme'){
+    theme = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    $('#btn-theme').textContent = theme === 'dark' ? '☀️' : '🌙';
+    readPalette();
+  } else if(a === 'tab'){
+    setTab(b.dataset.tab);
+  } else if(SELECTORS[a]){
+    SELECTORS[a](b);
+    refreshPauseLabels();
+  } else {
+    const m = a.match(LIFECYCLE);
+    if(m){
+      const scene = SCENES[m[1]];
+      m[2] === 'pause' ? scene.togglePause() : scene[m[2]]();   // pause | start | reset
+      refreshPauseLabels();
+    }
+  }
+});
+
+document.addEventListener('input', e => {
+  const p = e.target.dataset.param;
+  if(!p) return;
+  const v = parseFloat(e.target.value);
+  switch(p){
+    case 'sp-v1': Speed.v1 = v; Speed.reset(); break;
+    case 'sp-v2': Speed.v2 = v; Speed.reset(); break;
+    case 'mo-v0': Motion.v0 = v; Motion.reset(); break;
+    case 'mo-a':  Motion.a = v;  Motion.reset(); break;
+    case 'fr-vt': Frames.vt = v; break;
+    case 'fr-vw': Frames.vw = v; break;
+  }
+  refreshParamLabels();
+  refreshPauseLabels();
+});
+
+let lastTs = 0;
+function tick(ts){
+  const dt = Math.min(0.05, (ts - lastTs)/1000 || 0);
+  lastTs = ts;
+  const s = SCENES[activeTab];
+  s.step(dt);
+  s.draw();
+  requestAnimationFrame(tick);
+}
+
+readPalette();
+Path.init();
+Motion.reset();
+Speed.reset();
+Graphs.reset();
+applyI18n();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

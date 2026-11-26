@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабораторні терези — вимірювання маси</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   THEME TOKENS
+   ============================================================ */
+:root {
+  --bg: #0d0f14;
+  --surface: #151820;
+  --surface2: #1c2030;
+  --border: rgba(255,255,255,0.07);
+  --grid-line: rgba(79,142,247,0.04);
+  --accent: #f5c542;
+  --accent2: #e07b39;
+  --green: #34d399;
+  --red: #f87171;
+  --text: #f1f5f9;
+  --muted: #64748b;
+  --left-color: #4f8ef7;
+  --right-color: #34d399;
+  --pan-dish-bg: linear-gradient(180deg, #2a2e3a 0%, #1a1d27 100%);
+  --pan-dish-border: rgba(255,255,255,0.12);
+  --pan-dish-top: rgba(255,255,255,0.18);
+  --weight-bg: linear-gradient(145deg, #2e2a1a, #3d3520);
+  --weight-border: rgba(245,197,66,0.25);
+  --legend-bg: rgba(245,197,66,0.05);
+  --legend-border: rgba(245,197,66,0.15);
+  --shadow-card: 0 2px 24px rgba(0,0,0,0.4);
+  --stand-filter: none;
+}
+html.light {
+  --bg: #f0f2f7;
+  --surface: #ffffff;
+  --surface2: #f5f7fc;
+  --border: rgba(0,0,0,0.08);
+  --grid-line: rgba(79,142,247,0.07);
+  --accent: #d4a017;
+  --accent2: #c96a1e;
+  --green: #0f9b6a;
+  --red: #e03030;
+  --text: #0f1623;
+  --muted: #7a8499;
+  --left-color: #2e6ee0;
+  --right-color: #0f9b6a;
+  --pan-dish-bg: linear-gradient(180deg, #dde2ed 0%, #c8ceda 100%);
+  --pan-dish-border: rgba(0,0,0,0.12);
+  --pan-dish-top: rgba(255,255,255,0.7);
+  --weight-bg: linear-gradient(145deg, #f0e6c0, #e0cf90);
+  --weight-border: rgba(180,140,0,0.3);
+  --legend-bg: rgba(212,160,23,0.06);
+  --legend-border: rgba(212,160,23,0.2);
+  --shadow-card: 0 2px 24px rgba(0,0,0,0.1);
+  --stand-filter: brightness(1.6) saturate(0.5);
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+* {
+  margin: 0; padding: 0; box-sizing: border-box; user-select: none;
+  transition: background 0.35s ease, background-color 0.35s ease,
+              border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+}
+body {
+  font-family: 'Manrope', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  color: var(--text);
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0; transition: none;
+}
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 1080px; margin: 0 auto;
+  padding: 32px 20px 60px;
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.header { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; }
+.header-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; flex-shrink: 0;
+  box-shadow: 0 0 30px rgba(245,197,66,0.3);
+}
+.header-text { margin-right: auto; }
+.header h1 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 700; letter-spacing: -0.5px; line-height: 1.2;
+}
+.header p {
+  font-size: 13px; color: var(--muted); margin-top: 4px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+.controls { display: flex; gap: 10px; flex-shrink: 0; }
+.ctrl-btn {
+  height: 44px; min-width: 44px; padding: 0 12px;
+  border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text);
+  cursor: pointer; font-size: 15px; font-weight: 700;
+  font-family: 'Manrope', sans-serif;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s, box-shadow 0.2s, background 0.35s, border-color 0.35s;
+}
+.ctrl-btn:hover { transform: scale(1.06); box-shadow: 0 0 16px rgba(245,197,66,0.25); }
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: 28px; margin-bottom: 16px;
+  box-shadow: var(--shadow-card);
+}
+.sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.sec-head-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sec-title {
+  font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 0.3px; text-transform: uppercase;
+}
+
+/* ============================================================
+   INDICATORS
+   ============================================================ */
+.indicators { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.indicator {
+  border-radius: 14px; padding: 18px 20px;
+  border: 1px solid var(--border); background: var(--surface2);
+  position: relative; overflow: hidden;
+}
+.indicator::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; border-radius: 3px 3px 0 0;
+}
+.ind-left::before  { background: var(--left-color); }
+.ind-right::before { background: var(--right-color); }
+.ind-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+}
+.ind-left .ind-label  { color: var(--left-color); }
+.ind-right .ind-label { color: var(--right-color); }
+.ind-mass {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(20px, 3vw, 28px); font-weight: 900;
+  letter-spacing: -1px; line-height: 1;
+}
+.ind-mass small { font-size: 0.5em; opacity: 0.6; }
+.ind-count { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+/* ============================================================
+   BALANCE BANNER
+   ============================================================ */
+.balance-banner {
+  display: none;
+  background: linear-gradient(135deg, rgba(52,211,153,0.15), rgba(52,211,153,0.05));
+  border: 1px solid rgba(52,211,153,0.4); border-radius: 14px;
+  padding: 16px 24px; text-align: center; margin-bottom: 20px;
+  animation: bannerIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.balance-banner.show { display: block; }
+@keyframes bannerIn {
+  from { opacity: 0; transform: scale(0.95) translateY(-6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.banner-title {
+  font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700;
+  color: var(--green); letter-spacing: -0.3px;
+}
+.banner-sub { font-size: 12px; color: rgba(52,211,153,0.7); margin-top: 4px; }
+
+/* ============================================================
+   SCALES VISUAL
+   ============================================================ */
+.scales-visual { position: relative; height: 280px; margin-bottom: 20px; }
+.beam-svg {
+  position: absolute; left: 50%; bottom: 100px;
+  width: 480px; height: 20px;
+  transform: translateX(-50%);
+  transform-origin: center center;
+  transition: transform 0.7s cubic-bezier(0.34,1.2,0.64,1);
+  pointer-events: none;
+}
+.stand-svg {
+  position: absolute; left: 50%; bottom: 0;
+  width: 60px; height: 120px; transform: translateX(-50%);
+  pointer-events: none; filter: var(--stand-filter);
+}
+.pan-zone {
+  position: absolute; bottom: 95px;
+  display: flex; flex-direction: column; align-items: center;
+  transition: transform 0.7s cubic-bezier(0.34,1.2,0.64,1);
+}
+.pan-zone-left  { left: calc(50% - 240px + 12px); }
+.pan-zone-right { left: calc(50% + 240px - 12px - 100px); }
+.pan-rope { width: 2px; height: 50px; background: linear-gradient(to bottom, var(--muted), rgba(100,116,139,0.3)); }
+.pan-dish {
+  width: 110px; height: 34px;
+  background: var(--pan-dish-bg);
+  border: 1px solid var(--pan-dish-border);
+  border-top: 2px solid var(--pan-dish-top);
+  border-radius: 0 0 55px 55px / 0 0 30px 30px;
+  cursor: pointer; position: relative; transition: box-shadow 0.2s;
+}
+.pan-dish.drag-over {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 20px rgba(245,197,66,0.4) !important;
+}
+.items-stack {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  width: 130px; padding: 4px 0;
+}
+.pan-item {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 5px; padding: 2px 5px;
+  font-size: 10px; font-weight: 600; color: var(--text);
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.pan-item:hover { background: var(--red); border-color: var(--red); color: #fff; transform: scale(1.12); }
+
+/* ============================================================
+   WEIGHTS
+   ============================================================ */
+.weights-grid {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  justify-content: center; align-items: flex-end; margin-bottom: 16px;
+}
+.weight {
+  background: var(--weight-bg); border: 1px solid var(--weight-border);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 10px; color: var(--accent);
+  font-family: 'Manrope', sans-serif;
+  cursor: grab; transition: all 0.2s; position: relative; text-align: center;
+}
+.weight::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(245,197,66,0.15), transparent 70%);
+  pointer-events: none;
+}
+.weight:hover:not(.used) {
+  transform: scale(1.18) translateY(-3px);
+  border-color: var(--accent); box-shadow: 0 6px 20px rgba(245,197,66,0.3);
+}
+.weight.used {
+  opacity: 0.2; cursor: not-allowed;
+  background: var(--surface2); border-color: var(--border); filter: grayscale(1);
+}
+.weight.shape-pentagon { border-radius: 0; clip-path: polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%); }
+.weight.shape-square   { border-radius: 15%; }
+.weight.shape-triangle { border-radius: 0; clip-path: polygon(50% 0%,0% 100%,100% 100%); }
+.weight.shape-circle   { border-radius: 50%; }
+.weight.shape-diamond  { border-radius: 0; clip-path: polygon(50% 0%,100% 50%,50% 100%,0% 50%); }
+.weight.shape-star     { border-radius: 0; clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+
+.legend-box { background: var(--legend-bg); border: 1px solid var(--legend-border); border-radius: 10px; padding: 12px 16px; }
+.legend-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--accent); opacity: 0.7; margin-bottom: 8px;
+}
+.legend-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 12px; }
+.legend-item { font-size: 11px; color: var(--muted); }
+
+/* ============================================================
+   BODIES
+   ============================================================ */
+.bodies-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: flex-end; }
+.body {
+  border-radius: 16px; border: 1px solid rgba(255,255,255,0.1);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 8px; cursor: grab; transition: all 0.2s;
+  position: relative; overflow: hidden;
+}
+.body::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 40% 25%, rgba(255,255,255,0.08), transparent 65%);
+  pointer-events: none;
+}
+.body:hover:not(.used) { transform: scale(1.07) translateY(-4px); box-shadow: 0 14px 40px rgba(0,0,0,0.5); }
+.body.used { opacity: 0.25; cursor: not-allowed; background: var(--surface2) !important; filter: grayscale(1); }
+.body-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.85); letter-spacing: 0.3px; }
+
+/* ============================================================
+   RESET BUTTON
+   ============================================================ */
+.btn-reset {
+  display: flex; align-items: center; gap: 8px; margin: 0 auto;
+  padding: 11px 28px; background: transparent;
+  border: 1px solid rgba(248,113,113,0.4); border-radius: 10px;
+  color: var(--red); font-family: 'Manrope', sans-serif;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-reset:hover { background: rgba(248,113,113,0.1); border-color: var(--red); box-shadow: 0 0 20px rgba(248,113,113,0.2); }
+
+/* ============================================================
+   INSTRUCTIONS
+   ============================================================ */
+.instructions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.instr-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.instr-num { font-family: 'Unbounded', sans-serif; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 6px; letter-spacing: 1px; }
+.instr-text { font-size: 12px; color: var(--text); opacity: 0.65; line-height: 1.55; }
+
+/* ============================================================
+   DROP HINTS
+   ============================================================ */
+.drop-hint {
+  position: absolute; top: 40px; font-size: 11px; font-weight: 600;
+  color: var(--accent); opacity: 0; white-space: nowrap;
+  transition: opacity 0.2s; pointer-events: none;
+}
+.hint-left  { left: calc(50% - 190px); }
+.hint-right { right: calc(50% - 190px); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 680px) {
+  .scales-visual { height: 230px; }
+  .beam-svg { width: 340px; bottom: 75px; }
+  .pan-zone { bottom: 70px; }
+  .pan-zone-left  { left: calc(50% - 170px + 8px); }
+  .pan-zone-right { left: calc(50% + 170px - 8px - 100px); }
+  .pan-rope { height: 38px; }
+  .pan-dish { width: 90px; }
+  .items-stack { width: 100px; }
+  .legend-items { grid-template-columns: repeat(2, 1fr); }
+  .header { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-icon">⚖️</div>
+    <div class="header-text">
+      <h1 data-i18n="title"></h1>
+      <p data-i18n="subtitle"></p>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn" id="langBtn" title="Change language"></button>
+      <button class="ctrl-btn" id="themeBtn" title="Toggle theme"><span id="themeIcon">☀️</span></button>
+    </div>
+  </header>
+
+  <!-- SCALES PANEL -->
+  <section class="panel">
+    <div class="indicators">
+      <div class="indicator ind-left">
+        <div class="ind-label" data-i18n="leftPan"></div>
+        <div class="ind-mass" id="leftMass"></div>
+        <div class="ind-count" id="leftCount"></div>
+      </div>
+      <div class="indicator ind-right">
+        <div class="ind-label" data-i18n="rightPan"></div>
+        <div class="ind-mass" id="rightMass"></div>
+        <div class="ind-count" id="rightCount"></div>
+      </div>
+    </div>
+
+    <div class="balance-banner" id="balanceBanner">
+      <div class="banner-title" data-i18n="balanced"></div>
+      <div class="banner-sub" id="accuracy"></div>
+    </div>
+
+    <div class="scales-visual">
+      <div class="drop-hint hint-left"  id="hintLeft"></div>
+      <div class="drop-hint hint-right" id="hintRight"></div>
+
+      <svg class="stand-svg" viewBox="0 0 60 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="22" y="0" width="16" height="110" rx="8" fill="url(#sg)"/>
+        <ellipse cx="30" cy="8" rx="16" ry="8" fill="#374151"/>
+        <rect x="0" y="108" width="60" height="12" rx="6" fill="#1f2937"/>
+        <defs><linearGradient id="sg" x1="22" y1="0" x2="38" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#4b5563"/><stop offset="1" stop-color="#1f2937"/>
+        </linearGradient></defs>
+      </svg>
+
+      <svg class="beam-svg" id="beam" viewBox="0 0 480 20">
+        <rect x="0" y="5" width="480" height="10" rx="5" fill="url(#bg)"/>
+        <circle cx="240" cy="10" r="8" fill="#374151" stroke="#4b5563" stroke-width="2"/>
+        <defs><linearGradient id="bg" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#374151"/><stop offset="0.5" stop-color="#4b5563"/><stop offset="1" stop-color="#374151"/>
+        </linearGradient></defs>
+      </svg>
+
+      <div class="pan-zone pan-zone-left" id="zoneLeft">
+        <div class="items-stack" id="stackLeft"></div>
+        <div class="pan-rope"></div>
+        <div class="pan-dish" id="panLeft" data-side="left"></div>
+      </div>
+      <div class="pan-zone pan-zone-right" id="zoneRight">
+        <div class="items-stack" id="stackRight"></div>
+        <div class="pan-rope"></div>
+        <div class="pan-dish" id="panRight" data-side="right"></div>
+      </div>
+    </div>
+
+    <button class="btn-reset" id="resetBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+      </svg>
+      <span data-i18n="reset"></span>
+    </button>
+  </section>
+
+  <!-- WEIGHTS -->
+  <section class="panel">
+    <div class="sec-head">
+      <div class="sec-head-dot" style="background:var(--accent)"></div>
+      <div class="sec-title" style="color:var(--accent)" data-i18n="weightsSet"></div>
+    </div>
+    <div class="weights-grid" id="weights"></div>
+    <div class="legend-box">
+      <div class="legend-title" data-i18n="legendTitle"></div>
+      <div class="legend-items" id="legend"></div>
+    </div>
+  </section>
+
+  <!-- BODIES -->
+  <section class="panel">
+    <div class="sec-head">
+      <div class="sec-head-dot" style="background:var(--right-color)"></div>
+      <div class="sec-title" style="color:var(--right-color)" data-i18n="bodiesSet"></div>
+    </div>
+    <div class="bodies-grid" id="bodies"></div>
+  </section>
+
+  <!-- INSTRUCTIONS -->
+  <section class="panel">
+    <div class="sec-head">
+      <div class="sec-head-dot" style="background:var(--muted)"></div>
+      <div class="sec-title" style="color:var(--muted)" data-i18n="howTo"></div>
+    </div>
+    <div class="instructions-grid" id="instructions"></div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   CONFIG — data definitions
+   ============================================================ */
+const WEIGHTS = [
+  { id:'w500g',   mass:500,  label:'500g', size:56, font:13, shape:'circle'   },
+  { id:'w200g-1', mass:200,  label:'200g', size:48, font:12, shape:'circle'   },
+  { id:'w200g-2', mass:200,  label:'200g', size:48, font:12, shape:'circle'   },
+  { id:'w100g',   mass:100,  label:'100g', size:42, font:11, shape:'circle'   },
+  { id:'w50g',    mass:50,   label:'50g',  size:36, font:11, shape:'circle'   },
+  { id:'w20g-1',  mass:20,   label:'20g',  size:30, font:10, shape:'circle'   },
+  { id:'w20g-2',  mass:20,   label:'20g',  size:30, font:10, shape:'circle'   },
+  { id:'w10g',    mass:10,   label:'10g',  size:26, font:10, shape:'circle'   },
+  { id:'w5g',     mass:5,    label:'5g',   size:22, font:9,  shape:'circle'   },
+  { id:'w2g-1',   mass:2,    label:'2g',   size:19, font:9,  shape:'circle'   },
+  { id:'w2g-2',   mass:2,    label:'2g',   size:19, font:9,  shape:'circle'   },
+  { id:'w1g',     mass:1,    label:'1g',   size:17, font:8,  shape:'circle'   },
+  { id:'w500mg',  mass:0.5,  label:'500',  size:20, font:7,  shape:'pentagon' },
+  { id:'w200mg-1',mass:0.2,  label:'200',  size:18, font:7,  shape:'square'   },
+  { id:'w200mg-2',mass:0.2,  label:'200',  size:18, font:7,  shape:'square'   },
+  { id:'w100mg',  mass:0.1,  label:'100',  size:18, font:7,  shape:'triangle' },
+  { id:'w50mg-1', mass:0.05, label:'50',   size:16, font:7,  shape:'diamond'  },
+  { id:'w50mg-2', mass:0.05, label:'50',   size:16, font:7,  shape:'diamond'  },
+  { id:'w20mg',   mass:0.02, label:'20',   size:16, font:7,  shape:'circle'   },
+  { id:'w10mg',   mass:0.01, label:'10',   size:16, font:7,  shape:'star'     },
+];
+
+const BODIES = [
+  { id:'body1', mass:127.5, icon:'🔩', color:'#7c3d12', size:72,  font:28 },
+  { id:'body2', mass:243.2, icon:'⚙️', color:'#1d4ed8', size:92,  font:36 },
+  { id:'body3', mass:56.8,  icon:'🔧', color:'#065f46', size:62,  font:24 },
+  { id:'body4', mass:389.1, icon:'⚡', color:'#7f1d1d', size:112, font:44 },
+  { id:'body5', mass:15.3,  icon:'💎', color:'#4c1d95', size:54,  font:20 },
+];
+
+const BALANCE_THRESHOLD = 0.5; // grams
+
+/* ============================================================
+   I18N — translations
+   ============================================================ */
+const I18N = {
+  en: {
+    title: 'Measuring the Mass of Objects',
+    subtitle: 'Lab work · Physics, Grade 7',
+    leftPan: 'Left pan', rightPan: 'Right pan',
+    count: n => `Objects: ${n}`,
+    grams: 'g',
+    balanced: '⚖️ Scales are balanced!',
+    accuracy: d => `Accuracy: ±${d.toFixed(3)} g`,
+    reset: 'Reset all',
+    weightsSet: 'Set of weights',
+    bodiesSet: 'Objects to weigh',
+    body: n => `Object ${n}`,
+    legendTitle: 'Milligram plates (shape = value)',
+    legend: [
+      "⬟ Pentagon — 500 mg", "◼ Square — 200 mg", "▲ Triangle — 100 mg",
+      "◆ Rhombus — 50 mg", "● Circle — 20 mg", "★ Star — 10 mg",
+    ],
+    howTo: 'How to use',
+    dropHere: 'Drop here',
+    removeTip: 'Click to remove',
+    instructions: [
+      ['01 · Drag', 'Grab an object or a weight with the mouse and drop it onto a pan'],
+      ['02 · Remove', 'Click an item inside a pan to return it to its place'],
+      ['03 · Weigh', 'Put a body on one pan, weights on the other, until they match'],
+      ['04 · Balance', 'A green banner appears when the difference is under 0.5 g ✓'],
+    ],
+    langLabel: 'EN',
+  },
+  uk: {
+    title: 'Вимірювання маси тіл',
+    subtitle: 'Лабораторна робота · Фізика, 7 клас',
+    leftPan: 'Ліва чаша', rightPan: 'Права чаша',
+    count: n => `Предметів: ${n}`,
+    grams: 'г',
+    balanced: '⚖️ Терези врівноважені!',
+    accuracy: d => `Точність: ±${d.toFixed(3)} г`,
+    reset: 'Скинути все',
+    weightsSet: 'Набір різноваг',
+    bodiesSet: 'Тіла для зважування',
+    body: n => `Тіло ${n}`,
+    legendTitle: 'Міліграмові пластинки (форма = номінал)',
+    legend: [
+      "⬟ П'ятикутник — 500 мг", "◼ Квадрат — 200 мг", "▲ Трикутник — 100 мг",
+      "◆ Ромб — 50 мг", "● Коло — 20 мг", "★ Зірка — 10 мг",
+    ],
+    howTo: 'Інструкція',
+    dropHere: 'Перетягни сюди',
+    removeTip: 'Клікніть щоб прибрати',
+    instructions: [
+      ['01 · Перетягування', 'Візьміть тіло або гирю мишею і перетягніть на одну з чаш'],
+      ['02 · Видалення', 'Клікніть на предмет у чаші, щоб повернути його на місце'],
+      ['03 · Зважування', 'Покладіть тіло на одну чашу, гирки — на іншу, доки не зрівняється'],
+      ['04 · Рівновага', "Зелений банер з'явиться, коли різниця менша за 0.5 г ✓"],
+    ],
+    langLabel: 'УКР',
+  },
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  lang: 'uk',
+  pans: { left: [], right: [] },
+  dragged: null,
+};
+const t = () => I18N[state.lang];
+const $ = id => document.getElementById(id);
+
+/* ============================================================
+   BUILD — one-time DOM creation
+   ============================================================ */
+function buildWeights() {
+  const root = $('weights');
+  root.innerHTML = '';
+  WEIGHTS.forEach(w => {
+    const el = document.createElement('div');
+    el.id = w.id;
+    el.className = `weight shape-${w.shape}`;
+    el.draggable = true;
+    Object.assign(el.style, {
+      width: w.size + 'px', height: w.size + 'px',
+      lineHeight: w.size + 'px', fontSize: w.font + 'px',
+    });
+    el.textContent = w.label;
+    el.title = w.mass >= 1 ? w.label : w.label + ' mg';
+    el.addEventListener('dragstart', e => onDragStart(e, w));
+    root.appendChild(el);
+  });
+}
+
+function buildBodies() {
+  const root = $('bodies');
+  root.innerHTML = '';
+  BODIES.forEach((b, i) => {
+    const el = document.createElement('div');
+    el.id = b.id;
+    el.className = 'body';
+    el.draggable = true;
+    Object.assign(el.style, { width: b.size + 'px', height: b.size + 'px', background: b.color });
+    el.innerHTML =
+      `<span style="font-size:${b.font}px;line-height:1">${b.icon}</span>` +
+      `<div class="body-label" data-body="${i + 1}">${t().body(i + 1)}</div>`;
+    el.addEventListener('dragstart', e => onDragStart(e, b));
+    root.appendChild(el);
+  });
+}
+
+function bindPans() {
+  ['left', 'right'].forEach(side => {
+    const pan = $(side === 'left' ? 'panLeft' : 'panRight');
+    pan.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    pan.addEventListener('dragenter', () => pan.classList.add('drag-over'));
+    pan.addEventListener('dragleave', () => pan.classList.remove('drag-over'));
+    pan.addEventListener('drop', e => onDrop(e, side));
+  });
+}
+
+/* ============================================================
+   DRAG & DROP
+   ============================================================ */
+function onDragStart(e, item) {
+  const el = $(item.id);
+  if (el.classList.contains('used')) { e.preventDefault(); return; }
+  state.dragged = item;
+  e.dataTransfer.effectAllowed = 'copy';
+  $('hintLeft').style.opacity = '1';
+  $('hintRight').style.opacity = '1';
+}
+
+document.addEventListener('dragend', () => {
+  $('hintLeft').style.opacity = '0';
+  $('hintRight').style.opacity = '0';
+  state.dragged = null;
+});
+
+function onDrop(e, side) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const item = state.dragged;
+  if (!item) return;
+  const el = $(item.id);
+  if (el.classList.contains('used')) return;
+  state.pans[side].push(item);
+  el.classList.add('used');
+  el.draggable = false;
+  state.dragged = null;
+  render();
+}
+
+function removeItem(side, idx) {
+  const item = state.pans[side].splice(idx, 1)[0];
+  const el = $(item.id);
+  el.classList.remove('used');
+  el.draggable = true;
+  render();
+}
+
+function resetAll() {
+  state.pans.left = [];
+  state.pans.right = [];
+  [...WEIGHTS, ...BODIES].forEach(item => {
+    const el = $(item.id);
+    if (el) { el.classList.remove('used'); el.draggable = true; }
+  });
+  render();
+}
+
+/* ============================================================
+   PHYSICS / RENDER
+   ============================================================ */
+function sumMass(side) {
+  return state.pans[side].reduce((s, i) => s + i.mass, 0);
+}
+
+function renderStack(side) {
+  const stack = $(side === 'left' ? 'stackLeft' : 'stackRight');
+  stack.innerHTML = '';
+  state.pans[side].forEach((item, i) => {
+    const d = document.createElement('div');
+    d.className = 'pan-item';
+    d.textContent = item.icon || item.label;
+    d.title = t().removeTip;
+    d.onclick = () => removeItem(side, i);
+    stack.appendChild(d);
+  });
+}
+
+function render() {
+  const lm = sumMass('left');
+  const rm = sumMass('right');
+  const diff = Math.abs(lm - rm);
+  const balanced = diff < BALANCE_THRESHOLD &&
+                   state.pans.left.length > 0 && state.pans.right.length > 0;
+  const g = t().grams;
+
+  renderStack('left');
+  renderStack('right');
+
+  $('leftMass').innerHTML  = `${lm.toFixed(2)} <small>${g}</small>`;
+  $('rightMass').innerHTML = `${rm.toFixed(2)} <small>${g}</small>`;
+  $('leftCount').textContent  = t().count(state.pans.left.length);
+  $('rightCount').textContent = t().count(state.pans.right.length);
+
+  // Beam tilt
+  let tilt = 0;
+  if (!balanced && lm + rm > 0) {
+    tilt = Math.min((diff / 60) * 18, 18);
+    if (lm > rm) tilt = -tilt;
+  }
+  $('beam').style.transform = `translateX(-50%) rotate(${tilt}deg)`;
+
+  // Pans follow beam ends
+  const dY = Math.sin(tilt * Math.PI / 180) * 230;
+  $('zoneLeft').style.transform  = `translateY(${-dY}px)`;
+  $('zoneRight').style.transform = `translateY(${dY}px)`;
+
+  // Balance banner
+  const banner = $('balanceBanner');
+  banner.classList.toggle('show', balanced);
+  if (balanced) $('accuracy').textContent = t().accuracy(diff);
+}
+
+/* ============================================================
+   I18N RENDERING
+   ============================================================ */
+function applyLanguage() {
+  const dict = t();
+  document.documentElement.lang = state.lang;
+
+  // static [data-i18n] nodes
+  document.querySelectorAll('[data-i18n]').forEach(node => {
+    const key = node.dataset.i18n;
+    if (typeof dict[key] === 'string') node.textContent = dict[key];
+  });
+
+  // legend
+  const legend = $('legend');
+  legend.innerHTML = '';
+  dict.legend.forEach(text => {
+    const d = document.createElement('div');
+    d.className = 'legend-item';
+    d.textContent = text;
+    legend.appendChild(d);
+  });
+
+  // instructions
+  const instr = $('instructions');
+  instr.innerHTML = '';
+  dict.instructions.forEach(([num, text]) => {
+    const item = document.createElement('div');
+    item.className = 'instr-item';
+    item.innerHTML = `<div class="instr-num">${num}</div><div class="instr-text">${text}</div>`;
+    instr.appendChild(item);
+  });
+
+  // body labels (dynamic)
+  document.querySelectorAll('[data-body]').forEach(node => {
+    node.textContent = dict.body(+node.dataset.body);
+  });
+
+  // drop hints
+  $('hintLeft').textContent  = '← ' + dict.dropHere;
+  $('hintRight').textContent = dict.dropHere + ' →';
+
+  // lang button label
+  $('langBtn').textContent = dict.langLabel;
+}
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+function toggleLanguage() {
+  state.lang = state.lang === 'en' ? 'uk' : 'en';
+  applyLanguage();
+  render();
+}
+
+function toggleTheme() {
+  const light = document.documentElement.classList.toggle('light');
+  $('themeIcon').textContent = light ? '🌙' : '☀️';
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init() {
+  buildWeights();
+  buildBodies();
+  bindPans();
+  $('langBtn').addEventListener('click', toggleLanguage);
+  $('themeBtn').addEventListener('click', toggleTheme);
+  $('resetBtn').addEventListener('click', resetAll);
+  applyLanguage();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>

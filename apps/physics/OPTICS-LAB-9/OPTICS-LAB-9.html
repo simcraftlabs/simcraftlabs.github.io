@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Оптична Лабораторія</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --bg:#0a0d15;
+    --bg-grid:#11151f;
+    --panel:#0e121c;
+    --card:#141925;
+    --card-hi:#1a2030;
+    --border:#222a3c;
+    --border-hi:#2e3850;
+    --text:#dde4f0;
+    --text-dim:#7986a3;
+    --text-mute:#525d77;
+
+    --teal:#5eead4;      /* збиральна лінза */
+    --rose:#fb7185;      /* розсіювальна лінза */
+    --amber:#fbbf24;     /* предмет */
+    --green:#34d399;     /* дійсне зображення */
+    --violet:#c084fc;    /* уявне зображення */
+
+    --ray1:#fde047;      /* паралельний */
+    --ray2:#fb923c;      /* через центр */
+    --ray3:#f87171;      /* через фокус */
+
+    /* кольори канваса/приладів */
+    --sky:#60a5fa;       /* окуляр (інша збиральна) */
+    --eye:#9fb4d8;       /* око */
+    --eye-hi:#bcd0ee;    /* кришталик ока */
+    --canvas-bg1:#0d1119;
+    --canvas-bg2:#080a10;
+    --canvas-grid:rgba(34,42,60,.45);
+    --canvas-axis:rgba(121,134,163,.45);
+    --canvas-pill:rgba(7,10,17,.92);   /* фон підписів-пігулок */
+
+    --radius:10px;
+    --radius-sm:7px;
+  }
+
+  /* ─────────── СВІТЛА ТЕМА ─────────── */
+  :root.light{
+    --bg:#e9edf4;
+    --bg-grid:#dde3ee;
+    --panel:#f1f4f9;
+    --card:#ffffff;
+    --card-hi:#eef2f8;
+    --border:#d4dae6;
+    --border-hi:#bcc6d8;
+    --text:#1b2435;
+    --text-dim:#566380;
+    --text-mute:#94a0b6;
+
+    --teal:#0d9488;      /* збиральна лінза */
+    --rose:#e11d48;      /* розсіювальна лінза */
+    --amber:#b45309;     /* предмет */
+    --green:#059669;     /* дійсне зображення */
+    --violet:#7c3aed;    /* уявне зображення */
+
+    --ray1:#ca8a04;      /* паралельний */
+    --ray2:#ea580c;      /* через центр */
+    --ray3:#dc2626;      /* через фокус */
+
+    --sky:#2563eb;
+    --eye:#475569;
+    --eye-hi:#64748b;
+    --canvas-bg1:#fcfdff;
+    --canvas-bg2:#eef2f8;
+    --canvas-grid:rgba(140,156,184,.32);
+    --canvas-axis:rgba(90,107,134,.5);
+    --canvas-pill:rgba(255,255,255,.93);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ───────── HEADER ───────── */
+  header{
+    display:flex;align-items:center;gap:20px;
+    padding:0 20px;height:56px;flex-shrink:0;
+    background:linear-gradient(180deg,var(--panel),var(--bg));
+    border-bottom:1px solid var(--border);
+    z-index:10;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-mark{
+    width:30px;height:30px;border-radius:8px;
+    background:radial-gradient(circle at 30% 30%,var(--teal),#0d9488);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 18px rgba(94,234,212,.35);
+    position:relative;
+  }
+  .brand-mark::after{
+    content:"";position:absolute;width:13px;height:13px;border-radius:50%;
+    border:2px solid rgba(10,13,21,.85);
+  }
+  .brand-text{font-weight:700;font-size:15px;letter-spacing:.3px}
+  .brand-text span{color:var(--text-mute);font-weight:500}
+
+  .tabs{display:flex;gap:3px;background:var(--card);padding:3px;border-radius:9px;border:1px solid var(--border)}
+  .tab{
+    appearance:none;border:0;cursor:pointer;
+    padding:7px 13px;border-radius:7px;
+    font-family:inherit;font-size:12.5px;font-weight:500;
+    color:var(--text-dim);background:transparent;
+    display:flex;align-items:center;gap:6px;transition:.18s;
+  }
+  .tab:hover{color:var(--text)}
+  .tab.active{background:var(--card-hi);color:var(--teal);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+  .tab .ic{font-size:14px}
+
+  .header-spacer{flex:1}
+  .header-note{font-size:12px;color:var(--text-mute);font-family:'JetBrains Mono',monospace}
+  .lang-btn{
+    appearance:none;cursor:pointer;font-family:'JetBrains Mono',monospace;
+    font-size:11px;font-weight:700;letter-spacing:1px;
+    padding:6px 12px;border-radius:8px;
+    background:var(--card);border:1px solid var(--border);color:var(--text-dim);
+    transition:.16s;
+  }
+  .lang-btn:hover{border-color:var(--teal);color:var(--teal)}
+
+  /* ───────── WORKSPACE ───────── */
+  .workspace{display:flex;flex:1;min-height:0}
+
+  .stage{position:relative;flex:1;min-width:0;overflow:hidden}
+  #canvas{display:block;width:100%;height:100%}
+
+  .stage-tag{
+    position:absolute;top:16px;left:18px;pointer-events:none;
+    font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+    color:var(--text-mute);
+  }
+  .stage-readout{
+    position:absolute;top:14px;right:18px;pointer-events:none;
+    display:flex;gap:10px;
+  }
+  .chip{
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+    background:var(--canvas-pill);backdrop-filter:blur(6px);
+    border:1px solid var(--border);border-radius:7px;
+    padding:5px 10px;color:var(--text-dim);
+  }
+  .chip b{color:var(--teal);font-weight:700}
+  .chip.real b{color:var(--green)}
+  .chip.virtual b{color:var(--violet)}
+  .stage-hint{
+    position:absolute;bottom:16px;left:18px;pointer-events:none;
+    font-size:11.5px;color:var(--text-mute);display:flex;align-items:center;gap:6px;
+  }
+
+  /* ───────── PANEL ───────── */
+  .panel{
+    width:288px;flex-shrink:0;background:var(--panel);
+    border-left:1px solid var(--border);
+    display:flex;flex-direction:column;overflow-y:auto;
+  }
+  .panel::-webkit-scrollbar{width:8px}
+  .panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;border:2px solid var(--panel)}
+
+  .card{
+    margin:12px 12px 0;padding:14px;
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  }
+  .card:last-child{margin-bottom:12px}
+  .card-head{
+    display:flex;align-items:center;gap:7px;margin-bottom:13px;
+    font-size:11px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-dim);
+  }
+  .card-head .dot{width:6px;height:6px;border-radius:50%;background:var(--teal)}
+
+  /* segmented control */
+  .seg{display:flex;gap:0;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:3px}
+  .seg button{
+    flex:1;appearance:none;border:0;cursor:pointer;font-family:inherit;
+    font-size:12px;font-weight:500;padding:7px 6px;border-radius:6px;
+    color:var(--text-dim);background:transparent;transition:.16s;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--card-hi);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .seg button.on.teal{color:var(--teal)}
+  .seg button.on.rose{color:var(--rose)}
+
+  /* slider */
+  .ctrl{margin-bottom:14px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .ctrl-label{font-size:12.5px;color:var(--text);font-weight:500}
+  .ctrl-val{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--amber)}
+  input[type=range]{
+    -webkit-appearance:none;width:100%;height:4px;border-radius:4px;
+    background:var(--border);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--text);border:3px solid var(--teal);
+    box-shadow:0 0 0 3px rgba(94,234,212,.12),0 2px 6px rgba(0,0,0,.4);
+    cursor:grab;transition:transform .1s;
+  }
+  input[type=range]::-webkit-slider-thumb:active{cursor:grabbing;transform:scale(1.12)}
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--text);
+    border:3px solid var(--teal);cursor:grab;
+  }
+
+  /* readout grid */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 10px}
+  .stat .k{font-size:10.5px;color:var(--text-mute);margin-bottom:3px}
+  .stat .v{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--text)}
+  .stat .v.real{color:var(--green)}
+  .stat .v.virtual{color:var(--violet)}
+  .stat.wide{grid-column:1/-1}
+
+  /* formula */
+  .formula{
+    background:var(--bg);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;text-align:center;
+    font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--teal);
+    margin-top:10px;
+  }
+  .formula sub{font-size:9px}
+
+  /* ray legend */
+  .legend{display:flex;flex-direction:column;gap:9px}
+  .legend-row{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-dim)}
+  .legend-line{width:26px;height:0;border-top:2.5px solid;border-radius:2px;flex-shrink:0}
+
+  /* explanation note */
+  .note{
+    background:linear-gradient(180deg,rgba(94,234,212,.06),rgba(94,234,212,.02));
+    border:1px solid rgba(94,234,212,.22);border-radius:8px;
+    padding:11px 12px;font-size:12.5px;line-height:1.6;color:var(--text);
+  }
+  .note b{color:var(--teal);font-weight:600}
+  .note.amber{
+    background:linear-gradient(180deg,rgba(251,191,36,.06),rgba(251,191,36,.02));
+    border-color:rgba(251,191,36,.22);
+  }
+  .note.amber b{color:var(--amber)}
+
+  /* toggle pills */
+  .pills{display:flex;gap:7px;flex-wrap:wrap}
+  .pill{
+    appearance:none;border:1px solid var(--border);cursor:pointer;
+    background:var(--bg);color:var(--text-dim);font-family:inherit;
+    font-size:12px;padding:7px 12px;border-radius:7px;transition:.15s;
+    display:flex;align-items:center;gap:6px;
+  }
+  .pill:hover{border-color:var(--border-hi);color:var(--text)}
+  .pill.on{background:rgba(94,234,212,.1);border-color:rgba(94,234,212,.4);color:var(--teal)}
+  .pill .box{width:12px;height:12px;border-radius:3px;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:9px}
+  .pill.on .box{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+
+  /* sandbox lens card */
+  .lens-item{
+    background:var(--bg);border:1px solid var(--border);border-radius:8px;
+    padding:11px;margin-bottom:9px;
+  }
+  .lens-item-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .lens-item-title{font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .lens-swatch{width:9px;height:9px;border-radius:50%}
+  .btn-x{
+    appearance:none;border:0;cursor:pointer;width:22px;height:22px;border-radius:6px;
+    background:rgba(251,113,133,.12);color:var(--rose);font-size:14px;line-height:1;
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .btn-x:hover{background:rgba(251,113,133,.25)}
+  .btn-add{
+    appearance:none;border:1px dashed var(--border-hi);cursor:pointer;width:100%;
+    background:transparent;color:var(--teal);font-family:inherit;font-size:12.5px;font-weight:600;
+    padding:10px;border-radius:8px;transition:.15s;margin-bottom:11px;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+  }
+  .btn-add:hover{background:rgba(94,234,212,.06);border-color:rgba(94,234,212,.4)}
+  .mini-seg{display:flex;gap:0;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:2px;margin-top:8px}
+  .mini-seg button{flex:1;appearance:none;border:0;cursor:pointer;font-family:inherit;font-size:11px;padding:5px;border-radius:5px;color:var(--text-dim);background:transparent}
+  .mini-seg button.on.teal{background:var(--card-hi);color:var(--teal)}
+  .mini-seg button.on.rose{background:var(--card-hi);color:var(--rose)}
+  .empty-hint{font-size:12px;color:var(--text-mute);text-align:center;padding:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">Оптична <span>Лабораторія</span></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-mode="single"><span class="ic">🔍</span>Лінза</button>
+    <button class="tab" data-mode="glasses"><span class="ic">👓</span>Окуляри</button>
+    <button class="tab" data-mode="microscope"><span class="ic">🔬</span>Мікроскоп</button>
+    <button class="tab" data-mode="telescope"><span class="ic">🔭</span>Телескоп</button>
+    <button class="tab" data-mode="sandbox"><span class="ic">🧩</span>Конструктор</button>
+  </div>
+  <div class="header-spacer"></div>
+  <button class="lang-btn" id="themeBtn" title="Theme">☀</button>
+  <button class="lang-btn" id="langBtn">УКР</button>
+  <div class="header-note">Фізика · 8–11 клас</div>
+</header>
+
+<div class="workspace">
+  <div class="stage">
+    <canvas id="canvas"></canvas>
+    <div class="stage-tag" id="stageTag">ТОНКА ЛІНЗА</div>
+    <div class="stage-readout" id="stageReadout"></div>
+    <div class="stage-hint" id="stageHint">↔ перетягуй предмет</div>
+  </div>
+  <aside class="panel" id="panel"></aside>
+</div>
+
+<script>
+"use strict";
+
+/* ════════════════════════════════════════════════════════════
+   I18N — англійська головна, українська друга
+   Ключі = українські рядки (як у коді), значення = англійський переклад.
+   ════════════════════════════════════════════════════════════ */
+let LANG = 'uk';
+const DICT = {
+  // — заголовок / вкладки —
+  'Лінза':'Lens', 'Окуляри':'Glasses', 'Мікроскоп':'Microscope', 'Телескоп':'Telescope', 'Конструктор':'Sandbox',
+  // — теги сцен —
+  'ТОНКА ЛІНЗА':'THIN LENS', 'ОКУЛЯРИ · МОДЕЛЬ ОКА':'GLASSES · EYE MODEL', 'МІКРОСКОП':'MICROSCOPE',
+  'ТЕЛЕСКОП':'TELESCOPE', 'КОНСТРУКТОР':'SANDBOX',
+  // — підказки —
+  '↔ перетягуй предмет мишкою':'↔ drag the object with the mouse',
+  'регулюй силу лінзи →':'adjust lens power →',
+  'крути фокуси лінз →':'tune the lens focals →',
+  'обери тип і фокуси →':'pick type and focals →',
+  '↔ перетягуй предмет і лінзи':'↔ drag object and lenses',
+  // — спільні підписи на сцені —
+  'Об\u2019єктив':'Objective', 'Окуляр':'Eyepiece', 'Око':'Eye', 'Кришталик':'Eye lens',
+  'Сітківка':'Retina', 'Проміжне зображення':'Intermediate image',
+  'проміжне зображення':'intermediate image', 'окуляр':'eyepiece', 'об\u2019єктив':'objective',
+  // — single lens panel —
+  'Тип лінзи':'Lens type', 'Збиральна (+)':'Converging (+)', 'Розсіювальна (−)':'Diverging (−)',
+  'Параметри':'Parameters', 'Фокусна відстань  f':'Focal length  f', 'Положення':'Position',
+  'Відстань предмета':'Object distance', 'Висота предмета':'Object height', 'Висота':'Height',
+  'Результат':'Result', 'Зображення':'Image', 'Орієнтація':'Orientation',
+  'дійсне':'real', 'уявне':'virtual', 'перевернуте':'inverted', 'пряме':'upright',
+  'Промені':'Rays', 'Підписи':'Labels', 'Відображення':'Display',
+  'паралельний → через F':'parallel → through F', 'паралельний → ніби з F':'parallel → as if from F',
+  'через центр (прямо)':'through centre (straight)', 'через фокус → паралельно':'through focus → parallel',
+  'до фокуса → паралельно':'toward focus → parallel',
+  // — single lens explanations —
+  'Предмет <b>далі 2F</b> → зображення дійсне, зменшене, перевернуте. Так працює фотоапарат і око.':
+    'Object <b>beyond 2F</b> → real, reduced, inverted image. This is how a camera and the eye work.',
+  'Предмет <b>між F і 2F</b> → зображення дійсне, збільшене, перевернуте. Принцип проєктора.':
+    'Object <b>between F and 2F</b> → real, magnified, inverted image. The projector principle.',
+  'Предмет <b>майже у фокусі</b> → промені виходять майже паралельно, зображення тікає на нескінченність.':
+    'Object <b>near the focus</b> → rays leave almost parallel, the image races off to infinity.',
+  'Предмет <b>ближче F</b> → зображення уявне, збільшене, пряме. Це режим <b>лупи</b>.':
+    'Object <b>closer than F</b> → virtual, magnified, upright image. This is the <b>magnifier</b> mode.',
+  'Розсіювальна лінза <b>завжди</b> дає уявне, зменшене, пряме зображення — де б не стояв предмет.':
+    'A diverging lens <b>always</b> gives a virtual, reduced, upright image — wherever the object stands.',
+  // — glasses —
+  'Тип зору':'Vision type', 'Короткозорість':'Myopia', 'Далекозорість':'Hyperopia',
+  'Корекція':'Correction', 'Сила лінзи':'Lens power', 'Знак':'Sign',
+  'збиральна':'converging', 'розсіювальна':'diverging',
+  'Порівняти без окулярів':'Compare without glasses',
+  '● на сітківці — з окулярами':'● on the retina — with glasses',
+  ' — без окулярів':' — without glasses', 'не доходить':'falls short', 'за сітківкою':'behind retina',
+  '<b>Короткозорість.</b> Око занадто «довге» — промені сходяться <i>перед</i> сітківкою. Розсіювальна (увігнута) лінза трохи розводить промені, відсуваючи фокус назад — точно на сітківку.':
+    '<b>Myopia.</b> The eye is too «long» — rays converge <i>in front of</i> the retina. A diverging (concave) lens spreads the rays slightly, pushing the focus back — right onto the retina.',
+  '<b>Далекозорість.</b> Око занадто «коротке» — промені сходяться <i>за</i> сітківкою. Збиральна (опукла) лінза підводить фокус уперед — на сітківку.':
+    '<b>Hyperopia.</b> The eye is too «short» — rays converge <i>behind</i> the retina. A converging (convex) lens brings the focus forward — onto the retina.',
+  // — microscope —
+  'Лінзи':'Lenses', 'Фокус об\u2019єктива':'Objective focal', 'Фокус окуляра':'Eyepiece focal',
+  'Наведення':'Focusing', 'Наведення різкості':'Focus adjustment',
+  'Збільшення':'Magnification', 'Об\u2019єктив M₁':'Objective M₁', 'Окуляр M₂':'Eyepiece M₂',
+  'Загальне':'Total', 'промені об\u2019єктива (стадія 1)':'objective rays (stage 1)',
+  'промені окуляра (стадія 2)':'eyepiece rays (stage 2)',
+  'Предмет усередині фокуса об\u2019єктива':'Object inside the objective focus',
+  'Збільш фокус об\u2019єктива':'Increase the objective focal',
+  'Завелике збільшення об\u2019єктива':'Objective magnification too high',
+  'Зменш фокус об\u2019єктива':'Reduce the objective focal',
+  'Розмито — крути «наведення різкості»':'Blurred — turn «focus adjustment»',
+  '<b>Об\u2019єктив</b> (короткий f) дає дійсне збільшене <b>проміжне зображення</b>. <b>Окуляр</b> працює як лупа: коли проміжне зображення в його фокусі, око бачить чітке велике <i>уявне</i> зображення. M = M₁ × M₂.':
+    '<b>The objective</b> (short f) forms a real magnified <b>intermediate image</b>. <b>The eyepiece</b> works as a magnifier: when the intermediate image sits at its focus, the eye sees a sharp large <i>virtual</i> image. M = M₁ × M₂.',
+  '<b>Зображення розмите.</b> Проміжне зображення не у фокусі окуляра — на сітківці утворюється пляма, а не точка. Крути «наведення різкості» до 0.':
+    '<b>The image is blurred.</b> The intermediate image is not at the eyepiece focus — a blob forms on the retina instead of a point. Turn «focus adjustment» to 0.',
+  '<b>✓ Зображення чітке.</b> Проміжне зображення стоїть точно у фокусі окуляра — пучок виходить паралельним, і око зводить його в одну точку на сітківці.':
+    '<b>✓ The image is sharp.</b> The intermediate image sits exactly at the eyepiece focus — the beam leaves parallel and the eye brings it to a single point on the retina.',
+  // — telescope —
+  'Тип':'Type', 'Кеплер':'Kepler', 'Галілей':'Galileo',
+  'Збільшення Γ':'Magnification Γ', 'Довжина труби':'Tube length',
+  'збиральний':'converging', 'розсіювальний':'diverging',
+  'пучок від далекого об\u2019єкта':'beam from a distant object',
+  'від далекого об\u2019єкта →':'from a distant object →',
+  '<b>Кеплерів телескоп:</b> дві збиральні лінзи. Об\u2019єктив будує дійсне <b>проміжне зображення</b>; окуляр перетворює пучок назад на паралельний. Зображення перевернуте, Γ = f₁/f₂.':
+    '<b>Keplerian telescope:</b> two converging lenses. The objective forms a real <b>intermediate image</b>; the eyepiece turns the beam parallel again. The image is inverted, Γ = f₁/f₂.',
+  '<b>Галілеїв телескоп:</b> збиральний об\u2019єктив + розсіювальний окуляр <i>перед</i> фокальною площиною. Труба коротша, зображення пряме. Γ = f₁/|f₂|.':
+    '<b>Galilean telescope:</b> a converging objective + a diverging eyepiece <i>before</i> the focal plane. The tube is shorter, the image upright. Γ = f₁/|f₂|.',
+  '<b>Зображення розмите.</b> Окуляр зсунутий — пучок на виході не паралельний, на сітківці пляма. Крути «наведення різкості» до 0.':
+    '<b>The image is blurred.</b> The eyepiece is shifted — the output beam is not parallel, a blob lands on the retina. Turn «focus adjustment» to 0.',
+  '<b>✓ Зображення чітке.</b> Фокус окуляра збігається з фокусом об\u2019єктива (афокальна система) — пучок виходить паралельним, і око зводить його в точку на сітківці.':
+    '<b>✓ The image is sharp.</b> The eyepiece focus coincides with the objective focus (afocal system) — the beam leaves parallel and the eye brings it to a point on the retina.',
+  // — sandbox —
+  'Джерело променів':'Ray source', 'Предмет':'Object', 'Пучок':'Beam', 'Точка':'Point',
+  'Паралельний пучок':'Parallel beam', 'Точкове джерело':'Point source',
+  'Кут нахилу':'Tilt angle', 'Напрям':'Direction',
+  'Система лінз':'Lens system', 'Лінз':'Lenses', 'M заг.':'Total M',
+  'Немає лінз — натисни «Додати»':'No lenses — tap «Add»', '＋  Додати лінзу':'＋  Add lens',
+  'Збиральна':'Converging', 'Розсіювальна':'Diverging', 'Фокус':'Focus', 'Позиція':'Position',
+  'Лінза ':'Lens ',
+  '<b>Паралельний пучок</b> імітує промені від дуже далекого джерела. Збиральна лінза зводить їх у фокусі; нахил пучка зсуває точку фокуса вздовж фокальної площини.':
+    '<b>A parallel beam</b> mimics rays from a very distant source. A converging lens brings them to the focus; tilting the beam shifts the focal point along the focal plane.',
+  '<b>Точкове джерело</b> випромінює віяло променів. Подивись, як лінзи збирають або розсіюють розбіжний пучок.':
+    '<b>A point source</b> emits a fan of rays. See how the lenses collect or spread the diverging beam.',
+  // — status / chips (prefixes) —
+  '✓ ЧІТКЕ ЗОБРАЖЕННЯ  ·  ×':'✓ SHARP IMAGE  ·  ×',
+  '✓ ЧІТКО  ·  Γ = ':'✓ SHARP  ·  Γ = ',
+  'Дійсне':'Real', 'Уявне':'Virtual', 'чітко':'sharp', 'розмито':'blurred',
+  // — header static —
+  'Оптична':'Optics', 'Лабораторія':'Lab', 'Фізика · 8–11 клас':'Physics · grades 8–11',
+};
+function t(s){
+  if(LANG==='uk') return s;
+  return (DICT[s] !== undefined) ? DICT[s] : s;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   OPTICS ENGINE  — чиста фізика, без малювання
+   Координати: світові, вісь x вправо, y вгору, 0 на оптичній осі.
+   Знаковий правило (декартове):  1/v − 1/u = 1/f
+     u — позиція предмета відносно лінзи (− якщо ліворуч)
+     v — позиція зображення відносно лінзи
+     f > 0 збиральна,  f < 0 розсіювальна
+     m = v/u  (збільшення)
+   ════════════════════════════════════════════════════════════ */
+const Engine = {
+  // Зображення точки P={x,y} однією лінзою {x,f}
+  imagePoint(P, lens){
+    const u = P.x - lens.x;
+    if (Math.abs(u) < 1e-6) return null;
+    const invV = 1/lens.f + 1/u;
+    if (Math.abs(invV) < 1e-9) return { x: Infinity, y: Infinity, v: Infinity, m: Infinity, u };
+    const v = 1/invV;
+    const m = v/u;
+    return { x: lens.x + v, y: P.y * m, v, m, u };
+  },
+
+  // Послідовне зображення через систему лінз (зліва направо).
+  // Повертає масив стадій: [{lens, img:{x,y,v,m}}], і фінальне зображення.
+  imageChain(objectTip, lenses){
+    const sorted = [...lenses].sort((a,b)=>a.x-b.x);
+    let P = { x: objectTip.x, y: objectTip.y };
+    const stages = [];
+    for (const lens of sorted){
+      const img = this.imagePoint(P, lens);
+      if (!img) break;
+      stages.push({ lens, img });
+      P = { x: img.x, y: img.y };
+    }
+    const last = stages.length ? stages[stages.length-1] : null;
+    return {
+      stages,
+      final: last ? last.img : null,
+      // дійсне, якщо останнє зображення праворуч від останньої лінзи (v>0)
+      real: last ? (last.img.v > 0) : false,
+      totalM: stages.reduce((acc,s)=> acc * s.img.m, 1),
+    };
+  },
+
+  // Заломлення тонкою лінзою (параксіальне, точне для ідеальної лінзи):
+  //   tan(θ') = tan(θ) − y/f
+  refract(tanA, y, f){ return tanA - y/f; },
+
+  // Трасування одного променя від (start) у напрямку tanA через систему лінз.
+  // Повертає полілінію [{x,y}...] до межі xEnd.
+  traceRay(start, tanA, lenses, xEnd){
+    const sorted = [...lenses].filter(L=>L.x > start.x + 1e-6).sort((a,b)=>a.x-b.x);
+    const pts = [{ x:start.x, y:start.y }];
+    let x = start.x, y = start.y, t = tanA;
+    for (const L of sorted){
+      const yAt = y + t*(L.x - x);
+      pts.push({ x:L.x, y:yAt });
+      t = this.refract(t, yAt, L.f);
+      x = L.x; y = yAt;
+    }
+    pts.push({ x:xEnd, y: y + t*(xEnd - x) });
+    return pts;
+  },
+
+  // Те саме, але промінь заломлюється ЛИШЕ якщо проходить крізь апертуру лінзи;
+  // якщо промахується повз скло (|y| > aperture) — летить прямо далі.
+  traceRayAperture(start, tanA, lenses, xEnd, aperture){
+    const sorted = [...lenses].filter(L=>L.x > start.x + 1e-6).sort((a,b)=>a.x-b.x);
+    const pts = [{ x:start.x, y:start.y }];
+    let x = start.x, y = start.y, t = tanA;
+    for (const L of sorted){
+      const yAt = y + t*(L.x - x);
+      pts.push({ x:L.x, y:yAt });
+      if (Math.abs(yAt) <= aperture) t = this.refract(t, yAt, L.f);  // заломлення лише в межах скла
+      x = L.x; y = yAt;
+    }
+    pts.push({ x:xEnd, y: y + t*(xEnd - x) });
+    return pts;
+  },
+};
+
+/* ════════════════════════════════════════════════════════════
+   APP STATE
+   ════════════════════════════════════════════════════════════ */
+const App = {
+  mode: 'single',
+  showRays: true,
+  showLabels: true,
+  scale: 1,            // світ → пікселі
+  W:0, H:0, CX:0, CY:0,
+
+  data:{
+    single:    { f:130, objX:-230, objH:90, type:'convex' },
+    glasses:   { kind:'myopia', power:3, showBad:true },
+    microscope:{ objF:34, eyeF:80, defocus:0, objH:12 },
+    telescope: { kind:'kepler', objF:260, eyeF:55, defocus:0 },
+    sandbox:   { source:'object', angle:0, object:{ x:-260, h:80 }, lenses:[ {x:-40,f:110,type:'convex'} ] },
+  },
+};
+
+/* ════════════════════════════════════════════════════════════
+   CANVAS + COORDS
+   ════════════════════════════════════════════════════════════ */
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const panel = document.getElementById('panel');
+
+function w2c(wx, wy){ return { x: App.CX + wx*App.scale, y: App.CY - wy*App.scale }; }
+function cx2w(px){ return (px - App.CX)/App.scale; }
+function cy2w(py){ return (App.CY - py)/App.scale; }
+
+function resize(){
+  const st = canvas.parentElement;
+  const w = Math.max(280, st.offsetWidth  || (window.innerWidth - 288));
+  const h = Math.max(240, st.offsetHeight || (window.innerHeight - 56));
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  canvas.style.width = w+'px'; canvas.style.height = h+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  App.W=w; App.H=h; App.CX=Math.round(w*0.5); App.CY=Math.round(h*0.5);
+  render();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('load', resize);
+
+/* ════════════════════════════════════════════════════════════
+   DRAW PRIMITIVES
+   ════════════════════════════════════════════════════════════ */
+const Paint = {
+  bg(){
+    const {W,H,CY} = App;
+    ctx.clearRect(0,0,W,H);
+    // легка віньєтка
+    const radius = Math.max(1, Math.max(W,H)*0.7);
+    const g = ctx.createRadialGradient(App.CX,CY,0,App.CX,CY,radius);
+    g.addColorStop(0,getCSS('--canvas-bg1')); g.addColorStop(1,getCSS('--canvas-bg2'));
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // сітка
+    ctx.strokeStyle=getCSS('--canvas-grid'); ctx.lineWidth=1;
+    ctx.beginPath();
+    for(let x=App.CX%44; x<W; x+=44){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
+    for(let y=App.CY%44; y<H; y+=44){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+    ctx.stroke();
+  },
+
+  axis(){
+    const {W,CY} = App;
+    ctx.strokeStyle=getCSS('--canvas-axis'); ctx.lineWidth=1.2;
+    ctx.setLineDash([7,7]); ctx.beginPath();
+    ctx.moveTo(0,CY); ctx.lineTo(W,CY); ctx.stroke();
+    ctx.setLineDash([]);
+  },
+
+// вертикальна площина лінзи + символ.  opts.noFoci — не малювати точки фокусів (для складених приладів)
+  lens(lens, colorOverride, opts){
+    opts = opts || {};
+    const c = w2c(lens.x,0);
+    const half = lensHalf();
+    const conv = lens.f > 0;
+    const col = colorOverride || (conv ? getCSS('--teal') : getCSS('--rose'));
+
+    // площина лінзи — повна вертикальна лінія (тонка лінза ідеалізована як нескінченна площина),
+    // тому промені можуть ламатись будь-де по висоті — завжди на видимій лінії
+    ctx.strokeStyle = hexA(col,.12); ctx.lineWidth=1; ctx.setLineDash([2,5]);
+    ctx.beginPath(); ctx.moveTo(c.x, 0); ctx.lineTo(c.x, App.H); ctx.stroke();
+    ctx.setLineDash([]);
+    // яскравіша центральна частина (в межах апертури символу)
+    ctx.strokeStyle = hexA(col,.3); ctx.lineWidth=1; ctx.setLineDash([3,4]);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y-half); ctx.lineTo(c.x, c.y+half); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // тіло лінзи (скло) — опуклість пропорційна висоті, щоб не була «голкою»
+    const body = half;
+    const bulge = Math.max(16, Math.min(34, body*0.16));   // ширина опуклості
+    ctx.save();
+    const grad = ctx.createLinearGradient(c.x-bulge,0,c.x+bulge,0);
+    grad.addColorStop(0,hexA(col,.04));
+    grad.addColorStop(.5,hexA(col,.16));
+    grad.addColorStop(1,hexA(col,.04));
+    ctx.fillStyle=grad; ctx.strokeStyle=hexA(col,.85); ctx.lineWidth=2; ctx.lineJoin='round';
+    ctx.beginPath();
+    if (conv){
+      ctx.moveTo(c.x, c.y-body);
+      ctx.quadraticCurveTo(c.x+bulge, c.y, c.x, c.y+body);
+      ctx.quadraticCurveTo(c.x-bulge, c.y, c.x, c.y-body);
+    } else {
+      const w=Math.max(8, bulge*0.5);
+      ctx.moveTo(c.x-w, c.y-body);
+      ctx.quadraticCurveTo(c.x+bulge*0.35, c.y, c.x-w, c.y+body);
+      ctx.lineTo(c.x+w, c.y+body);
+      ctx.quadraticCurveTo(c.x-bulge*0.35, c.y, c.x+w, c.y-body);
+      ctx.closePath();
+    }
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // стрілки-маркери типу лінзи на кінцях площини
+    ctx.fillStyle=col;
+    const ax=c.x;
+    if(conv){ triUp(ax,c.y-half,col); triDn(ax,c.y+half,col); }
+    else    { triDn(ax,c.y-half+8,col,true); triUp(ax,c.y+half-8,col,true); }
+
+    // фокуси (можна сховати у складених приладах)
+    if(!opts.noFoci) this.focus(lens, col);
+    // підпис f
+    if(App.showLabels && !opts.noLabel){
+      ctx.fillStyle=hexA(col,.7); ctx.font='600 11px JetBrains Mono';
+      ctx.textAlign='center';
+      ctx.fillText('f='+Math.round(Math.abs(lens.f)), c.x, c.y-half-10);
+    }
+  },
+
+  focus(lens, col){
+    const f=Math.abs(lens.f);
+    [f,-f].forEach(d=>{
+      const p=w2c(lens.x+d,0);
+      ctx.beginPath(); ctx.arc(p.x,p.y,4,0,7); ctx.fillStyle=col; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x,p.y,4,0,7); ctx.strokeStyle=hexA(col,.4); ctx.lineWidth=4; ctx.stroke();
+      if(App.showLabels){
+        ctx.fillStyle=hexA(col,.65); ctx.font='600 11px JetBrains Mono'; ctx.textAlign='center';
+        ctx.fillText(d>0?"F'":"F", p.x, p.y+18);
+      }
+    });
+  },
+
+  // предмет — стрілка вгору
+  object(wx, wh, label){
+    const base=w2c(wx,0), tip=w2c(wx,wh);
+    const col=getCSS('--amber');
+    ctx.strokeStyle=col; ctx.lineWidth=3.5; ctx.lineCap='round';
+    glow(col,8,()=>{ line(base.x,base.y,tip.x,tip.y); });
+    arrowHead(base.x,base.y,tip.x,tip.y,col);
+    dot(base.x,base.y,col);
+    if(App.showLabels && label){ ctx.fillStyle=col; ctx.font='600 12px JetBrains Mono'; ctx.textAlign='center'; ctx.fillText(label, base.x, base.y+20); }
+  },
+
+  // зображення
+  image(wx, wh, real, label){
+    if(!isFinite(wx)||!isFinite(wh)) return;
+    const base=w2c(wx,0), tip=w2c(wx,wh);
+    const col = real ? getCSS('--green') : getCSS('--violet');
+    ctx.strokeStyle=col; ctx.lineWidth=3; ctx.lineCap='round';
+    if(!real) ctx.setLineDash([6,5]);
+    glow(col,6,()=>{ line(base.x,base.y,tip.x,tip.y); });
+    ctx.setLineDash([]);
+    if(real) arrowHead(base.x,base.y,tip.x,tip.y,col);
+    else { ctx.setLineDash([6,5]); arrowHeadOutline(base.x,base.y,tip.x,tip.y,col); ctx.setLineDash([]); }
+    dot(base.x,base.y,col);
+    if(App.showLabels && label){ ctx.fillStyle=col; ctx.font='600 12px JetBrains Mono'; ctx.textAlign='center'; ctx.fillText(label, base.x, base.y-(wh>0?-20:20)); }
+  },
+
+  // полілінія променя у світових координатах; dashedFrom — індекс з якого пунктир (уявне)
+  ray(worldPts, color, dashFromIdx){
+    if(worldPts.length<2) return;
+    const pts = worldPts.map(p=>w2c(p.x,p.y));
+    ctx.lineWidth=1.8; ctx.lineCap='round'; ctx.strokeStyle=color;
+    glow(color,5,()=>{
+      ctx.beginPath();
+      for(let i=0;i<pts.length;i++){
+        if(dashFromIdx!=null && i===dashFromIdx) { ctx.stroke(); ctx.beginPath(); ctx.setLineDash([5,5]); ctx.globalAlpha=.4; ctx.moveTo(pts[i-1].x,pts[i-1].y); }
+        if(i===0) ctx.moveTo(pts[i].x,pts[i].y); else ctx.lineTo(pts[i].x,pts[i].y);
+      }
+      ctx.stroke();
+    });
+    ctx.setLineDash([]); ctx.globalAlpha=1;
+  },
+
+  // пунктирне уявне продовження між двома світовими точками
+  virtualExt(aWorld, bWorld, color){
+    const a=w2c(aWorld.x,aWorld.y), b=w2c(bWorld.x,bWorld.y);
+    ctx.save(); ctx.setLineDash([5,5]); ctx.globalAlpha=.4; ctx.strokeStyle=color; ctx.lineWidth=1.5;
+    line(a.x,a.y,b.x,b.y); ctx.restore();
+  },
+
+  glyphLabel(text,wx,wy,col){
+    if(!App.showLabels) return;
+    const p=w2c(wx,wy); ctx.fillStyle=col; ctx.font='600 11px JetBrains Mono'; ctx.textAlign='center';
+    ctx.fillText(text,p.x,p.y);
+  },
+
+  // підпис-«пігулка» з фоном (читається поверх ліній). Координати ЕКРАННІ.
+  pill(text, px, py, col, align){
+    if(!App.showLabels) return;
+    ctx.font='600 11px Inter,sans-serif';
+    const tw=ctx.measureText(text).width;
+    align=align||'center';
+    const x = align==='center'? px-tw/2 : align==='right'? px-tw : px;
+    const padX=7, h=19;
+    roundRectPath(x-padX, py-h/2, tw+padX*2, h, 5);
+    ctx.fillStyle=getCSS('--canvas-pill'); ctx.fill();
+    ctx.strokeStyle=hexA(col,.4); ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle=col; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(text, x, py); ctx.textBaseline='alphabetic';
+  },
+
+  // тонка лінія-винос від точки (світ) до підпису (екран)
+  leader(wx, wy, px, py, col){
+    if(!App.showLabels) return;
+    const a=w2c(wx,wy);
+    ctx.strokeStyle=hexA(col,.45); ctx.lineWidth=1; ctx.setLineDash([2,3]);
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(px,py); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(a.x,a.y,2.5,0,7); ctx.fillStyle=col; ctx.fill();
+  },
+};
+
+function roundRectPath(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+// центральне повідомлення «край діапазону / неможлива ситуація»
+function drawNotice(title, sub, col){
+  col = col || getCSS('--rose');
+  const cx = App.CX, cy = App.CY;
+  ctx.font='600 15px Inter,sans-serif';
+  const w1 = ctx.measureText(title).width;
+  ctx.font='400 12px Inter,sans-serif';
+  const w2v = sub ? ctx.measureText(sub).width : 0;
+  const bw = Math.max(w1, w2v) + 44;
+  const bh = sub ? 70 : 48;
+  roundRectPath(cx-bw/2, cy-bh/2, bw, bh, 12);
+  ctx.fillStyle=getCSS('--canvas-pill'); ctx.fill();
+  ctx.strokeStyle=hexA(col,.5); ctx.lineWidth=1.5; ctx.stroke();
+  // знак
+  ctx.fillStyle=col; ctx.font='600 15px Inter,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(title, cx, cy + (sub?-10:0));
+  if(sub){ ctx.fillStyle=getCSS('--text-dim'); ctx.font='400 12px Inter,sans-serif'; ctx.fillText(sub, cx, cy+14); }
+  ctx.textBaseline='alphabetic';
+}
+
+// схематичне око спостерігача з кришталиком і ВИГНУТОЮ сітківкою (дуга, як в окулярах).
+// повертає { front, retina, lens, R, center, rRet, retinaHalf }
+function drawObserverEye(wx, wy, R){
+  R = R || 42;
+  const frontX  = wx - R*0.45;        // кришталик
+  const rRet    = R*0.9;              // радіус дуги сітківки
+  const retinaVertexX = wx + rRet;    // вершина сітківки (на осі)
+  const retinaHalf = rRet*0.6;        // макс висота точки на видимій дузі
+  const eyeLens = { x:frontX, f: retinaVertexX - frontX };
+
+  const p=w2c(wx,wy), Rp=R*App.scale;
+  ctx.save();
+  // очне яблуко
+  ctx.beginPath(); ctx.arc(p.x,p.y,Rp,0,7);
+  ctx.fillStyle=hexA(getCSS('--eye'),.06); ctx.fill();
+  ctx.strokeStyle=hexA(getCSS('--eye'),.4); ctx.lineWidth=2; ctx.stroke();
+
+  // сітківка — вигнута дуга ззаду (де формується зображення)
+  ctx.beginPath(); ctx.arc(p.x, p.y, rRet*App.scale, -Math.PI*0.42, Math.PI*0.42);
+  ctx.strokeStyle=hexA(getCSS('--amber'),.65); ctx.lineWidth=4; ctx.lineCap='round'; ctx.stroke();
+
+  // кришталик — чітка двоопукла лінза спереду
+  const fc=w2c(frontX,wy), lh=Rp*0.55, bw=Rp*0.16;
+  const g=ctx.createLinearGradient(fc.x-bw,0,fc.x+bw,0);
+  g.addColorStop(0,hexA(getCSS('--eye'),.12)); g.addColorStop(.5,hexA(getCSS('--eye-hi'),.4)); g.addColorStop(1,hexA(getCSS('--eye'),.12));
+  ctx.beginPath();
+  ctx.moveTo(fc.x,fc.y-lh);
+  ctx.quadraticCurveTo(fc.x+bw,fc.y,fc.x,fc.y+lh);
+  ctx.quadraticCurveTo(fc.x-bw,fc.y,fc.x,fc.y-lh);
+  ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle=hexA(getCSS('--eye-hi'),.8); ctx.lineWidth=1.5; ctx.stroke();
+
+  ctx.restore();
+  return { front:frontX, retina:retinaVertexX, lens:eyeLens, R, center:wx, rRet, retinaHalf };
+}
+
+// точка на дузі сітківки для заданої висоти cy (щоб зображення лягало точно на дугу)
+function retinaPoint(eye, cy){
+  const c = Math.max(-eye.retinaHalf, Math.min(eye.retinaHalf, cy));
+  const x = eye.center + Math.sqrt(Math.max(0, eye.rRet*eye.rRet - c*c));
+  return { x, y:c };
+}
+
+/* — низькорівневі помічники малювання — */
+function line(x1,y1,x2,y2){ ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+function dot(x,y,col){ ctx.beginPath(); ctx.arc(x,y,4.5,0,7); ctx.fillStyle=col; ctx.fill(); }
+function glow(col,blur,fn){ ctx.save(); ctx.shadowColor=col; ctx.shadowBlur=blur; fn(); ctx.restore(); }
+function arrowHead(x1,y1,x2,y2,col){
+  const a=Math.atan2(y2-y1,x2-x1), s=9;
+  ctx.fillStyle=col; ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-s*Math.cos(a-.42), y2-s*Math.sin(a-.42));
+  ctx.lineTo(x2-s*Math.cos(a+.42), y2-s*Math.sin(a+.42));
+  ctx.closePath(); ctx.fill();
+}
+function arrowHeadOutline(x1,y1,x2,y2,col){
+  const a=Math.atan2(y2-y1,x2-x1), s=9;
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+  ctx.moveTo(x2-s*Math.cos(a-.42), y2-s*Math.sin(a-.42));
+  ctx.lineTo(x2,y2);
+  ctx.lineTo(x2-s*Math.cos(a+.42), y2-s*Math.sin(a+.42));
+  ctx.stroke();
+}
+function triUp(x,y,col){ ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x,y-9); ctx.lineTo(x-5,y); ctx.lineTo(x+5,y); ctx.closePath(); ctx.fill(); }
+function triDn(x,y,col){ ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x,y+9); ctx.lineTo(x-5,y); ctx.lineTo(x+5,y); ctx.closePath(); ctx.fill(); }
+
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+/* єдиний розмір лінзи (піввисота скла, пікселі) — спільний для візуалу й апертури */
+function lensHalf(){ return Math.min(App.H*0.42, 185); }
+function hexA(hex,a){
+  hex=hex.replace('#','');
+  if(hex.length===3) hex=hex.split('').map(c=>c+c).join('');
+  const n=parseInt(hex,16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER DISPATCH
+   ════════════════════════════════════════════════════════════ */
+function render(){
+  if(!App.W||!App.H) return;
+  // скидаємо вид до типового перед кожним кадром (сцена може перевизначити через fitView)
+  App.scale=1; App.CX=Math.round(App.W/2); App.CY=Math.round(App.H/2);
+  Paint.bg(); Paint.axis();
+  Scenes[App.mode]();
+  Panel.render();
+}
+
+// підлаштувати масштаб і центр так, щоб діапазон [xMin..xMax] світу вмістився
+function fitView(xMin, xMax, marginPx){
+  marginPx = marginPx||60;
+  const span = Math.max(50, xMax - xMin);
+  App.scale = Math.min(1.35, (App.W - 2*marginPx)/span);
+  const mid = (xMin + xMax)/2;
+  App.CX = Math.round(App.W/2 - mid*App.scale);
+}
+
+const RAY_COLS = [ ()=>getCSS('--ray1'), ()=>getCSS('--ray2'), ()=>getCSS('--ray3') ];
+
+/* ════════════════════════════════════════════════════════════
+   SCENES
+   ════════════════════════════════════════════════════════════ */
+const Scenes = {};
+
+/* ---- допоміжне: намалювати принципові промені від вершини предмета
+        через систему лінз (трасування рушієм) ---- */
+function drawPrincipalRays(objTip, lenses, chain){
+  const xEnd = cx2w(App.W) + 50;
+  const sorted = [...lenses].sort((a,b)=>a.x-b.x);
+  const first = sorted[0];
+  if(!first) return;
+
+  // Апертура = напіввисота скла. Поза нею промінь НЕ заломлюється (летить прямо).
+  const ap = lensHalf() / App.scale;
+
+  // принципові промені від вершини предмета
+  const candidates = [
+    { tan: 0, col: RAY_COLS[0]() },                                   // паралельний осі
+    { tan: (0 - objTip.y)/(first.x - objTip.x), col: RAY_COLS[1]() }, // через центр
+    { tan: (0 - objTip.y)/((first.x - Math.abs(first.f)) - objTip.x), col: RAY_COLS[2]() }, // через передній фокус
+  ].filter(r=>isFinite(r.tan));
+
+  // лишаємо ті, що входять у ПЕРШУ лінзу (інакше промінь не бере участі в побудові);
+  // гарантуємо щонайменше 2 промені
+  let rays = candidates.filter(r=>Math.abs(objTip.y + r.tan*(first.x - objTip.x)) <= ap + 1);
+  if(rays.length < 2) rays = candidates.slice(0, 2);
+
+  rays.forEach(r=>{
+    // трасування з апертурою: заломлення лише в межах скла кожної лінзи
+    const poly = Engine.traceRayAperture(objTip, r.tan, lenses, xEnd, ap);
+    Paint.ray(poly, r.col);
+  });
+
+  // якщо фінальне зображення уявне — пунктирні продовження до нього
+  if(chain && chain.final && !chain.real && isFinite(chain.final.x)){
+    const lastLensX = sorted[sorted.length-1].x;
+    rays.forEach(r=>{
+      const poly = Engine.traceRayAperture(objTip, r.tan, lenses, xEnd, ap);
+      const atLens = poly.find(p=>Math.abs(p.x-lastLensX)<1e-3) || poly[poly.length-2];
+      if(atLens) Paint.virtualExt(atLens, {x:chain.final.x,y:chain.final.y}, r.col);
+    });
+  }
+}
+
+/* ─────────── РЕЖИМ: одна лінза ─────────── */
+Scenes.single = function(){
+  const d = App.data.single;
+  const f = Math.abs(d.f) * (d.type==='convex'?1:-1);
+  const lens = { x:0, f };
+  const objTip = { x:d.objX, y:d.objH };
+
+  const chain = Engine.imageChain(objTip, [lens]);
+  App._single = chain;
+
+  if(App.showRays) drawPrincipalRays(objTip, [lens], chain);
+  Paint.lens(lens);
+  Paint.object(d.objX, d.objH, 'O');
+  if(chain.final && isFinite(chain.final.x))
+    Paint.image(chain.final.x, chain.final.y, chain.real, "O'");
+};
+
+/* ─────────── РЕЖИМ: окуляри ─────────── */
+Scenes.glasses = function(){
+  const d = App.data.glasses;
+  const myopia = d.kind==='myopia';
+
+  // ── геометрія ── (світові координати)
+  const glassesX = -150;
+  const eyeLensX = 70;                 // кришталик (лінза ока)
+  const R        = 80;                 // радіус очного яблука
+  const eyeCX    = eyeLensX + 50;      // центр ока
+  const retinaX  = eyeCX + R*0.92;     // сітківка (задня стінка)
+  const retinaDist = retinaX - eyeLensX;
+
+  // ── фокусна кришталика залежно від дефекту ──
+  const sev = d.power/3;               // тяжкість (0.33..2)
+  const fEye = myopia
+    ? retinaDist*(1 - 0.13*sev)        // короткозоре око: фокус ДО сітківки
+    : retinaDist*(1 + 0.15*sev);       // далекозоре око: фокус ЗА сітківкою
+  const eyeLens = { x:eyeLensX, f:fEye };
+
+  // ── фокусна окулярів (точна корекція на сітківку) ──
+  const dsep = eyeLensX - glassesX;
+  const denom = 1/retinaDist - 1/fEye;
+  const fG = dsep + 1/denom;
+  const glassesLens = { x:glassesX, f:fG };
+
+  const col = {
+    eye:   getCSS('--eye'),
+    lens:  getCSS('--teal'),
+    retina:getCSS('--amber'),
+    ok:    getCSS('--green'),
+    bad:   getCSS('--rose'),
+    glass: getCSS('--teal'),
+  };
+
+  // ════ малюємо око ════
+  const ec = w2c(eyeCX,0);
+  // очне яблуко
+  ctx.beginPath(); ctx.arc(ec.x, ec.y, R*App.scale, 0, 7);
+  ctx.fillStyle=hexA(getCSS('--eye'),.05); ctx.fill();
+  ctx.strokeStyle=hexA(col.eye,.32); ctx.lineWidth=2; ctx.stroke();
+
+  // сітківка — товста дуга на задній стінці
+  ctx.beginPath();
+  ctx.arc(ec.x, ec.y, R*App.scale*0.94, -Math.PI*0.42, Math.PI*0.42);
+  ctx.strokeStyle=hexA(col.retina,.85); ctx.lineWidth=5; ctx.lineCap='round'; ctx.stroke();
+
+  // кришталик ока — компактний лінзовий символ (не на всю висоту)
+  drawEyeLens(eyeLensX, 52, col.lens);
+
+  // окуляри
+  Paint.lens(glassesLens, null, {noFoci:true});
+
+  // ════ промені від далекого предмета (паралельні) ════
+  const heights=[46,0,-46];
+  const xEnd = retinaX + 6;
+
+  // — БЕЗ окулярів (тільки кришталик): фокус не на сітківці → розмиття —
+  if(d.showBad){
+    const badFocusX = eyeLensX + fEye;
+    heights.forEach(y0=>{
+      const poly = Engine.traceRay({x:cx2w(0),y:y0}, 0, [eyeLens], Math.max(badFocusX,retinaX)+30);
+      Paint.ray(poly, hexA(col.bad,.5));
+    });
+    // позначка хибного фокуса
+    const bf = w2c(badFocusX,0);
+    ctx.beginPath(); ctx.arc(bf.x,bf.y,4,0,7); ctx.fillStyle=col.bad; ctx.fill();
+    drawX(badFocusX, 0, col.bad);
+  }
+
+  // — З окулярами (окуляр + кришталик): точно на сітківці —
+  heights.forEach(y0=>{
+    const poly = Engine.traceRay({x:cx2w(0),y:y0}, 0, [glassesLens, eyeLens], xEnd);
+    // фінальна точка на сітківці
+    const last = poly[poly.length-1];
+    last.x = retinaX; last.y = 0;
+    Paint.ray(poly, col.ok);
+  });
+  // зелена точка фокуса на сітківці
+  const rf = w2c(retinaX,0);
+  ctx.beginPath(); ctx.arc(rf.x,rf.y,4.5,0,7); ctx.fillStyle=col.ok; ctx.fill();
+  ctx.beginPath(); ctx.arc(rf.x,rf.y,4.5,0,7); ctx.strokeStyle=hexA(col.ok,.4); ctx.lineWidth=4; ctx.stroke();
+
+  // ════ ПІДПИСИ (з фоном + виноски, без накладань) ════
+  const top = 34;                       // верхня смуга підписів
+  const gp = w2c(glassesX,0);
+  Paint.leader(glassesX, -64, gp.x, top+10, col.glass);
+  Paint.pill(t('Окуляри'), gp.x, top, col.glass);
+  Paint.pill((myopia?'−':'+')+d.power+' D', gp.x, top+22, hexA(col.glass,.8));
+
+  const lp = w2c(eyeLensX,0);
+  Paint.leader(eyeLensX, -40, lp.x-30, top, col.lens);
+  Paint.pill(t('Кришталик'), lp.x-30, top, col.lens, 'right');
+
+  const sp = w2c(retinaX,0);
+  Paint.leader(retinaX, 38, sp.x+44, top+58, col.retina);
+  Paint.pill(t('Сітківка'), sp.x+44, top+58, col.retina, 'left');
+
+  // підпис фокусів унизу
+  const bottomY = App.H - 30;
+  Paint.pill(t('● на сітківці — з окулярами'), w2c(eyeCX,0).x, bottomY-22, col.ok);
+  if(d.showBad)
+    Paint.pill('✕ '+(myopia?t('не доходить'):t('за сітківкою'))+t(' — без окулярів'), w2c(eyeCX,0).x, bottomY, col.bad);
+};
+
+// компактний символ кришталика (двоопукла лінза фіксованої висоти)
+function drawEyeLens(wx, halfH, col){
+  const c=w2c(wx,0), h=halfH*App.scale, bulge=14;
+  ctx.save();
+  const g=ctx.createLinearGradient(c.x-bulge,0,c.x+bulge,0);
+  g.addColorStop(0,hexA(col,.06)); g.addColorStop(.5,hexA(col,.22)); g.addColorStop(1,hexA(col,.06));
+  ctx.fillStyle=g; ctx.strokeStyle=hexA(col,.9); ctx.lineWidth=2; ctx.lineJoin='round';
+  ctx.beginPath();
+  ctx.moveTo(c.x, c.y-h);
+  ctx.quadraticCurveTo(c.x+bulge, c.y, c.x, c.y+h);
+  ctx.quadraticCurveTo(c.x-bulge, c.y, c.x, c.y-h);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawX(wx, wy, col){
+  const p=w2c(wx,wy), s=5;
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(p.x-s,p.y-s); ctx.lineTo(p.x+s,p.y+s);
+  ctx.moveTo(p.x+s,p.y-s); ctx.lineTo(p.x-s,p.y+s);
+  ctx.stroke();
+}
+
+/* ─────────── РЕЖИМ: мікроскоп ─────────── */
+Scenes.microscope = function(){
+  const d = App.data.microscope;
+
+  const C = {
+    obj:    getCSS('--amber'),
+    objLens:getCSS('--teal'),
+    eyeLens:getCSS('--sky'),
+    inter:  getCSS('--green'),
+    stage1: getCSS('--ray1'),
+    stage2: getCSS('--violet'),
+    eye:    getCSS('--eye'),
+  };
+
+  // ── геометрія у світі ──
+  const objLens = { x:-150, f:d.objF };
+  const focusBase = 1.4;                              // базова відстань (різко при defocus=0)
+
+  // опорне (різке) проміжне зображення — фіксує положення окуляра
+  const objTip0 = { x: objLens.x - d.objF*focusBase, y:d.objH };
+  const i1_0 = Engine.imagePoint(objTip0, objLens);
+  const objectiveOK = i1_0 && i1_0.v>0;
+
+  // фактичний предмет зі зсувом «наведення» (defocus ∈ [-1..1], 0 = різко)
+  const delta = d.defocus * d.objF * 0.12;
+  const objTip = { x: objLens.x - (d.objF*focusBase + delta), y:d.objH };
+  const i1 = Engine.imagePoint(objTip, objLens);
+
+  let eyeLens=null, eyeBallX=0, frontFocusX=0;
+  const aperture = lensHalf();
+
+  if(objectiveOK){
+    // ОКУЛЯР НА ФІКСОВАНОМУ МІСЦІ: різко лише коли проміжне зображення
+    // потрапляє точно у передній фокус окуляра (як гвинт наведення в реальності)
+    eyeLens = { x: i1_0.x + d.eyeF, f:d.eyeF };
+    frontFocusX = eyeLens.x - d.eyeF;                 // = i1_0.x
+    eyeBallX = eyeLens.x + Math.max(70, d.eyeF*0.55);
+  }
+
+  // ── авто-масштаб під сцену ──
+  const eyeR = 42;
+  const retinaXapprox = eyeBallX + eyeR;
+  const xMin = Math.min(objTip.x, objTip0.x) - 30;
+  const xMax = objectiveOK ? retinaXapprox + 34 : objLens.x + 200;
+  fitView(xMin, xMax, 70);
+
+  const apertureWorld = aperture/App.scale;
+
+  // ── різкість: відхилення проміжного зображення від фокуса окуляра ──
+  const focusErr = objectiveOK ? (i1.x - frontFocusX) : 0;
+  const sharp = Math.abs(focusErr) < 1.5;
+  const eyeRR = eyeR*0.62;
+  const blurHalf = Math.min(eyeRR*0.95, Math.abs(focusErr)*1.4);
+
+  // ── перевірка коректності ──
+  const reasons = [];
+  if(!objectiveOK)                          reasons.push([t('Предмет усередині фокуса об\u2019єктива'),t('Збільш фокус об\u2019єктива')]);
+  else if(Math.abs(i1.y) > apertureWorld)   reasons.push([t('Завелике збільшення об\u2019єктива'),t('Зменш фокус об\u2019єктива')]);
+  const valid = reasons.length===0;
+
+  // збільшення: M1 — лінійне об'єктива, M2 — кутове окуляра (D=250 ≈ відстань найкр. зору)
+  const M1 = i1 ? i1.m : NaN;
+  const M2 = 250/d.eyeF;
+  const totalM = isFinite(M1) ? M1*M2 : NaN;
+  App._micro = { stages:[{img:i1},{img:{m:M2}}], totalM, sharp, focusErr };
+
+  // ── малюємо лінзи/предмет/око ──
+  Paint.lens(objLens, C.objLens, {noFoci:true});
+  let eye=null;
+  if(eyeLens) Paint.lens(eyeLens, C.eyeLens, {noFoci:true});
+  if(eyeLens) eye = drawObserverEye(eyeBallX, 0, eyeR);
+
+  const top=34;
+  Paint.leader(objLens.x, -70, w2c(objLens.x,0).x, top, C.objLens);
+  Paint.pill(t('Об\u2019єктив'), w2c(objLens.x,0).x, top, C.objLens);
+  if(eyeLens){
+    Paint.leader(eyeLens.x, -70, w2c(eyeLens.x,0).x, top, C.eyeLens);
+    Paint.pill(t('Окуляр'), w2c(eyeLens.x,0).x, top, C.eyeLens);
+    Paint.leader(eyeBallX, -eyeR*0.7, w2c(eyeBallX,0).x, top, C.eye);
+    Paint.pill(t('Око'), w2c(eyeBallX,0).x, top, C.eye);
+  }
+  Paint.object(objTip.x, objTip.y, 'O');
+
+  if(!valid){
+    drawNotice(reasons[0][0], reasons[0][1], getCSS('--rose'));
+    return;
+  }
+
+  // позначка фокуса окуляра (куди треба навести проміжне зображення)
+  const ffp=w2c(frontFocusX,0);
+  ctx.save(); ctx.setLineDash([3,3]); ctx.globalAlpha=.5;
+  ctx.strokeStyle=hexA(C.eyeLens,.6); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.arc(ffp.x,ffp.y,6,0,7); ctx.stroke(); ctx.restore();
+
+  // ════ СТАДІЯ 1 (жовті): предмет → об'єктив → проміжне ════
+  if(App.showRays) drawStageRays(objTip, objLens, i1, C.stage1, apertureWorld);
+
+  // проміжне зображення
+  Paint.image(i1.x, i1.y, true, null);
+  Paint.leader(i1.x, i1.y, w2c(i1.x,0).x, App.H-54, C.inter);
+  Paint.pill(t('Проміжне зображення'), w2c(i1.x,0).x, App.H-54, C.inter);
+
+  // ════ СТАДІЯ 2 (фіолетові): проміжне → окуляр → ОКО → сітківка ════
+  if(App.showRays && eye) drawEyepieceRays({x:i1.x,y:i1.y}, eyeLens, eye, C.stage2, apertureWorld, sharp, blurHalf);
+
+  // статус різкості — велике помітне повідомлення
+  if(sharp){
+    Paint.pill(t('✓ ЧІТКЕ ЗОБРАЖЕННЯ  ·  ×')+fmt(Math.abs(totalM)), App.CX, App.H-26, getCSS('--green'));
+  } else {
+    Paint.pill(t('Розмито — крути «наведення різкості»'), App.CX, App.H-26, getCSS('--amber'));
+  }
+};
+
+/* промені стадії 1: P → лінза → дійсне зображення img */
+function drawStageRays(P, lens, img, color, aperture){
+  const rays = [ {tan:0}, {tan:(0-P.y)/(lens.x-P.x)} ];
+  const fTan=(0-P.y)/((lens.x-Math.abs(lens.f))-P.x);
+  if(Math.abs(P.y + fTan*(lens.x-P.x)) <= aperture) rays.push({tan:fTan});
+  rays.forEach(r=>{
+    const yAt = P.y + r.tan*(lens.x - P.x);
+    if(Math.abs(yAt) > aperture+1) return;
+    const a=w2c(P.x,P.y), b=w2c(lens.x,yAt), c=w2c(img.x,img.y);
+    ctx.strokeStyle=color; ctx.lineWidth=1.8; ctx.lineCap='round';
+    glow(color,5,()=>{ ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.stroke(); });
+  });
+}
+
+/* промені стадії 2: проміжне P → окуляр → кришталик ока → сітківка.
+   У фокусі — сходяться в точку. Поза фокусом — диск розмиття на сітківці. */
+function drawEyepieceRays(P, eyepiece, eye, color, aperture, sharp, blurHalf){
+  const fInner = eye.retina - eye.front;
+  const theta = -P.y / eyepiece.f;          // нахил пучка (паралельний у фокусі)
+  const retinaR = eye.retinaHalf;
+  let hRet = fInner*theta;
+  if(Math.abs(hRet) > retinaR) hRet = Math.sign(hRet||1)*retinaR;
+
+  // дві складові пучка; у розфокусі вони приходять на сітківку врізнобіч (±blurHalf)
+  const comps = [ {yEp:0,    spread:+1}, {yEp:P.y, spread:-1} ];
+  comps.forEach(c=>{
+    if(Math.abs(c.yEp) > aperture+1) return;
+    const yFront = c.yEp + theta*(eye.front - eyepiece.x);
+    const yLand  = sharp ? hRet : (hRet + c.spread*blurHalf);
+    const land   = retinaPoint(eye, yLand);          // точка на дузі сітківки
+    const poly = [
+      {x:P.x,        y:P.y},
+      {x:eyepiece.x, y:c.yEp},
+      {x:eye.front,  y:yFront},
+      {x:land.x,     y:land.y},
+    ];
+    Paint.ray(poly, sharp ? color : hexA(color,.75));
+  });
+
+  const ctr = retinaPoint(eye, hRet);
+  const cp=w2c(ctr.x, ctr.y);
+  if(sharp){
+    // чітка точка-зображення на дузі
+    ctx.beginPath(); ctx.arc(cp.x,cp.y,4,0,7); ctx.fillStyle=color; ctx.fill();
+    ctx.beginPath(); ctx.arc(cp.x,cp.y,4,0,7); ctx.strokeStyle=hexA(color,.4); ctx.lineWidth=4; ctx.stroke();
+  } else {
+    // пляма розмиття на сітківці
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, blurHalf*App.scale, 0, 7);
+    ctx.fillStyle=hexA(getCSS('--amber'),.18); ctx.fill();
+    ctx.strokeStyle=hexA(getCSS('--amber'),.5); ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/* ─────────── РЕЖИМ: телескоп ─────────── */
+/* ─────────── РЕЖИМ: телескоп ─────────── */
+Scenes.telescope = function(){
+  const d = App.data.telescope;
+  const kepler = d.kind==='kepler';
+
+  const C = {
+    objLens: getCSS('--teal'),
+    eyeLens: kepler ? getCSS('--sky') : getCSS('--rose'),
+    bundle:  getCSS('--ray1'),
+    inter:   getCSS('--green'),
+    eye:     getCSS('--eye'),
+  };
+
+  // ── геометрія ──
+  const objLens = { x:-230, f:d.objF };
+  const fEye = kepler ? d.eyeF : -d.eyeF;
+  const afocalX = objLens.x + d.objF + (kepler ? d.eyeF : -d.eyeF);  // афокальне положення окуляра
+  const delta = d.defocus * d.eyeF * 0.45;                          // зсув окуляра (наведення)
+  const eyeLens = { x: afocalX + delta, f:fEye };
+  const fp = objLens.x + d.objF;
+  const eyeR = 42;
+  const eyeBallX = eyeLens.x + Math.max(74, d.eyeF*0.5);
+
+  fitView(objLens.x - 95, eyeBallX + eyeR + 36, 70);
+  const aperture = lensHalf()/App.scale;
+
+  // ── лінзи, око ──
+  Paint.lens(objLens, C.objLens, {noFoci:true});
+  Paint.lens(eyeLens, C.eyeLens, {noFoci:true});
+  const eye = drawObserverEye(eyeBallX, 0, eyeR);
+  const eyeInner = eye.lens;
+
+  // ── підписи лінз: ФІКСОВАНІ зони вгорі (не злипаються за будь-якого масштабу) ──
+  const ty=30;
+  Paint.leader(objLens.x, -aperture*0.5, App.W*0.17, ty, C.objLens);
+  Paint.pill(t('Об\u2019єктив'), App.W*0.17, ty, C.objLens);
+  Paint.leader(eyeLens.x, -aperture*0.5, App.W*0.5, ty, C.eyeLens);
+  Paint.pill(t('Окуляр'), App.W*0.5, ty, C.eyeLens);
+  Paint.leader(eyeBallX, -eyeR*0.7, App.W*0.84, ty, C.eye);
+  Paint.pill(t('Око'), App.W*0.84, ty, C.eye);
+
+  // фокальна площина (Кеплер)
+  if(kepler){
+    const a=w2c(fp,aperture*0.5), b=w2c(fp,-aperture*0.5);
+    ctx.strokeStyle=hexA(C.inter,.22); ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    line(a.x,a.y,b.x,b.y); ctx.setLineDash([]);
+  }
+
+  const Gamma = d.objF/d.eyeF;
+
+  if(!App.showRays){
+    Paint.pill('Γ = '+fmt(Gamma)+'×  ·  '+(kepler?t('перевернуте'):t('пряме')), App.CX, App.H-26, C.eyeLens);
+    App._tele = { sharp:true, Gamma, kepler };
+    return;
+  }
+
+  // ── один пучок від краю далекого об'єкта (кут α) ──
+  const alpha = 0.10;
+  const xStart = objLens.x - 95;
+  const crossHeights = [22, 0, -22];   // де перетинає об'єктив
+
+  // природні точки приходу на сітківці (для визначення різкості)
+  const landY = crossHeights.map(h=>{
+    const y0 = h - alpha*(objLens.x - xStart);
+    return Engine.traceRay({x:xStart,y:y0}, alpha, [objLens, eyeLens, eyeInner], eye.retina)[3].y;
+  });
+  const spread = Math.max(...landY) - Math.min(...landY);
+  const sharp = Math.abs(d.defocus) < 0.05;
+  const retinaR = eye.retinaHalf;
+  let cy = (Math.max(...landY)+Math.min(...landY))/2;
+  if(Math.abs(cy) > retinaR) cy = Math.sign(cy||1)*retinaR;
+  const blurHalf = Math.min(retinaR, Math.abs(d.defocus)*retinaR);
+
+  App._tele = { sharp, Gamma, kepler };
+
+  // малюємо промені
+  crossHeights.forEach((h,i)=>{
+    const y0 = h - alpha*(objLens.x - xStart);
+    const poly = Engine.traceRay({x:xStart,y:y0}, alpha, [objLens, eyeLens, eyeInner], eye.retina);
+    const yLand = sharp ? cy : (cy + (i-1)*blurHalf);
+    const land = retinaPoint(eye, yLand);            // на дузі сітківки
+    poly[3] = { x:land.x, y:land.y };
+    Paint.ray(poly, sharp ? C.bundle : hexA(C.bundle,.7));
+  });
+
+  // точка/пляма на сітківці (на дузі)
+  const ctr = retinaPoint(eye, cy);
+  const cp=w2c(ctr.x, ctr.y);
+  if(sharp){
+    ctx.beginPath(); ctx.arc(cp.x,cp.y,4,0,7); ctx.fillStyle=C.bundle; ctx.fill();
+    ctx.beginPath(); ctx.arc(cp.x,cp.y,4,0,7); ctx.strokeStyle=hexA(C.bundle,.4); ctx.lineWidth=4; ctx.stroke();
+  } else {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cp.x,cp.y,blurHalf*App.scale,0,7);
+    ctx.fillStyle=hexA(getCSS('--amber'),.18); ctx.fill();
+    ctx.strokeStyle=hexA(getCSS('--amber'),.5); ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.stroke();
+    ctx.restore();
+  }
+
+  // проміжне зображення (Кеплер)
+  if(kepler){
+    const ys = 0 - alpha*(objLens.x - xStart);
+    const hf = Engine.traceRay({x:xStart,y:ys}, alpha, [objLens], fp)[1].y;
+    Paint.image(fp, hf, true, null);
+    Paint.leader(fp, hf, w2c(fp,0).x, App.H-54, C.inter);
+    Paint.pill(t('Проміжне зображення'), w2c(fp,0).x, App.H-54, C.inter);
+  }
+
+  // підпис вхідного пучка — фіксований верхній лівий кут
+  Paint.pill(t('від далекого об\u2019єкта →'), App.W*0.04, App.H*0.2, hexA(C.bundle,.9), 'left');
+
+  // статус різкості — низ по центру
+  if(sharp)
+    Paint.pill(t('✓ ЧІТКО  ·  Γ = ')+fmt(Gamma)+'×  ·  '+(kepler?t('перевернуте'):t('пряме')), App.CX, App.H-26, getCSS('--green'));
+  else
+    Paint.pill(t('Розмито — крути «наведення різкості»'), App.CX, App.H-26, getCSS('--amber'));
+};
+
+/* ─────────── РЕЖИМ: конструктор ─────────── */
+Scenes.sandbox = function(){
+  const d = App.data.sandbox;
+  const lenses = d.lenses.map(L=>({ x:L.x, f:Math.abs(L.f)*(L.type==='convex'?1:-1) }));
+  const src = d.source || 'object';
+
+  // ── промені (за лінзами) ──
+  if(App.showRays && lenses.length){
+    if(src==='object')        drawPrincipalRays({x:d.object.x,y:d.object.h}, lenses, Engine.imageChain({x:d.object.x,y:d.object.h}, lenses));
+    else if(src==='parallel') drawParallelBeam(lenses, d.angle);
+    else if(src==='point')    drawPointSource(lenses, {x:d.object.x,y:d.object.h}, d.angle);
+  } else if(App.showRays && !lenses.length){
+    // показуємо джерело навіть без лінз
+    if(src==='parallel') drawParallelBeam([], d.angle);
+    else if(src==='point') drawPointSource([], {x:d.object.x,y:d.object.h}, d.angle);
+  }
+
+  // ── лінзи ──
+  lenses.forEach((L,i)=>{ Paint.lens(L); Paint.glyphLabel('L'+(i+1), L.x, -App.CY/App.scale+40, hexA(getCSS(L.f>0?'--teal':'--rose'),.6)); });
+
+  // ── джерело + зображення ──
+  if(src==='object'){
+    if(lenses.length){
+      const chain = Engine.imageChain({x:d.object.x,y:d.object.h}, lenses);
+      App._sandbox = chain;
+      chain.stages.forEach((s,i)=>{
+        if(isFinite(s.img.x)){
+          const isFinal = i===chain.stages.length-1;
+          Paint.image(s.img.x, s.img.y, s.img.v>0, isFinal?"O'":null);
+        }
+      });
+    } else App._sandbox=null;
+    Paint.object(d.object.x, d.object.h, 'O');
+  } else {
+    App._sandbox=null;
+    if(src==='point'){
+      // позначка точкового джерела
+      const p=w2c(d.object.x, d.object.h);
+      ctx.beginPath(); ctx.arc(p.x,p.y,5,0,7); ctx.fillStyle=getCSS('--amber'); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x,p.y,5,0,7); ctx.strokeStyle=hexA(getCSS('--amber'),.4); ctx.lineWidth=4; ctx.stroke();
+      Paint.glyphLabel('S', d.object.x, d.object.h+20, getCSS('--amber'));
+    }
+  }
+};
+
+/* апертура лінзи у конструкторі (півтіло скла, у пікселях; scale=1) */
+function sandboxAperture(){ return lensHalf(); }
+
+/* паралельний пучок під кутом angleDeg */
+function drawParallelBeam(lenses, angleDeg){
+  const ap = sandboxAperture();
+  const xEnd = cx2w(App.W)+50;
+  const firstX = lenses.length ? Math.min(...lenses.map(l=>l.x)) : cx2w(App.W/2);
+  const xStart = Math.min(cx2w(0)-10, firstX-130);
+  const tan = Math.tan((angleDeg||0)*Math.PI/180);
+  const N=9;
+  // підбираємо стартові висоти так, щоб промені перетинали ПЕРШУ лінзу в межах апертури
+  for(let k=0;k<N;k++){
+    const hAtFirst = -ap + (2*ap)*k/(N-1);          // висота на першій лінзі
+    const yStart = hAtFirst - tan*(firstX - xStart); // зворотний хід до старту
+    const poly = Engine.traceRayAperture({x:xStart,y:yStart}, tan, lenses, xEnd, ap);
+    Paint.ray(poly, k%2 ? getCSS('--ray1') : getCSS('--amber'));
+  }
+}
+
+/* точкове джерело: віяло променів із точки pt у напрямку angleDeg */
+function drawPointSource(lenses, pt, angleDeg){
+  const ap = sandboxAperture();
+  const xEnd = cx2w(App.W)+50;
+  const firstX = lenses.length ? Math.min(...lenses.map(l=>l.x)) : pt.x+200;
+  const N=9, center=angleDeg||0;
+  // розхил підбираємо так, щоб віяло вкладалося в апертуру першої лінзи
+  let spread = 26;
+  if(lenses.length && firstX>pt.x){
+    const maxTan = (ap - Math.abs(pt.y)) / (firstX - pt.x);
+    spread = Math.min(28, Math.max(6, Math.atan(Math.abs(maxTan))*180/Math.PI));
+  }
+  for(let k=0;k<N;k++){
+    const a = center - spread + (2*spread)*k/(N-1);
+    const tan = Math.tan(a*Math.PI/180);
+    const poly = Engine.traceRayAperture({x:pt.x,y:pt.y}, tan, lenses, xEnd, ap);
+    Paint.ray(poly, k%2 ? getCSS('--ray1') : getCSS('--amber'));
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   PANEL UI
+   ════════════════════════════════════════════════════════════ */
+const Panel = {
+  render(){ this['_'+App.mode] ? this['_'+App.mode]() : panel.replaceChildren(); this.syncReadout(); },
+
+  // — конструктори елементів —
+  card(title, dotCol, bodyNodes){
+    const c=el('div','card');
+    const h=el('div','card-head');
+    const dt=el('span','dot'); if(dotCol) dt.style.background=dotCol;
+    h.append(dt, txt(title));
+    c.append(h, ...bodyNodes);
+    return c;
+  },
+  slider(label, min, max, step, val, unit, onInput){
+    const c=el('div','ctrl');
+    const top=el('div','ctrl-top');
+    const valSpan=el('span','ctrl-val'); valSpan.textContent=fmt(val)+(unit||'');
+    top.append(Object.assign(el('span','ctrl-label'),{textContent:label}), valSpan);
+    const r=document.createElement('input'); r.type='range'; r.min=min; r.max=max; r.step=step; r.value=val;
+    r.addEventListener('input',()=>{ valSpan.textContent=fmt(+r.value)+(unit||''); onInput(+r.value); render(); });
+    c.append(top,r); return c;
+  },
+  seg(options, current, onPick){
+    const s=el('div','seg');
+    options.forEach(o=>{
+      const b=document.createElement('button');
+      b.textContent=o.label;
+      if(o.value===current){ b.classList.add('on'); if(o.cls) b.classList.add(o.cls); }
+      b.addEventListener('click',()=>{ onPick(o.value); render(); });
+      s.append(b);
+    });
+    return s;
+  },
+  pills(items){
+    const w=el('div','pills');
+    items.forEach(it=>{
+      const b=el('button','pill'+(it.on?' on':''));
+      const box=el('span','box'); box.textContent=it.on?'✓':'';
+      b.append(box, txt(it.label));
+      b.addEventListener('click',()=>{ it.toggle(); render(); });
+      w.append(b);
+    });
+    return w;
+  },
+  displayCard(){
+    return this.card(t('Відображення'), getCSS('--text-dim'), [ this.pills([
+      { label:t('Промені'), on:App.showRays,  toggle:()=>App.showRays=!App.showRays },
+      { label:t('Підписи'), on:App.showLabels, toggle:()=>App.showLabels=!App.showLabels },
+    ])]);
+  },
+  rayLegend(diverging){
+    const body=el('div','legend');
+    const rows = diverging ? [
+      ['--ray1',t('паралельний → ніби з F')],
+      ['--ray2',t('через центр (прямо)')],
+      ['--ray3',t('до фокуса → паралельно')],
+    ] : [
+      ['--ray1',t('паралельний → через F')],
+      ['--ray2',t('через центр (прямо)')],
+      ['--ray3',t('через фокус → паралельно')],
+    ];
+    rows.forEach(([c,t])=>{
+      const row=el('div','legend-row');
+      const ln=el('span','legend-line'); ln.style.borderColor=getCSS(c);
+      row.append(ln, txt(t)); body.append(row);
+    });
+    return this.card(t('Промені'), getCSS('--ray1'), [body]);
+  },
+
+  // — панелі режимів —
+  _single(){
+    const d=App.data.single, ch=App._single||{};
+    const conv = d.type==='convex';
+    const fin = ch.final||{}; 
+    panel.replaceChildren(
+      this.card(t('Тип лінзи'), conv?getCSS('--teal'):getCSS('--rose'), [
+        this.seg([
+          {label:t('Збиральна (+)'),value:'convex',cls:'teal'},
+          {label:t('Розсіювальна (−)'),value:'concave',cls:'rose'},
+        ], d.type, v=>d.type=v),
+      ]),
+      this.card(t('Параметри'), getCSS('--amber'), [
+        this.slider(t('Фокусна відстань  f'), 40, 320, 5, Math.abs(d.f), '', v=>d.f=v),
+        this.slider(t('Відстань предмета'), 40, 400, 5, Math.abs(d.objX), '', v=>d.objX=-v),
+        this.slider(t('Висота предмета'), 25, 130, 5, d.objH, '', v=>d.objH=v),
+      ]),
+      this.card(t('Результат'), getCSS('--green'), [
+        statGrid([
+          ['dᵢ', isFinite(fin.v)?fmt(fin.v):'∞', ''],
+          ['M', isFinite(ch.totalM)?fmt(ch.totalM)+'×':'∞', ''],
+          [t('Зображення'), ch.real?t('дійсне'):t('уявне'), ch.real?'real':'virtual'],
+          [t('Орієнтація'), (ch.totalM<0)?t('перевернуте'):t('пряме'), ''],
+        ]),
+        formula('1/f = 1/dₒ + 1/dᵢ'),
+      ]),
+      noteCard(explainSingle(d)),
+      this.rayLegend(!conv),
+      this.displayCard(),
+    );
+  },
+
+  _glasses(){
+    const d=App.data.glasses, myopia=d.kind==='myopia';
+    panel.replaceChildren(
+      this.card(t('Тип зору'), myopia?getCSS('--rose'):getCSS('--teal'), [
+        this.seg([
+          {label:t('Короткозорість'),value:'myopia',cls:'rose'},
+          {label:t('Далекозорість'),value:'hyperopia',cls:'teal'},
+        ], d.kind, v=>d.kind=v),
+      ]),
+      this.card(t('Корекція'), getCSS('--amber'), [
+        this.slider(t('Сила лінзи'), 1, 6, .5, d.power, ' D', v=>d.power=v),
+        statGrid([
+          [t('Лінза'), myopia?t('розсіювальна'):t('збиральна'), ''],
+          [t('Знак'), myopia?'−':'+', ''],
+        ]),
+      ]),
+      noteCard( myopia
+        ? t("<b>Короткозорість.</b> Око занадто «довге» — промені сходяться <i>перед</i> сітківкою. Розсіювальна (увігнута) лінза трохи розводить промені, відсуваючи фокус назад — точно на сітківку.")
+        : t("<b>Далекозорість.</b> Око занадто «коротке» — промені сходяться <i>за</i> сітківкою. Збиральна (опукла) лінза підводить фокус уперед — на сітківку."),
+        true),
+      this.card(t('Відображення'), getCSS('--text-dim'), [ this.pills([
+        { label:t('Порівняти без окулярів'), on:d.showBad, toggle:()=>d.showBad=!d.showBad },
+        { label:t('Підписи'), on:App.showLabels, toggle:()=>App.showLabels=!App.showLabels },
+      ])]),
+    );
+  },
+
+  _microscope(){
+    const d=App.data.microscope, ch=App._micro||{};
+    const m1 = ch.stages&&ch.stages[0]&&ch.stages[0].img && isFinite(ch.stages[0].img.m);
+    const m2 = ch.stages&&ch.stages[1]&&ch.stages[1].img && isFinite(ch.stages[1].img.m);
+    const legend=el('div','legend');
+    [[getCSS('--ray1'),t('промені об\u2019єктива (стадія 1)')],[getCSS('--violet'),t('промені окуляра (стадія 2)')]].forEach(([c,t])=>{
+      const row=el('div','legend-row'); const ln=el('span','legend-line'); ln.style.borderColor=c;
+      row.append(ln, txt(t)); legend.append(row);
+    });
+    // картка статусу різкості
+    const sharp = ch.sharp;
+    const statusCard = el('div','card');
+    const sn = el('div','note'+(sharp?'':' amber'));
+    sn.innerHTML = sharp
+      ? t("<b>✓ Зображення чітке.</b> Проміжне зображення стоїть точно у фокусі окуляра — пучок виходить паралельним, і око зводить його в одну точку на сітківці.")
+      : t("<b>Зображення розмите.</b> Проміжне зображення не у фокусі окуляра — на сітківці утворюється пляма, а не точка. Крути «наведення різкості» до 0.");
+    statusCard.append(sn);
+
+    panel.replaceChildren(
+      this.card(t('Наведення'), sharp?getCSS('--green'):getCSS('--amber'), [
+        this.slider(t('Наведення різкості'), -1, 1, .02, d.defocus, '', v=>d.defocus=v),
+      ]),
+      statusCard,
+      this.card(t('Лінзи'), getCSS('--teal'), [
+        this.slider(t("Фокус об\u2019єктива"), 22, 55, 1, d.objF, '', v=>d.objF=v),
+        this.slider(t('Фокус окуляра'), 60, 100, 2, d.eyeF, '', v=>d.eyeF=v),
+      ]),
+      this.card(t('Збільшення'), getCSS('--green'), [
+        statGrid([
+          [t('Об\u2019єктив M₁'), m1?fmt(Math.abs(ch.stages[0].img.m))+'×':'—', ''],
+          [t('Окуляр M₂'), m2?fmt(Math.abs(ch.stages[1].img.m))+'×':'—', ''],
+          [t('Загальне'), isFinite(ch.totalM)?fmt(Math.abs(ch.totalM))+'×':'—', 'real'],
+          [t('Зображення'), t('уявне'), 'virtual'],
+        ]),
+      ]),
+      noteCard(t("<b>Об\u2019єктив</b> (короткий f) дає дійсне збільшене <b>проміжне зображення</b>. <b>Окуляр</b> працює як лупа: коли проміжне зображення в його фокусі, око бачить чітке велике <i>уявне</i> зображення. M = M₁ × M₂.")),
+      this.card(t('Промені'), getCSS('--ray1'), [legend]),
+      this.card(t('Відображення'), getCSS('--text-dim'), [ this.pills([
+        { label:t('Промені'), on:App.showRays, toggle:()=>App.showRays=!App.showRays },
+        { label:t('Підписи'), on:App.showLabels, toggle:()=>App.showLabels=!App.showLabels },
+      ])]),
+    );
+  },
+
+  _telescope(){
+    const d=App.data.telescope, kepler=d.kind==='kepler';
+    const ch=App._tele||{};
+    const angM = (d.objF/d.eyeF);
+    const legend=el('div','legend');
+    [[getCSS('--ray1'),t('пучок від далекого об\u2019єкта')],[kepler?getCSS('--sky'):getCSS('--rose'),t('окуляр')],[getCSS('--teal'),t('об\u2019єктив')]].forEach(([c,t])=>{
+      const row=el('div','legend-row'); const ln=el('span','legend-line'); ln.style.borderColor=c;
+      row.append(ln, txt(t)); legend.append(row);
+    });
+    const sharp = ch.sharp;
+    const statusCard = el('div','card');
+    const sn = el('div','note'+(sharp?'':' amber'));
+    sn.innerHTML = sharp
+      ? t("<b>✓ Зображення чітке.</b> Фокус окуляра збігається з фокусом об\u2019єктива (афокальна система) — пучок виходить паралельним, і око зводить його в точку на сітківці.")
+      : t("<b>Зображення розмите.</b> Окуляр зсунутий — пучок на виході не паралельний, на сітківці пляма. Крути «наведення різкості» до 0.");
+    statusCard.append(sn);
+
+    panel.replaceChildren(
+      this.card(t('Тип'), kepler?getCSS('--teal'):getCSS('--rose'), [
+        this.seg([
+          {label:t('Кеплер'),value:'kepler',cls:'teal'},
+          {label:t('Галілей'),value:'galileo',cls:'rose'},
+        ], d.kind, v=>d.kind=v),
+      ]),
+      this.card(t('Наведення'), sharp?getCSS('--green'):getCSS('--amber'), [
+        this.slider(t('Наведення різкості'), -1, 1, .02, d.defocus, '', v=>d.defocus=v),
+      ]),
+      statusCard,
+      this.card(t('Параметри'), getCSS('--amber'), [
+        this.slider(t("Фокус об\u2019єктива"), 150, 340, 10, d.objF, '', v=>d.objF=v),
+        this.slider(t('Фокус окуляра'), 30, 110, 5, d.eyeF, '', v=>d.eyeF=v),
+      ]),
+      this.card(t('Результат'), getCSS('--green'), [
+        statGrid([
+          [t('Збільшення Γ'), fmt(angM)+'×', 'real'],
+          [t('Зображення'), kepler?t('перевернуте'):t('пряме'), ''],
+          [t('Довжина труби'), fmt(kepler? d.objF+d.eyeF : d.objF-d.eyeF), ''],
+          [t('Окуляр'), kepler?t('збиральний'):t('розсіювальний'), ''],
+        ]),
+      ]),
+      noteCard( kepler
+        ? t("<b>Кеплерів телескоп:</b> дві збиральні лінзи. Об\u2019єктив будує дійсне <b>проміжне зображення</b>; окуляр перетворює пучок назад на паралельний. Зображення перевернуте, Γ = f₁/f₂.")
+        : t("<b>Галілеїв телескоп:</b> збиральний об\u2019єктив + розсіювальний окуляр <i>перед</i> фокальною площиною. Труба коротша, зображення пряме. Γ = f₁/|f₂|."), true),
+      this.card(t('Промені'), getCSS('--ray1'), [legend]),
+      this.card(t('Відображення'), getCSS('--text-dim'), [ this.pills([
+        { label:t('Промені'), on:App.showRays, toggle:()=>App.showRays=!App.showRays },
+        { label:t('Підписи'), on:App.showLabels, toggle:()=>App.showLabels=!App.showLabels },
+      ])]),
+    );
+  },
+
+  _sandbox(){
+    const d=App.data.sandbox, ch=App._sandbox;
+    const lensCards=[];
+    const addBtn=el('button','btn-add'); addBtn.append(txt(t('＋  Додати лінзу')));
+    addBtn.addEventListener('click',()=>{
+      const lastX = d.lenses.length? d.lenses[d.lenses.length-1].x : -40;
+      d.lenses.push({ x:Math.min(lastX+130,360), f:110, type:'convex' });
+      render();
+    });
+    lensCards.push(addBtn);
+
+    if(!d.lenses.length){
+      const e=el('div','empty-hint'); e.textContent=t('Немає лінз — натисни «Додати»');
+      lensCards.push(e);
+    }
+    d.lenses.forEach((L,i)=>{
+      const it=el('div','lens-item');
+      const head=el('div','lens-item-head');
+      const ttl=el('div','lens-item-title');
+      const sw=el('span','lens-swatch'); sw.style.background=getCSS(L.type==='convex'?'--teal':'--rose');
+      ttl.append(sw, txt(t('Лінза ')+(i+1)));
+      const x=el('button','btn-x'); x.textContent='×';
+      x.addEventListener('click',()=>{ d.lenses.splice(i,1); render(); });
+      head.append(ttl,x);
+
+      const fSl=this.slider(t('Фокус'), 30, 220, 5, Math.abs(L.f), '', v=>L.f=v);
+      const xSl=this.slider(t('Позиція'), -420, 420, 10, L.x, '', v=>L.x=v);
+
+      const ms=el('div','mini-seg');
+      [['convex',t('Збиральна'),'teal'],['concave',t('Розсіювальна'),'rose']].forEach(([val,lab,cls])=>{
+        const b=document.createElement('button'); b.textContent=lab;
+        if(L.type===val){ b.classList.add('on',cls); }
+        b.addEventListener('click',()=>{ L.type=val; render(); });
+        ms.append(b);
+      });
+
+      it.append(head,fSl,xSl,ms);
+      lensCards.push(it);
+    });
+
+    const src = d.source || 'object';
+    // картка вибору джерела променів
+    const sourceCard = this.card(t('Джерело променів'), getCSS('--amber'), [
+      this.seg([
+        {label:t('Предмет'), value:'object'},
+        {label:t('Пучок'), value:'parallel'},
+        {label:t('Точка'), value:'point'},
+      ], src, v=>{ d.source=v; render(); }),
+    ]);
+
+    // елементи керування джерелом
+    const srcControls=[];
+    if(src==='object'){
+      srcControls.push(
+        this.slider(t('Положення'), -420, -30, 10, Math.abs(d.object.x), '', v=>d.object.x=-v),
+        this.slider(t('Висота'), 25, 130, 5, d.object.h, '', v=>d.object.h=v),
+      );
+    } else if(src==='parallel'){
+      srcControls.push(
+        this.slider(t('Кут нахилу'), -25, 25, 1, d.angle, '°', v=>d.angle=v),
+      );
+    } else if(src==='point'){
+      srcControls.push(
+        this.slider(t('Положення'), -420, -30, 10, Math.abs(d.object.x), '', v=>d.object.x=-v),
+        this.slider(t('Висота'), -120, 120, 5, d.object.h, '', v=>d.object.h=v),
+        this.slider(t('Напрям'), -25, 25, 1, d.angle, '°', v=>d.angle=v),
+      );
+    }
+    const srcCtrlCard = this.card(
+      src==='object'?t('Предмет'):src==='parallel'?t('Паралельний пучок'):t('Точкове джерело'),
+      getCSS('--amber'), srcControls);
+
+    const children=[
+      sourceCard,
+      srcCtrlCard,
+      this.card(t('Система лінз'), getCSS('--teal'), lensCards),
+    ];
+    if(src==='object' && ch && ch.final && isFinite(ch.final.x)){
+      children.push(this.card(t('Результат'), getCSS('--green'), [
+        statGrid([
+          [t('Лінз'), String(d.lenses.length), ''],
+          [t('M заг.'), isFinite(ch.totalM)?fmt(ch.totalM)+'×':'∞', ''],
+          [t('Зображення'), ch.real?t('дійсне'):t('уявне'), ch.real?'real':'virtual'],
+          [t('Орієнтація'), ch.totalM<0?t('перевернуте'):t('пряме'), ''],
+        ]),
+      ]));
+    }
+    if(src==='parallel'){
+      children.push(noteCard(t("<b>Паралельний пучок</b> імітує промені від дуже далекого джерела. Збиральна лінза зводить їх у фокусі; нахил пучка зсуває точку фокуса вздовж фокальної площини."), true));
+    } else if(src==='point'){
+      children.push(noteCard(t("<b>Точкове джерело</b> випромінює віяло променів. Подивись, як лінзи збирають або розсіюють розбіжний пучок."), true));
+    }
+    children.push(this.displayCard());
+    panel.replaceChildren(...children);
+  },
+
+  // верхні чипи-показники над сценою
+  syncReadout(){
+    const r=document.getElementById('stageReadout');
+    let html='';
+    if(App.mode==='microscope'){
+      const ch=App._micro;
+      if(ch){
+        if(ch.sharp) html+=`<div class="chip real">✓ <b>${t('чітко')}</b></div>`;
+        else html+=`<div class="chip" style="border-color:rgba(251,191,36,.5)">◌ <b style="color:var(--amber)">${t('розмито')}</b></div>`;
+        if(isFinite(ch.totalM)) html+=`<div class="chip">M <b>${fmt(Math.abs(ch.totalM))}×</b></div>`;
+      }
+      r.innerHTML=html; return;
+    }
+    const ch = App.mode==='single'?App._single : App.mode==='sandbox'?App._sandbox : null;
+    if(ch && ch.final){
+      const cls = ch.real?'real':'virtual';
+      html += `<div class="chip ${cls}">${ch.real?t('Дійсне'):t('Уявне')} · <b>${ch.real?t('дійсне'):t('уявне')}</b></div>`;
+      if(isFinite(ch.totalM)) html += `<div class="chip">M <b>${fmt(Math.abs(ch.totalM))}×</b></div>`;
+    } else if(App.mode==='telescope'){
+      const ch=App._tele;
+      if(ch){
+        if(ch.sharp) html+=`<div class="chip real">✓ <b>${t('чітко')}</b></div>`;
+        else html+=`<div class="chip" style="border-color:rgba(251,191,36,.5)">◌ <b style="color:var(--amber)">${t('розмито')}</b></div>`;
+        html+=`<div class="chip">Γ <b>${fmt(ch.Gamma)}×</b></div>`;
+      } else {
+        const d=App.data.telescope; html=`<div class="chip">Γ <b>${fmt(d.objF/d.eyeF)}×</b></div>`;
+      }
+    }
+    r.innerHTML=html;
+  },
+};
+
+/* пояснення для одиночної лінзи */
+function explainSingle(d){
+  if(d.type==='convex'){
+    const u=Math.abs(d.objX), f=Math.abs(d.f);
+    if(u>2*f)  return t("Предмет <b>далі 2F</b> → зображення дійсне, зменшене, перевернуте. Так працює фотоапарат і око.");
+    if(u>f+1)  return t("Предмет <b>між F і 2F</b> → зображення дійсне, збільшене, перевернуте. Принцип проєктора.");
+    if(u>f-6)  return t("Предмет <b>майже у фокусі</b> → промені виходять майже паралельно, зображення тікає на нескінченність.");
+    return t("Предмет <b>ближче F</b> → зображення уявне, збільшене, пряме. Це режим <b>лупи</b>.");
+  }
+  return t("Розсіювальна лінза <b>завжди</b> дає уявне, зменшене, пряме зображення — де б не стояв предмет.");
+}
+
+/* ─ UI helper factories ─ */
+function el(tag,cls){ const e=document.createElement(tag); if(cls) e.className=cls; return e; }
+function txt(t){ return document.createTextNode(t); }
+function fmt(n){ if(!isFinite(n)) return '∞'; const a=Math.abs(n); return (a>=100?Math.round(n):a>=10?n.toFixed(1):n.toFixed(2)).toString(); }
+function statGrid(rows){
+  const g=el('div','stats');
+  rows.forEach(([k,v,cls])=>{
+    const s=el('div','stat');
+    const kk=el('div','k'); kk.textContent=k;
+    const vv=el('div','v'+(cls?(' '+cls):'')); vv.textContent=v;
+    s.append(kk,vv); g.append(s);
+  });
+  return g;
+}
+function formula(t){ const f=el('div','formula'); f.innerHTML=t; return f; }
+function noteCard(html, amber){
+  const c=el('div','card');
+  const n=el('div','note'+(amber?' amber':'')); n.innerHTML=html;
+  c.append(n); return c;
+}
+
+/* ════════════════════════════════════════════════════════════
+   TABS + EVENTS
+   ════════════════════════════════════════════════════════════ */
+const TAGS={single:'ТОНКА ЛІНЗА',glasses:'ОКУЛЯРИ · МОДЕЛЬ ОКА',microscope:'МІКРОСКОП',telescope:'ТЕЛЕСКОП',sandbox:'КОНСТРУКТОР'};
+const HINTS={single:'↔ перетягуй предмет мишкою',glasses:'регулюй силу лінзи →',microscope:'крути фокуси лінз →',telescope:'обери тип і фокуси →',sandbox:'↔ перетягуй предмет і лінзи'};
+
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('.tab'); if(!b) return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  App.mode=b.dataset.mode;
+  document.getElementById('stageTag').textContent=t(TAGS[App.mode]);
+  document.getElementById('stageHint').textContent=t(HINTS[App.mode]);
+  render();
+});
+
+/* ─── статичні підписи (заголовок, вкладки, тег, підказка) ─── */
+const TABLABELS={single:'Лінза',glasses:'Окуляри',microscope:'Мікроскоп',telescope:'Телескоп',sandbox:'Конструктор'};
+const TABICONS={single:'🔍',glasses:'👓',microscope:'🔬',telescope:'🔭',sandbox:'🧩'};
+function applyStaticLabels(){
+  document.querySelector('.brand-text').innerHTML = t('Оптична')+' <span>'+t('Лабораторія')+'</span>';
+  document.querySelector('.header-note').textContent = t('Фізика · 8–11 клас');
+  document.querySelectorAll('.tab').forEach(b=>{
+    const m=b.dataset.mode;
+    b.innerHTML='<span class="ic">'+TABICONS[m]+'</span>'+t(TABLABELS[m]);
+  });
+  document.getElementById('stageTag').textContent=t(TAGS[App.mode]);
+  document.getElementById('stageHint').textContent=t(HINTS[App.mode]);
+  const lb=document.getElementById('langBtn'); if(lb) lb.textContent = LANG==='en'?'УКР':'ENG';
+}
+
+/* ─── перемикач мови ─── */
+document.getElementById('langBtn').addEventListener('click',()=>{
+  LANG = (LANG==='en') ? 'uk' : 'en';
+  applyStaticLabels();
+  render();
+});
+
+/* ─── перемикач теми (світла/темна) ─── */
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const light = document.documentElement.classList.toggle('light');
+  document.getElementById('themeBtn').textContent = light ? '☾' : '☀';
+  render();   // канвас перечитає CSS-змінні
+});
+
+/* ─── перетягування ─── */
+let drag=null;
+canvas.addEventListener('mousedown',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const wx=cx2w(mx);
+
+  if(App.mode==='single'){
+    if(near(mx, w2c(App.data.single.objX,0).x, 22)) drag={kind:'single-obj'};
+  } else if(App.mode==='sandbox'){
+    const d=App.data.sandbox;
+    if(near(mx, w2c(d.object.x,0).x, 20)) drag={kind:'sb-obj'};
+    else d.lenses.forEach((L,i)=>{ if(near(mx, w2c(L.x,0).x, 16)) drag={kind:'sb-lens',i}; });
+  }
+});
+window.addEventListener('mousemove',e=>{
+  if(!drag) return;
+  const r=canvas.getBoundingClientRect();
+  const wx=cx2w(e.clientX-r.left);
+  if(drag.kind==='single-obj') App.data.single.objX=Math.min(-20,wx);
+  else if(drag.kind==='sb-obj') App.data.sandbox.object.x=Math.min(-20,wx);
+  else if(drag.kind==='sb-lens') App.data.sandbox.lenses[drag.i].x=clamp(wx,-420,420);
+  render();
+});
+window.addEventListener('mouseup',()=>drag=null);
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect(); const mx=e.clientX-r.left;
+  let hot=false;
+  if(App.mode==='single') hot=near(mx,w2c(App.data.single.objX,0).x,22);
+  else if(App.mode==='sandbox'){
+    const d=App.data.sandbox;
+    hot=near(mx,w2c(d.object.x,0).x,20) || d.lenses.some(L=>near(mx,w2c(L.x,0).x,16));
+  }
+  canvas.style.cursor = drag? 'grabbing' : (hot?'grab':'default');
+});
+
+function near(a,b,t){ return Math.abs(a-b)<t; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+/* ─── start ─── */
+applyStaticLabels();
+setTimeout(resize,30);
+</script>
+</body>
+</html>

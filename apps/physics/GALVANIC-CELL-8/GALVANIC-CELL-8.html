@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ Симулятор Гальванічного Елемента</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@300;400;700;900&display=swap');
+
+  :root {
+    --bg: #080c14;
+    --surface: #0d1420;
+    --surface2: #111927;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7fff6b;
+    --text: #e2eaf5;
+    --muted: #4a6080;
+    --electron: #00d4ff;
+    --glow: rgba(0, 212, 255, 0.3);
+  }
+
+  body.light {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #eef2f7;
+    --border: #ccd6e2;
+    --accent: #0077a8;
+    --accent2: #cc4715;
+    --accent3: #277a00;
+    --text: #14202e;
+    --muted: #56708c;
+    --electron: #0077a8;
+    --glow: rgba(0, 119, 168, 0.25);
+  }
+
+  body.light::before {
+    background-image:
+      linear-gradient(rgba(0,100,180,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,100,180,0.05) 1px, transparent 1px);
+  }
+
+  /* THEME TOGGLE */
+  .theme-toggle {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-icon { font-size: 14px; line-height: 1; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 32px 0 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .lab-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(20px, 4vw, 34px);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  header h1 span {
+    color: var(--accent);
+  }
+
+  header p {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* CONTROLS */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .controls-grid { grid-template-columns: 1fr; }
+  }
+
+  .control-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .control-block:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgba(0,212,255,0.1);
+  }
+
+  .control-label {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .metal-icon {
+    font-size: 18px;
+    margin-right: 6px;
+  }
+
+  select {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'Unbounded', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select option {
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+  }
+
+  .select-wrapper {
+    display: flex;
+    align-items: center;
+  }
+
+  .select-arrow {
+    color: var(--accent);
+    font-size: 10px;
+    margin-left: auto;
+    pointer-events: none;
+  }
+
+  /* POTENTIAL BADGE */
+  .potential-badge {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .potential-badge span {
+    color: var(--accent3);
+    font-weight: 700;
+  }
+
+  /* BUTTON */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  button {
+    flex: 1;
+    padding: 16px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+
+  .btn-primary:hover {
+    background: #33ddff;
+    box-shadow: 0 0 30px rgba(0,212,255,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    flex: 0 0 auto;
+    padding: 16px 20px;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  /* SIMULATION CANVAS AREA */
+  .simulation-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .sim-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .sim-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .sim-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.4s;
+  }
+
+  .status-dot.active {
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--surface2);
+  }
+
+  /* METRICS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 500px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .metric-card.highlight {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(0,212,255,0.1);
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .metric-card.highlight::before { opacity: 1; }
+
+  .metric-label {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .metric-value {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .metric-value.zero { color: var(--muted); }
+  .metric-value .unit {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 3px;
+    font-weight: 400;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* INFO PANEL */
+  .info-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  .info-panel.visible { display: block; }
+
+  .info-panel h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .reaction-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .reaction-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+  }
+
+  .reaction-box h4 {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .reaction-box .electrode-name {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+
+  .anod .electrode-name { color: var(--accent2); }
+  .katod .electrode-name { color: var(--accent); }
+
+  .reaction-box .reaction-eq {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .explanation {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    padding: 12px;
+    background: var(--surface2);
+    border-left: 2px solid var(--accent);
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* ERROR */
+  .error-msg {
+    display: none;
+    background: rgba(255, 107, 53, 0.1);
+    border: 1px solid rgba(255, 107, 53, 0.4);
+    border-radius: 6px;
+    padding: 14px 18px;
+    color: var(--accent2);
+    font-size: 13px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .error-msg.visible { display: block; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* MODE TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    font-family: 'Space Mono', monospace;
+    font-weight: 400;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .tab:not(.active):hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  /* TASK MODE */
+  .task-panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .task-panel.visible { display: block; }
+
+  .task-panel h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+
+  .task-panel p {
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 14px;
+    line-height: 1.6;
+  }
+
+  .task-feedback {
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    display: none;
+  }
+
+  .task-feedback.success {
+    display: block;
+    background: rgba(127, 255, 107, 0.1);
+    border: 1px solid rgba(127, 255, 107, 0.3);
+    color: var(--accent3);
+  }
+
+  .task-feedback.fail {
+    display: block;
+    background: rgba(255, 107, 53, 0.1);
+    border: 1px solid rgba(255, 107, 53, 0.3);
+    color: var(--accent2);
+  }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <header style="position:relative;">
+    <div style="position:absolute;top:0;right:0;display:flex;gap:8px;">
+      <button class="theme-toggle" onclick="toggleLang()" id="langBtn">
+        <span class="theme-icon">🌐</span><span id="langLabel">EN</span>
+      </button>
+      <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">
+        <span class="theme-icon">☀️</span><span id="themeLabel" data-i18n="theme_light">Світлий</span>
+      </button>
+    </div>
+    <div class="lab-badge" data-i18n="lab_badge">⚡ Навчальна Лабораторія</div>
+    <h1 data-i18n-html="title">Симулятор<br><span>Гальванічного Елемента</span></h1>
+    <p data-i18n="subtitle">7–11 клас · Фізика та Хімія · STEM</p>
+  </header>
+
+  <!-- ELECTROCHEMICAL SERIES — завжди зверху -->
+  <div class="info-panel visible" id="seriesPanel" style="margin-bottom:20px;">
+    <h3 data-i18n="series_title">Електрохімічний ряд металів</h3>
+    <div id="seriesBar"></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:0.05em;">
+      <span data-i18n="series_left">← Активніші (анод)</span><span data-i18n="series_right">(катод) Шляхетніші →</span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="setMode('free')" data-i18n="tab_free">Вільний режим</button>
+    <button class="tab" onclick="setMode('learn')" data-i18n="tab_learn">Навчальний</button>
+    <button class="tab" onclick="setMode('task')" data-i18n="tab_task">Режим задачі</button>
+  </div>
+
+  <!-- TASK PANEL -->
+  <div class="task-panel" id="taskPanel">
+    <h3 data-i18n="task_header">🎯 Завдання</h3>
+    <p id="taskText" data-i18n="task_loading">Завантаження задачі...</p>
+    <div class="task-feedback" id="taskFeedback"></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls-grid">
+    <div class="control-block">
+      <span class="control-label" data-i18n="electrode1">⊖ Електрод 1</span>
+      <div class="select-wrapper">
+        <select id="metal1" onchange="onMetalChange()">
+          <option value="Li">Li — Літій</option>
+          <option value="Mg">Mg — Магній</option>
+          <option value="Al">Al — Алюміній</option>
+          <option value="Zn" selected>Zn — Цинк</option>
+          <option value="Fe">Fe — Залізо</option>
+          <option value="Ni">Ni — Нікель</option>
+          <option value="Sn">Sn — Олово</option>
+          <option value="Pb">Pb — Свинець</option>
+          <option value="Cu">Cu — Мідь</option>
+          <option value="Ag">Ag — Срібло</option>
+          <option value="Au">Au — Золото</option>
+          <option value="Pt">Pt — Платина</option>
+        </select>
+        <span class="select-arrow">▼</span>
+      </div>
+      <div class="potential-badge">E° = <span id="pot1">−0.76</span> <span data-i18n="volt_unit">В</span></div>
+    </div>
+
+    <div class="control-block">
+      <span class="control-label" data-i18n="electrode2">⊕ Електрод 2</span>
+      <div class="select-wrapper">
+        <select id="metal2" onchange="onMetalChange()">
+          <option value="Li">Li — Літій</option>
+          <option value="Mg">Mg — Магній</option>
+          <option value="Al">Al — Алюміній</option>
+          <option value="Zn">Zn — Цинк</option>
+          <option value="Fe">Fe — Залізо</option>
+          <option value="Ni">Ni — Нікель</option>
+          <option value="Sn">Sn — Олово</option>
+          <option value="Pb">Pb — Свинець</option>
+          <option value="Cu" selected>Cu — Мідь</option>
+          <option value="Ag">Ag — Срібло</option>
+          <option value="Au">Au — Золото</option>
+          <option value="Pt">Pt — Платина</option>
+        </select>
+        <span class="select-arrow">▼</span>
+      </div>
+      <div class="potential-badge">E° = <span id="pot2">−0.76</span> <span data-i18n="volt_unit">В</span></div>
+    </div>
+
+    <div class="control-block">
+      <span class="control-label" data-i18n="electrolyte_label">🧪 Електроліт</span>
+      <div class="select-wrapper">
+        <select id="electrolyte" onchange="onMetalChange()">
+          <option value="Дистильована вода">💧 Дистильована вода</option>
+          <option value="Звичайна вода" selected>🚰 Звичайна вода (водопровідна)</option>
+          <option value="Солона вода">🌊 Солона вода (NaCl)</option>
+          <option value="Лимонний сік">🍋 Лимонний сік</option>
+          <option value="Оцет">🍶 Оцет (CH₃COOH)</option>
+          <option value="Сода">🫧 Сода (NaHCO₃)</option>
+          <option value="Сірчана кислота">⚗️ Сірчана кислота (H₂SO₄)</option>
+        </select>
+        <span class="select-arrow">▼</span>
+      </div>
+      <div class="potential-badge">k = <span id="kCoef">0.20</span></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-primary" id="startBtn" onclick="simulate()" data-i18n="build_btn">⚡ Зібрати батарею</button>
+    <button class="btn-secondary" onclick="resetAll()" title="Reset">✕</button>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-msg" id="errorMsg" data-i18n="error_same">
+    ⚠ Оберіть різні метали для електродів — два однакових матеріали не створять різниці потенціалів.
+  </div>
+
+  <!-- SIMULATION -->
+  <div class="simulation-wrapper">
+    <div class="sim-header">
+      <span class="sim-title" data-i18n="sim_title">Візуалізація процесу</span>
+      <div class="sim-status">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText" data-i18n="status_idle">Очікування</span>
+      </div>
+    </div>
+    <canvas id="canvas" width="860" height="280"></canvas>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics-grid">
+    <div class="metric-card" id="voltCard">
+      <div class="metric-label" data-i18n="metric_volt">⚡ Напруга</div>
+      <div class="metric-value zero" id="voltVal">—<span class="unit" data-i18n="volt_unit">В</span></div>
+    </div>
+    <div class="metric-card" id="currCard">
+      <div class="metric-label" data-i18n="metric_curr">〰 Струм</div>
+      <div class="metric-value zero" id="currVal">—<span class="unit" data-i18n="curr_unit">у.о.</span></div>
+    </div>
+    <div class="metric-card" id="lampCard">
+      <div class="metric-label" data-i18n="metric_lamp">💡 Яскравість</div>
+      <div class="metric-value zero" id="lampVal">—<span class="unit">%</span></div>
+    </div>
+  </div>
+
+  <!-- INFO PANEL -->
+  <div class="info-panel" id="infoPanel">
+    <h3 data-i18n="reaction_title">Електрохімічна реакція</h3>
+    <div class="reaction-grid">
+      <div class="reaction-box anod">
+        <h4 data-i18n="anode_head">Анод (окиснення ⊖)</h4>
+        <div class="electrode-name" id="anodName">—</div>
+        <div class="reaction-eq" id="anodReaction">—</div>
+      </div>
+      <div class="reaction-box katod">
+        <h4 data-i18n="cathode_head">Катод (відновлення ⊕)</h4>
+        <div class="electrode-name" id="katodName">—</div>
+        <div class="reaction-eq" id="katodReaction">—</div>
+      </div>
+    </div>
+    <div class="explanation" id="explanation"></div>
+    <div id="elecDesc" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-left:2px solid var(--accent2);border-radius:0 4px 4px 0;line-height:1.6;display:none;"></div>
+  </div>
+
+  <footer data-i18n="footer">
+    Навчальний симулятор · Спрощена модель · Дані на основі стандартних електродних потенціалів
+  </footer>
+
+</div>
+
+<script>
+// ===================== DATA =====================
+const METALS = {
+  Li: { potential: -3.04, symbol: 'Li', name: 'Літій',     name_en: 'Lithium',   color: '#c0c8e0', fact: 'Найактивніший метал. Реагує навіть з водою.', fact_en: 'Most reactive metal. Reacts even with water.' },
+  Mg: { potential: -2.37, symbol: 'Mg', name: 'Магній',    name_en: 'Magnesium', color: '#b8c4b0', fact: 'Горить яскравим білим полум\'ям. Легкий метал.', fact_en: 'Burns with a bright white flame. A light metal.' },
+  Al: { potential: -1.66, symbol: 'Al', name: 'Алюміній',  name_en: 'Aluminium', color: '#a8b8c8', fact: 'Захисна оксидна плівка сповільнює корозію.', fact_en: 'A protective oxide layer slows corrosion.' },
+  Zn: { potential: -0.76, symbol: 'Zn', name: 'Цинк',      name_en: 'Zinc',      color: '#8ca0b0', fact: 'Використовується в батарейках типу АА.', fact_en: 'Used in AA-type batteries.' },
+  Fe: { potential: -0.44, symbol: 'Fe', name: 'Залізо',     name_en: 'Iron',      color: '#9a8070', fact: 'Іржавіє у вологому повітрі (корозія).', fact_en: 'Rusts in moist air (corrosion).' },
+  Ni: { potential: -0.25, symbol: 'Ni', name: 'Нікель',    name_en: 'Nickel',    color: '#a0a090', fact: 'Стійкий до корозії. Є в монетах.', fact_en: 'Corrosion-resistant. Found in coins.' },
+  Sn: { potential: -0.14, symbol: 'Sn', name: 'Олово',     name_en: 'Tin',       color: '#b0b8b0', fact: 'Використовується для лудіння (захист від корозії).', fact_en: 'Used for tin-plating (corrosion protection).' },
+  Pb: { potential: -0.13, symbol: 'Pb', name: 'Свинець',   name_en: 'Lead',      color: '#7a8090', fact: 'Основа свинцево-кислотних автомобільних акумуляторів.', fact_en: 'The basis of lead-acid car batteries.' },
+  Cu: { potential:  0.34, symbol: 'Cu', name: 'Мідь',      name_en: 'Copper',    color: '#d4834a', fact: 'Відмінний провідник. Мідні монети та дроти.', fact_en: 'An excellent conductor. Copper coins and wires.' },
+  Ag: { potential:  0.80, symbol: 'Ag', name: 'Срібло',    name_en: 'Silver',    color: '#c8d0d8', fact: 'Найкращий провідник серед металів.', fact_en: 'The best conductor among all metals.' },
+  Au: { potential:  1.50, symbol: 'Au', name: 'Золото',    name_en: 'Gold',      color: '#d4a830', fact: 'Не окиснюється взагалі. Благородний метал.', fact_en: 'Does not oxidize at all. A noble metal.' },
+  Pt: { potential:  1.72, symbol: 'Pt', name: 'Платина',   name_en: 'Platinum',  color: '#d0d4d8', fact: 'Найшляхетніший метал. Каталізатор в паливних елементах.', fact_en: 'The noblest metal. A catalyst in fuel cells.' },
+};
+
+const ELECTROLYTES = {
+  'Дистильована вода':        { k: 0.02, ph: 7,   label_en: '💧 Distilled water',          desc: 'Майже не проводить струм — немає іонів. pH 7. Практично інертна.', desc_en: 'Barely conducts — no ions present. pH 7. Practically inert.', color: 'rgba(80,160,220,0.18)',  glow: 'rgba(80,160,220,0.08)' },
+  'Звичайна вода':            { k: 0.15, ph: 7,   label_en: '🚰 Tap water (ordinary)',     desc: 'Водопровідна вода — містить мінеральні солі (Ca²⁺, Mg²⁺, Cl⁻). pH ≈ 7. Слабкий електроліт.', desc_en: 'Tap water — contains mineral salts (Ca²⁺, Mg²⁺, Cl⁻). pH ≈ 7. A weak electrolyte.', color: 'rgba(60,130,200,0.25)', glow: 'rgba(60,130,200,0.12)' },
+  'Солона вода':              { k: 0.80, ph: 7,   label_en: '🌊 Salt water (NaCl)',        desc: 'Розчин NaCl. Іони Na⁺ і Cl⁻ забезпечують хорошу провідність. pH 7. Ефективний електроліт.', desc_en: 'NaCl solution. Na⁺ and Cl⁻ ions give good conductivity. pH 7. An effective electrolyte.', color: 'rgba(30,140,220,0.35)', glow: 'rgba(30,140,220,0.18)' },
+  'Лимонний сік':             { k: 0.55, ph: 2.5, label_en: '🍋 Lemon juice',              desc: 'Містить лимонну кислоту (C₆H₈O₇). pH ≈ 2.5. Кислий середовище прискорює реакцію.', desc_en: 'Contains citric acid (C₆H₈O₇). pH ≈ 2.5. The acidic medium speeds up the reaction.', color: 'rgba(200,200,30,0.28)',  glow: 'rgba(200,200,30,0.14)' },
+  'Оцет':                     { k: 0.65, ph: 2.4, label_en: '🍶 Vinegar (CH₃COOH)',        desc: 'Оцтова кислота CH₃COOH, 5–9%. pH ≈ 2.4. Слабка кислота, помірна провідність.', desc_en: 'Acetic acid CH₃COOH, 5–9%. pH ≈ 2.4. A weak acid, moderate conductivity.', color: 'rgba(220,200,80,0.30)',  glow: 'rgba(220,200,80,0.15)' },
+  'Сода':                     { k: 0.45, ph: 8.3, label_en: '🫧 Baking soda (NaHCO₃)',     desc: 'Натрій гідрогенкарбонат NaHCO₃. pH ≈ 8.3. Лужний розчин, середня провідність.', desc_en: 'Sodium bicarbonate NaHCO₃. pH ≈ 8.3. An alkaline solution, medium conductivity.', color: 'rgba(180,220,255,0.28)', glow: 'rgba(180,220,255,0.14)' },
+  'Сірчана кислота':          { k: 0.98, ph: 0,   label_en: '⚗️ Sulfuric acid (H₂SO₄)',    desc: 'H₂SO₄ (розведена). pH ≈ 0. Сильна кислота — максимальна провідність. Небезпечна!', desc_en: 'H₂SO₄ (diluted). pH ≈ 0. A strong acid — maximum conductivity. Dangerous!', color: 'rgba(255,120,80,0.30)',  glow: 'rgba(255,120,80,0.18)' },
+};
+
+const TASKS = [
+  { text: 'Завдання 1: Отримайте напругу більше 1.0 В. Підберіть пару металів з різними потенціалами.', text_en: 'Task 1: Get a voltage above 1.0 V. Pick a pair of metals with different potentials.', check: (v) => v > 1.0 },
+  { text: 'Завдання 2: Знайдіть пару металів, яка дає максимальну напругу (понад 4.5 В).', text_en: 'Task 2: Find the metal pair that gives the maximum voltage (over 4.5 V).', check: (v) => v >= 4.5 },
+  { text: 'Завдання 3: Використайте дистильовану воду та доведіть, що вона майже не проводить струм (I < 0.05 у.о.).', text_en: 'Task 3: Use distilled water and prove it barely conducts current (I < 0.05 a.u.).', check: (_, I) => I < 0.05 },
+  { text: 'Завдання 4: Оберіть електроліт, який дасть струм понад 1.5 у.о. при парі Zn–Cu.', text_en: 'Task 4: Choose an electrolyte that gives current over 1.5 a.u. with the Zn–Cu pair.', check: (_, I, m1, m2, el) => (m1==='Zn'||m2==='Zn') && (m1==='Cu'||m2==='Cu') && I > 1.5 },
+  { text: 'Завдання 5: Знайдіть пару, де золото (Au) є катодом, і виміряйте напругу з сірчаною кислотою.', text_en: 'Task 5: Find a pair where gold (Au) is the cathode, and measure the voltage with sulfuric acid.', check: (v, _, m1, m2, el) => (m1==='Au'||m2==='Au') && el==='Сірчана кислота' },
+];
+
+const I18N = {
+  uk: {
+    theme_light: 'Світлий', theme_dark: 'Темний',
+    lab_badge: '⚡ Навчальна Лабораторія',
+    title: 'Симулятор<br><span>Гальванічного Елемента</span>',
+    subtitle: '7–11 клас · Фізика та Хімія · STEM',
+    series_title: 'Електрохімічний ряд металів',
+    series_left: '← Активніші (анод)', series_right: '(катод) Шляхетніші →',
+    tab_free: 'Вільний режим', tab_learn: 'Навчальний', tab_task: 'Режим задачі',
+    task_header: '🎯 Завдання', task_loading: 'Завантаження задачі...',
+    electrode1: '⊖ Електрод 1', electrode2: '⊕ Електрод 2', electrolyte_label: '🧪 Електроліт',
+    volt_unit: 'В', curr_unit: 'у.о.',
+    build_btn: '⚡ Зібрати батарею',
+    error_same: '⚠ Оберіть різні метали для електродів — два однакових матеріали не створять різниці потенціалів.',
+    sim_title: 'Візуалізація процесу',
+    status_idle: 'Очікування', status_active: 'Активно',
+    metric_volt: '⚡ Напруга', metric_curr: '〰 Струм', metric_lamp: '💡 Яскравість',
+    reaction_title: 'Електрохімічна реакція',
+    anode_head: 'Анод (окиснення ⊖)', cathode_head: 'Катод (відновлення ⊕)',
+    footer: 'Навчальний симулятор · Спрощена модель · Дані на основі стандартних електродних потенціалів',
+    anode_label: '⊖ АНОД', cathode_label: '⊕ КАТОД',
+    fb_success: '✅ Правильно! Чудова робота! Через 3 секунди завантажиться наступна задача...',
+    fb_fail: '❌ Ще не те. Спробуй іншу комбінацію або електроліт.',
+  },
+  en: {
+    theme_light: 'Light', theme_dark: 'Dark',
+    lab_badge: '⚡ Learning Lab',
+    title: 'Galvanic Cell<br><span>Simulator</span>',
+    subtitle: 'Grades 7–11 · Physics & Chemistry · STEM',
+    series_title: 'Electrochemical series of metals',
+    series_left: '← More active (anode)', series_right: '(cathode) More noble →',
+    tab_free: 'Free mode', tab_learn: 'Learning', tab_task: 'Challenge mode',
+    task_header: '🎯 Challenge', task_loading: 'Loading task...',
+    electrode1: '⊖ Electrode 1', electrode2: '⊕ Electrode 2', electrolyte_label: '🧪 Electrolyte',
+    volt_unit: 'V', curr_unit: 'a.u.',
+    build_btn: '⚡ Build the battery',
+    error_same: '⚠ Choose different metals for the electrodes — two identical materials produce no potential difference.',
+    sim_title: 'Process visualization',
+    status_idle: 'Idle', status_active: 'Active',
+    metric_volt: '⚡ Voltage', metric_curr: '〰 Current', metric_lamp: '💡 Brightness',
+    reaction_title: 'Electrochemical reaction',
+    anode_head: 'Anode (oxidation ⊖)', cathode_head: 'Cathode (reduction ⊕)',
+    footer: 'Educational simulator · Simplified model · Based on standard electrode potentials',
+    anode_label: '⊖ ANODE', cathode_label: '⊕ CATHODE',
+    fb_success: '✅ Correct! Great job! The next task loads in 3 seconds...',
+    fb_fail: '❌ Not quite. Try another combination or electrolyte.',
+  }
+};
+
+let lang = 'uk';
+function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.uk[key] || key; }
+function mName(key) { return lang === 'en' ? METALS[key].name_en : METALS[key].name; }
+function mFact(key) { return lang === 'en' ? METALS[key].fact_en : METALS[key].fact; }
+function elDescTxt(key) { return lang === 'en' ? ELECTROLYTES[key].desc_en : ELECTROLYTES[key].desc; }
+
+// ===================== STATE =====================
+let state = {
+  running: false,
+  voltage: 0,
+  current: 0,
+  brightness: 0,
+  anode: null,
+  cathode: null,
+  electrons: [],
+  bubbles: [],
+  animFrame: null,
+  mode: 'free',
+  taskIndex: 0,
+  taskDone: false,
+};
+
+// ===================== CANVAS =====================
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// Layout constants
+const LEFT_X = 130;
+const RIGHT_X = W - 130;
+const ELEC_Y = 80;
+const ELEC_H = 140;
+const ELEC_W = 34;
+const LIQ_TOP = 100;
+const LIQ_BOT = H - 40;
+const LAMP_X = W / 2;
+const LAMP_Y = 44;
+
+// ===================== LOGIC =====================
+function calculateVoltage(m1key, m2key) {
+  return metals_raw_diff(METALS[m1key].potential, METALS[m2key].potential);
+}
+
+function metals_raw_diff(p1, p2) {
+  return Math.abs(p1 - p2);
+}
+
+function getAnodCathod(m1key, m2key) {
+  if (METALS[m1key].potential < METALS[m2key].potential) {
+    return { anode: m1key, cathode: m2key };
+  } else {
+    return { anode: m2key, cathode: m1key };
+  }
+}
+
+function createElectrons(count) {
+  state.electrons = [];
+  for (let i = 0; i < count; i++) {
+    state.electrons.push(spawnElectron(i / count));
+  }
+}
+
+function spawnElectron(phase) {
+  return {
+    t: phase, // 0..1 along path
+    speed: 0.003 + Math.random() * 0.002,
+  };
+}
+
+function createBubbles() {
+  state.bubbles = [];
+  for (let i = 0; i < 12; i++) {
+    state.bubbles.push(spawnBubble());
+  }
+}
+
+function spawnBubble() {
+  const side = Math.random() < 0.5 ? 'anode' : 'cathode';
+  const bx = side === 'anode' ? LEFT_X + Math.random() * 20 - 10 : RIGHT_X + Math.random() * 20 - 10;
+  return {
+    x: bx + (Math.random() - 0.5) * 20,
+    y: LIQ_BOT - 10,
+    r: 2 + Math.random() * 3,
+    vy: -(0.4 + Math.random() * 0.6),
+    alpha: 0.6 + Math.random() * 0.4,
+  };
+}
+
+// electron path: anode bottom → up → arc top → down → cathode
+function electronPath(t) {
+  // t: 0..1
+  // Segment 1: anode bottom up electrode (0..0.15)
+  // Segment 2: along wire to lamp (0.15..0.5)
+  // Segment 3: from lamp down to cathode top (0.5..0.85)
+  // Segment 4: cathode top to bottom (0.85..1)
+
+  const anodeTopX = LEFT_X;
+  const anodeTopY = ELEC_Y;
+  const cathodeTopX = RIGHT_X;
+  const cathodeTopY = ELEC_Y;
+  const anodeBotY = ELEC_Y + ELEC_H;
+  const cathodeBotY = ELEC_Y + ELEC_H;
+
+  if (t < 0.15) {
+    const s = t / 0.15;
+    return { x: anodeTopX, y: lerp(anodeBotY, anodeTopY, s) };
+  } else if (t < 0.5) {
+    const s = (t - 0.15) / 0.35;
+    // Bezier from anodeTop to lamp to cathodeTop
+    const p0 = { x: anodeTopX, y: anodeTopY };
+    const p1 = { x: LAMP_X, y: LAMP_Y };
+    return bezier2(p0, { x: LAMP_X, y: LAMP_Y - 20 }, p1, s * 0.5 + 0);
+  } else if (t < 0.85) {
+    const s = (t - 0.5) / 0.35;
+    const p0 = { x: LAMP_X, y: LAMP_Y };
+    const p1 = { x: cathodeTopX, y: cathodeTopY };
+    return bezier2(p0, { x: LAMP_X, y: LAMP_Y - 20 }, p1, s * 0.5 + 0.5);
+  } else {
+    const s = (t - 0.85) / 0.15;
+    return { x: cathodeTopX, y: lerp(cathodeTopY, cathodeBotY, s) };
+  }
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function bezier2(p0, p1, p2, t) {
+  const x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x;
+  const y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y;
+  return { x, y };
+}
+
+// ===================== DRAW =====================
+function drawFrame() {
+  ctx.clearRect(0, 0, W, H);
+  // Canvas background
+  ctx.fillStyle = document.body.classList.contains('light') ? '#eef2f7' : '#111827';
+  ctx.fillRect(0, 0, W, H);
+
+  const isLight = document.body.classList.contains('light');
+  const wireColor = isLight ? '#b07800' : '#facc15';
+  const electronColor = isLight ? '#0077a8' : '#00d4ff';
+  const electronGlow = isLight ? '#0077a8' : '#00d4ff';
+  const elKey1 = document.getElementById('metal1').value;
+  const elKey2 = document.getElementById('metal2').value;
+  const elecKey = document.getElementById('electrolyte').value;
+  const elecData = ELECTROLYTES[elecKey];
+  const metal1 = METALS[elKey1];
+  const metal2 = METALS[elKey2];
+
+  // Liquid
+  const grad = ctx.createLinearGradient(LEFT_X - 60, 0, RIGHT_X + 60, 0);
+  grad.addColorStop(0, 'transparent');
+  grad.addColorStop(0.15, elecData.color);
+  grad.addColorStop(0.85, elecData.color);
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.fillRect(LEFT_X - 60, LIQ_TOP, (RIGHT_X + 60) - (LEFT_X - 60), LIQ_BOT - LIQ_TOP);
+
+  // Liquid surface shimmer
+  ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(LEFT_X - 60, LIQ_TOP);
+  ctx.lineTo(RIGHT_X + 60, LIQ_TOP);
+  ctx.stroke();
+
+  // Wire (bezier)
+  ctx.strokeStyle = wireColor;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(LEFT_X, ELEC_Y);
+  ctx.quadraticCurveTo(LAMP_X, LAMP_Y - 20, RIGHT_X, ELEC_Y);
+  ctx.stroke();
+
+  // Glow on wire if active
+  if (state.running && state.current > 0) {
+    ctx.strokeStyle = isLight ? 'rgba(0,112,170,0.15)' : 'rgba(0,212,255,0.12)';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(LEFT_X, ELEC_Y);
+    ctx.quadraticCurveTo(LAMP_X, LAMP_Y - 20, RIGHT_X, ELEC_Y);
+    ctx.stroke();
+  }
+
+  // Lamp bulb
+  drawLamp(state.brightness);
+
+  // Electrodes
+  drawElectrode(LEFT_X, ELEC_Y, metal1, elKey1, state.running && state.anode === elKey1 ? 'anode' : (state.running ? 'cathode' : 'none'));
+  drawElectrode(RIGHT_X, ELEC_Y, metal2, elKey2, state.running && state.anode === elKey2 ? 'anode' : (state.running ? 'cathode' : 'none'));
+
+  // Labels above liquid
+  drawElectrodeLabels(elKey1, elKey2);
+
+  // Electrons
+  if (state.running && state.current > 0) {
+    state.electrons.forEach(e => {
+      const pos = electronPath(e.t);
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = electronColor;
+      ctx.shadowColor = electronGlow;
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Bubbles
+    state.bubbles.forEach(b => {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.strokeStyle = isLight ? `rgba(0,80,160,${b.alpha * 0.5})` : `rgba(200,230,255,${b.alpha * 0.7})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+  }
+
+  // Bottom label
+  ctx.fillStyle = isLight ? 'rgba(80,100,130,0.8)' : 'rgba(74,96,128,0.7)';
+  ctx.font = '11px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  const elKeyBottom = document.getElementById('electrolyte').value;
+  const elBottomTxt = lang === 'en' ? (ELECTROLYTES[elKeyBottom].label_en || elKeyBottom).replace(/^[^\sA-Za-z]+\s*/, '') : elKeyBottom;
+  ctx.fillText(elBottomTxt, W / 2, LIQ_BOT - 10);
+}
+
+function drawElectrode(cx, cy, metal, key, role) {
+  const x = cx - ELEC_W / 2;
+  const y = cy;
+
+  // Shadow / glow
+  if (role === 'anode') {
+    ctx.shadowColor = '#ff6b35';
+    ctx.shadowBlur = 20;
+  } else if (role === 'cathode') {
+    ctx.shadowColor = '#00d4ff';
+    ctx.shadowBlur = 20;
+  } else {
+    ctx.shadowBlur = 0;
+  }
+
+  // Electrode body
+  const eGrad = ctx.createLinearGradient(x, 0, x + ELEC_W, 0);
+  eGrad.addColorStop(0, shadeColor(metal.color, -30));
+  eGrad.addColorStop(0.4, metal.color);
+  eGrad.addColorStop(1, shadeColor(metal.color, -20));
+  ctx.fillStyle = eGrad;
+  ctx.beginPath();
+  ctx.roundRect(x, y, ELEC_W, ELEC_H, [4, 4, 2, 2]);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // Role border
+  if (role === 'anode') {
+    ctx.strokeStyle = '#ff6b35';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, ELEC_W, ELEC_H, [4, 4, 2, 2]);
+    ctx.stroke();
+  } else if (role === 'cathode') {
+    ctx.strokeStyle = '#00d4ff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, ELEC_W, ELEC_H, [4, 4, 2, 2]);
+    ctx.stroke();
+  }
+
+  // Symbol
+  ctx.fillStyle = document.body.classList.contains('light') ? '#1a2535' : '#fff';
+  ctx.font = 'bold 15px "Unbounded", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(key, cx, y + ELEC_H / 2 + 5);
+}
+
+function drawElectrodeLabels(k1, k2) {
+  const ac = getAnodCathod(k1, k2);
+  const isL = document.body.classList.contains('light');
+
+  // Left
+  const leftRole = ac.anode === k1 ? t('anode_label') : t('cathode_label');
+  const leftColor = ac.anode === k1 ? (isL ? '#cc4715' : '#ff6b35') : (isL ? '#0077a8' : '#00d4ff');
+  ctx.fillStyle = leftColor;
+  ctx.font = '9px "Space Mono", monospace';
+  ctx.textAlign = 'center';
+  if (state.running) ctx.fillText(leftRole, LEFT_X, ELEC_Y - 8);
+
+  // Right
+  const rightRole = ac.anode === k2 ? t('anode_label') : t('cathode_label');
+  const rightColor = ac.anode === k2 ? (isL ? '#cc4715' : '#ff6b35') : (isL ? '#0077a8' : '#00d4ff');
+  ctx.fillStyle = rightColor;
+  if (state.running) ctx.fillText(rightRole, RIGHT_X, ELEC_Y - 8);
+}
+
+function drawLamp(brightness) {
+  // Base
+  ctx.fillStyle = document.body.classList.contains('light') ? '#8090a0' : '#2a3540';
+  ctx.fillRect(LAMP_X - 5, LAMP_Y + 12, 10, 8);
+
+  // Bulb glow
+  if (brightness > 0) {
+    const gr = ctx.createRadialGradient(LAMP_X, LAMP_Y, 0, LAMP_X, LAMP_Y, 30 + brightness * 20);
+    gr.addColorStop(0, `rgba(255,255,120,${0.3 * brightness})`);
+    gr.addColorStop(1, 'transparent');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(LAMP_X, LAMP_Y, 30 + brightness * 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Bulb body
+  const bGrad = ctx.createRadialGradient(LAMP_X - 4, LAMP_Y - 4, 1, LAMP_X, LAMP_Y, 14);
+  const alpha = 0.15 + brightness * 0.85;
+  bGrad.addColorStop(0, `rgba(255,255,200,${0.8 + brightness * 0.2})`);
+  bGrad.addColorStop(0.6, `rgba(255,200,50,${alpha})`);
+  bGrad.addColorStop(1, `rgba(200,100,0,${alpha * 0.5})`);
+  ctx.fillStyle = bGrad;
+  ctx.shadowColor = brightness > 0 ? `rgba(255,220,50,${brightness})` : 'transparent';
+  ctx.shadowBlur = brightness > 0 ? 20 * brightness : 0;
+  ctx.beginPath();
+  ctx.arc(LAMP_X, LAMP_Y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Filament
+  ctx.strokeStyle = brightness > 0.3 ? `rgba(255,255,255,${brightness})` : 'rgba(100,100,100,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(LAMP_X - 4, LAMP_Y + 3);
+  ctx.lineTo(LAMP_X - 1, LAMP_Y - 2);
+  ctx.lineTo(LAMP_X + 1, LAMP_Y + 2);
+  ctx.lineTo(LAMP_X + 4, LAMP_Y - 3);
+  ctx.stroke();
+
+  // Outline
+  ctx.strokeStyle = brightness > 0 ? '#facc15' : '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(LAMP_X, LAMP_Y, 13, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Label
+  ctx.fillStyle = brightness > 0 ? '#facc15' : '#4a6080';
+  ctx.font = '9px "Space Mono"';
+  ctx.textAlign = 'center';
+  ctx.fillText('💡', LAMP_X, LAMP_Y + 28);
+}
+
+function shadeColor(hex, pct) {
+  let r = parseInt(hex.slice(1, 3), 16);
+  let g = parseInt(hex.slice(3, 5), 16);
+  let b = parseInt(hex.slice(5, 7), 16);
+  r = Math.max(0, Math.min(255, r + pct));
+  g = Math.max(0, Math.min(255, g + pct));
+  b = Math.max(0, Math.min(255, b + pct));
+  return `rgb(${r},${g},${b})`;
+}
+
+// ===================== ANIMATION =====================
+function animate() {
+  state.animFrame = requestAnimationFrame(animate);
+  drawFrame();
+
+  if (state.running && state.current > 0) {
+    // Move electrons
+    const spd = 0.003 + state.current * 0.002;
+    state.electrons.forEach(e => {
+      e.t += e.speed * (state.current / 0.8);
+      if (e.t > 1) e.t -= 1;
+    });
+
+    // Bubbles
+    state.bubbles.forEach(b => {
+      b.y += b.vy;
+      b.alpha -= 0.003;
+      if (b.y < LIQ_TOP + 10 || b.alpha < 0) Object.assign(b, spawnBubble());
+    });
+  }
+}
+
+// ===================== SIMULATE =====================
+function simulate() {
+  const m1 = document.getElementById('metal1').value;
+  const m2 = document.getElementById('metal2').value;
+  const el = document.getElementById('electrolyte').value;
+
+  const errEl = document.getElementById('errorMsg');
+
+  if (m1 === m2) {
+    state.running = false;
+    state.voltage = 0;
+    state.current = 0;
+    state.brightness = 0;
+    errEl.classList.add('visible');
+    updateMetrics(false);
+    document.getElementById('infoPanel').classList.remove('visible');
+    return;
+  }
+
+  errEl.classList.remove('visible');
+
+  const v = Number((Math.abs(METALS[m1].potential - METALS[m2].potential)).toFixed(2));
+  const k = ELECTROLYTES[el].k;
+  const I = Number((v * k).toFixed(2));
+  const bright = Math.min(I / 1.5, 1);
+  const { anode, cathode } = getAnodCathod(m1, m2);
+
+  state.voltage = v;
+  state.current = I;
+  state.brightness = bright;
+  state.anode = anode;
+  state.cathode = cathode;
+  state.running = true;
+
+  createElectrons(Math.round(8 + I * 10));
+  createBubbles();
+
+  updateMetrics(true);
+  updateInfoPanel(anode, cathode, el, v, I);
+  updateStatus(true);
+
+  // Task check
+  if (state.mode === 'task') checkTask(v, I, m1, m2, el);
+}
+
+function updateMetrics(active) {
+  const vEl = document.getElementById('voltVal');
+  const iEl = document.getElementById('currVal');
+  const lEl = document.getElementById('lampVal');
+  const vCard = document.getElementById('voltCard');
+  const iCard = document.getElementById('currCard');
+  const lCard = document.getElementById('lampCard');
+
+  if (active && state.voltage > 0) {
+    vEl.innerHTML = state.voltage.toFixed(2) + `<span class="unit">${t('volt_unit')}</span>`;
+    iEl.innerHTML = state.current.toFixed(2) + `<span class="unit">${t('curr_unit')}</span>`;
+    lEl.innerHTML = Math.round(state.brightness * 100) + '<span class="unit">%</span>';
+    vEl.classList.remove('zero');
+    iEl.classList.remove('zero');
+    lEl.classList.remove('zero');
+    vCard.classList.add('highlight');
+    iCard.classList.add('highlight');
+    lCard.classList.add('highlight');
+  } else {
+    vEl.innerHTML = `—<span class="unit">${t('volt_unit')}</span>`;
+    iEl.innerHTML = `—<span class="unit">${t('curr_unit')}</span>`;
+    lEl.innerHTML = '—<span class="unit">%</span>';
+    vEl.classList.add('zero');
+    iEl.classList.add('zero');
+    lEl.classList.add('zero');
+    vCard.classList.remove('highlight');
+    iCard.classList.remove('highlight');
+    lCard.classList.remove('highlight');
+  }
+}
+
+function updateInfoPanel(anode, cathode, el, v, I) {
+  const panel = document.getElementById('infoPanel');
+  panel.classList.add('visible');
+
+  const am = METALS[anode];
+  const cm = METALS[cathode];
+  const elData = ELECTROLYTES[el];
+  const amN = mName(anode), cmN = mName(cathode);
+  const elN = lang === 'en' ? (elData.label_en || el).replace(/^[^\sA-Za-zА-Яа-я]+\s*/, '') : el;
+  const vu = t('volt_unit'), cu = t('curr_unit');
+
+  document.getElementById('anodName').textContent = amN + ' (' + anode + ')';
+  document.getElementById('katodName').textContent = cmN + ' (' + cathode + ')';
+  document.getElementById('anodReaction').textContent =
+    anode + ' → ' + anode + 'ⁿ⁺ + ne⁻  (' + t('oxidation') + ')';
+  document.getElementById('katodReaction').textContent =
+    (lang === 'en' ? 'solution + ne⁻ → reduction at ' : 'розчин + ne⁻ → відновлення на ') + cathode;
+
+  // Electrolyte description
+  const elDescEl = document.getElementById('elecDesc');
+  if (elDescEl) { elDescEl.textContent = '🧪 ' + elN + ': ' + elDescTxt(el); elDescEl.style.display='block'; }
+
+  // Electrochemical series bar — always visible, update highlights
+  renderSeriesBar(anode, cathode);
+
+  if (state.mode === 'learn') {
+    if (lang === 'en') {
+      document.getElementById('explanation').innerHTML =
+        `<b style="color:var(--accent)">📚 Step-by-step explanation:</b><br><br>` +
+        `<b>1. Assigning roles:</b> The metal with the lower potential becomes the <span style="color:var(--accent2)">anode</span>. ` +
+        `${amN} (${am.potential} V) &lt; ${cmN} (${cm.potential} V), so <b style="color:var(--accent2)">${amN} — anode</b>, <b style="color:var(--accent)">${cmN} — cathode</b>.<br><br>` +
+        `<b>2. At the anode (${anode}) — oxidation:</b> the metal dissolves → ${anode} → ${anode}ⁿ⁺ + ne⁻. Metal atoms lose electrons and pass into solution as ions.<br><br>` +
+        `<b>3. At the cathode (${cathode}) — reduction:</b> ions from the solution gain electrons. The cathode is not destroyed — material deposits on it.<br><br>` +
+        `<b>4. Electrons</b> flow from anode to cathode through the external wire → this is the electric current.<br><br>` +
+        `<b>5. Voltage: E = E(cathode) − E(anode) = ${cm.potential} − (${am.potential}) = <span style="color:var(--accent3)">${v.toFixed(2)} V</span></b><br><br>` +
+        `<b>6. Electrolyte "${elN}"</b> (k = ${elData.k}): ${elDescTxt(el)}<br>` +
+        `Current: I = E × k = ${v.toFixed(2)} × ${elData.k} = <span style="color:var(--accent3)">${I.toFixed(2)} a.u.</span><br><br>` +
+        `<b>💡 Fun fact about ${cmN}:</b> ${mFact(cathode)}<br>` +
+        `<b>💡 Fun fact about ${amN}:</b> ${mFact(anode)}`;
+    } else {
+      document.getElementById('explanation').innerHTML =
+        `<b style="color:var(--accent)">📚 Покрокове пояснення:</b><br><br>` +
+        `<b>1. Визначення ролей:</b> Метал з нижчим потенціалом стає <span style="color:var(--accent2)">анодом</span>. ` +
+        `${amN} (${am.potential} В) &lt; ${cmN} (${cm.potential} В), тому <b style="color:var(--accent2)">${amN} — анод</b>, <b style="color:var(--accent)">${cmN} — катод</b>.<br><br>` +
+        `<b>2. На аноді (${anode}) — окиснення:</b> Метал розчиняється → ${anode} → ${anode}ⁿ⁺ + ne⁻. Атоми металу втрачають електрони і переходять в розчин у вигляді іонів.<br><br>` +
+        `<b>3. На катоді (${cathode}) — відновлення:</b> Іони з розчину приєднують електрони. Катод не руйнується — на ньому осідає речовина.<br><br>` +
+        `<b>4. Електрони</b> рухаються від аноду до катоду через зовнішній дріт → це і є електричний струм.<br><br>` +
+        `<b>5. Напруга: E = E(катод) − E(анод) = ${cm.potential} − (${am.potential}) = <span style="color:var(--accent3)">${v.toFixed(2)} В</span></b><br><br>` +
+        `<b>6. Електроліт "${elN}"</b> (k = ${elData.k}): ${elDescTxt(el)}<br>` +
+        `Струм: I = E × k = ${v.toFixed(2)} × ${elData.k} = <span style="color:var(--accent3)">${I.toFixed(2)} у.о.</span><br><br>` +
+        `<b>💡 Цікавий факт про ${cmN}:</b> ${mFact(cathode)}<br>` +
+        `<b>💡 Цікавий факт про ${amN}:</b> ${mFact(anode)}`;
+    }
+  } else {
+    if (lang === 'en') {
+      document.getElementById('explanation').innerHTML =
+        `⚡ Voltage <b>${v.toFixed(2)} V</b> = the potential difference between ${amN} (${am.potential} V) and ${cmN} (${cm.potential} V).<br>` +
+        `Electrolyte <b>${elN}</b> (k = ${elData.k}) → current <b>${I.toFixed(2)} a.u.</b>`;
+    } else {
+      document.getElementById('explanation').innerHTML =
+        `⚡ Напруга <b>${v.toFixed(2)} В</b> = різниця потенціалів між ${amN} (${am.potential} В) та ${cmN} (${cm.potential} В).<br>` +
+        `Електроліт <b>${elN}</b> (k = ${elData.k}) → струм <b>${I.toFixed(2)} у.о.</b>`;
+    }
+  }
+}
+
+function updateStatus(active) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  if (active) {
+    dot.classList.add('active');
+    txt.textContent = t('status_active');
+  } else {
+    dot.classList.remove('active');
+    txt.textContent = t('status_idle');
+  }
+}
+
+function resetAll() {
+  state.running = false;
+  state.voltage = 0;
+  state.current = 0;
+  state.brightness = 0;
+  state.electrons = [];
+  state.bubbles = [];
+  updateMetrics(false);
+  updateStatus(false);
+  document.getElementById('infoPanel').classList.remove('visible');
+  document.getElementById('errorMsg').classList.remove('visible');
+  const ed = document.getElementById('elecDesc'); if(ed) ed.style.display='none';
+  renderSeriesBar(null, null);
+  if (state.mode === 'task') {
+    document.getElementById('taskFeedback').className = 'task-feedback';
+  }
+}
+
+function renderSeriesBar(anode, cathode) {
+  const keys = Object.keys(METALS);
+  const bar = document.getElementById('seriesBar');
+  bar.innerHTML = '';
+  bar.style.cssText = 'display:flex;gap:4px;align-items:stretch;flex-wrap:nowrap;overflow-x:auto;padding:6px 0;';
+  keys.forEach(k => {
+    const m = METALS[k];
+    const isAnode = k === anode;
+    const isCathode = k === cathode;
+    const div = document.createElement('div');
+    div.style.cssText = `
+      flex:1;min-width:46px;padding:8px 3px;border-radius:4px;text-align:center;
+      border:1.5px solid ${isAnode ? 'var(--accent2)' : isCathode ? 'var(--accent)' : 'var(--border)'};
+      background:${isAnode ? 'rgba(255,107,53,0.15)' : isCathode ? 'rgba(0,212,255,0.12)' : 'var(--surface2)'};
+      cursor:default;transition:all 0.3s;
+    `;
+    div.innerHTML = `
+      <div style="font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;color:${isAnode?'var(--accent2)':isCathode?'var(--accent)':'var(--text)'};">${k}</div>
+      <div style="font-size:9px;color:var(--muted);margin-top:3px;">${m.potential>=0?'+':''}${m.potential}</div>
+      ${isAnode ? `<div style="font-size:8px;color:var(--accent2);margin-top:3px;letter-spacing:0.05em;">${lang==='en'?'ANODE':'АНОД'}</div>` : ''}
+      ${isCathode ? `<div style="font-size:8px;color:var(--accent);margin-top:3px;letter-spacing:0.05em;">${lang==='en'?'CATHODE':'КАТОД'}</div>` : ''}
+      ${!isAnode && !isCathode ? '<div style="font-size:8px;color:transparent;margin-top:3px;">·</div>' : ''}
+    `;
+    bar.appendChild(div);
+  });
+}
+
+// ===================== MODES =====================
+function setMode(mode) {
+  state.mode = mode;
+  resetAll();
+
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const taskPanel = document.getElementById('taskPanel');
+  if (mode === 'task') {
+    taskPanel.classList.add('visible');
+    loadTask();
+  } else {
+    taskPanel.classList.remove('visible');
+  }
+}
+
+function loadTask() {
+  const task = TASKS[state.taskIndex % TASKS.length];
+  document.getElementById('taskText').textContent = lang === 'en' ? task.text_en : task.text;
+  const fb = document.getElementById('taskFeedback');
+  if (!state.taskDone) fb.className = 'task-feedback';
+  state.taskDone = false;
+}
+
+function checkTask(v, I, m1, m2, el) {
+  if (state.taskDone) return;
+  const task = TASKS[state.taskIndex % TASKS.length];
+  const fb = document.getElementById('taskFeedback');
+  if (task.check(v, I, m1, m2, el)) {
+    fb.textContent = t('fb_success');
+    fb.className = 'task-feedback success';
+    state.taskDone = true;
+    state.taskIndex++;
+    setTimeout(() => { loadTask(); }, 3000);
+  } else {
+    fb.textContent = t('fb_fail');
+    fb.className = 'task-feedback fail';
+  }
+}
+
+// ===================== SELECTS UPDATE =====================
+function onMetalChange() {
+  const m1 = document.getElementById('metal1').value;
+  const m2 = document.getElementById('metal2').value;
+  const el = document.getElementById('electrolyte').value;
+  document.getElementById('pot1').textContent = (METALS[m1].potential >= 0 ? '+' : '') + METALS[m1].potential.toFixed(2);
+  document.getElementById('pot2').textContent = (METALS[m2].potential >= 0 ? '+' : '') + METALS[m2].potential.toFixed(2);
+  if (ELECTROLYTES[el]) document.getElementById('kCoef').textContent = ELECTROLYTES[el].k.toFixed(2);
+}
+
+document.getElementById('electrolyte').addEventListener('change', () => {
+  const el = document.getElementById('electrolyte').value;
+  if (ELECTROLYTES[el]) document.getElementById('kCoef').textContent = ELECTROLYTES[el].k.toFixed(2);
+});
+
+// ===================== THEME =====================
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  const lbl = isLight ? t('theme_dark') : t('theme_light');
+  const icon = isLight ? '🌙' : '☀️';
+  document.getElementById('themeBtn').innerHTML =
+    `<span class="theme-icon">${icon}</span><span id="themeLabel">${lbl}</span>`;
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+}
+
+// ===================== LANGUAGE =====================
+function toggleLang() {
+  lang = lang === 'uk' ? 'en' : 'uk';
+  localStorage.setItem('lang', lang);
+  applyLang();
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  // Button label shows the OTHER language
+  document.getElementById('langLabel').textContent = lang === 'uk' ? 'EN' : 'УКР';
+
+  // Static text nodes
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    el.innerHTML = t(el.getAttribute('data-i18n-html'));
+  });
+
+  // Theme button label (no data-i18n because it has icon)
+  const isLight = document.body.classList.contains('light');
+  document.getElementById('themeBtn').innerHTML =
+    `<span class="theme-icon">${isLight ? '🌙' : '☀️'}</span><span id="themeLabel">${isLight ? t('theme_dark') : t('theme_light')}</span>`;
+
+  // Metal option labels
+  ['metal1', 'metal2'].forEach(id => {
+    const sel = document.getElementById(id);
+    [...sel.options].forEach(opt => {
+      opt.textContent = `${opt.value} — ${mName(opt.value)}`;
+    });
+  });
+  // Electrolyte option labels
+  const elSel = document.getElementById('electrolyte');
+  [...elSel.options].forEach(opt => {
+    opt.textContent = lang === 'en' ? ELECTROLYTES[opt.value].label_en : defaultElLabel(opt.value);
+  });
+
+  // Re-render dynamic content
+  renderSeriesBar(state.running ? state.anode : null, state.running ? state.cathode : null);
+  updateStatus(state.running);
+  if (state.mode === 'task') loadTask();
+  if (state.running) {
+    updateInfoPanel(state.anode, state.cathode, document.getElementById('electrolyte').value, state.voltage, state.current);
+    updateMetrics(true);
+  } else {
+    updateMetrics(false);
+  }
+}
+
+// Ukrainian electrolyte labels (with emoji), to restore from EN
+const UK_EL_LABELS = {
+  'Дистильована вода': '💧 Дистильована вода',
+  'Звичайна вода': '🚰 Звичайна вода (водопровідна)',
+  'Солона вода': '🌊 Солона вода (NaCl)',
+  'Лимонний сік': '🍋 Лимонний сік',
+  'Оцет': '🍶 Оцет (CH₃COOH)',
+  'Сода': '🫧 Сода (NaHCO₃)',
+  'Сірчана кислота': '⚗️ Сірчана кислота (H₂SO₄)',
+};
+function defaultElLabel(key) { return UK_EL_LABELS[key] || key; }
+
+// ===================== INIT =====================
+if (localStorage.getItem('theme') === 'light') {
+  document.body.classList.add('light');
+}
+if (localStorage.getItem('lang') === 'uk') {
+  lang = 'uk';
+} else if (localStorage.getItem('lang') === 'en') {
+  lang = 'en';
+}
+applyLang();
+onMetalChange();
+renderSeriesBar(null, null);
+animate();
+</script>
+
+</body>
+</html>

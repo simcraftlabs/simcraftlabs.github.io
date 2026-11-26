@@ -1,0 +1,3677 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тренажер: Електричне коло — 7 клас</title>
+
+  <!-- ═══════════════════════════════════════════════════════
+       СТИЛІ ЗАСТОСУНКУ
+       Використовуємо CSS змінні для єдиної колірної схеми.
+       Тема: «лабораторний зошит» — теплий кремовий фон,
+       темно-сині акценти, схожість на реальний прилад.
+  ═══════════════════════════════════════════════════════ -->
+  <style>
+    /* ── Глобальні змінні кольорів та розмірів ── */
+    :root {
+      --bg:         #F5F0E8;   /* фон сторінки — кремовий */
+      --surface:    #FFFDF7;   /* поверхня панелей */
+      --border:     #C8BFA8;   /* колір рамок */
+      --accent:     #1A3A5C;   /* основний акцент — темно-синій */
+      --accent2:    #2E6DA4;   /* другорядний акцент */
+      --danger:     #B93A2B;   /* помилки, попередження */
+      --success:    #2A7A3B;   /* успішні розрахунки */
+      --wire:       #2C2C2C;   /* колір провідника */
+      --current:    #E8A020;   /* колір анімації струму */
+      --text:       #1A1A1A;
+      --text-muted: #6B6057;
+      --radius:     6px;
+      --shadow:     0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    /* ── Скидання стилів браузера ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ══════════════════════════════════════
+       ШАПКА ЗАСТОСУНКУ
+    ══════════════════════════════════════ */
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    header h1 {
+      font-size: 16px;
+      font-weight: normal;
+      letter-spacing: 0.04em;
+    }
+    header .subtitle {
+      font-size: 11px;
+      opacity: 0.65;
+      margin-top: 2px;
+    }
+
+    /* ── Кнопки в шапці ── */
+    .header-btns { display: flex; gap: 8px; }
+    .btn {
+      font-family: 'Georgia', serif;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.22); }
+    .btn.accent {
+      background: var(--accent2);
+      border-color: var(--accent2);
+    }
+    .btn.accent:hover { background: #3a7bbf; }
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .btn:disabled:hover { background: rgba(255,255,255,0.12); }
+    .btn.danger-btn {
+      background: rgba(185,58,43,0.5);
+      border-color: rgba(185,58,43,0.7);
+    }
+
+    /* ══════════════════════════════════════
+       ОСНОВНИЙ МАКЕТ: три колонки
+       [панель елементів] | [полотно] | [розрахунки]
+    ══════════════════════════════════════ */
+    .app-layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      height: calc(100vh - 46px);
+    }
+
+    /* ══════════════════════════════════════
+       ЛІВА ПАНЕЛЬ — елементи для додавання
+    ══════════════════════════════════════ */
+    .panel-left {
+      width: 150px;
+      min-width: 150px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .panel-title {
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      padding: 10px 12px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Картки елементів у лівій панелі ── */
+    .element-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 8px;
+      cursor: grab;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+      user-select: none;
+    }
+    .element-card:hover { background: #EDE8DE; }
+    .element-card:active { cursor: grabbing; }
+
+    /* SVG-піктограма елемента */
+    .element-card svg {
+      width: 80px;
+      height: 44px;
+      overflow: visible;
+    }
+    .element-card .elem-name {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* ══════════════════════════════════════
+       ЦЕНТРАЛЬНЕ ПОЛОТНО — схема кола
+    ══════════════════════════════════════ */
+    .canvas-area {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      /* Сітка в клітинку — як у зошиті ── */
+      background-image:
+        linear-gradient(rgba(180,168,148,0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180,168,148,0.3) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* SVG-шар для провідників та анімації.
+       pointer-events: none на самому SVG — але дочірні елементи
+       (.wire-hit) мають власний pointer-events: stroke і спрацьовують. */
+    #circuit-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    /* Зона кліку на провіднику — ПОВИННА перехоплювати події */
+    #circuit-svg .wire-hit {
+      pointer-events: stroke;
+    }
+
+    /* ── Підказка на порожньому полотні ── */
+    .canvas-hint {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: var(--border);
+      pointer-events: none;
+    }
+    .canvas-hint .hint-icon { font-size: 40px; margin-bottom: 8px; }
+    .canvas-hint p { font-size: 13px; line-height: 1.6; }
+
+    /* ══════════════════════════════════════
+       ЕЛЕМЕНТИ НА ПОЛОТНІ
+       Кожен елемент — абсолютно позиційований div
+    ══════════════════════════════════════ */
+    .circuit-element {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: move;
+      user-select: none;
+      z-index: 10;
+    }
+    .circuit-element svg {
+      width: 120px;
+      height: 60px;
+      overflow: visible;
+    }
+    /* Вузол — компактна крапка */
+    .circuit-element.junction svg {
+      width: 30px;
+      height: 30px;
+    }
+    /* Підпис та значення під елементом */
+    .circuit-element .elem-label {
+      font-size: 13px;
+      color: var(--accent);
+      text-align: center;
+      line-height: 1.3;
+      max-width: 130px;
+      pointer-events: none;
+    }
+    /* Виділений елемент */
+    .circuit-element.selected svg rect.body,
+    .circuit-element.selected svg ellipse.body {
+      stroke: var(--accent2);
+      stroke-width: 2.5;
+    }
+    /* Точки підключення (вузлові точки) */
+    .conn-dot {
+      position: absolute;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent2);
+      border: 2px solid var(--surface);
+      cursor: crosshair;
+      z-index: 20;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s;
+    }
+    .conn-dot:hover { transform: translate(-50%, -50%) scale(1.4); }
+    .conn-dot.active { background: var(--current); }
+
+    /* ══════════════════════════════════════
+       ПРАВА ПАНЕЛЬ — параметри та розрахунки
+    ══════════════════════════════════════ */
+    .panel-right {
+      width: 220px;
+      min-width: 220px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    /* ── Блок властивостей вибраного елемента ── */
+    .props-section {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .props-section h3 {
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .prop-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .prop-row label {
+      font-size: 12px;
+      width: 70px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .prop-row input {
+      flex: 1;
+      font-family: 'Georgia', serif;
+      font-size: 12px;
+      padding: 4px 7px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      width: 0; /* flex розтягне */
+    }
+    .prop-row input:focus {
+      outline: none;
+      border-color: var(--accent2);
+    }
+    /* Поле з розрахованим значенням */
+    .prop-row input.calculated {
+      background: #E8F5E9;
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .prop-row .unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      width: 20px;
+    }
+    /* Кнопка підказки ─ ? ─ поруч з полем */
+    .hint-btn {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .hint-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── Блок результатів розрахунку ── */
+    .result-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.7;
+      min-height: 36px;
+    }
+    .result-box.ok   { border-color: var(--success); background: #F0FBF2; color: var(--success); }
+    .result-box.err  { border-color: var(--danger);  background: #FDF0EE; color: var(--danger); }
+
+    /* ── Блок загального розрахунку кола ── */
+    .circuit-calc {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .circuit-calc h3 {
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .circuit-type-row {
+      display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .type-btn {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.12s;
+    }
+    .type-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ── Таблиця підсумкових значень ── */
+    .summary-table {
+      width: 100%;
+      font-size: 12px;
+      border-collapse: collapse;
+    }
+    .summary-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table td:first-child { color: var(--text-muted); }
+    .summary-table td:last-child {
+      text-align: right;
+      font-weight: bold;
+      color: var(--accent);
+    }
+
+    /* ── Блок формул-підказок ── */
+    .formulas-section {
+      padding: 12px;
+    }
+    .formulas-section h3 {
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .formula-item {
+      margin-bottom: 8px;
+      padding: 7px 9px;
+      background: var(--bg);
+      border-left: 3px solid var(--accent2);
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .formula-item .formula-expr {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--accent);
+      font-family: 'Courier New', monospace;
+    }
+    .formula-item .formula-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* ══════════════════════════════════════
+       МОДАЛЬНЕ ВІКНО ПІДКАЗКИ
+    ══════════════════════════════════════ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 20px 24px;
+      max-width: 360px;
+      width: 90%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    }
+    .modal h2 { font-size: 16px; margin-bottom: 12px; color: var(--accent); }
+    .modal p  { font-size: 13px; line-height: 1.7; color: var(--text); }
+    .modal .formula-big {
+      display: block;
+      font-size: 22px;
+      font-family: 'Courier New', monospace;
+      color: var(--accent2);
+      text-align: center;
+      margin: 14px 0;
+    }
+    .modal .step {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .modal-close {
+      margin-top: 14px;
+      width: 100%;
+      padding: 8px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Georgia', serif;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: var(--accent2); }
+
+    /* ══════════════════════════════════════
+       ПРОВІДНИК-ПРЕВ'ЮВ (малюється під час з'єднання)
+       Показує куди потягнеться дріт поки ми його "тягнемо"
+    ══════════════════════════════════════ */
+    #wire-preview {
+      stroke: var(--accent2);
+      stroke-width: 2;
+      fill: none;
+      stroke-dasharray: 6 5;       /* пунктир — незавершений провідник */
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    /* ══════════════════════════════════════
+       ВИБРАНИЙ ПРОВІДНИК (при кліку на дріт)
+       Підсвічується, показує кнопку видалення
+    ══════════════════════════════════════ */
+    .wire-selected {
+      stroke: var(--accent2) !important;
+      stroke-width: 4 !important;
+    }
+
+    /* Невидима широка зона кліку поверх провідника */
+    .wire-hit {
+      stroke: transparent;
+      stroke-width: 14;             /* широка зона кліку, але невидима */
+      fill: none;
+      cursor: pointer;
+    }
+    .wire-hit:hover ~ .wire-line {
+      stroke: var(--accent2);
+      stroke-width: 3;
+    }
+
+    /* ══════════════════════════════════════
+       КОНТЕКСТНЕ МЕНЮ (правий клік на елементі)
+    ══════════════════════════════════════ */
+    #ctx-menu {
+      display: none;
+      position: fixed;
+      z-index: 300;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 140px;
+    }
+    #ctx-menu.open { display: block; }
+    .ctx-item {
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+    .ctx-item:hover { background: var(--bg); }
+    .ctx-item.danger { color: var(--danger); }
+    .ctx-item.danger:hover { background: #FDF0EE; }
+
+    /* ══════════════════════════════════════
+       КНОПКА ✕ НА ПРОВІДНИКУ (клік → видалити)
+       Плаває в середині провідника
+    ══════════════════════════════════════ */
+    .wire-delete-btn {
+      position: absolute;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 12px;
+      border: 2px solid var(--surface);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 25;
+      transform: translate(-50%, -50%);
+      box-shadow: var(--shadow);
+      transition: transform 0.12s;
+    }
+    .wire-delete-btn:hover { transform: translate(-50%, -50%) scale(1.2); }
+
+    /* ══════════════════════════════════════
+       АНІМАЦІЯ ПОЯВИ ПРОВІДНИКА
+       stroke-dashoffset анімація — дріт "малюється"
+    ══════════════════════════════════════ */
+    @keyframes wireDraw {
+      from { stroke-dashoffset: var(--wire-len, 500); }
+      to   { stroke-dashoffset: 0; }
+    }
+    .wire-draw-anim {
+      stroke-dasharray: var(--wire-len, 500);
+      stroke-dashoffset: var(--wire-len, 500);
+      animation: wireDraw 0.3s ease-out forwards;
+    }
+
+    /* ── Перемикач мов ── */
+    .lang-switch {
+      display: flex;
+      gap: 2px;
+      margin-left: 8px;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .lang-btn {
+      font-family: 'Georgia', serif;
+      font-size: 12px;
+      padding: 5px 10px;
+      border: none;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .lang-btn:hover { background: rgba(255,255,255,0.2); }
+    .lang-btn.active { background: var(--accent2); font-weight: bold; }
+
+    /* ── Панель пояснення ── */
+    .intro-panel {
+      background: #FFF9E8;
+      border-bottom: 1px solid var(--border);
+    }
+    .intro-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .intro-header:hover { background: #FFF4D6; }
+    .intro-icon { font-size: 16px; }
+    .intro-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--accent);
+      flex: 1;
+    }
+    .intro-toggle {
+      font-size: 11px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+    .intro-toggle.collapsed { transform: rotate(-90deg); }
+    .intro-body {
+      padding: 0 20px 14px 44px;
+      max-height: 400px;
+      overflow: hidden;
+      transition: max-height 0.3s, padding 0.3s;
+    }
+    .intro-body.collapsed { max-height: 0; padding-top: 0; padding-bottom: 0; }
+    .intro-body p {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    /* ══════════════════════════════════════
+       АНІМАЦІЯ СТРУМУ (CSS keyframes)
+       stroke-dashoffset: 0→40 рухає крапки
+       ВПЕРЕД вздовж path (від p1 до p2).
+       Тому path завжди будується від «+» до «−»,
+       і ця єдина анімація завжди правильна.
+    ══════════════════════════════════════ */
+    @keyframes currentFlow {
+      from { stroke-dashoffset: 0; }
+      to   { stroke-dashoffset: 40; }
+    }
+    .current-anim {
+      stroke: var(--current);
+      stroke-width: 3;
+      fill: none;
+      stroke-dasharray: 6 14;
+      animation: currentFlow 0.8s linear infinite;
+      pointer-events: none;
+    }
+    /* Лампочка «горить» */
+    @keyframes glow {
+      0%, 100% { opacity: 0.7; }
+      50%       { opacity: 1; }
+    }
+    .lamp-glow {
+      animation: glow 1s ease-in-out infinite;
+    }
+
+    /* ══════════════════════════════════════
+       РЯДОК СТАНУ (статус-бар внизу)
+    ══════════════════════════════════════ */
+    .status-bar {
+      height: 24px;
+      background: var(--accent);
+      color: rgba(255,255,255,0.7);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 16px;
+    }
+    .status-bar span { display: flex; align-items: center; gap: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     ШАПКА
+═══════════════════════════════════════════════════════ -->
+<header>
+  <div>
+    <h1>⚡ <span data-i18n="appTitle">Electric Circuit Trainer</span></h1>
+    <div class="subtitle" data-i18n="appSubtitle">Physics · Grade 7 · Ohm's Law</div>
+  </div>
+  <div class="header-btns">
+    <button class="btn" id="btn-undo" onclick="undo()" disabled title="Undo (Ctrl+Z)">↩</button>
+    <button class="btn" id="btn-redo" onclick="redo()" disabled title="Redo (Ctrl+Y)">↪</button>
+    <button class="btn" onclick="rotateSelected()" data-i18n-title="ttRotate" title="Rotate selected component">🔄</button>
+    <button class="btn" onclick="exportPNG()" data-i18n-title="ttExport" title="Export as PNG">📸</button>
+    <button class="btn" onclick="toggleAnimation()"><span data-i18n="btnAnim">▶ Current animation</span></button>
+    <button class="btn" onclick="showGraphDebug()"><span data-i18n="btnGraph">🔍 Graph</span></button>
+    <button class="btn" onclick="clearCanvas()"><span data-i18n="btnClear">🗑 Clear</span></button>
+    <button class="btn accent" onclick="calculateCircuit()"><span data-i18n="btnCalc">⚙ Calculate</span></button>
+    <!-- Перемикач мов -->
+    <div class="lang-switch">
+      <button class="lang-btn active" data-lang="en" onclick="setLanguage('en')">EN</button>
+      <button class="lang-btn" data-lang="uk" onclick="setLanguage('uk')">UA</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════
+     ПАНЕЛЬ ПОЯСНЕННЯ (згортувана)
+═══════════════════════════════════════════════════════ -->
+<div class="intro-panel" id="intro-panel">
+  <div class="intro-header" onclick="toggleIntro()">
+    <span class="intro-icon">💡</span>
+    <span class="intro-title" data-i18n="introTitle">What is this app?</span>
+    <span class="intro-toggle" id="intro-toggle">▼</span>
+  </div>
+  <div class="intro-body" id="intro-body">
+    <p data-i18n="introText1">This is an interactive trainer for building and analyzing electric circuits. Drag components from the left panel onto the canvas, connect them with wires, and enter parameters.</p>
+    <p data-i18n="introText2">It works two ways: as a construction tool and as a problem-solving trainer that checks your answers.</p>
+    <p data-i18n="introText3">Unlike typical simulators, this tool calculates circuits using the nodal analysis method.</p>
+    <p data-i18n="introText4">How to use: drag components, connect them, enter parameters, and calculate.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     ОСНОВНИЙ МАКЕТ
+═══════════════════════════════════════════════════════ -->
+<div class="app-layout">
+
+  <!-- ────────────────────────────────────
+       ЛІВА ПАНЕЛЬ — бібліотека елементів
+       Кожна картка має атрибут data-type
+       для ідентифікації типу при перетяганні
+  ──────────────────────────────────── -->
+  <div class="panel-left">
+    <div class="panel-title" data-i18n="panelElements">Components</div>
+
+    <!-- Резистор -->
+    <div class="element-card" draggable="true" data-type="resistor" data-i18n-title="ttResistor" title="Resistor — resists current flow">
+      <svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="10" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <rect x="10" y="7" width="50" height="16" rx="2" fill="none" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <text x="35" y="19" font-size="9" text-anchor="middle" fill="#444" font-family="Courier New">R</text>
+        <line x1="60" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemResistor">Resistor</div>
+    </div>
+
+    <!-- Батарея (джерело напруги) -->
+    <div class="element-card" draggable="true" data-type="battery" data-i18n-title="ttBattery" title="Battery — voltage source">
+      <svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="24" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="24" y1="7"  x2="24" y2="23" stroke="#2C2C2C" stroke-width="2.5"/>
+        <line x1="30" y1="11" x2="30" y2="19" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="36" y1="7"  x2="36" y2="23" stroke="#2C2C2C" stroke-width="2.5"/>
+        <line x1="42" y1="11" x2="42" y2="19" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="46" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <text x="26" y="6"  font-size="8" fill="#B93A2B" font-family="Courier New">+</text>
+        <text x="43" y="27" font-size="8" fill="#2A7A3B" font-family="Courier New">−</text>
+      </svg>
+      <div class="elem-name" data-i18n="elemBattery">Battery</div>
+    </div>
+
+    <!-- Лампочка -->
+    <div class="element-card" draggable="true" data-type="lamp" data-i18n-title="ttLamp" title="Lamp — energy consumer">
+      <svg viewBox="0 0 70 36">
+        <line x1="0"  y1="18" x2="18" y2="18" stroke="#2C2C2C" stroke-width="1.5"/>
+        <circle cx="35" cy="18" r="12" fill="none" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <line x1="28" y1="11" x2="42" y2="25" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="42" y1="11" x2="28" y2="25" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="52" y1="18" x2="70" y2="18" stroke="#2C2C2C" stroke-width="1.5"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemLamp">Lamp</div>
+    </div>
+
+    <!-- Вимикач -->
+    <div class="element-card" draggable="true" data-type="switch" data-i18n-title="ttSwitch" title="Switch — opens/closes circuit">
+      <svg viewBox="0 0 70 30">
+        <line x1="0"  y1="15" x2="18" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <circle cx="18" cy="15" r="2.5" fill="#2C2C2C"/>
+        <line x1="20" y1="15" x2="48" y2="8"  stroke="#2C2C2C" stroke-width="1.5"/>
+        <circle cx="50" cy="15" r="2.5" fill="#2C2C2C"/>
+        <line x1="52" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemSwitch">Switch</div>
+    </div>
+
+    <!-- Амперметр -->
+    <div class="element-card" draggable="true" data-type="ammeter" data-i18n-title="ttAmmeter" title="Ammeter — measures current">
+      <svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="13" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <circle cx="35" cy="15" r="13" fill="none" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <text x="35" y="19" font-size="11" text-anchor="middle" fill="#1A3A5C" font-family="Courier New" font-weight="bold">A</text>
+        <line x1="57" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemAmmeter">Ammeter</div>
+    </div>
+
+    <!-- Вольтметр -->
+    <div class="element-card" draggable="true" data-type="voltmeter" data-i18n-title="ttVoltmeter" title="Voltmeter — measures voltage">
+      <svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="13" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <circle cx="35" cy="15" r="13" fill="none" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <text x="35" y="19" font-size="11" text-anchor="middle" fill="#B93A2B" font-family="Courier New" font-weight="bold">V</text>
+        <line x1="57" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemVoltmeter">Voltmeter</div>
+    </div>
+
+    <!-- Реостат -->
+    <div class="element-card" draggable="true" data-type="rheostat" data-i18n-title="ttRheostat" title="Rheostat — variable resistor">
+      <svg viewBox="0 0 70 36">
+        <line x1="0" y1="22" x2="10" y2="22" stroke="#2C2C2C" stroke-width="1.5"/>
+        <rect x="10" y="14" width="50" height="14" rx="2" fill="none" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <line x1="60" y1="22" x2="70" y2="22" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="18" y1="32" x2="55" y2="8" stroke="#2C2C2C" stroke-width="1.5"/>
+        <path d="M 55 8 L 49 10 L 53 14 Z" fill="#2C2C2C"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemRheostat">Rheostat</div>
+    </div>
+
+    <!-- Запобіжник -->
+    <div class="element-card" draggable="true" data-type="fuse" data-i18n-title="ttFuse" title="Fuse — protects circuit">
+      <svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="14" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <rect x="14" y="8" width="42" height="14" rx="2" fill="none" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <path d="M 20 15 Q 35 7 50 15" fill="none" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="56" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemFuse">Fuse</div>
+    </div>
+
+    <!-- Вузол (точка з'єднання) -->
+    <div class="element-card" draggable="true" data-type="junction" data-i18n-title="ttJunction" title="Junction — connection point for multiple wires">
+      <svg viewBox="0 0 70 30">
+        <line x1="10" y1="15" x2="60" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="35" y1="2"  x2="35" y2="28" stroke="#2C2C2C" stroke-width="1.5"/>
+        <circle cx="35" cy="15" r="5" fill="#2C2C2C"/>
+      </svg>
+      <div class="elem-name" data-i18n="elemJunction">Junction</div>
+    </div>
+
+    <!-- Кінець панелі елементів -->
+  </div><!-- /panel-left -->
+
+  <!-- ────────────────────────────────────
+       ЦЕНТРАЛЬНЕ ПОЛОТНО
+       Сюди перетягуються елементи.
+       SVG шар — для провідників та анімації.
+  ──────────────────────────────────── -->
+  <div class="canvas-area" id="canvas"
+       ondragover="event.preventDefault()"
+       ondrop="onDrop(event)"
+       onclick="onCanvasClick(event)">
+
+    <!-- SVG для провідників -->
+    <svg id="circuit-svg"></svg>
+
+    <!-- Підказка на порожньому полотні -->
+    <div class="canvas-hint" id="canvas-hint">
+      <div class="hint-icon">🔌</div>
+      <p data-i18n="canvasHint">Drag components onto the canvas<br>from the list on the left.<br><br>Click a component<br>to enter its parameters.</p>
+    </div>
+  </div><!-- /canvas-area -->
+
+  <!-- ────────────────────────────────────
+       ПРАВА ПАНЕЛЬ — параметри та розрахунки
+  ──────────────────────────────────── -->
+  <div class="panel-right">
+
+    <!-- Властивості вибраного елемента -->
+    <div class="props-section">
+      <h3 data-i18n="propsTitle">Component properties</h3>
+
+      <!-- Блок для резистора/лампочки -->
+      <div id="props-resistor" style="display:none">
+        <div class="prop-row">
+          <label data-i18n="labelR">Resistance R</label>
+          <input type="number" id="inp-R" placeholder="?" min="0" oninput="onParamInput()"/>
+          <span class="unit">Ω</span>
+          <button class="hint-btn" onclick="showHint('R')">?</button>
+        </div>
+        <div class="prop-row">
+          <label data-i18n="labelU">Voltage U</label>
+          <input type="number" id="inp-U" placeholder="?" min="0" oninput="onParamInput()"/>
+          <span class="unit">V</span>
+          <button class="hint-btn" onclick="showHint('U')">?</button>
+        </div>
+        <div class="prop-row">
+          <label data-i18n="labelI">Current I</label>
+          <input type="number" id="inp-I" placeholder="?" min="0" oninput="onParamInput()"/>
+          <span class="unit">A</span>
+          <button class="hint-btn" onclick="showHint('I')">?</button>
+        </div>
+        <div class="result-box" id="calc-result" data-i18n="enterTwoParams">Enter two known parameters</div>
+      </div>
+
+      <!-- Блок для батареї -->
+      <div id="props-battery" style="display:none">
+        <div class="prop-row">
+          <label data-i18n="labelEMF">EMF&nbsp;<i>ε</i></label>
+          <input type="number" id="inp-EMF" placeholder="V" min="0" oninput="saveElementParam('emf', this.value)"/>
+          <span class="unit">V</span>
+          <button class="hint-btn" onclick="showHint('EMF')">?</button>
+        </div>
+        <div class="result-box" style="font-size:11px;line-height:1.6" data-i18n="batteryInfo">«+» pole — right contact<br>«−» pole — left contact<br>Current flows from «+» outward</div>
+      </div>
+
+      <!-- Блок для амперметра -->
+      <div id="props-ammeter" style="display:none">
+        <div class="result-box ok" style="font-size:11px;line-height:1.7" data-i18n="ammeterInfo"><b>Ideal ammeter</b><br>Resistance R = 0 Ω · connected in series.<br>Enter the measured current I manually.</div>
+        <div class="prop-row" style="margin-top:8px">
+          <label data-i18n="labelI">Current I</label>
+          <input type="number" id="inp-A-I" placeholder="?" min="0"
+            oninput="saveMeterParam('ammeter','I',this.value)"/>
+          <span class="unit">A</span>
+        </div>
+        <div class="result-box" id="ammeter-result" style="margin-top:6px"></div>
+      </div>
+
+      <!-- Блок для вольтметра -->
+      <div id="props-voltmeter" style="display:none">
+        <div class="result-box ok" style="font-size:11px;line-height:1.7" data-i18n="voltmeterInfo"><b>Ideal voltmeter</b><br>Resistance R = ∞ · connected in parallel.<br>Enter the measured voltage U manually.</div>
+        <div class="prop-row" style="margin-top:8px">
+          <label data-i18n="labelU">Voltage U</label>
+          <input type="number" id="inp-V-U" placeholder="?" min="0"
+            oninput="saveMeterParam('voltmeter','U',this.value)"/>
+          <span class="unit">V</span>
+        </div>
+        <div class="result-box" id="voltmeter-result" style="margin-top:6px"></div>
+      </div>
+
+      <!-- Блок для реостата -->
+      <div id="props-rheostat" style="display:none">
+        <div class="result-box ok" style="font-size:11px;line-height:1.6" data-i18n="rheostatInfo"><b>Rheostat</b><br>Variable resistor. Adjust resistance to change current.</div>
+        <div class="prop-row" style="margin-top:8px">
+          <label data-i18n="labelR">Resistance R</label>
+          <input type="number" id="inp-Rh" placeholder="Ω" min="0" oninput="saveElementParam('R', this.value)"/>
+          <span class="unit">Ω</span>
+        </div>
+      </div>
+
+      <!-- Блок для запобіжника -->
+      <div id="props-fuse" style="display:none">
+        <div class="result-box ok" style="font-size:11px;line-height:1.6" data-i18n="fuseInfo"><b>Fuse</b><br>Protects the circuit. Blows when current exceeds the rated value.</div>
+        <div class="prop-row" style="margin-top:8px">
+          <label data-i18n="labelRating">Rating</label>
+          <input type="number" id="inp-Frating" placeholder="A" min="0" oninput="saveElementParam('rating', this.value)"/>
+          <span class="unit">A</span>
+        </div>
+        <div class="result-box" id="fuse-status" style="margin-top:6px"></div>
+      </div>
+
+      <!-- Блок для вимикача -->
+      <div id="props-switch" style="display:none">
+        <div class="prop-row" style="justify-content: space-between; padding: 4px 0;">
+          <label style="width:auto" data-i18n="labelState">State:</label>
+          <button class="btn" id="switch-toggle-btn"
+            style="background:var(--success);border:none;color:#fff;padding:5px 14px;font-size:12px"
+            onclick="toggleSwitch()">
+            Closed
+          </button>
+        </div>
+        <div class="result-box" id="switch-status" data-i18n="switchClosed">Circuit closed — current flows</div>
+      </div>
+
+      <!-- Нічого не вибрано -->
+      <div id="props-empty" style="color:var(--text-muted); font-size:12px; line-height:1.7" data-i18n="propsEmpty">
+        Click a component on the canvas to edit its parameters.
+      </div>
+    </div>
+
+    <!-- Тип кола та загальний розрахунок -->
+    <div class="circuit-calc">
+      <h3 data-i18n="circuitType">Circuit type</h3>
+      <div class="circuit-type-row">
+        <button class="type-btn active" data-ctype="series"   onclick="setCircuitType('series')" data-i18n="typeSeries">Series</button>
+        <button class="type-btn"        data-ctype="parallel" onclick="setCircuitType('parallel')" data-i18n="typeParallel">Parallel</button>
+        <button class="type-btn"        data-ctype="mixed"    onclick="setCircuitType('mixed')" data-i18n="typeMixed">Mixed</button>
+      </div>
+
+      <!-- Загальні параметри кола -->
+      <table class="summary-table" id="summary-table">
+        <tr><td data-i18n="sumType">Circuit type</td>   <td id="s-type">series</td></tr>
+        <tr><td data-i18n="sumCount">Components</td>     <td id="s-count">0</td></tr>
+        <tr><td data-i18n="sumR">R of circuit</td>       <td id="s-R">—</td></tr>
+        <tr><td data-i18n="sumU">Battery U</td>          <td id="s-U">—</td></tr>
+        <tr><td data-i18n="sumI">Battery I</td>          <td id="s-I">—</td></tr>
+        <tr><td data-i18n="sumImain">Circuit I</td>      <td id="s-Imain" style="color:var(--accent2)">—</td></tr>
+        <tr><td data-i18n="sumP">Total P</td>            <td id="s-P">—</td></tr>
+      </table>
+      <div id="s-shortcircuit" style="display:none;margin-top:8px;padding:8px 10px;
+        background:#FDF0EE;border:1px solid var(--danger);border-radius:var(--radius);
+        font-size:11px;line-height:1.6;color:var(--danger)">
+      </div>
+    </div>
+
+    <!-- Довідник формул -->
+    <div class="formulas-section">
+      <h3 data-i18n="formulas">Formulas</h3>
+
+      <div class="formula-item">
+        <div class="formula-expr">I = U / R</div>
+        <div class="formula-desc" data-i18n="fOhm">Ohm's law: current = voltage ÷ resistance</div>
+      </div>
+      <div class="formula-item">
+        <div class="formula-expr">U = I × R</div>
+        <div class="formula-desc" data-i18n="fU">Voltage = current × resistance</div>
+      </div>
+      <div class="formula-item">
+        <div class="formula-expr">R = U / I</div>
+        <div class="formula-desc" data-i18n="fR">Resistance = voltage ÷ current</div>
+      </div>
+      <div class="formula-item">
+        <div class="formula-expr">R<sub data-i18n="subSer">ser</sub> = ΣR</div>
+        <div class="formula-desc" data-i18n="fSeries">Series: resistances add up</div>
+      </div>
+      <div class="formula-item">
+        <div class="formula-expr">1/R<sub data-i18n="subPar">par</sub> = Σ1/R</div>
+        <div class="formula-desc" data-i18n="fParallel">Parallel: reciprocals add up</div>
+      </div>
+      <div class="formula-item">
+        <div class="formula-expr">P = U × I</div>
+        <div class="formula-desc" data-i18n="fPower">Power = voltage × current</div>
+      </div>
+    </div>
+
+  </div><!-- /panel-right -->
+</div><!-- /app-layout -->
+
+<!-- ─── Рядок стану ─── -->
+<div class="status-bar">
+  <span id="status-elements" data-i18n="statusElements">Components: 0</span>
+  <span id="status-anim" data-i18n="statusAnimOff">Animation: off</span>
+  <span id="status-circuit" data-i18n="statusCircuit">Type: series circuit</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     КОНТЕКСТНЕ МЕНЮ (правий клік на елементі)
+═══════════════════════════════════════════════════════ -->
+<div id="ctx-menu">
+  <div class="ctx-item" onclick="rotateSelected()" data-i18n="ctxRotate">🔄 Rotate</div>
+  <div class="ctx-item" onclick="ctxDuplicate()" data-i18n="ctxDuplicate">⧉ Duplicate</div>
+  <div class="ctx-item danger" onclick="ctxDelete()" data-i18n="ctxDelete">✕ Delete component</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     МОДАЛЬНЕ ВІКНО — ГРАФ З'ЄДНАНЬ (DEBUG)
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="graph-modal">
+  <div class="modal" style="max-width:520px;max-height:80vh;overflow-y:auto">
+    <h2 data-i18n="graphTitle">Circuit node graph</h2>
+    <div id="graph-content" style="font-family:'Courier New',monospace;font-size:12px;line-height:1.8"></div>
+    <button class="modal-close" onclick="document.getElementById('graph-modal').classList.remove('open')" data-i18n="btnClose">Close</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     МОДАЛЬНЕ ВІКНО ПІДКАЗКИ
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="hint-modal">
+  <div class="modal">
+    <h2 id="hint-title">Hint</h2>
+    <p  id="hint-text"></p>
+    <span class="formula-big" id="hint-formula"></span>
+    <div class="step" id="hint-step"></div>
+    <button class="modal-close" onclick="closeHint()" data-i18n="btnGotIt">Got it!</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     JAVASCRIPT — ЛОГІКА ЗАСТОСУНКУ
+═══════════════════════════════════════════════════════ -->
+<script>
+/* ══════════════════════════════════════════════════════
+   СИСТЕМА ПЕРЕКЛАДІВ (i18n)
+   Англійська за замовчуванням. Кожен текстовий рядок має
+   ключ. Елементи в HTML з атрибутом data-i18n="ключ"
+   автоматично отримують переклад при зміні мови.
+   ══════════════════════════════════════════════════════ */
+const I18N = {
+  en: {
+    /* Шапка */
+    appTitle:     'Electric Circuit Trainer',
+    appSubtitle:  'Physics · Grade 7 · Ohm\'s Law',
+    btnAnim:      '▶ Current animation',
+    btnAnimOn:    '⏸ Animation',
+    btnGraph:     '🔍 Graph',
+    btnClear:     '🗑 Clear',
+    btnCalc:      '⚙ Calculate',
+    /* Панель пояснення */
+    introTitle:   'What is this app?',
+    introText1:   'This is an interactive trainer for building and analyzing electric circuits. Drag components from the left panel onto the canvas, connect them with wires, and enter parameters.',
+    introText2:   'It works two ways: as a <b>construction tool</b> (build a circuit and let it compute the unknowns) and as a <b>problem-solving trainer</b> — enter your own answers for current, voltage or resistance, and the app checks them against the laws of physics, highlighting mistakes in red. This makes it ideal for practising textbook problems or even "find the error" tasks.',
+    introText3:   'Unlike typical simulators, this tool calculates circuits using the <b>nodal analysis method</b> (the same approach used in professional SPICE simulators), so it correctly handles any topology — series, parallel, mixed, and even short circuits.',
+    introText4:   '<b>How to use:</b> 1) Drag components onto the canvas. 2) Click a connection point (blue dot), then click another to draw a wire. 3) Click a component to enter its parameters. 4) Press "Calculate" to analyze the whole circuit, or type your own values to check yourself.',
+    /* Ліва панель */
+    panelElements: 'Components',
+    elemResistor:  'Resistor',
+    elemBattery:   'Battery',
+    elemLamp:      'Lamp',
+    elemSwitch:    'Switch',
+    elemAmmeter:   'Ammeter',
+    elemVoltmeter: 'Voltmeter',
+    ttResistor:    'Resistor — resists current flow',
+    ttBattery:     'Battery — voltage source',
+    ttLamp:        'Lamp — energy consumer',
+    ttSwitch:      'Switch — opens/closes circuit',
+    ttAmmeter:     'Ammeter — measures current',
+    ttVoltmeter:   'Voltmeter — measures voltage',
+    /* Полотно */
+    canvasHint:   'Drag components onto the canvas<br>from the list on the left.<br><br>Click a component<br>to enter its parameters.',
+    /* Права панель */
+    propsTitle:   'Component properties',
+    labelR:       'Resistance R',
+    labelU:       'Voltage U',
+    labelI:       'Current I',
+    labelEMF:     'EMF&nbsp;<i>ε</i>',
+    labelState:   'State:',
+    enterTwoParams: 'Enter two known parameters',
+    batteryInfo:  '«+» pole — right contact<br>«−» pole — left contact<br>Current flows from «+» outward',
+    ammeterInfo:  '<b>Ideal ammeter</b><br>Resistance R = 0 Ω · connected in series.<br>Enter the measured current I manually.',
+    voltmeterInfo:'<b>Ideal voltmeter</b><br>Resistance R = ∞ · connected in parallel.<br>Enter the measured voltage U manually.',
+    propsEmpty:   'Click a component on the canvas to edit its parameters.',
+    switchClosed: 'Circuit closed — current flows',
+    switchOpen:   'Circuit open — no current',
+    switchBtnClosed: 'Closed',
+    switchBtnOpen:   'Open',
+    /* Тип кола */
+    circuitType:  'Circuit type',
+    typeSeries:   'Series',
+    typeParallel: 'Parallel',
+    typeMixed:    'Mixed',
+    /* Таблиця */
+    sumType:      'Circuit type',
+    sumCount:     'Components',
+    sumR:         'R of circuit',
+    sumU:         'Battery U',
+    sumI:         'Battery I',
+    sumImain:     'Circuit I',
+    sumP:         'Total P',
+    nameSeriesC:  'series',
+    nameParallelC:'parallel',
+    nameMixedC:   'mixed',
+    /* Формули */
+    formulas:     'Formulas',
+    fOhm:         'Ohm\'s law: current = voltage ÷ resistance',
+    fU:           'Voltage = current × resistance',
+    fR:           'Resistance = voltage ÷ current',
+    fSeries:      'Series: resistances add up',
+    fParallel:    'Parallel: reciprocals add up',
+    fPower:       'Power = voltage × current',
+    subSer:       'ser',
+    subPar:       'par',
+    /* Статус-бар */
+    statusElements: 'Components: 0',
+    statusAnimOff:  'Animation: off',
+    statusAnimOn:   'Animation: on',
+    statusCircuit:  'Type: series circuit',
+    /* Контекстне меню */
+    ctxDuplicate: '⧉ Duplicate',
+    ctxDelete:    '✕ Delete component',
+    /* Модалки */
+    graphTitle:   'Circuit node graph',
+    btnClose:     'Close',
+    btnGotIt:     'Got it!',
+    /* Toast-повідомлення */
+    toastCleared:   'Circuit cleared',
+    toastWireDeleted: 'Wire deleted',
+    toastElemDeleted: 'Component deleted',
+    toastWireExists:  'This connection already exists',
+    toastSwitchOpen:  'Switch {K} is open!',
+    toastNoBattery:   'Add a battery (E) to the circuit!',
+    toastNoResistors: 'Add resistors (R) or lamps (L)!',
+    /* Граф */
+    graphWires:    '── Wires ──',
+    graphNodes:    '── Components and nodes ──',
+    graphBattery:  '── Battery',
+    graphNode:     'node',
+    graphLeft:     'left',
+    graphRight:    'right',
+    graphSameNode: '⚠ Both ends in the same node!',
+    graphParallel: '⚠ Parallel to battery (bypassing other components)!',
+    /* Підказки */
+    hintTitleR:   'Resistance R (Ohm)',
+    hintTextR:    'Resistance is a property of a conductor to oppose the flow of electric current. Measured in Ohms (Ω).',
+    hintStepR:    'If voltage U and current I are known → R = U ÷ I\nExample: U = 12 V, I = 2 A → R = 12 ÷ 2 = 6 Ω',
+    hintTitleU:   'Voltage U (Volt)',
+    hintTextU:    'Voltage is the potential difference between two points in a circuit. Measured in Volts (V). Measured by a voltmeter.',
+    hintStepU:    'If current I and resistance R are known → U = I × R\nExample: I = 3 A, R = 4 Ω → U = 3 × 4 = 12 V',
+    hintTitleI:   'Current I (Ampere)',
+    hintTextI:    'Current is the amount of charge passing through a conductor cross-section per second. Measured in Amperes (A). Measured by an ammeter.',
+    hintStepI:    'If voltage U and resistance R are known → I = U ÷ R\nExample: U = 24 V, R = 8 Ω → I = 24 ÷ 8 = 3 A',
+    hintTitleEMF: 'Battery EMF (Volt)',
+    hintTextEMF:  'Electromotive force (EMF) is the voltage at the battery terminals. Typical values: AA battery — 1.5 V, 9V battery — 9 V, car battery — 12 V.',
+    hintStepEMF:  'For an ideal source, the terminal voltage equals the EMF.\nExample: 9 V battery → U = 9 V',
+    /* КЗ */
+    shortCircuitTitle: '⚡ Warning! Short circuit',
+    shortCircuitText:  '{names} connected in parallel to the battery.',
+    shortCircuitCurrent: 'I_short = {I} A — almost all battery current flows through the short branch, bypassing the main circuit!',
+    /* Одиниці та підписи елементів */
+    unitOhm: 'Ω', unitV: 'V', unitA: 'A',
+    lblClosed: '(closed)', lblOpen: '(open)',
+    /* Нові елементи */
+    elemRheostat: 'Rheostat',
+    elemFuse:     'Fuse',
+    elemJunction: 'Junction',
+    ttRheostat:   'Rheostat — variable resistor',
+    ttFuse:       'Fuse — protects circuit from overcurrent',
+    ttJunction:   'Junction — connection point; click a wire to add one',
+    ttRotate:     'Rotate selected component (R)',
+    ttExport:     'Export circuit as PNG',
+    ctxRotate:    '🔄 Rotate',
+    toastExported: 'Circuit exported as PNG',
+    toastFuseBlown: 'Fuse {F} blown! Current {I} A exceeds rating {R} A',
+    labelRating:  'Rating',
+    fuseInfo:     '<b>Fuse</b><br>Protects the circuit. Blows when current exceeds the rated value.',
+    lblBlown:     '(blown)',
+    rheostatInfo: '<b>Rheostat</b><br>Variable resistor. Adjust resistance to change current.',
+  },
+  uk: {
+    appTitle:     'Тренажер «Електричне коло»',
+    appSubtitle:  'Фізика · 7 клас · Закон Ома',
+    btnAnim:      '▶ Анімація струму',
+    btnAnimOn:    '⏸ Анімація',
+    btnGraph:     '🔍 Граф',
+    btnClear:     '🗑 Очистити',
+    btnCalc:      '⚙ Розрахувати',
+    introTitle:   'Що це за застосунок?',
+    introText1:   'Це інтерактивний тренажер для складання та аналізу електричних кіл. Перетягуйте елементи з лівої панелі на полотно, з\'єднуйте їх провідниками та вводьте параметри.',
+    introText2:   'Він працює у двох режимах: як <b>конструктор</b> (складіть коло і застосунок сам обчислить невідомі величини) і як <b>тренажер для розв\'язування задач</b> — вводьте власні відповіді для струму, напруги чи опору, а застосунок перевірить їх за законами фізики, підсвічуючи помилки червоним. Це робить його ідеальним для відпрацювання задач з підручника та навіть завдань «знайди помилку».',
+    introText3:   'На відміну від типових симуляторів, цей застосунок розраховує кола <b>методом вузлових потенціалів</b> (той самий підхід що в професійних SPICE-симуляторах), тому правильно обробляє будь-яку топологію — послідовну, паралельну, мішану і навіть короткі замикання.',
+    introText4:   '<b>Як користуватись:</b> 1) Перетягніть елементи на полотно. 2) Клацніть на точку з\'єднання (синя крапка), потім на іншу щоб намалювати провідник. 3) Клацніть на елемент щоб ввести його параметри. 4) Натисніть «Розрахувати» щоб проаналізувати все коло, або введіть власні значення для самоперевірки.',
+    panelElements: 'Елементи',
+    elemResistor:  'Резистор',
+    elemBattery:   'Батарея',
+    elemLamp:      'Лампочка',
+    elemSwitch:    'Вимикач',
+    elemAmmeter:   'Амперметр',
+    elemVoltmeter: 'Вольтметр',
+    ttResistor:    'Резистор — чинить опір струму',
+    ttBattery:     'Батарея — джерело напруги',
+    ttLamp:        'Лампочка — споживач енергії',
+    ttSwitch:      'Вимикач — розмикає/замикає коло',
+    ttAmmeter:     'Амперметр — вимірює силу струму',
+    ttVoltmeter:   'Вольтметр — вимірює напругу',
+    canvasHint:   'Перетягніть елементи<br>на полотно зі списку ліворуч.<br><br>Натисніть на елемент<br>для введення параметрів.',
+    propsTitle:   'Властивості елемента',
+    labelR:       'Опір R',
+    labelU:       'Напруга U',
+    labelI:       'Струм I',
+    labelEMF:     'ЕРС&nbsp;<i>ε</i>',
+    labelState:   'Стан:',
+    enterTwoParams: 'Введіть два відомих параметри',
+    batteryInfo:  '«+» полюс — правий контакт<br>«−» полюс — лівий контакт<br>Струм іде від «+» назовні',
+    ammeterInfo:  '<b>Ідеальний амперметр</b><br>Опір R = 0 Ом · включається послідовно.<br>Вводьте виміряний струм I вручну.',
+    voltmeterInfo:'<b>Ідеальний вольтметр</b><br>Опір R = ∞ · включається паралельно.<br>Вводьте виміряну напругу U вручну.',
+    propsEmpty:   'Клацніть на елемент на схемі для редагування його параметрів.',
+    switchClosed: 'Коло замкнене — струм тече',
+    switchOpen:   'Коло розімкнене — струм не тече',
+    switchBtnClosed: 'Замкнений',
+    switchBtnOpen:   'Розімкнений',
+    circuitType:  'Тип кола',
+    typeSeries:   'Послідовне',
+    typeParallel: 'Паралельне',
+    typeMixed:    'Мішане',
+    sumType:      'Тип кола',
+    sumCount:     'Елементів',
+    sumR:         'R заг. кола',
+    sumU:         'U батареї',
+    sumI:         'I батареї',
+    sumImain:     'I кола',
+    sumP:         'P загальне',
+    nameSeriesC:  'послідовне',
+    nameParallelC:'паралельне',
+    nameMixedC:   'мішане',
+    formulas:     'Формули',
+    fOhm:         'Закон Ома: сила струму = напруга ÷ опір',
+    fU:           'Напруга = струм × опір',
+    fR:           'Опір = напруга ÷ струм',
+    fSeries:      'Послідовне: опори складаються',
+    fParallel:    'Паралельне: обернені опори складаються',
+    fPower:       'Потужність = напруга × струм',
+    subSer:       'пос',
+    subPar:       'пар',
+    statusElements: 'Елементів: 0',
+    statusAnimOff:  'Анімація: вимкнена',
+    statusAnimOn:   'Анімація: увімкнена',
+    statusCircuit:  'Тип: послідовне коло',
+    ctxDuplicate: '⧉ Дублювати',
+    ctxDelete:    '✕ Видалити елемент',
+    graphTitle:   'Граф вузлів кола',
+    btnClose:     'Закрити',
+    btnGotIt:     'Зрозуміло!',
+    toastCleared:   'Схему очищено',
+    toastWireDeleted: 'Провідник видалено',
+    toastElemDeleted: 'Елемент видалено',
+    toastWireExists:  'Це з\'єднання вже існує',
+    toastSwitchOpen:  'Ключ {K} розімкнутий!',
+    toastNoBattery:   'Додайте батарею (E) на схему!',
+    toastNoResistors: 'Додайте резистори (R) або лампочки (L)!',
+    graphWires:    '── Провідники ──',
+    graphNodes:    '── Елементи і вузли ──',
+    graphBattery:  '── Батарея',
+    graphNode:     'вузол',
+    graphLeft:     'ліво',
+    graphRight:    'право',
+    graphSameNode: '⚠ Обидва кінці в одному вузлі!',
+    graphParallel: '⚠ Паралельно батареї (в обхід інших елементів)!',
+    hintTitleR:   'Опір R (Ом)',
+    hintTextR:    'Опір — це властивість провідника перешкоджати проходженню електричного струму. Вимірюється в Омах (Ом).',
+    hintStepR:    'Якщо відома напруга U та струм I → R = U ÷ I\nНаприклад: U = 12 В, I = 2 А → R = 12 ÷ 2 = 6 Ом',
+    hintTitleU:   'Напруга U (Вольт)',
+    hintTextU:    'Напруга — це різниця потенціалів між двома точками кола. Вимірюється у Вольтах (В). Вимірює вольтметр.',
+    hintStepU:    'Якщо відомий струм I та опір R → U = I × R\nНаприклад: I = 3 А, R = 4 Ом → U = 3 × 4 = 12 В',
+    hintTitleI:   'Сила струму I (Ампер)',
+    hintTextI:    'Сила струму — кількість заряду, що проходить через перетин провідника за одну секунду. Вимірюється в Амперах (А). Вимірює амперметр.',
+    hintStepI:    'Якщо відома напруга U та опір R → I = U ÷ R\nНаприклад: U = 24 В, R = 8 Ом → I = 24 ÷ 8 = 3 А',
+    hintTitleEMF: 'ЕРС батареї (Вольт)',
+    hintTextEMF:  'Електрорушійна сила (ЕРС) — це напруга на затискачах батареї. Типові значення: AA батарея — 1,5 В, Крона — 9 В, автомобільний акумулятор — 12 В.',
+    hintStepEMF:  'Для ідеального джерела напруга на клемах дорівнює ЕРС.\nНаприклад: батарея 9 В → U = 9 В',
+    shortCircuitTitle: '⚡ Увага! Коротке замикання',
+    shortCircuitText:  '{names} підключені паралельно батареї.',
+    shortCircuitCurrent: 'I_КЗ = {I} А — майже весь струм батареї тече через КЗ-гілку, минаючи основне коло!',
+    unitOhm: 'Ом', unitV: 'В', unitA: 'А',
+    lblClosed: '(замкн.)', lblOpen: '(розімкн.)',
+    /* Нові елементи */
+    elemRheostat: 'Реостат',
+    elemFuse:     'Запобіжник',
+    elemJunction: 'Вузол',
+    ttRheostat:   'Реостат — змінний опір',
+    ttFuse:       'Запобіжник — захищає коло від перевантаження',
+    ttJunction:   'Вузол — точка з\'єднання; клацніть на дріт щоб додати',
+    ttRotate:     'Обернути вибраний елемент (R)',
+    ttExport:     'Експортувати схему у PNG',
+    ctxRotate:    '🔄 Обернути',
+    toastExported: 'Схему експортовано у PNG',
+    toastFuseBlown: 'Запобіжник {F} згорів! Струм {I} А перевищив межу {R} А',
+    labelRating:  'Межа',
+    fuseInfo:     '<b>Запобіжник</b><br>Захищає коло. Згорає коли струм перевищує граничне значення.',
+    lblBlown:     '(згорів)',
+    rheostatInfo: '<b>Реостат</b><br>Змінний опір. Регулюйте опір щоб змінити струм.',
+  },
+};
+
+/* Поточна мова — англійська за замовчуванням */
+let currentLang = 'uk';
+
+/* Повертає переклад за ключем */
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+}
+
+/* Застосовує мову до всіх елементів з data-i18n */
+function applyLanguage() {
+  /* Текстовий вміст */
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.innerHTML = t(el.dataset.i18n);
+  });
+  /* Атрибути title (tooltip) */
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+  /* Оновлюємо динамічні частини */
+  refreshDynamicTexts();
+}
+
+/* Перемикає мову */
+function setLanguage(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.lang === lang)
+  );
+  document.documentElement.lang = lang;
+  applyLanguage();
+}
+
+/* Оновлює тексти що залежать від стану (статус-бар, тип кола тощо) */
+function refreshDynamicTexts() {
+  /* Статус-бар */
+  const se = document.getElementById('status-elements');
+  if (se && !state.connectFrom)
+    se.textContent = `${t('sumCount')}: ${state.elements.length} | ${state.connections.length}`;
+  /* Тип кола в статус-барі */
+  const names = { series: t('nameSeriesC'), parallel: t('nameParallelC'), mixed: t('nameMixedC') };
+  const sc = document.getElementById('status-circuit');
+  if (sc) sc.textContent = `${t('sumType')}: ${names[state.circuitType]}`;
+  const st = document.getElementById('s-type');
+  if (st) st.textContent = names[state.circuitType];
+  /* Анімація */
+  const sa = document.getElementById('status-anim');
+  if (sa) sa.textContent = state.animating ? t('statusAnimOn') : t('statusAnimOff');
+  /* Перемальовуємо елементи (підписи можуть містити локалізовані одиниці) */
+  if (typeof state !== 'undefined' && state.elements)
+    state.elements.forEach(e => { if (document.getElementById('elem-'+e.id)) renderElement(e); });
+}
+
+/* Панель пояснення — згортання */
+function toggleIntro() {
+  const body   = document.getElementById('intro-body');
+  const toggle = document.getElementById('intro-toggle');
+  body.classList.toggle('collapsed');
+  toggle.classList.toggle('collapsed');
+}
+
+/* ──────────────────────────────────────────────────────
+   СТАН ЗАСТОСУНКУ
+   Єдине джерело правди — всі дані зберігаються тут.
+   ────────────────────────────────────────────────────── */
+const state = {
+  elements:      [],
+  connections:   [],
+  selectedId:    null,
+  selectedWireId: null,
+  animating:     false,
+  circuitType:   'series',
+  nextId:        1,
+  dragging:      null,
+  connectMode:   false,
+  connectFrom:   null,
+  wireDirections: {},
+  /* Лічильники порядкових номерів по кожній групі елементів */
+  counters: {
+    resistor: 0,
+    battery:  0,
+    lamp:     0,
+    switch:   0,
+    ammeter:  0,
+    voltmeter: 0,
+    rheostat: 0,
+    fuse:     0,
+    junction: 0,
+  },
+  /* Історія для Undo/Redo — стек знімків стану */
+  history:     [],
+  historyPos:  -1,
+};
+
+/* ── Префікси для нумерації елементів ── */
+const ELEM_PREFIX = {
+  resistor:  'R',
+  battery:   'E',
+  lamp:      'L',
+  switch:    'K',
+  ammeter:   'A',
+  voltmeter: 'V',
+  rheostat:  'Rh',  /* Реостат */
+  fuse:      'F',   /* Запобіжник (Fuse) */
+  junction:  'N',   /* Вузол (Node) */
+};
+
+const ELEM_NAMES = {
+  resistor:  'Резистор',
+  battery:   'Батарея (ЕРС)',
+  lamp:      'Лампочка',
+  switch:    'Ключ',
+  ammeter:   'Амперметр',
+  voltmeter: 'Вольтметр',
+  rheostat:  'Реостат',
+  fuse:      'Запобіжник',
+  junction:  'Вузол',
+};
+
+const ELEM_DEFAULT_R = {
+  ammeter:   0,
+  voltmeter: Infinity,
+  rheostat:  10,   /* реостат за замовчуванням 10 Ом */
+  fuse:      0,    /* запобіжник — провідник поки цілий */
+};
+
+/* ──────────────────────────────────────────────────────
+   DRAG & DROP — перетягування елементів на полотно
+   ────────────────────────────────────────────────────── */
+
+/* Запускається при початку перетягування з лівої панелі */
+document.querySelectorAll('.element-card').forEach(card => {
+  card.addEventListener('dragstart', e => {
+    // Запам'ятовуємо тип елемента в dataTransfer
+    e.dataTransfer.setData('type', card.dataset.type);
+  });
+});
+
+/* Спрацьовує коли елемент кинули на полотно */
+function onDrop(e) {
+  const type = e.dataTransfer.getData('type');
+  if (!type) return;
+
+  // Обчислюємо позицію відносно полотна
+  const canvas = document.getElementById('canvas');
+  const rect   = canvas.getBoundingClientRect();
+
+  /* Вузол — маленький (20×20), центруємо інакше */
+  if (type === 'junction') {
+    addJunctionAt(e.clientX - rect.left - 15, e.clientY - rect.top - 15);
+    updateStatusBar();
+    updateSummary();
+    pushHistory();
+    return;
+  }
+
+  const x = e.clientX - rect.left - 60; // 60 — половина ширини елемента
+  const y = e.clientY - rect.top  - 30;
+
+  addElement(type, x, y);
+}
+
+/* ──────────────────────────────────────────────────────
+   ДОДАВАННЯ ЕЛЕМЕНТА НА ПОЛОТНО
+   ────────────────────────────────────────────────────── */
+function addElement(type, x, y) {
+  const id = state.nextId++;
+
+  /* Збільшуємо лічильник групи і формуємо мітку:
+     перший резистор → R1, другий → R2, перша лампочка → L1 … */
+  state.counters[type] = (state.counters[type] || 0) + 1;
+  const label = ELEM_PREFIX[type] + state.counters[type];
+
+  /* Опір за замовчуванням:
+     - амперметр:  R = 0   (ідеальний вимірювач струму)
+     - вольтметр:  R = ∞   (ідеальний вимірювач напруги)
+     - решта:      null = невідомо, учень вводить сам    */
+  const defaultR = ELEM_DEFAULT_R[type] !== undefined ? ELEM_DEFAULT_R[type] : null;
+
+  const elem = {
+    id,
+    type,
+    label,    // ← людська мітка: R1, E2, L1, K1…
+    x, y,
+    rot: 0,   // ← кут обертання: 0 (горизонтально) або 90 (вертикально)
+    R:   defaultR,
+    U:   null,
+    I:   null,
+    emf: type === 'battery' ? 9 : null,
+    closed: true,
+    rating: type === 'fuse' ? 5 : null,  // запобіжник: гранична сила струму (А)
+    blown: false,                         // запобіжник: чи згорів
+  };
+
+  state.elements.push(elem);
+  renderElement(elem);
+  updateHint();
+  updateStatusBar();
+  updateSummary();
+  pushHistory();  /* зберігаємо стан для Undo */
+}
+
+/* ══════════════════════════════════════════════════════
+   UNDO / REDO — історія станів
+   ══════════════════════════════════════════════════════ */
+
+/* Створює знімок поточного стану (глибока копія) */
+function snapshot() {
+  return JSON.stringify({
+    elements:    state.elements,
+    connections: state.connections,
+    counters:    state.counters,
+    nextId:      state.nextId,
+    circuitType: state.circuitType,
+  });
+}
+
+/* Зберігає поточний стан у історію */
+function pushHistory() {
+  /* Відкидаємо «майбутні» стани якщо ми були в середині історії */
+  state.history = state.history.slice(0, state.historyPos + 1);
+  state.history.push(snapshot());
+  /* Обмежуємо історію 50 кроками */
+  if (state.history.length > 50) state.history.shift();
+  state.historyPos = state.history.length - 1;
+  updateUndoRedoButtons();
+}
+
+/* Відновлює стан зі знімка */
+function restoreSnapshot(snap) {
+  const data = JSON.parse(snap);
+  /* Видаляємо всі DOM-елементи */
+  state.elements.forEach(e => {
+    const el = document.getElementById('elem-' + e.id);
+    if (el) el.remove();
+  });
+  /* Відновлюємо дані */
+  state.elements    = data.elements;
+  state.connections = data.connections;
+  state.counters    = data.counters;
+  state.nextId      = data.nextId;
+  state.circuitType = data.circuitType;
+  state.selectedId  = null;
+  state.selectedWireId = null;
+  /* Перемальовуємо */
+  state.elements.forEach(e => renderElement(e));
+  drawWires();
+  setCircuitType(state.circuitType);
+  updateHint();
+  updateStatusBar();
+  updateSummary();
+  onCanvasClick();
+}
+
+function undo() {
+  if (state.historyPos <= 0) return;
+  state.historyPos--;
+  restoreSnapshot(state.history[state.historyPos]);
+  updateUndoRedoButtons();
+}
+
+function redo() {
+  if (state.historyPos >= state.history.length - 1) return;
+  state.historyPos++;
+  restoreSnapshot(state.history[state.historyPos]);
+  updateUndoRedoButtons();
+}
+
+/* Вмикає/вимикає кнопки залежно від доступності */
+function updateUndoRedoButtons() {
+  const undoBtn = document.getElementById('btn-undo');
+  const redoBtn = document.getElementById('btn-redo');
+  if (undoBtn) undoBtn.disabled = state.historyPos <= 0;
+  if (redoBtn) redoBtn.disabled = state.historyPos >= state.history.length - 1;
+}
+
+/* ══════════════════════════════════════════════════════
+   ОБЕРТАННЯ ЕЛЕМЕНТА
+   ══════════════════════════════════════════════════════ */
+function rotateElement(id) {
+  const elem = state.elements.find(e => e.id === id);
+  if (!elem) return;
+  if (elem.type === 'junction') return; /* вузол-крапку нема сенсу обертати */
+  /* Перемикаємо між 0 і 90 градусів */
+  elem.rot = (elem.rot === 90) ? 0 : 90;
+  renderElement(elem);
+  drawWires();
+  pushHistory();
+}
+
+/* Обертання вибраного елемента (з контекстного меню або кнопки) */
+function rotateSelected() {
+  if (ctxTargetId) { rotateElement(ctxTargetId); closeCtxMenu(); }
+  else if (state.selectedId) rotateElement(state.selectedId);
+}
+
+/* ══════════════════════════════════════════════════════
+   ЕКСПОРТ СХЕМИ У PNG
+   Малюємо все полотно на canvas і завантажуємо як зображення
+   ══════════════════════════════════════════════════════ */
+function exportPNG() {
+  const canvas = document.getElementById('canvas');
+  const W = canvas.offsetWidth;
+  const H = canvas.offsetHeight;
+
+  /* Створюємо canvas для малювання */
+  const cnv = document.createElement('canvas');
+  const scale = 2; /* подвійна роздільність для чіткості */
+  cnv.width  = W * scale;
+  cnv.height = H * scale;
+  const ctx = cnv.getContext('2d');
+  ctx.scale(scale, scale);
+
+  /* Фон */
+  ctx.fillStyle = '#F5F0E8';
+  ctx.fillRect(0, 0, W, H);
+
+  /* Сітка */
+  ctx.strokeStyle = 'rgba(180,168,148,0.3)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < W; x += 20) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += 20) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  /* Малюємо провідники */
+  ctx.strokeStyle = '#2C2C2C';
+  ctx.lineWidth = 2;
+  state.connections.forEach(conn => {
+    const fromEl = state.elements.find(e => e.id === conn.fromId);
+    const toEl   = state.elements.find(e => e.id === conn.toId);
+    if (!fromEl || !toEl) return;
+    const p1 = connPoint(fromEl, conn.fromSide);
+    const p2 = connPoint(toEl,   conn.toSide);
+    const pts = routeWire(p1.x, p1.y, p2.x, p2.y, conn.fromSide, conn.toSide, fromEl.id, toEl.id);
+    ctx.beginPath();
+    pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+    ctx.stroke();
+  });
+
+  /* Конвертуємо SVG елементів у зображення через DOM serialization */
+  const svgPromises = state.elements.map(elem => {
+    return new Promise(resolve => {
+      const div = document.getElementById('elem-' + elem.id);
+      if (!div) { resolve(); return; }
+      const svg = div.querySelector('svg');
+      if (!svg) { resolve(); return; }
+
+      /* Серіалізуємо SVG */
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      img.onload = () => {
+        const sw = svg.clientWidth || 70;
+        const sh = svg.clientHeight || 40;
+        ctx.save();
+        if (elem.rot === 90) {
+          /* Обертаємо контекст навколо центру елемента */
+          const cx = elem.x + sw/2, cy = elem.y + sh/2;
+          ctx.translate(cx, cy);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -sw/2, -sh/2, sw, sh);
+        } else {
+          ctx.drawImage(img, elem.x, elem.y, sw, sh);
+        }
+        ctx.restore();
+
+        /* Підпис елемента */
+        ctx.fillStyle = '#1A3A5C';
+        ctx.font = 'bold 10px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText(elem.label, elem.x + sw/2, elem.y + sh + 12);
+
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+      img.src = url;
+    });
+  });
+
+  /* Коли всі елементи намальовані — завантажуємо PNG */
+  Promise.all(svgPromises).then(() => {
+    const link = document.createElement('a');
+    link.download = 'circuit.png';
+    link.href = cnv.toDataURL('image/png');
+    link.click();
+    showToast(t('toastExported'), 'ok');
+  });
+}
+
+/* ══════════════════════════════════════════════════════
+   ГАРЯЧІ КЛАВІШІ
+   ══════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  /* Не перехоплюємо коли вводимо в поле */
+  if (document.activeElement.tagName === 'INPUT') return;
+
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key === 'z') { e.preventDefault(); undo(); }
+  else if (ctrl && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); }
+  else if (e.key === 'r' || e.key === 'R') {
+    if (state.selectedId) { e.preventDefault(); rotateElement(state.selectedId); }
+  }
+});
+
+/* ──────────────────────────────────────────────────────
+   РЕНДЕР ЕЛЕМЕНТА НА ПОЛОТНІ
+   Створює DOM-вузол для елемента та розміщує його
+   ────────────────────────────────────────────────────── */
+function renderElement(elem) {
+  // Видаляємо попередній рендер якщо є (для оновлення)
+  const old = document.getElementById('elem-' + elem.id);
+  if (old) old.remove();
+
+  const div = document.createElement('div');
+  div.className = 'circuit-element' + (elem.type === 'junction' ? ' junction' : '');
+  div.id = 'elem-' + elem.id;
+  div.style.left = elem.x + 'px';
+  div.style.top  = elem.y + 'px';
+
+  // SVG схематичне зображення залежно від типу
+  div.innerHTML = getElementSVG(elem) + getElementLabel(elem);
+
+  /* Застосовуємо обертання до SVG якщо елемент вертикальний */
+  if (elem.rot === 90) {
+    const svg = div.querySelector('svg');
+    if (svg) svg.style.transform = 'rotate(90deg)';
+  }
+
+  // Вибір елемента кліком
+  div.addEventListener('click', e => {
+    e.stopPropagation();
+    state.selectedWireId = null;
+    const btn = document.getElementById('wire-del-btn');
+    if (btn) btn.remove();
+    selectElement(elem.id);
+  });
+
+  /* Правий клік — контекстне меню з опціями */
+  div.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    selectElement(elem.id);
+    showCtxMenu(e.clientX, e.clientY, elem.id);
+  });
+
+  // Перетягування елемента по полотну
+  makeDraggable(div, elem);
+
+  document.getElementById('canvas').appendChild(div);
+
+  // Точки підключення (ліва і права)
+  renderConnPoints(elem, div);
+}
+
+/* ──────────────────────────────────────────────────────
+   SVG-ЗОБРАЖЕННЯ ДЛЯ КОЖНОГО ТИПУ ЕЛЕМЕНТА
+   ────────────────────────────────────────────────────── */
+function getElementSVG(elem) {
+  switch (elem.type) {
+    case 'resistor':
+      return `<svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="10" y2="15" stroke="${state.wire}" stroke-width="2"/>
+        <rect x="10" y="7" width="50" height="16" rx="2" fill="white" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <text x="35" y="19" font-size="9" text-anchor="middle" fill="#444" font-family="Courier New">R</text>
+        <line x1="60" y1="15" x2="70" y2="15" stroke="${state.wire}" stroke-width="2"/>
+      </svg>`;
+
+    case 'battery':
+      return `<svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="24" y2="15" stroke="${state.wire}" stroke-width="2"/>
+        <line x1="24" y1="6"  x2="24" y2="24" stroke="#2C2C2C" stroke-width="3"/>
+        <line x1="30" y1="10" x2="30" y2="20" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="36" y1="6"  x2="36" y2="24" stroke="#2C2C2C" stroke-width="3"/>
+        <line x1="42" y1="10" x2="42" y2="20" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="46" y1="15" x2="70" y2="15" stroke="${state.wire}" stroke-width="2"/>
+        <text x="27" y="5"  font-size="9" fill="#B93A2B" font-family="Courier New">+</text>
+        <text x="43" y="29" font-size="9" fill="#2A7A3B" font-family="Courier New">−</text>
+      </svg>`;
+
+    case 'lamp': {
+      // Колір залежить від того, чи тече струм (анімація)
+      const fill = (state.animating && elem.I) ? '#FFF3CD' : 'white';
+      const gclass = (state.animating && elem.I) ? 'lamp-glow' : '';
+      return `<svg viewBox="0 0 70 36" class="${gclass}">
+        <line x1="0"  y1="18" x2="18" y2="18" stroke="${state.wire}" stroke-width="2"/>
+        <circle cx="35" cy="18" r="13" fill="${fill}" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <line x1="27" y1="10" x2="43" y2="26" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="43" y1="10" x2="27" y2="26" stroke="#2C2C2C" stroke-width="1.5"/>
+        <line x1="52" y1="18" x2="70" y2="18" stroke="${state.wire}" stroke-width="2"/>
+      </svg>`;
+    }
+
+    case 'switch': {
+      // Показуємо замкнений або розімкнений стан
+      const line = elem.closed
+        ? `<line x1="20" y1="15" x2="50" y2="15" stroke="#2C2C2C" stroke-width="1.5"/>`
+        : `<line x1="20" y1="15" x2="48" y2="7"  stroke="#2C2C2C" stroke-width="1.5"/>`;
+      return `<svg viewBox="0 0 70 30">
+        <line x1="0"  y1="15" x2="20" y2="15" stroke="${state.wire}" stroke-width="2"/>
+        <circle cx="20" cy="15" r="3" fill="#2C2C2C"/>
+        ${line}
+        <circle cx="50" cy="15" r="3" fill="#2C2C2C"/>
+        <line x1="50" y1="15" x2="70" y2="15" stroke="${state.wire}" stroke-width="2"/>
+      </svg>`;
+    }
+
+    case 'ammeter':
+      return `<svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="13" y2="15" stroke="${state.wire}" stroke-width="2"/>
+        <circle cx="35" cy="15" r="14" fill="white" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <text x="35" y="20" font-size="13" text-anchor="middle" fill="#1A3A5C" font-family="Courier New" font-weight="bold">A</text>
+        <line x1="57" y1="15" x2="70" y2="15" stroke="${state.wire}" stroke-width="2"/>
+      </svg>`;
+
+    case 'voltmeter':
+      return `<svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="13" y2="15" stroke="${state.wire}" stroke-width="2"/>
+        <circle cx="35" cy="15" r="14" fill="white" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <text x="35" y="20" font-size="13" text-anchor="middle" fill="#B93A2B" font-family="Courier New" font-weight="bold">V</text>
+        <line x1="57" y1="15" x2="70" y2="15" stroke="${state.wire}" stroke-width="2"/>
+      </svg>`;
+
+    case 'rheostat':
+      /* Реостат — резистор зі стрілкою (змінний опір) */
+      return `<svg viewBox="0 0 70 36">
+        <line x1="0" y1="22" x2="10" y2="22" stroke="#2C2C2C" stroke-width="2"/>
+        <rect x="10" y="14" width="50" height="16" rx="2" fill="white" stroke="#2C2C2C" stroke-width="1.5" class="body"/>
+        <line x1="60" y1="22" x2="70" y2="22" stroke="#2C2C2C" stroke-width="2"/>
+        <!-- стрілка регулювання -->
+        <line x1="18" y1="34" x2="55" y2="6" stroke="#2C2C2C" stroke-width="1.5"/>
+        <path d="M 55 6 L 49 8 L 53 12 Z" fill="#2C2C2C"/>
+      </svg>`;
+
+    case 'fuse': {
+      /* Запобіжник — прямокутник з дугою; червоний/розірваний якщо згорів */
+      const fuseColor = elem.blown ? '#B93A2B' : '#2C2C2C';
+      const fuseLine = elem.blown
+        ? `<line x1="20" y1="15" x2="32" y2="15" stroke="${fuseColor}" stroke-width="1.5"/>
+           <line x1="38" y1="15" x2="50" y2="15" stroke="${fuseColor}" stroke-width="1.5"/>
+           <text x="35" y="11" font-size="8" text-anchor="middle" fill="${fuseColor}">✗</text>`
+        : `<path d="M 20 15 Q 35 7 50 15" fill="none" stroke="${fuseColor}" stroke-width="1.5"/>`;
+      return `<svg viewBox="0 0 70 30">
+        <line x1="0" y1="15" x2="14" y2="15" stroke="#2C2C2C" stroke-width="2"/>
+        <rect x="14" y="8" width="42" height="14" rx="2" fill="white" stroke="${fuseColor}" stroke-width="1.5" class="body"/>
+        ${fuseLine}
+        <line x1="56" y1="15" x2="70" y2="15" stroke="#2C2C2C" stroke-width="2"/>
+      </svg>`;
+    }
+
+    case 'junction':
+      /* Вузол — маленька жирна крапка де сходяться дроти */
+      return `<svg viewBox="0 0 20 20" style="width:20px;height:20px">
+        <circle cx="10" cy="10" r="5" fill="#2C2C2C"/>
+      </svg>`;
+
+    default: return '';
+  }
+}
+
+/* ──────────────────────────────────────────────────────
+   ПІДПИС ПІД ЕЛЕМЕНТОМ
+   Формат: [мітка] [значення параметрів]
+   Приклади:  R1 · 47 Ом · 12 В · 0.26 А
+              E1 · 9 В
+              A1 · R=0
+              V1 · R=∞
+   ────────────────────────────────────────────────────── */
+function getElementLabel(elem) {
+  /* Вузол — без підпису (це просто точка з'єднання) */
+  if (elem.type === 'junction') return '';
+
+  /* Мітка — R1, E2, L1 тощо (не локалізуються — це позначення) */
+  const lbl = elem.label || (ELEM_PREFIX[elem.type] + '?');
+  const Ω = t('unitOhm'), V = t('unitV'), A = t('unitA');
+  let vals = '';
+
+  if (elem.type === 'battery') {
+    vals = elem.emf ? `${elem.emf} ${V}` : '';
+  } else if (elem.type === 'switch') {
+    vals = elem.closed ? t('lblClosed') : t('lblOpen');
+  } else if (elem.type === 'ammeter') {
+    vals = elem.I ? `I = ${elem.I} ${A}` : 'R = 0';
+  } else if (elem.type === 'voltmeter') {
+    vals = elem.U ? `U = ${elem.U} ${V}` : 'R = ∞';
+  } else if (elem.type === 'fuse') {
+    /* Запобіжник: показуємо межу струму і стан */
+    if (elem.blown) vals = t('lblBlown');
+    else vals = elem.rating ? `${elem.rating} ${A} max` : '';
+  } else {
+    /* Резистор, лампочка, реостат */
+    const parts = [];
+    if (elem.R !== null && elem.R !== undefined) parts.push(`${elem.R} ${Ω}`);
+    if (elem.U) parts.push(`${elem.U} ${V}`);
+    if (elem.I) parts.push(`${elem.I} ${A}`);
+    vals = parts.join(' · ');
+  }
+
+  return `<div class="elem-label"><b>${lbl}</b>${vals ? '<br><span style="font-weight:normal">' + vals + '</span>' : ''}</div>`;
+}
+
+/* ──────────────────────────────────────────────────────
+   ТОЧКИ ПІДКЛЮЧЕННЯ (ліва і права)
+   ────────────────────────────────────────────────────── */
+function renderConnPoints(elem, parentDiv) {
+  /* Вузол — одна контактна точка в центрі (приймає багато дротів) */
+  if (elem.type === 'junction') {
+    const dot = document.createElement('div');
+    dot.className      = 'conn-dot';
+    dot.dataset.elemId = elem.id;
+    dot.dataset.side   = 'c';
+    dot.style.left     = '50%';
+    dot.style.top      = '50%';
+    dot.title = 'З\'єднати провідником';
+    dot.addEventListener('click', e => { e.stopPropagation(); onConnDotClick(dot); });
+    parentDiv.appendChild(dot);
+    return;
+  }
+
+  /* Позиції точок залежать від обертання елемента */
+  const dots = elem.rot === 90
+    ? [
+        /* Вертикальний: ліва точка зверху, права знизу */
+        { side: 'left',  left: '50%', top: '-7px' },
+        { side: 'right', left: '50%', top: 'calc(100% - 7px)' },
+      ]
+    : [
+        { side: 'left',  left: '-7px',             top: '28px' },
+        { side: 'right', left: 'calc(100% - 7px)', top: '28px' },
+      ];
+
+  dots.forEach(cfg => {
+    const dot = document.createElement('div');
+    dot.className      = 'conn-dot';
+    dot.dataset.elemId = elem.id;
+    dot.dataset.side   = cfg.side;
+    dot.style.left     = cfg.left;
+    dot.style.top      = cfg.top;
+    dot.title = 'З\'єднати провідником';
+    dot.addEventListener('click', e => { e.stopPropagation(); onConnDotClick(dot); });
+    parentDiv.appendChild(dot);
+  });
+}
+
+/* ──────────────────────────────────────────────────────
+   З'ЄДНАННЯ ЕЛЕМЕНТІВ ПРОВІДНИКАМИ
+   Клік на першу точку → рухаємо мишу (preview) →
+   клік на другу точку → анімація появи провідника
+   ────────────────────────────────────────────────────── */
+
+/* Починає режим з'єднання: перший клік на точку */
+function onConnDotClick(dot) {
+  const elemId = parseInt(dot.dataset.elemId);
+  const side   = dot.dataset.side;
+
+  if (!state.connectFrom) {
+    /* ── Перший клік: запам'ятовуємо стартову точку ── */
+    state.connectFrom = { elemId, side, dot };
+    dot.classList.add('active');
+
+    // Вмикаємо відстеження миші для preview-провідника
+    document.getElementById('canvas').addEventListener('mousemove', onWirePreviewMove);
+    document.getElementById('status-elements').textContent =
+      '🔗 Тягніть до іншої точки та клацніть для з\'єднання... (Esc — скасувати)';
+
+  } else {
+    /* ── Другий клік: завершуємо з'єднання ── */
+    const from = state.connectFrom;
+    cancelWirePreview(); // прибираємо preview і listener
+
+    // Не з'єднуємо елемент сам із собою
+    if (from.elemId === elemId) return;
+
+    // Не дублюємо існуюче з'єднання
+    const exists = state.connections.some(c =>
+      (c.fromId === from.elemId && c.fromSide === from.side &&
+       c.toId === elemId && c.toSide === side) ||
+      (c.toId === from.elemId && c.toSide === from.side &&
+       c.fromId === elemId && c.fromSide === side)
+    );
+    if (exists) { showToast(t('toastWireExists'), 'err'); return; }
+
+    // Додаємо нове з'єднання в масив
+    const connId = state.nextId++;
+    state.connections.push({
+      id: connId,
+      fromId: from.elemId, fromSide: from.side,
+      toId:   elemId,      toSide:   side,
+    });
+
+    drawWires(connId);
+    updateStatusBar();
+    updateSummary();
+    pushHistory();
+  }
+}
+
+/* ──────────────────────────────────────────────────────
+   СТВОРЕННЯ ВУЗЛА НА ПРОВІДНИКУ
+   Розбиває провідник на два і ставить вузол у точці кліку.
+   Якщо finishConnect=true — з'єднує поточний connectFrom з вузлом.
+   ────────────────────────────────────────────────────── */
+function createJunctionOnWire(connId, x, y, finishConnect) {
+  const conn = state.connections.find(c => c.id === connId);
+  if (!conn) return;
+
+  /* Створюємо вузол у точці кліку (зі зміщенням бо junction 20×20) */
+  const jId = addJunctionAt(x - 15, y - 15);
+
+  /* Розбиваємо старий провідник: from → junction, junction → to */
+  state.connections = state.connections.filter(c => c.id !== connId);
+  state.connections.push({
+    id: state.nextId++,
+    fromId: conn.fromId, fromSide: conn.fromSide,
+    toId: jId, toSide: 'c',
+  });
+  state.connections.push({
+    id: state.nextId++,
+    fromId: jId, fromSide: 'c',
+    toId: conn.toId, toSide: conn.toSide,
+  });
+
+  /* Якщо ми тягнули дріт — завершуємо його до нового вузла */
+  if (finishConnect && state.connectFrom) {
+    const from = state.connectFrom;
+    cancelWirePreview();
+    if (from.elemId !== jId) {
+      state.connections.push({
+        id: state.nextId++,
+        fromId: from.elemId, fromSide: from.side,
+        toId: jId, toSide: 'c',
+      });
+    }
+  }
+
+  drawWires();
+  updateStatusBar();
+  updateSummary();
+  pushHistory();
+}
+
+/* Додає вузол на полотно і повертає його id */
+function addJunctionAt(x, y) {
+  const id = state.nextId++;
+  state.counters.junction = (state.counters.junction || 0) + 1;
+  const elem = {
+    id, type: 'junction',
+    label: 'N' + state.counters.junction,
+    x, y, rot: 0,
+    R: 0, U: null, I: null, emf: null, closed: true,
+  };
+  state.elements.push(elem);
+  renderElement(elem);
+  updateHint();
+  return id;
+}
+
+/* Малює пунктирний preview-провідник під час руху миші */
+function onWirePreviewMove(e) {
+  if (!state.connectFrom) return;
+  const from   = state.connectFrom;
+  const fromEl = state.elements.find(el => el.id === from.elemId);
+  if (!fromEl) return;
+
+  const canvas = document.getElementById('canvas');
+  const rect   = canvas.getBoundingClientRect();
+
+  /* Початкова точка через connPoint() */
+  const p1 = connPoint(fromEl, from.side);
+  const x1 = p1.x, y1 = p1.y;
+
+  /* Кінцева точка — поточна позиція курсора */
+  const x2 = e.clientX - rect.left;
+  const y2 = e.clientY - rect.top;
+
+  /* Маршрут preview теж огинає елементи та виходить назовні */
+  const pts = routeWire(x1, y1, x2, y2, from.side, 'left', from.elemId, -1);
+  const d   = pointsToPath(pts);
+
+  // Оновлюємо або створюємо preview-елемент в SVG
+  let preview = document.getElementById('wire-preview');
+  const svg   = document.getElementById('circuit-svg');
+  if (!preview) {
+    preview = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    preview.id = 'wire-preview';
+    svg.appendChild(preview);
+  }
+  preview.setAttribute('d', d);
+}
+
+/* Скасовує режим з'єднання (Esc або повторний клік на тій же точці) */
+function cancelWirePreview() {
+  if (state.connectFrom) {
+    state.connectFrom.dot.classList.remove('active');
+    state.connectFrom = null;
+  }
+  // Видаляємо preview-лінію
+  const preview = document.getElementById('wire-preview');
+  if (preview) preview.remove();
+  // Знімаємо listener руху миші
+  document.getElementById('canvas').removeEventListener('mousemove', onWirePreviewMove);
+  updateStatusBar();
+}
+
+/* Клавіша Esc — скасувати незавершене з'єднання */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    cancelWirePreview();
+    closeHint();
+    closeCtxMenu();
+  }
+  // Delete / Backspace — видалити вибраний провідник або елемент
+  if ((e.key === 'Delete' || e.key === 'Backspace') && document.activeElement.tagName !== 'INPUT') {
+    if (state.selectedWireId !== null) deleteWire(state.selectedWireId);
+    else if (state.selectedId) deleteSelectedElement();
+  }
+});
+
+/* ──────────────────────────────────────────────────────
+   МАЛЮВАННЯ ПРОВІДНИКІВ (SVG-ліній)
+   newConnId — якщо передано, для цього провідника
+   грає анімація появи (stroke-dashoffset)
+   ────────────────────────────────────────────────────── */
+
+// id вибраного провідника (null = жодного)
+state.selectedWireId = null;
+
+/* ──────────────────────────────────────────────────────
+   МАРШРУТИЗАЦІЯ ПРОВІДНИКА — ОБХІД ЕЛЕМЕНТІВ
+   ──────────────────────────────────────────────────────
+   Дріт починається рівно від контактної точки (без хвостиків)
+   і йде ортогонально (під прямим кутом) до цілі, огинаючи
+   елементи на шляху.
+   ────────────────────────────────────────────────────── */
+const ELEM_H    = 80;
+const ROUTE_PAD = 10;  /* відступ маршруту від корпусу елемента */
+
+function elemBBox(el) {
+  return {
+    x1: el.x - ROUTE_PAD,
+    y1: el.y - ROUTE_PAD,
+    x2: el.x + ELEM_W + ROUTE_PAD,
+    y2: el.y + ELEM_H + ROUTE_PAD,
+  };
+}
+
+function routeWire(x1, y1, x2, y2, fromSide, toSide, fromElemId, toElemId) {
+  /* Перешкоди — всі елементи. Для кінцевих беремо зменшений bbox
+     щоб дріт міг підходити до контактних точок без перетину корпусу. */
+  const allBBoxes = state.elements.map(el => {
+    const bb = elemBBox(el);
+    if (el.id === fromElemId || el.id === toElemId) {
+      return {
+        x1: el.x + 2, y1: el.y + 2,
+        x2: el.x + ELEM_W - 2, y2: el.y + ELEM_H - 2,
+      };
+    }
+    return bb;
+  });
+
+  function vertHits(xv, ya, yb) {
+    const minY = Math.min(ya, yb), maxY = Math.max(ya, yb);
+    return allBBoxes.some(bb => xv > bb.x1 && xv < bb.x2 && maxY > bb.y1 && minY < bb.y2);
+  }
+  function horizHits(yh, xa, xb) {
+    const minX = Math.min(xa, xb), maxX = Math.max(xa, xb);
+    return allBBoxes.some(bb => yh > bb.y1 && yh < bb.y2 && maxX > bb.x1 && minX < bb.x2);
+  }
+
+  /* Якщо точки майже на одній горизонталі — пряма лінія */
+  if (Math.abs(y1 - y2) < 4) {
+    return [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+  }
+  /* Якщо точки майже на одній вертикалі — пряма лінія */
+  if (Math.abs(x1 - x2) < 4) {
+    return [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+  }
+
+  /* L-маршрут: вибираємо точку повороту (midX) між x1 і x2.
+     Дріт іде: (x1,y1) → (midX,y1) → (midX,y2) → (x2,y2)
+     Жодних хвостиків — починається рівно від контактної точки. */
+  function pathScore(midX) {
+    let hits = 0;
+    if (horizHits(y1, Math.min(x1, midX), Math.max(x1, midX))) hits += 8;
+    if (vertHits(midX, y1, y2))                                 hits += 10;
+    if (horizHits(y2, Math.min(midX, x2), Math.max(midX, x2))) hits += 8;
+    /* Менше відхилення від середини = акуратніше */
+    return hits * 1000 + Math.abs(midX - (x1 + x2) / 2);
+  }
+
+  /* Кандидати точки повороту — від x1 до x2 з кроком 10px */
+  const lo = Math.min(x1, x2) - 100;
+  const hi = Math.max(x1, x2) + 100;
+  const candidates = [(x1 + x2) / 2, x1, x2];
+  for (let cx = lo; cx <= hi; cx += 10) candidates.push(cx);
+
+  let bestMidX = (x1 + x2) / 2, bestScore = Infinity;
+  for (const cx of candidates) {
+    const s = pathScore(cx);
+    if (s < bestScore) { bestScore = s; bestMidX = cx; }
+  }
+  const midX = Math.round(bestMidX);
+
+  return [
+    { x: x1,   y: y1 },
+    { x: midX, y: y1 },
+    { x: midX, y: y2 },
+    { x: x2,   y: y2 },
+  ];
+}
+
+/* ──────────────────────────────────────────────────────
+   ВИЗНАЧЕННЯ НАПРЯМКУ СТРУМУ — ОБХІД ГРАФА
+   ──────────────────────────────────────────────────────
+   Струм тече від «+» полюса батареї (right side) по
+   зовнішньому колу до «−» полюса (left side).
+
+   Алгоритм BFS від «+» батареї:
+   - Вузол графа = (elemId, side) — контактна точка
+   - Ребро = провідник між двома точками
+   - Обходимо в ширину; для кожного провідника фіксуємо
+     чи ми пройшли його «вперед» (from→to) чи «назад».
+   - Повертає map { connId: true/false }
+     true  = анімація вперед (від + до -)
+     false = анімація назад  (зворотній напрямок)
+   ────────────────────────────────────────────────────── */
+function pointsToPath(pts) {
+  return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+}
+
+function drawWires(newConnId) {
+  const svg     = document.getElementById('circuit-svg');
+  const preview = document.getElementById('wire-preview');
+
+  /* Перебудовуємо напрямки струму перед малюванням */
+  if (state.animating && isCircuitClosed()) {
+    state.wireDirections = buildCurrentDirections();
+  }
+
+  svg.innerHTML = '';
+  if (preview) svg.appendChild(preview);
+
+  state.connections.forEach(conn => {
+    const fromEl = state.elements.find(e => e.id === conn.fromId);
+    const toEl   = state.elements.find(e => e.id === conn.toId);
+    if (!fromEl || !toEl) return;
+
+    const p1 = connPoint(fromEl, conn.fromSide);
+    const p2 = connPoint(toEl,   conn.toSide);
+
+    /* ── Основний маршрут — завжди від fromEl до toEl ── */
+    const pts = routeWire(
+      p1.x, p1.y, p2.x, p2.y,
+      conn.fromSide, conn.toSide, fromEl.id, toEl.id
+    );
+    const d = pointsToPath(pts);
+
+    /* Довжина шляху для анімації (Manhattan distance по точках) */
+    const wireLen = pts.reduce((sum, pt, i) => {
+      if (i === 0) return sum;
+      return sum + Math.abs(pt.x - pts[i-1].x) + Math.abs(pt.y - pts[i-1].y);
+    }, 0) + 10;
+
+    const isSelected = (conn.id === state.selectedWireId);
+
+    /* ── Невидима широка зона кліку ── */
+    const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    hitArea.setAttribute('d', d);
+    hitArea.setAttribute('class', 'wire-hit');
+    hitArea.setAttribute('data-conn-id', conn.id);
+    hitArea.addEventListener('click', e => {
+      e.stopPropagation();
+      /* Якщо ми тягнемо дріт — створюємо вузол на місці кліку
+         і завершуємо з'єднання до нього. Інакше — вибираємо для видалення. */
+      const canvas = document.getElementById('canvas');
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      if (state.connectFrom) {
+        createJunctionOnWire(conn.id, clickX, clickY, true);
+      } else {
+        selectWire(conn.id);
+      }
+    });
+    svg.appendChild(hitArea);
+
+    /* ── Видима лінія провідника ── */
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    line.setAttribute('d', d);
+    line.setAttribute('fill', 'none');
+    line.setAttribute('pointer-events', 'none');
+    line.setAttribute('class', isSelected ? 'wire-line wire-selected' : 'wire-line');
+    if (!isSelected) {
+      line.setAttribute('stroke', '#2C2C2C');
+      line.setAttribute('stroke-width', '2');
+    }
+    if (conn.id === newConnId) {
+      line.style.setProperty('--wire-len', wireLen);
+      line.classList.add('wire-draw-anim');
+    }
+    svg.appendChild(line);
+
+    /* ── Кнопка ✕ в середині виділеного провідника ── */
+    if (isSelected) {
+      const canvas  = document.getElementById('canvas');
+      const oldBtn  = document.getElementById('wire-del-btn');
+      if (oldBtn) oldBtn.remove();
+      /* Середина шляху — беремо точку з середини масиву */
+      const mid = pts[Math.floor(pts.length / 2)];
+      const btn = document.createElement('div');
+      btn.id = 'wire-del-btn';
+      btn.className = 'wire-delete-btn';
+      btn.textContent = '✕';
+      btn.style.left = mid.x + 'px';
+      btn.style.top  = mid.y + 'px';
+      btn.title = 'Видалити провідник (або Delete)';
+      btn.addEventListener('click', e => { e.stopPropagation(); deleteWire(conn.id); });
+      canvas.appendChild(btn);
+    }
+
+    /* ── Анімація струму ──
+       Анімаційний path будується у напрямку від «+» до «−».
+       Якщо BFS визначив dirs[conn.id]=true → струм іде від toEl до fromEl
+       → будуємо анімаційний path у зворотньому порядку точок.
+       CSS keyframe 0→40 рухає крапки від першої точки до останньої. */
+    if (state.animating && isCircuitClosed()) {
+      const dirs = state.wireDirections || {};
+      const dir  = dirs[conn.id];
+      if (dir !== null && dir !== undefined) {
+        /* Якщо потрібен реверс — будуємо окремий path у зворотньому напрямку */
+        let animD = d;
+        if (dir === true) {
+          /* dirs=true означає що BFS прийшов tNode→fNode,
+             тобто струм тече від toEl до fromEl — реверсуємо path */
+          const ptsRev = routeWire(
+            p2.x, p2.y, p1.x, p1.y,
+            conn.toSide, conn.fromSide, toEl.id, fromEl.id
+          );
+          animD = pointsToPath(ptsRev);
+        }
+        const anim = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        anim.setAttribute('d', animD);
+        anim.setAttribute('class', 'current-anim');
+        svg.appendChild(anim);
+      }
+    }
+  });
+}
+
+/* ── Вибір провідника (клік на нього) ── */
+function selectWire(connId) {
+  // Знімаємо виділення з елемента якщо є
+  if (state.selectedId) {
+    const el = document.getElementById('elem-' + state.selectedId);
+    if (el) el.classList.remove('selected');
+    state.selectedId = null;
+    document.getElementById('props-empty').style.display    = 'block';
+    document.getElementById('props-resistor').style.display = 'none';
+    document.getElementById('props-battery').style.display  = 'none';
+    document.getElementById('props-switch').style.display   = 'none';
+  }
+
+  if (state.selectedWireId === connId) {
+    // Повторний клік — знімаємо виділення
+    state.selectedWireId = null;
+    const btn = document.getElementById('wire-del-btn');
+    if (btn) btn.remove();
+  } else {
+    state.selectedWireId = connId;
+  }
+  drawWires();
+  document.getElementById('status-elements').textContent =
+    state.selectedWireId
+      ? '🔌 Провідник вибрано — натисніть Delete або ✕ щоб видалити'
+      : `Елементів: ${state.elements.length} | З'єднань: ${state.connections.length}`;
+}
+
+/* ── Видалення провідника ── */
+function deleteWire(connId) {
+  state.connections = state.connections.filter(c => c.id !== connId);
+  state.selectedWireId = null;
+  const btn = document.getElementById('wire-del-btn');
+  if (btn) btn.remove();
+  drawWires();
+  updateStatusBar();
+  updateSummary();
+  showToast(t('toastWireDeleted'), 'ok');
+  pushHistory();
+}
+
+/* ──────────────────────────────────────────────────────
+   ПЕРЕТЯГУВАННЯ ЕЛЕМЕНТА ПО ПОЛОТНУ (drag-move)
+   ────────────────────────────────────────────────────── */
+function makeDraggable(div, elem) {
+  let startX, startY, origX, origY;
+
+  div.addEventListener('mousedown', e => {
+    // Ігноруємо кліки на точки з'єднання
+    if (e.target.classList.contains('conn-dot')) return;
+    e.preventDefault();
+    startX = e.clientX;
+    startY = e.clientY;
+    origX  = elem.x;
+    origY  = elem.y;
+
+    function onMove(e) {
+      elem.x = origX + (e.clientX - startX);
+      elem.y = origY + (e.clientY - startY);
+      div.style.left = elem.x + 'px';
+      div.style.top  = elem.y + 'px';
+      drawWires(); // перемальовуємо провідники під час руху
+    }
+    function onUp() {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup',   onUp);
+      /* Зберігаємо стан після переміщення (якщо реально рухали) */
+      if (elem.x !== origX || elem.y !== origY) pushHistory();
+    }
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup',   onUp);
+  });
+}
+
+/* ──────────────────────────────────────────────────────
+   ВИБІР ЕЛЕМЕНТА — показ панелі параметрів
+   ────────────────────────────────────────────────────── */
+function selectElement(id) {
+  // Знімаємо виділення з попереднього
+  if (state.selectedId) {
+    const prev = document.getElementById('elem-' + state.selectedId);
+    if (prev) prev.classList.remove('selected');
+  }
+
+  state.selectedId = id;
+  const elem = state.elements.find(e => e.id === id);
+  if (!elem) return;
+
+  // Виділяємо вибраний
+  document.getElementById('elem-' + id).classList.add('selected');
+
+  // Ховаємо всі блоки властивостей
+  document.getElementById('props-resistor').style.display  = 'none';
+  document.getElementById('props-battery').style.display   = 'none';
+  document.getElementById('props-switch').style.display    = 'none';
+  document.getElementById('props-ammeter').style.display   = 'none';
+  document.getElementById('props-voltmeter').style.display = 'none';
+  document.getElementById('props-rheostat').style.display  = 'none';
+  document.getElementById('props-fuse').style.display      = 'none';
+  document.getElementById('props-empty').style.display     = 'none';
+
+  // Показуємо потрібний блок залежно від типу елемента
+  if (elem.type === 'battery') {
+    document.getElementById('props-battery').style.display = 'block';
+    document.getElementById('inp-EMF').value = elem.emf || '';
+
+  } else if (elem.type === 'switch') {
+    document.getElementById('props-switch').style.display = 'block';
+    updateSwitchUI(elem);
+
+  } else if (elem.type === 'ammeter') {
+    document.getElementById('props-ammeter').style.display = 'block';
+    document.getElementById('inp-A-I').value = elem.I || '';
+
+  } else if (elem.type === 'voltmeter') {
+    document.getElementById('props-voltmeter').style.display = 'block';
+    document.getElementById('inp-V-U').value = elem.U || '';
+
+  } else if (elem.type === 'rheostat') {
+    /* Реостат: вводимо опір */
+    document.getElementById('props-rheostat').style.display = 'block';
+    document.getElementById('inp-Rh').value = elem.R || '';
+
+  } else if (elem.type === 'fuse') {
+    /* Запобіжник: вводимо межу струму */
+    document.getElementById('props-fuse').style.display = 'block';
+    document.getElementById('inp-Frating').value = elem.rating || '';
+    const fs = document.getElementById('fuse-status');
+    if (elem.blown) {
+      fs.textContent = t('lblBlown');
+      fs.className = 'result-box err';
+    } else {
+      fs.textContent = '';
+      fs.className = 'result-box';
+    }
+
+  } else if (['resistor','lamp'].includes(elem.type)) {
+    document.getElementById('props-resistor').style.display = 'block';
+    document.getElementById('inp-R').value = elem.R || '';
+    document.getElementById('inp-U').value = elem.U || '';
+    document.getElementById('inp-I').value = elem.I || '';
+    ['inp-R','inp-U','inp-I'].forEach(id => {
+      document.getElementById(id).classList.remove('calculated');
+    });
+    document.getElementById('calc-result').className = 'result-box';
+    document.getElementById('calc-result').textContent = t('enterTwoParams');
+  }
+}
+
+/* Клік на порожнє полотно — знімаємо виділення */
+function onCanvasClick() {
+  // Скасовуємо незавершене з'єднання
+  if (state.connectFrom) { cancelWirePreview(); return; }
+
+  if (state.selectedId) {
+    const el = document.getElementById('elem-' + state.selectedId);
+    if (el) el.classList.remove('selected');
+  }
+  state.selectedId = null;
+
+  // Знімаємо виділення провідника
+  if (state.selectedWireId !== null) {
+    state.selectedWireId = null;
+    const btn = document.getElementById('wire-del-btn');
+    if (btn) btn.remove();
+    drawWires();
+  }
+
+  document.querySelectorAll('.conn-dot.active').forEach(d => d.classList.remove('active'));
+  document.getElementById('props-resistor').style.display  = 'none';
+  document.getElementById('props-battery').style.display   = 'none';
+  document.getElementById('props-switch').style.display    = 'none';
+  document.getElementById('props-ammeter').style.display   = 'none';
+  document.getElementById('props-voltmeter').style.display = 'none';
+  document.getElementById('props-rheostat').style.display  = 'none';
+  document.getElementById('props-fuse').style.display      = 'none';
+  document.getElementById('props-empty').style.display     = 'block';
+
+  closeCtxMenu();
+  updateStatusBar();
+}
+
+/* ──────────────────────────────────────────────────────
+   РОЗРАХУНКИ ЗА ЗАКОНОМ ОМА (для окремого елемента)
+   + ПЕРЕВІРКА УЗГОДЖЕНОСТІ З КОЛОМ
+
+   Логіка перевірки:
+   1. Спочатку розраховуємо третій невідомий (як раніше).
+   2. Якщо є батарея — перевіряємо чи введені значення
+      можливі в даному колі (з огляду на тип з'єднання).
+   3. Суперечливі поля підсвічуємо червоним і пояснюємо.
+   4. Дані зберігаються навіть при суперечності —
+      учень може перевіряти задачі де треба знайти помилку.
+   ────────────────────────────────────────────────────── */
+function onParamInput() {
+  if (!state.selectedId) return;
+  const elem = state.elements.find(e => e.id === state.selectedId);
+  if (!elem) return;
+
+  const R = parseFloat(document.getElementById('inp-R').value) || null;
+  const U = parseFloat(document.getElementById('inp-U').value) || null;
+  const I = parseFloat(document.getElementById('inp-I').value) || null;
+
+  /* Скидаємо стиль підсвітки */
+  ['inp-R','inp-U','inp-I'].forEach(fid => {
+    const el = document.getElementById(fid);
+    el.classList.remove('calculated');
+    el.style.borderColor = '';
+  });
+
+  const box = document.getElementById('calc-result');
+  let calcR = R, calcU = U, calcI = I;
+  let msg = '', ok = false;
+
+  /* ── Крок 1: закон Ома для елемента ── */
+  if (R && U && !I) {
+    calcI = +(U / R).toFixed(2);
+    document.getElementById('inp-I').value = calcI;
+    document.getElementById('inp-I').classList.add('calculated');
+    msg = `I = U ÷ R = ${U} ÷ ${R} = ${calcI} А`;
+    ok = true;
+  } else if (R && I && !U) {
+    calcU = +(I * R).toFixed(2);
+    document.getElementById('inp-U').value = calcU;
+    document.getElementById('inp-U').classList.add('calculated');
+    msg = `U = I × R = ${I} × ${R} = ${calcU} В`;
+    ok = true;
+  } else if (U && I && !R) {
+    calcR = +(U / I).toFixed(2);
+    document.getElementById('inp-R').value = calcR;
+    document.getElementById('inp-R').classList.add('calculated');
+    msg = `R = U ÷ I = ${U} ÷ ${I} = ${calcR} Ом`;
+    ok = true;
+  } else if (R && U && I) {
+    /* Всі три введені — перевіряємо чи узгоджені між собою */
+    const Icalc = +(U / R).toFixed(2);
+    if (Math.abs(Icalc - I) < 0.0001) {
+      msg = `✓ R, U, I узгоджені між собою`;
+      ok = true;
+    } else {
+      msg = `⚠ Закон Ома: I має бути ${Icalc} А (U÷R=${U}÷${R}), а введено ${I} А`;
+      document.getElementById('inp-I').style.borderColor = 'var(--danger)';
+    }
+  } else {
+    msg = 'Введіть ще ' + (R || U || I ? 'один' : 'два') + ' параметри для розрахунку';
+  }
+
+  /* Зберігаємо в елементі */
+  elem.R = calcR; elem.U = calcU; elem.I = calcI;
+
+  /* ── Крок 2: перевірка узгодженості з КОЛОМ ──
+     Якщо є батарея і хоча б один параметр введено —
+     перевіряємо чи відповідають значення даному типу кола.  */
+  const battery   = state.elements.find(e => e.type === 'battery');
+  const resistors = state.elements.filter(e =>
+    ['resistor','lamp'].includes(e.type) && e.R
+  );
+
+  if (battery && battery.emf && resistors.length > 1 && ok) {
+    const U_bat = battery.emf;
+    const circuitWarnings = [];
+
+    if (state.circuitType === 'series') {
+      /* Послідовне коло:
+         - Струм I однаковий в усіх елементах
+         - Сума напруг = ЕРС батареї: ΣU = E        */
+      const R_total = resistors.reduce((s, e) => s + e.R, 0);
+      const I_expected = +(U_bat / R_total).toFixed(2);
+
+      /* Перевіряємо струм */
+      if (calcI && Math.abs(calcI - I_expected) > 0.001) {
+        circuitWarnings.push(
+          `Струм I=${calcI} А не відповідає колу: при E=${U_bat}В і R_заг=${R_total}Ом має бути I=${I_expected} А`
+        );
+        document.getElementById('inp-I').style.borderColor = 'var(--danger)';
+      }
+
+      /* Перевіряємо напругу: U на елементі = I·R, і ΣU має = E */
+      if (calcU && calcR) {
+        const U_expected = +(I_expected * calcR).toFixed(2);
+        const U_sum_others = resistors
+          .filter(e => e.id !== elem.id && e.R)
+          .reduce((s, e) => s + I_expected * e.R, 0);
+        const U_sum_total = +(U_sum_others + (calcU || I_expected * calcR)).toFixed(2);
+
+        if (Math.abs(calcU - U_expected) > 0.01) {
+          circuitWarnings.push(
+            `Напруга U=${calcU} В на ${elem.label} не відповідає: має бути U=${U_expected} В (I×R=${I_expected}×${calcR})`
+          );
+          document.getElementById('inp-U').style.borderColor = 'var(--danger)';
+        }
+        if (resistors.every(e => e.U) && Math.abs(U_sum_total - U_bat) > 0.01) {
+          circuitWarnings.push(
+            `ΣU=${U_sum_total} В ≠ E=${U_bat} В — сума напруг не дорівнює ЕРС батареї`
+          );
+        }
+      }
+
+    } else if (state.circuitType === 'parallel') {
+      /* Паралельне коло:
+         - Напруга однакова на всіх елементах: U = E
+         - Струм розподіляється: I = U/R для кожної гілки */
+      if (calcU && Math.abs(calcU - U_bat) > 0.01) {
+        circuitWarnings.push(
+          `Напруга U=${calcU} В ≠ E=${U_bat} В — у паралельному колі напруга на кожному елементі = ЕРС батареї`
+        );
+        document.getElementById('inp-U').style.borderColor = 'var(--danger)';
+      }
+      if (calcR && calcI) {
+        const I_expected = +(U_bat / calcR).toFixed(2);
+        if (Math.abs(calcI - I_expected) > 0.001) {
+          circuitWarnings.push(
+            `Струм I=${calcI} А ≠ ${I_expected} А — у паралельному колі I через ${elem.label} = E÷R=${U_bat}÷${calcR}`
+          );
+          document.getElementById('inp-I').style.borderColor = 'var(--danger)';
+        }
+      }
+    }
+
+    /* Якщо є попередження від кола — дописуємо до повідомлення */
+    if (circuitWarnings.length > 0) {
+      msg += '\n\n⚠ Невідповідність з колом:\n' + circuitWarnings.join('\n');
+      box.className = 'result-box err';
+      box.style.whiteSpace = 'pre-wrap';
+    } else if (ok) {
+      msg += '\n✓ Відповідає ' +
+        (state.circuitType === 'series' ? 'послідовному' : 'паралельному') + ' колу';
+      box.style.whiteSpace = 'pre-wrap';
+    }
+  }
+
+  box.textContent = msg;
+  if (!box.className.includes('err')) {
+    box.className = 'result-box ' + (ok ? 'ok' : (R||U||I ? 'err' : ''));
+  }
+
+  renderElement(elem);
+  updateSummary();
+}
+
+/* ──────────────────────────────────────────────────────
+   ВВЕДЕННЯ ПОКАЗАНЬ АМПЕРМЕТРА / ВОЛЬТМЕТРА
+   Учень вводить значення вручну.
+   Якщо є батарея — одразу перевіряємо правдоподібність.
+   ────────────────────────────────────────────────────── */
+function saveMeterParam(type, param, value) {
+  if (!state.selectedId) return;
+  const elem = state.elements.find(e => e.id === state.selectedId);
+  if (!elem) return;
+
+  const val = parseFloat(value) || null;
+  elem[param] = val;
+  renderElement(elem);
+
+  /* Перевірка: чи показання узгоджуються з батареєю? */
+  const battery   = state.elements.find(e => e.type === 'battery');
+  const resistors = state.elements.filter(e => ['resistor','lamp'].includes(e.type) && e.R);
+  const resultId  = type === 'ammeter' ? 'ammeter-result' : 'voltmeter-result';
+  const box       = document.getElementById(resultId);
+
+  if (!val || !battery || !battery.emf || resistors.length === 0) {
+    box.textContent = '';
+    box.className = 'result-box';
+    return;
+  }
+
+  const U_bat  = battery.emf;
+  const R_total = resistors.reduce((s, e) => s + e.R, 0);
+  const I_expected = +(U_bat / R_total).toFixed(2);
+
+  if (type === 'ammeter') {
+    /* Амперметр (послідовне): I має = I загальний */
+    if (Math.abs(val - I_expected) < 0.001) {
+      box.textContent = `✓ Правильно: I = E/R = ${U_bat}/${R_total} = ${I_expected} А`;
+      box.className = 'result-box ok';
+    } else {
+      box.textContent = `⚠ При E=${U_bat}В і R=${R_total}Ом очікується I=${I_expected} А, а не ${val} А`;
+      box.className = 'result-box err';
+    }
+  } else {
+    /* Вольтметр (паралельне): U має = U батареї */
+    if (Math.abs(val - U_bat) < 0.01) {
+      box.textContent = `✓ Правильно: напруга = ЕРС батареї = ${U_bat} В`;
+      box.className = 'result-box ok';
+    } else {
+      box.textContent = `⚠ Напруга на ділянці має бути ${U_bat} В (паралельне), а введено ${val} В`;
+      box.className = 'result-box err';
+    }
+  }
+}
+
+/* Зберігаємо параметр батареї */
+function saveElementParam(param, value) {
+  if (!state.selectedId) return;
+  const elem = state.elements.find(e => e.id === state.selectedId);
+  if (elem) {
+    elem[param] = parseFloat(value) || null;
+    /* Якщо змінили межу запобіжника — скидаємо «згорілий» стан */
+    if (param === 'rating' && elem.type === 'fuse') elem.blown = false;
+    renderElement(elem);
+    updateSummary();
+    /* Зберігаємо в історію з невеликою затримкою (щоб не на кожну цифру) */
+    clearTimeout(window._histTimer);
+    window._histTimer = setTimeout(pushHistory, 600);
+  }
+}
+
+/* ──────────────────────────────────────────────────────
+   ВИМИКАЧ — перемикання стану
+   ────────────────────────────────────────────────────── */
+function toggleSwitch() {
+  if (!state.selectedId) return;
+  const elem = state.elements.find(e => e.id === state.selectedId);
+  if (!elem || elem.type !== 'switch') return;
+
+  elem.closed = !elem.closed;
+  updateSwitchUI(elem);
+  renderElement(elem);
+  pushHistory();
+
+  // Якщо коло розімкнуте — зупиняємо анімацію
+  if (!elem.closed && state.animating) {
+    drawWires();
+  }
+  updateSummary();
+}
+
+function updateSwitchUI(elem) {
+  const btn = document.getElementById('switch-toggle-btn');
+  const box = document.getElementById('switch-status');
+  if (elem.closed) {
+    btn.textContent = t('switchBtnClosed');
+    btn.style.background = 'var(--success)';
+    box.textContent = t('switchClosed');
+    box.className = 'result-box ok';
+  } else {
+    btn.textContent = t('switchBtnOpen');
+    btn.style.background = 'var(--danger)';
+    box.textContent = t('switchOpen');
+    box.className = 'result-box err';
+  }
+}
+
+/* ──────────────────────────────────────────────────────
+   АНАЛІЗ КОЛА — МЕТОД ВУЗЛОВИХ ПОТЕНЦІАЛІВ (MNA)
+   ──────────────────────────────────────────────────────
+   Це стандартний метод що використовується в SPICE.
+   Кожен вузол (шина з'єднаних провідників) отримує
+   потенціал. Батарея задає різницю потенціалів.
+   Система рівнянь: G·V = I, де G — матриця провідностей.
+
+   Кроки:
+   1. Union-Find: об'єднуємо точки з'єднані провідниками.
+   2. Нумеруємо унікальні вузли (0 = «−» батареї = земля).
+   3. Будуємо матрицю G і вектор I.
+   4. Розв'язуємо методом Гауса → отримуємо потенціали.
+   5. Струм через кожен елемент = (V_left - V_right) / R.
+   ────────────────────────────────────────────────────── */
+function analyzeCircuit() {
+  const battery = state.elements.find(e => e.type === 'battery');
+  if (!battery || !battery.emf) return null;
+
+  const EMF = battery.emf;
+
+  /* ── Всі провідні елементи ──
+     Резистори і лампочки — з їх реальним R.
+     Замкнений ключ — як провідник R=0.001 (мала величина).
+     Амперметр — R=0.001.
+     Вольтметр — R=1e9 (дуже великий, не впливає).         */
+  const allElems = state.elements.filter(e => {
+    if (['resistor','lamp','rheostat'].includes(e.type)) return e.R != null && e.R > 0;
+    if (e.type === 'switch') return e.closed;
+    if (e.type === 'fuse')   return !e.blown; /* згорілий запобіжник = розрив */
+    if (e.type === 'ammeter') return true;
+    if (e.type === 'voltmeter') return true;
+    return false;
+  }).map(e => ({
+    id:   e.id,
+    type: e.type,
+    R:    e.type === 'switch'    ? 0.001
+        : e.type === 'ammeter'  ? 0.001
+        : e.type === 'fuse'     ? 0.001  /* цілий запобіжник — провідник */
+        : e.type === 'voltmeter'? 1e9
+        : e.R,
+    ref: e,  /* посилання на оригінальний елемент */
+  }));
+
+  if (allElems.filter(e => ['resistor','lamp','rheostat'].includes(e.type)).length === 0) return null;
+
+  /* ── Union-Find по провідниках ── */
+  const par = {};
+  const uf  = x => { if (!par[x]) par[x]=x; return par[x]===x ? x : (par[x]=uf(par[x])); };
+  const uni = (a,b) => { par[uf(a)] = uf(b); };
+
+  state.connections.forEach(c => uni(`${c.fromId}:${c.fromSide}`, `${c.toId}:${c.toSide}`));
+
+  const nOf = (id, side) => uf(`${id}:${side}`);
+
+  /* ── Нумеруємо вузли (gnd = «−» батареї = 0) ── */
+  const gnd   = nOf(battery.id, 'left');
+  const vPlus = nOf(battery.id, 'right');
+
+  const nodeSet = new Set([vPlus]);
+  allElems.forEach(e => {
+    nodeSet.add(nOf(e.id, 'left'));
+    nodeSet.add(nOf(e.id, 'right'));
+  });
+  nodeSet.delete(gnd);
+
+  const nodes   = [...nodeSet];
+  const idx     = {};
+  nodes.forEach((n,i) => idx[n] = i);
+  const N = nodes.length;
+  if (N === 0) return null;
+
+  /* ── Матриця провідностей G і вектор струмів B ── */
+  const G = Array.from({length: N}, () => new Array(N).fill(0));
+  const B = new Array(N).fill(0);
+
+  allElems.forEach(e => {
+    const g  = 1 / e.R;
+    const nL = nOf(e.id, 'left');
+    const nR = nOf(e.id, 'right');
+    const iL = idx[nL];
+    const iR = idx[nR];
+    if (iL !== undefined) G[iL][iL] += g;
+    if (iR !== undefined) G[iR][iR] += g;
+    if (iL !== undefined && iR !== undefined) { G[iL][iR] -= g; G[iR][iL] -= g; }
+  });
+
+  /* ── Фіксуємо потенціал «+» батареї = EMF ── */
+  const iPlus = idx[vPlus];
+  if (iPlus === undefined) return null;
+  for (let j = 0; j < N; j++) G[iPlus][j] = 0;
+  G[iPlus][iPlus] = 1;
+  B[iPlus] = EMF;
+
+  /* ── Метод Гауса з вибором ведучого елемента ── */
+  const Ab = G.map((row, i) => [...row, B[i]]);
+  for (let col = 0; col < N; col++) {
+    let maxR = col;
+    for (let r = col+1; r < N; r++)
+      if (Math.abs(Ab[r][col]) > Math.abs(Ab[maxR][col])) maxR = r;
+    [Ab[col], Ab[maxR]] = [Ab[maxR], Ab[col]];
+
+    const piv = Ab[col][col];
+    if (Math.abs(piv) < 1e-14) continue;
+
+    for (let j = col; j <= N; j++) Ab[col][j] /= piv;
+
+    for (let r = 0; r < N; r++) {
+      if (r === col) continue;
+      const f = Ab[r][col];
+      for (let j = col; j <= N; j++) Ab[r][j] -= f * Ab[col][j];
+    }
+  }
+
+  /* ── Вектор потенціалів ── */
+  const V = {};
+  nodes.forEach((n, i) => V[n] = Ab[i][N]);
+  V[gnd] = 0;
+
+  /* ── Результати для кожного елемента ── */
+  allElems.forEach(e => {
+    const vL = V[nOf(e.id,'left')]  ?? 0;
+    const vR = V[nOf(e.id,'right')] ?? 0;
+    e.ref.U = +Math.abs(vR - vL).toFixed(2);
+    e.ref.I = +(e.ref.U / e.R).toFixed(2);
+  });
+
+  /* ── Струми: I_total (батареї) і I_main (основного кола) ──
+     
+     Після MNA кожен елемент вже має правильний I і U.
+     
+     I_total = повний струм батареї = сума струмів що втікають у GND
+               від усіх елементів що мають один кінець у GND.
+               (Закон Кірхгофа для вузла GND)
+     
+     I_main  = струм основного кола = I_total мінус струм через
+               елементи що є прямо між V+ і GND (КЗ-гілки).
+               Інакше кажучи — струм що проходить через ключ/
+               амперметр в головному ланцюзі.                   */
+
+  /* Рахуємо I_total як суму струмів через GND-вузол */
+  let I_total = 0;
+  allElems.forEach(e => {
+    const nL = nOf(e.id,'left'), nR = nOf(e.id,'right');
+    if (nL === gnd || nR === gnd) {
+      const vL = V[nL] ?? 0, vR = V[nR] ?? 0;
+      I_total += Math.abs(vL - vR) / e.R;
+    }
+  });
+
+  /* ── Визначення КЗ-гілок по відношенню струмів ──
+     Після MNA кожен елемент має точний струм.
+     КЗ — це коли одна гілка між двома вузлами несе понад 90%
+     загального струму цієї пари вузлів, і її опір щонайменше
+     в 10 разів менший за найбільший опір паралельних гілок.
+
+     Це правильніше ніж перевіряти «прямо між V+ і GND» —
+     адже між батареєю і КЗ-гілкою може стояти ключ або
+     амперметр (що не змінює суті).                           */
+
+  const shortElemNames = [];
+  let I_short = 0;
+
+  /* Групуємо елементи по парах вузлів (паралельні гілки) */
+  const branchGroups = {};
+  allElems.forEach(e => {
+    const nL = nOf(e.id,'left'), nR = nOf(e.id,'right');
+    const key = nL < nR ? `${nL}||${nR}` : `${nR}||${nL}`;
+    if (!branchGroups[key]) branchGroups[key] = [];
+    branchGroups[key].push(e);
+  });
+
+  Object.values(branchGroups).forEach(group => {
+    if (group.length < 2) return; /* одна гілка — нема паралелі */
+
+    /* Сумарний струм групи та max опір */
+    let groupI = 0;
+    group.forEach(e => {
+      const vL = V[nOf(e.id,'left')] ?? 0;
+      const vR = V[nOf(e.id,'right')] ?? 0;
+      groupI += Math.abs(vL - vR) / e.R;
+    });
+    if (groupI < 1e-9) return;
+
+    const maxR = Math.max(...group.map(e => e.R));
+
+    group.forEach(e => {
+      const vL = V[nOf(e.id,'left')] ?? 0;
+      const vR = V[nOf(e.id,'right')] ?? 0;
+      const iE    = Math.abs(vL - vR) / e.R;
+      const ratio = iE / groupI;
+
+      /* КЗ: несе > 90% струму групи І опір в 10+ разів менший за решту */
+      if (ratio > 0.9 && e.R < maxR / 10) {
+        if (!shortElemNames.includes(e.ref.label))
+          shortElemNames.push(e.ref.label || e.ref.type);
+        I_short += iE;
+      }
+    });
+  });
+
+  const I_main = +(Math.max(0, I_total - I_short)).toFixed(2);
+  I_total = +I_total.toFixed(2);
+  const R_main  = I_main  > 0 ? +(EMF / I_main).toFixed(2)  : 0;
+  const R_total = I_total > 0 ? +(EMF / I_total).toFixed(2) : 0;
+  const P_total = +(EMF * I_total).toFixed(2);
+
+  return { R_total, R_main, I_total, I_main, U_total: EMF, P_total,
+           shortElemNames, I_short: +I_short.toFixed(2) };
+}
+
+/* ──────────────────────────────────────────────────────
+   ЗАГАЛЬНИЙ РОЗРАХУНОК КОЛА (кнопка «Розрахувати»)
+   ────────────────────────────────────────────────────── */
+function calculateCircuit() {
+  const battery    = state.elements.find(e => e.type === 'battery');
+  const openSwitch = state.elements.find(e => e.type === 'switch' && !e.closed);
+  const resistors  = state.elements.filter(e =>
+    ['resistor','lamp'].includes(e.type) && e.R
+  );
+  const ammeters   = state.elements.filter(e => e.type === 'ammeter');
+  const voltmeters = state.elements.filter(e => e.type === 'voltmeter');
+
+  if (openSwitch) { showToast(t('toastSwitchOpen').replace('{K}', openSwitch.label), 'err'); return; }
+  if (!battery)   { showToast(t('toastNoBattery'), 'err'); return; }
+  if (resistors.length === 0) { showToast(t('toastNoResistors'), 'err'); return; }
+
+  const res     = analyzeCircuit();
+  const U_total = battery.emf || 0;
+  let R_total, I_total, P_total;
+
+  if (res) {
+    R_total = res.R_main || res.R_total;
+    I_total = res.I_total;
+    P_total = res.P_total;
+    document.getElementById('s-Imain').textContent =
+      res.I_main !== res.I_total ? res.I_main + ' ' + t('unitA') : '—';
+    /* Попередження про КЗ */
+    const scBox = document.getElementById('s-shortcircuit');
+    if (res.shortElemNames && res.shortElemNames.length > 0) {
+      scBox.style.display = 'block';
+      scBox.innerHTML = `<b>${t('shortCircuitTitle')}</b><br>
+        ${t('shortCircuitText').replace('{names}', res.shortElemNames.join(', '))}<br>
+        ${t('shortCircuitCurrent').replace('{I}', res.I_short)}`;
+    } else {
+      scBox.style.display = 'none';
+    }
+  } else {
+    document.getElementById('s-Imain').textContent = '—';
+    document.getElementById('s-shortcircuit').style.display = 'none';
+    /* Запасний варіант */
+    R_total = resistors.reduce((s, e) => s + e.R, 0);
+    R_total = +R_total.toFixed(2);
+    I_total = U_total && R_total ? +(U_total / R_total).toFixed(2) : 0;
+    P_total = +(U_total * I_total).toFixed(2);
+    resistors.forEach(e => { e.I = I_total; e.U = +(I_total * e.R).toFixed(2); });
+  }
+
+  resistors.forEach(e => renderElement(e));
+
+  ammeters.forEach(e => {
+    e.I = I_total; renderElement(e);
+    if (state.selectedId === e.id)
+      document.getElementById('inp-A-I').value = I_total;
+  });
+
+  voltmeters.forEach(e => {
+    e.U = U_total; renderElement(e);
+    if (state.selectedId === e.id)
+      document.getElementById('inp-V-U').value = U_total;
+  });
+
+  document.getElementById('s-R').textContent = R_total + ' ' + t('unitOhm');
+  document.getElementById('s-U').textContent = U_total + ' ' + t('unitV');
+  document.getElementById('s-I').textContent = I_total + ' ' + t('unitA');
+  document.getElementById('s-P').textContent = P_total + ' W';
+
+  showToast(`${battery.label}: ${U_total}${t('unitV')} · R=${R_total}${t('unitOhm')} · I=${I_total}${t('unitA')} · P=${P_total}W`, 'ok');
+
+  /* ── Перевірка запобіжників ──
+     Якщо струм через запобіжник перевищив межу — він згорає */
+  state.elements.filter(e => e.type === 'fuse' && !e.blown).forEach(fuse => {
+    if (fuse.I && fuse.rating && fuse.I > fuse.rating) {
+      fuse.blown = true;
+      renderElement(fuse);
+      showToast(
+        t('toastFuseBlown')
+          .replace('{F}', fuse.label)
+          .replace('{I}', fuse.I)
+          .replace('{R}', fuse.rating),
+        'err'
+      );
+    }
+  });
+}
+
+/* ──────────────────────────────────────────────────────
+   АНІМАЦІЯ СТРУМУ
+   Вмикає/вимикає рух "зарядів" вздовж провідників
+   ────────────────────────────────────────────────────── */
+function toggleAnimation() {
+  state.animating = !state.animating;
+  const btnSpan = document.querySelector('button[onclick="toggleAnimation()"] span');
+  const statusEl = document.getElementById('status-anim');
+
+  if (state.animating) {
+    if (btnSpan) btnSpan.textContent = t('btnAnimOn');
+    statusEl.textContent = t('statusAnimOn');
+    drawWires();
+    state.elements.filter(e => e.type === 'lamp').forEach(e => renderElement(e));
+  } else {
+    if (btnSpan) btnSpan.textContent = t('btnAnim');
+    statusEl.textContent = t('statusAnimOff');
+    drawWires();
+    state.elements.filter(e => e.type === 'lamp').forEach(e => renderElement(e));
+  }
+}
+
+/* ──────────────────────────────────────────────────────
+   ПЕРЕВІРКА ЗАМКНУТОСТІ КОЛА
+   Коло замкнуте якщо:
+   1. Є батарея
+   2. Немає розімкнутих вимикачів
+   3. Існує шлях у графі провідників від «+» батареї
+      назад до «−» батареї (тобто реально замкнений контур)
+   ────────────────────────────────────────────────────── */
+function isCircuitClosed() {
+  /* Базові умови */
+  if (state.elements.some(e => e.type === 'switch' && !e.closed)) return false;
+  const battery = state.elements.find(e => e.type === 'battery');
+  if (!battery) return false;
+  if (state.connections.length === 0) return false;
+
+  /* BFS від «+» (right) батареї — чи досягнемо «−» (left)? */
+  const startNode = `${battery.id}:right`;
+  const goalNode  = `${battery.id}:left`;
+  const visited   = new Set([startNode]);
+  const queue     = [startNode];
+
+  while (queue.length > 0) {
+    const node = queue.shift();
+
+    for (const conn of state.connections) {
+      const fNode = `${conn.fromId}:${conn.fromSide}`;
+      const tNode = `${conn.toId}:${conn.toSide}`;
+
+      /* Знаходимо сусідній вузол через цей провідник */
+      let nextContact = null;
+      if (fNode === node) nextContact = tNode;
+      else if (tNode === node) nextContact = fNode;
+      if (!nextContact || visited.has(nextContact)) continue;
+
+      if (nextContact === goalNode) return true; /* замкнуте! */
+
+      visited.add(nextContact);
+
+      /* Переходимо крізь елемент на його інший контакт */
+      const [nextId, nextSide] = nextContact.split(':');
+      const el = state.elements.find(e => e.id === parseInt(nextId));
+      if (!el || el.type === 'battery') continue;
+      /* Вимикач розімкнений — не пропускає струм */
+      if (el.type === 'switch' && !el.closed) continue;
+      /* Згорілий запобіжник — розрив кола */
+      if (el.type === 'fuse' && el.blown) continue;
+      /* Вузол — всі дроти сходяться в одній точці 'c',
+         продовжуємо обхід з цієї ж точки (інші дроти вузла) */
+      if (el.type === 'junction') {
+        queue.push(nextContact);
+        continue;
+      }
+
+      const exitSide = nextSide === 'left' ? 'right' : 'left';
+      const exitNode = `${nextId}:${exitSide}`;
+      if (!visited.has(exitNode)) {
+        visited.add(exitNode);
+        queue.push(exitNode);
+      }
+    }
+  }
+
+  return false; /* шляху немає — коло не замкнуте */
+}
+
+/* ──────────────────────────────────────────────────────
+   ВИЗНАЧЕННЯ НАПРЯМКУ СТРУМУ — ОБХІД ГРАФА
+   ──────────────────────────────────────────────────────
+   BFS від «+» батареї визначає для кожного провідника:
+     forward = true  → крапки анімації рухаються від p1 до p2
+     forward = false → крапки рухаються від p2 до p1 (реверс)
+
+   SVG path завжди малюється від fromEl до toEl.
+   Якщо BFS прийшов у провідник «за течією» (fNode → tNode),
+   то напрямок анімації збігається з напрямком path → forward.
+   Якщо BFS прийшов «проти» (tNode → fNode) → reverse.
+   ────────────────────────────────────────────────────── */
+function buildCurrentDirections() {
+  const dirs    = {};
+  const battery = state.elements.find(e => e.type === 'battery');
+  if (!battery) return dirs;
+
+  const startNode = `${battery.id}:right`;
+  const visited   = new Set([startNode]);
+  const queue     = [startNode];
+
+  while (queue.length > 0) {
+    const node = queue.shift();
+
+    for (const conn of state.connections) {
+      const fNode = `${conn.fromId}:${conn.fromSide}`;
+      const tNode = `${conn.toId}:${conn.toSide}`;
+
+      if (fNode === node && !visited.has(tNode)) {
+        /* BFS іде від fromEl → toEl, збігається з path → НЕ реверс */
+        dirs[conn.id] = false;
+        visited.add(tNode);
+        const toEl = state.elements.find(e => e.id === conn.toId);
+        if (!toEl || toEl.type === 'battery') continue;
+        if (toEl.type === 'switch' && !toEl.closed) continue;
+        if (toEl.type === 'fuse' && toEl.blown) continue;
+        /* Вузол: продовжуємо з тієї ж точки (інші дроти вузла) */
+        if (toEl.type === 'junction') { queue.push(tNode); continue; }
+        const exitNode = `${conn.toId}:${conn.toSide === 'left' ? 'right' : 'left'}`;
+        if (!visited.has(exitNode)) { visited.add(exitNode); queue.push(exitNode); }
+
+      } else if (tNode === node && !visited.has(fNode)) {
+        /* BFS іде від toEl → fromEl, проти напрямку path → реверс */
+        dirs[conn.id] = true;
+        visited.add(fNode);
+        const fromEl = state.elements.find(e => e.id === conn.fromId);
+        if (!fromEl || fromEl.type === 'battery') continue;
+        if (fromEl.type === 'switch' && !fromEl.closed) continue;
+        if (fromEl.type === 'fuse' && fromEl.blown) continue;
+        if (fromEl.type === 'junction') { queue.push(fNode); continue; }
+        const exitNode = `${conn.fromId}:${conn.fromSide === 'left' ? 'right' : 'left'}`;
+        if (!visited.has(exitNode)) { visited.add(exitNode); queue.push(exitNode); }
+      }
+    }
+  }
+
+  /* Провідники поза замкнутим контуром — не анімуємо */
+  for (const conn of state.connections) {
+    if (!(conn.id in dirs)) dirs[conn.id] = null;
+  }
+
+  return dirs;
+}
+
+/* ──────────────────────────────────────────────────────
+   ТИП КОЛА
+   ────────────────────────────────────────────────────── */
+function setCircuitType(type) {
+  state.circuitType = type;
+  document.querySelectorAll('.type-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.ctype === type);
+  });
+  const names = { series: t('nameSeriesC'), parallel: t('nameParallelC'), mixed: t('nameMixedC') };
+  document.getElementById('s-type').textContent = names[type];
+  document.getElementById('status-circuit').textContent = `${t('sumType')}: ${names[type]}`;
+  updateSummary();
+}
+
+/* ──────────────────────────────────────────────────────
+   ПІДКАЗКИ ДЛЯ ПОЛІВ ВВОДУ
+   ────────────────────────────────────────────────────── */
+/* Формули для підказок (не локалізуються — універсальні) */
+const HINT_FORMULAS = {
+  R: 'R = U / I', U: 'U = I × R', I: 'I = U / R', EMF: 'U = EMF',
+};
+
+function showHint(param) {
+  const formula = HINT_FORMULAS[param];
+  if (!formula) return;
+  document.getElementById('hint-title').textContent   = t('hintTitle' + param);
+  document.getElementById('hint-text').textContent    = t('hintText' + param);
+  document.getElementById('hint-formula').textContent = formula;
+  document.getElementById('hint-step').textContent    = t('hintStep' + param);
+  document.getElementById('hint-modal').classList.add('open');
+}
+
+function closeHint() {
+  document.getElementById('hint-modal').classList.remove('open');
+}
+
+/* ──────────────────────────────────────────────────────
+   ДОПОМІЖНІ ФУНКЦІЇ
+   ────────────────────────────────────────────────────── */
+
+/* Підказка на порожньому полотні */
+function updateHint() {
+  document.getElementById('canvas-hint').style.display =
+    state.elements.length === 0 ? 'block' : 'none';
+}
+
+/* Оновлення рядка стану */
+function updateStatusBar() {
+  document.getElementById('status-elements').textContent =
+    `${t('sumCount')}: ${state.elements.length} | ${state.connections.length}`;
+}
+
+/* ──────────────────────────────────────────────────────
+   ОНОВЛЕННЯ ТАБЛИЦІ ПІДСУМКІВ
+   Викликається після кожної зміни параметрів елементів.
+   Перераховує R/U/I/P прямо з поточного стану — без
+   потреби натискати кнопку «Розрахувати».
+   ────────────────────────────────────────────────────── */
+function updateSummary() {
+  const count = state.elements.length;
+  document.getElementById('s-count').textContent = count;
+
+  const battery   = state.elements.find(e => e.type === 'battery');
+  const resistors = state.elements.filter(e =>
+    ['resistor','lamp'].includes(e.type) && e.R != null && e.R > 0
+  );
+
+  if (!battery || !battery.emf || resistors.length === 0) {
+    ['s-R','s-U','s-I','s-P'].forEach(id =>
+      document.getElementById(id).textContent = '—'
+    );
+    return;
+  }
+
+  /* Спробуємо топологічний аналіз */
+  const res = analyzeCircuit();
+  let R_total, I_total, P_total;
+  const U_total = battery.emf;
+
+  if (res) {
+    R_total = res.R_main || res.R_total;
+    I_total = res.I_total;
+    P_total = res.P_total;
+    const sImain = document.getElementById('s-Imain');
+    if (sImain) sImain.textContent =
+      res.I_main !== res.I_total ? res.I_main + ' ' + t('unitA') : '—';
+    const scBox = document.getElementById('s-shortcircuit');
+    if (scBox) {
+      if (res.shortElemNames && res.shortElemNames.length > 0) {
+        scBox.style.display = 'block';
+        scBox.innerHTML = `<b>${t('shortCircuitTitle')}</b><br>
+          ${t('shortCircuitText').replace('{names}', res.shortElemNames.join(', '))}<br>
+          I = ${res.I_short} ${t('unitA')}`;
+      } else {
+        scBox.style.display = 'none';
+      }
+    }
+  } else {
+    const sImain = document.getElementById('s-Imain');
+    if (sImain) sImain.textContent = '—';
+    const scBox = document.getElementById('s-shortcircuit');
+    if (scBox) scBox.style.display = 'none';
+    /* Запасний варіант за типом кола */
+    if (state.circuitType === 'series') {
+      R_total = resistors.reduce((s, e) => s + e.R, 0);
+    } else if (state.circuitType === 'parallel') {
+      const inv = resistors.reduce((s, e) => s + 1 / e.R, 0);
+      R_total = inv > 0 ? 1 / inv : 0;
+    } else {
+      const half    = Math.ceil(resistors.length / 2);
+      const serPart = resistors.slice(0, half).reduce((s, e) => s + e.R, 0);
+      const parInv  = resistors.slice(half).reduce((s, e) => s + 1 / e.R, 0);
+      R_total = serPart + (parInv > 0 ? 1 / parInv : 0);
+    }
+    R_total = +R_total.toFixed(2);
+    I_total = R_total > 0 ? +(U_total / R_total).toFixed(2) : 0;
+    P_total = +(U_total * I_total).toFixed(2);
+  }
+
+  document.getElementById('s-R').textContent = R_total + ' ' + t('unitOhm');
+  document.getElementById('s-U').textContent = U_total + ' ' + t('unitV');
+  document.getElementById('s-I').textContent = I_total + ' ' + t('unitA');
+  document.getElementById('s-P').textContent = P_total + ' W';
+}
+
+/* Повне очищення полотна */
+function clearCanvas() {
+  /* Видаляємо всі DOM-елементи зі схеми */
+  state.elements.forEach(e => {
+    const el = document.getElementById('elem-' + e.id);
+    if (el) el.remove();
+  });
+
+  /* Видаляємо кнопку видалення дроту якщо є */
+  const delBtn = document.getElementById('wire-del-btn');
+  if (delBtn) delBtn.remove();
+
+  /* Повністю скидаємо стан */
+  state.elements        = [];
+  state.connections     = [];
+  state.selectedId      = null;
+  state.selectedWireId  = null;
+  state.connectFrom     = null;
+  state.animating       = false;
+  state.wireDirections  = {};
+  state.counters        = { resistor:0, battery:0, lamp:0, switch:0, ammeter:0, voltmeter:0, rheostat:0, fuse:0, junction:0 };
+
+  /* Очищаємо SVG */
+  document.getElementById('circuit-svg').innerHTML = '';
+
+  /* Скидаємо таблицю підсумків */
+  ['s-R','s-U','s-I','s-P'].forEach(id =>
+    document.getElementById(id).textContent = '—'
+  );
+  document.getElementById('s-count').textContent = '0';
+
+  /* Скидаємо кнопку анімації */
+  const animBtnSpan = document.querySelector('button[onclick="toggleAnimation()"] span');
+  if (animBtnSpan) animBtnSpan.textContent = t('btnAnim');
+  document.getElementById('status-anim').textContent = t('statusAnimOff');
+
+  /* Скидаємо панель властивостей */
+  onCanvasClick();
+  updateHint();
+  updateStatusBar();
+  showToast(t('toastCleared'), 'ok');
+  pushHistory();
+}
+
+/* ──────────────────────────────────────────────────────
+   КОНТЕКСТНЕ МЕНЮ — правий клік на елементі
+   ────────────────────────────────────────────────────── */
+let ctxTargetId = null; // id елемента для якого відкрито меню
+
+function showCtxMenu(x, y, elemId) {
+  ctxTargetId = elemId;
+  const menu = document.getElementById('ctx-menu');
+  menu.style.left = x + 'px';
+  menu.style.top  = y + 'px';
+  menu.classList.add('open');
+}
+
+function closeCtxMenu() {
+  document.getElementById('ctx-menu').classList.remove('open');
+  ctxTargetId = null;
+}
+
+/* Дублювати елемент (з меню) */
+function ctxDuplicate() {
+  if (!ctxTargetId) return;
+  const orig = state.elements.find(e => e.id === ctxTargetId);
+  if (!orig) return;
+  closeCtxMenu();
+  /* Вузол дублюється через спеціальну функцію */
+  if (orig.type === 'junction') {
+    addJunctionAt(orig.x + 30, orig.y + 30);
+    pushHistory();
+    return;
+  }
+  addElement(orig.type, orig.x + 30, orig.y + 30);
+}
+
+/* Видалити елемент (з меню або Delete) */
+function ctxDelete() {
+  if (!ctxTargetId) ctxTargetId = state.selectedId;
+  deleteElementById(ctxTargetId);
+  closeCtxMenu();
+}
+
+function deleteSelectedElement() {
+  deleteElementById(state.selectedId);
+}
+
+function deleteElementById(id) {
+  if (!id) return;
+  // Видаляємо всі провідники пов'язані з цим елементом
+  state.connections = state.connections.filter(
+    c => c.fromId !== id && c.toId !== id
+  );
+  // Видаляємо DOM-вузол
+  const el = document.getElementById('elem-' + id);
+  if (el) el.remove();
+  // Видаляємо з масиву
+  state.elements = state.elements.filter(e => e.id !== id);
+
+  state.selectedId     = null;
+  state.selectedWireId = null;
+  const btn = document.getElementById('wire-del-btn');
+  if (btn) btn.remove();
+
+  drawWires();
+  updateHint();
+  updateStatusBar();
+  updateSummary();
+  onCanvasClick();
+  showToast(t('toastElemDeleted'), 'ok');
+  pushHistory();
+}
+
+/* Закриваємо контекстне меню при кліку поза ним */
+document.addEventListener('click', () => closeCtxMenu());
+
+/* ──────────────────────────────────────────────────────
+   ДІАГНОСТИКА ГРАФА З'ЄДНАНЬ
+   Показує як Union-Find бачить вузли схеми.
+   Допомагає виявити неправильні з'єднання.
+   ────────────────────────────────────────────────────── */
+function showGraphDebug() {
+  const battery = state.elements.find(e => e.type === 'battery');
+
+  /* Будуємо Union-Find (копія з analyzeCircuit) */
+  const par = {};
+  const uf  = x => { if (!par[x]) par[x]=x; return par[x]===x ? x : (par[x]=uf(par[x])); };
+  const uni = (a,b) => { par[uf(a)] = uf(b); };
+  state.connections.forEach(c => uni(`${c.fromId}:${c.fromSide}`, `${c.toId}:${c.toSide}`));
+  const nOf = (id, side) => uf(`${id}:${side}`);
+
+  /* Збираємо всі унікальні вузли */
+  const nodeNames = {};
+  const nodeElems = {};
+
+  const gnd   = battery ? nOf(battery.id,'left')  : null;
+  const vplus = battery ? nOf(battery.id,'right') : null;
+
+  /* Присвоюємо зрозумілі імена вузлам */
+  const nodeLabels = {};
+  let nodeCounter = 1;
+  const labelOf = n => {
+    if (n === gnd)   return '⏚ GND (0В)';
+    if (n === vplus) return `⊕ V+ (${battery?.emf}В)`;
+    if (!nodeLabels[n]) nodeLabels[n] = `N${nodeCounter++}`;
+    return nodeLabels[n];
+  };
+
+  let html = '';
+
+  /* З'єднання (провідники) */
+  html += `<b>${t('graphWires')}</b><br>`;
+  state.connections.forEach(c => {
+    const fromEl = state.elements.find(e => e.id === c.fromId);
+    const toEl   = state.elements.find(e => e.id === c.toId);
+    const fLabel = fromEl?.label || fromEl?.type || c.fromId;
+    const tLabel = toEl?.label   || toEl?.type   || c.toId;
+    html += `${fLabel}.${c.fromSide} ─── ${tLabel}.${c.toSide}<br>`;
+    html += `&nbsp;&nbsp;→ ${t('graphNode')}: ${labelOf(nOf(c.fromId, c.fromSide))}<br>`;
+  });
+
+  /* Елементи і їх вузли */
+  html += `<br><b>${t('graphNodes')}</b><br>`;
+  state.elements.filter(e => e.type !== 'battery').forEach(e => {
+    const nL = nOf(e.id,'left');
+    const nR = nOf(e.id,'right');
+    const Rval = e.type === 'switch' ? (e.closed ? '≈0' : '∞') : (e.R ?? '?');
+    html += `<b>${e.label}</b> (R=${Rval}${t('unitOhm')})<br>`;
+    html += `&nbsp;&nbsp;${t('graphLeft')} → ${labelOf(nL)}<br>`;
+    html += `&nbsp;&nbsp;${t('graphRight')} → ${labelOf(nR)}<br>`;
+    if (nL === nR)
+      html += `&nbsp;&nbsp;<span style="color:var(--danger)">${t('graphSameNode')}</span><br>`;
+    const otherElems = state.elements.filter(x =>
+      x.id !== e.id && ['resistor','lamp','switch','ammeter'].includes(x.type)
+    );
+    if (otherElems.length > 0 &&
+        ((nL===gnd && nR===vplus)||(nL===vplus && nR===gnd)))
+      html += `&nbsp;&nbsp;<span style="color:var(--danger)">${t('graphParallel')}</span><br>`;
+  });
+
+  if (battery) {
+    html += `<br><b>${t('graphBattery')} ${battery.label} ──</b><br>`;
+    html += `&nbsp;&nbsp;«−» ${t('graphLeft')} → ${labelOf(gnd)}<br>`;
+    html += `&nbsp;&nbsp;«+» ${t('graphRight')} → ${labelOf(vplus)}<br>`;
+  }
+
+  document.getElementById('graph-content').innerHTML = html;
+  document.getElementById('graph-modal').classList.add('open');
+}
+
+/* Спливаюче повідомлення (toast) */
+function showToast(msg, type) {
+  // Видаляємо попередній toast якщо є
+  const old = document.getElementById('toast');
+  if (old) old.remove();
+
+  const toast = document.createElement('div');
+  toast.id = 'toast';
+  toast.textContent = msg;
+  toast.style.cssText = `
+    position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+    background: ${type === 'ok' ? 'var(--success)' : 'var(--danger)'};
+    color: white; padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; z-index: 200; box-shadow: var(--shadow);
+    transition: opacity 0.3s;
+  `;
+  document.body.appendChild(toast);
+  // Автоматично ховаємо через 3 секунди
+  setTimeout(() => { toast.style.opacity = '0'; }, 2800);
+  setTimeout(() => toast.remove(), 3100);
+}
+
+/* ──────────────────────────────────────────────────────
+   КОНСТАНТИ РОЗМІРІВ ЕЛЕМЕНТІВ НА ПОЛОТНІ
+   Використовуються і для SVG і для розрахунку координат
+   кінців провідника — щоб дріт зупинявся РІВНО на точці.
+
+   ELEM_W  — повна ширина div елемента (SVG + відступи)
+   CONN_Y  — вертикальна позиція контактних точок (від top div)
+   CONN_LEFT_X  — x лівої точки відносно elem.x
+   CONN_RIGHT_X — x правої точки відносно elem.x
+   ────────────────────────────────────────────────────── */
+const ELEM_W        = 120; // ширина SVG viewBox елемента
+const CONN_Y        = 30;  // вертикаль точок підключення (середина елемента)
+const CONN_LEFT_X   = 0;   // ліва точка — лівий край SVG
+const CONN_RIGHT_X  = 120; // права точка — правий край SVG
+
+/* Повертає абсолютні координати контактної точки елемента.
+   Враховує обертання: при rot=90 ліва точка стає верхньою,
+   права — нижньою (елемент повертається навколо центру). */
+function connPoint(elem, side) {
+  /* Вузол — усі контакти в центрі крапки (20×20) */
+  if (elem.type === 'junction') {
+    return { x: elem.x + 15, y: elem.y + 15 };
+  }
+
+  /* Центр елемента */
+  const cx = elem.x + ELEM_W / 2;
+  const cy = elem.y + CONN_Y;
+
+  if (elem.rot === 90) {
+    /* Вертикальний: left → верх, right → низ */
+    if (side === 'left')  return { x: cx, y: cy - ELEM_W / 2 };
+    else                  return { x: cx, y: cy + ELEM_W / 2 };
+  }
+  /* Горизонтальний (за замовчуванням) */
+  return {
+    x: elem.x + (side === 'left' ? CONN_LEFT_X : CONN_RIGHT_X),
+    y: elem.y + CONN_Y,
+  };
+}
+/* ──────────────────────────────────────────────────────
+   ІНІЦІАЛІЗАЦІЯ ЗАСТОСУНКУ
+   ────────────────────────────────────────────────────── */
+setLanguage('uk');   /* Українська за замовчуванням */
+updateHint();
+updateStatusBar();
+pushHistory();       /* початковий (порожній) стан для Undo */
+updateUndoRedoButtons();
+</script>
+</body>
+</html>

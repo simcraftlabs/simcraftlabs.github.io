@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Визначення питомої теплоти плавлення льоду</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #764ba2;
+    height: 100vh; overflow: hidden;
+    display: flex; flex-direction: column;
+}
+.container {
+    width: 100vw; height: 100vh; background: white;
+    display: flex; flex-direction: column; overflow: hidden;
+}
+.header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white; padding: 8px 20px; text-align: center;
+}
+.header h1 { font-size: 1.1em; margin-bottom: 2px; }
+.header p { font-size: 0.75em; opacity: 0.9; }
+.mode-toggle { display: flex; gap: 8px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+.mode-btn {
+    background: rgba(255,255,255,0.3); color: white; border: 2px solid white;
+    padding: 5px 12px; border-radius: 20px; cursor: pointer; font-size: 0.8em;
+}
+.mode-btn.active { background: white; color: #667eea; }
+.lang-toggle { position: absolute; top: 8px; right: 15px; display: flex; gap: 5px; }
+.lang-btn { background: rgba(255,255,255,0.3); color: white; border: 1px solid white; padding: 3px 10px; border-radius: 12px; cursor: pointer; font-size: 0.75em; }
+.lang-btn.active { background: white; color: #667eea; }
+.header { position: relative; }
+.content { flex: 1; display: flex; overflow: hidden; }
+.lab-area { flex: 2; padding: 15px; overflow-y: auto; background: #f8f9fa; }
+.sidebar { flex: 1; background: white; border-left: 2px solid #e0e0e0; padding: 15px; overflow-y: auto; }
+.step { display: none; }
+.step.active { display: block; }
+.equipment-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.equipment-item { background: white; padding: 10px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-size: 0.85em; }
+.equipment-icon { font-size: 2em; margin-bottom: 5px; }
+.safety-rules { background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 12px; margin: 10px 0; }
+.safety-rules h3 { color: #856404; margin-bottom: 8px; font-size: 1em; }
+.safety-rules ul { margin-left: 20px; font-size: 0.9em; }
+.safety-rules li { margin: 5px 0; }
+.btn { background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 0.95em; margin: 5px; }
+.btn:hover:not(:disabled) { background: #5568d3; }
+.btn:disabled { background: #ccc; cursor: not-allowed; opacity: 0.6; }
+.cylinder { width: 100px; height: 200px; background: #e3f2fd; border: 3px solid #333; border-radius: 0 0 10px 10px; position: relative; margin: 20px auto; }
+.water-level { position: absolute; bottom: 0; width: 100%; background: rgba(33, 150, 243, 0.6); border-radius: 0 0 7px 7px; transition: height 0.5s; }
+.scale { position: absolute; right: -30px; top: 0; height: 100%; font-size: 0.7em; }
+.scale div { position: absolute; right: 0; }
+.calorimeter { width: 150px; height: 150px; background: #bdbdbd; border: 3px solid #666; border-radius: 10px; margin: 20px auto; position: relative; display: flex; align-items: center; justify-content: center; }
+.ice-cube { width: 40px; height: 40px; background: #b3e5fc; border: 2px solid #0288d1; border-radius: 5px; cursor: pointer; position: absolute; top: 50px; left: 50%; transform: translateX(-50%); animation: float 2s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-10px); } }
+.ice-cube.melting { animation: melt 3s forwards; }
+@keyframes melt { 0% { opacity: 1; } 100% { opacity: 0; transform: scale(0.5); } }
+.thermometer { width: 20px; height: 100px; background: #ff5252; border: 2px solid #333; border-radius: 10px; margin: 10px auto; }
+.temp-display { text-align: center; font-size: 1.2em; font-weight: bold; margin: 10px 0; }
+input[type="range"] { width: 100%; margin: 10px 0; }
+input[type="number"] { width: 100px; padding: 8px; border: 2px solid #ddd; border-radius: 4px; font-size: 1em; }
+.progress { display: flex; justify-content: space-between; margin-bottom: 15px; padding: 8px 10px 0; }
+.progress-step { flex: 1; text-align: center; padding: 8px; background: #e0e0e0; margin: 0 2px; border-radius: 4px; font-size: 0.8em; }
+.progress-step.completed { background: #4caf50; color: white; }
+.progress-step.current { background: #667eea; color: white; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.9em; }
+th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+th { background: #667eea; color: white; }
+.var { font-style: italic; }
+.result-box { background: #e8f5e9; border: 2px solid #4caf50; border-radius: 8px; padding: 12px; margin: 10px 0; }
+.reflection-target { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 0; }
+.reflection-item { text-align: center; padding: 10px; }
+.reflection-item input[type="radio"] { margin: 5px; }
+footer { background: #f0f0f0; padding: 8px 15px; font-size: 0.75em; color: #666; text-align: center; border-top: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="lang-toggle">
+            <button class="lang-btn" id="langEn">EN</button>
+            <button class="lang-btn active" id="langUk">UA</button>
+        </div>
+        <h1 id="t_title">Virtual Lab: Determining the Specific Heat of Fusion of Ice</h1>
+        <p id="t_subtitle">Interactive experiment on thermal phenomena</p>
+        <div class="mode-toggle">
+            <button class="mode-btn active" id="modeVirtual">🖥️ <span id="t_modeVirtual">Virtual Experiment</span></button>
+            <button class="mode-btn" id="modeLab">📋 <span id="t_modeLab">Lab Work</span></button>
+        </div>
+    </div>
+    <div class="progress">
+        <div class="progress-step current" id="t_prog1">Preparation</div>
+        <div class="progress-step" id="t_prog2">Experiment</div>
+        <div class="progress-step" id="t_prog3">Calculation</div>
+        <div class="progress-step" id="t_prog4">Results</div>
+        <div class="progress-step" id="t_prog5">Reflection</div>
+    </div>
+    <div class="content">
+        <div class="lab-area">
+            <div class="step active" id="step1">
+                <h2 id="t_prepTitle">Preparation for the Experiment</h2>
+                <p><strong id="t_goalLabel">Goal:</strong> <span id="t_goalText">Determine the specific heat of fusion of ice using the heat balance equation.</span></p>
+                <h3 style="margin-top:15px;" id="t_equipTitle">Equipment:</h3>
+                <div class="equipment-grid">
+                    <div class="equipment-item"><div class="equipment-icon">🧪</div><div id="t_eq1">Calorimeter</div></div>
+                    <div class="equipment-item"><div class="equipment-icon">📏</div><div id="t_eq2">Measuring cylinder</div></div>
+                    <div class="equipment-item"><div class="equipment-icon">🌡️</div><div id="t_eq3">Thermometer</div></div>
+                    <div class="equipment-item"><div class="equipment-icon">💧</div><div id="t_eq4">Cup of warm water</div></div>
+                    <div class="equipment-item"><div class="equipment-icon">🧊</div><div id="t_eq5">Ice</div></div>
+                    <div class="equipment-item"><div class="equipment-icon">🥄</div><div id="t_eq6">Stirrer</div></div>
+                </div>
+                <div class="safety-rules">
+                    <h3 id="t_safetyTitle">⚠️ Safety Rules</h3>
+                    <ul>
+                        <li id="t_safety1">Do not touch a damaged thermometer!</li>
+                        <li id="t_safety2">Be careful when working with hot water!</li>
+                        <li id="t_safety3">Use equipment carefully!</li>
+                    </ul>
+                    <label style="display:block; margin-top:10px; cursor:pointer;">
+                        <input type="checkbox" id="safetyCheck"> <span id="t_safetyConfirm">I have read the safety rules</span>
+                    </label>
+                </div>
+                <button class="btn" id="btnStart" disabled>Start Experiment</button>
+            </div>
+            <div class="step" id="step2">
+                <h2 id="t_expTitle">Experimental Part</h2>
+                <div id="phase1">
+                    <h3 id="t_p1title">Step 1: Measuring the initial volume of water</h3>
+                    <p id="t_p1desc">Pour water into the measuring cylinder (100–150 ml)</p>
+                    <div class="cylinder">
+                        <div class="water-level" id="water1"></div>
+                        <div class="scale">
+                            <div style="top:0">150 <span class="t_ml">ml</span></div>
+                            <div style="top:33%">100 <span class="t_ml">ml</span></div>
+                            <div style="top:67%">50 <span class="t_ml">ml</span></div>
+                            <div style="top:100%">0 <span class="t_ml">ml</span></div>
+                        </div>
+                    </div>
+                    <input type="range" min="100" max="150" value="125" id="vol1">
+                    <div class="temp-display"><span class="var">V</span><sub class="t_water_sub">water</sub> = <span id="vol1Display">125</span> <span class="t_ml">ml</span></div>
+                    <button class="btn" id="btnVol1">Confirm Volume</button>
+                </div>
+                <div id="phase2" style="display:none;">
+                    <h3 id="t_p2title">Step 2: Preparing the calorimeter</h3>
+                    <p id="t_p2desc">Pour water into the calorimeter and measure the temperature</p>
+                    <div class="calorimeter"><div style="color:#666;font-size:0.9em;" id="t_calWater">Calorimeter with water</div></div>
+                    <label><span id="t_p2label">Initial water temperature</span> <span class="var">t</span><sub>0</sub>:</label>
+                    <input type="number" min="20" max="60" value="40" id="temp0"> °C<br><br>
+                    <button class="btn" id="btnTemp0">Confirm Temperature</button>
+                </div>
+                <div id="phase3" style="display:none;">
+                    <h3 id="t_p3title">Step 3: Adding ice</h3>
+                    <p id="iceText">Place ice into the calorimeter (click on the ice cube)</p>
+                    <div class="calorimeter"><div class="ice-cube" id="ice"></div></div>
+                    <div id="iceMassBox" style="display:none; text-align:center; margin-top:10px;">
+                        <label><span id="t_iceMassLabel">Mass of added ice</span> <span class="var">m</span><sub class="t_ice_sub">ice</sub>:</label>
+                        <input type="number" min="10" max="80" value="40" id="iceMass"> <span class="t_g">g</span><br><br>
+                    </div>
+                    <div id="iceOk" style="display:none; text-align:center; margin-top:10px;">
+                        <p id="t_iceAdded">✓ Ice added to the calorimeter</p>
+                        <button class="btn" id="btnMelt">Start Stirring</button>
+                    </div>
+                </div>
+                <div id="phase4" style="display:none;">
+                    <h3 id="t_p4title">Step 4: Observing melting</h3>
+                    <p id="t_p4desc">Stir the water until thermal equilibrium is reached</p>
+                    <div class="calorimeter"><div class="ice-cube melting"></div></div>
+                    <p style="text-align:center; margin-top:10px;" id="t_melting">⏳ Ice is melting... Please wait</p>
+                </div>
+                <div id="phase5" style="display:none;">
+                    <h3 id="t_p5title">Step 5: Final temperature</h3>
+                    <p id="tempFText">Measure the final temperature of the mixture</p>
+                    <div class="thermometer"></div>
+                    <div id="tempFInputBox">
+                        <label><span id="t_tempFLabel">Final temperature</span> <span class="var">t</span>:</label>
+                        <input type="number" min="0" max="40" value="15" id="tempF"> °C<br><br>
+                    </div>
+                    <div id="tempFResultBox" style="display:none;">
+                        <div class="temp-display"><span id="t_computed">Computer calculated</span>: <span class="var">t</span> = <span id="tempFResult">0</span> °C</div>
+                    </div>
+                    <button class="btn" id="btnTempF">Confirm Temperature</button>
+                </div>
+                <div id="phase6" style="display:none;">
+                    <h3 id="t_p6title">Step 6: Final volume measurement</h3>
+                    <p id="t_p6desc">Pour the mixture back into the measuring cylinder</p>
+                    <div class="cylinder">
+                        <div class="water-level" id="water2"></div>
+                        <div class="scale">
+                            <div style="top:0">200 <span class="t_ml">ml</span></div>
+                            <div style="top:50%">100 <span class="t_ml">ml</span></div>
+                            <div style="top:100%">0 <span class="t_ml">ml</span></div>
+                        </div>
+                    </div>
+                    <input type="range" min="100" max="200" value="150" id="vol2">
+                    <div class="temp-display"><span class="var">V</span> = <span id="vol2Display">150</span> <span class="t_ml">ml</span></div>
+                    <button class="btn" id="btnVol2">Finish Measurement</button>
+                </div>
+            </div>
+            <div class="step" id="step3">
+                <h2 id="t_calcTitle">Calculation Module</h2>
+                <div id="calc"></div>
+                <button class="btn" id="btnCalc">View Results</button>
+            </div>
+            <div class="step" id="step4">
+                <h2 id="t_resTitle">Experiment Results</h2>
+                <div id="res"></div>
+                <button class="btn" id="btnRes">Reflection</button>
+                <button class="btn" id="btnRestart1" style="background:#ff9800;">Repeat Experiment</button>
+            </div>
+            <div class="step" id="step5">
+                <h2 id="t_reflTitle">Reflection</h2>
+                <p id="t_reflDesc">Rate your work on a scale from 1 to 5:</p>
+                <div class="reflection-target">
+                    <div class="reflection-item">
+                        <h4 id="t_refl1">Clarity</h4>
+                        <div>
+                            <label><input type="radio" name="clarity" value="1"> 1</label>
+                            <label><input type="radio" name="clarity" value="2"> 2</label>
+                            <label><input type="radio" name="clarity" value="3"> 3</label>
+                            <label><input type="radio" name="clarity" value="4"> 4</label>
+                            <label><input type="radio" name="clarity" value="5"> 5</label>
+                        </div>
+                    </div>
+                    <div class="reflection-item">
+                        <h4 id="t_refl2">Interest</h4>
+                        <div>
+                            <label><input type="radio" name="interest" value="1"> 1</label>
+                            <label><input type="radio" name="interest" value="2"> 2</label>
+                            <label><input type="radio" name="interest" value="3"> 3</label>
+                            <label><input type="radio" name="interest" value="4"> 4</label>
+                            <label><input type="radio" name="interest" value="5"> 5</label>
+                        </div>
+                    </div>
+                    <div class="reflection-item">
+                        <h4 id="t_refl3">Difficulty</h4>
+                        <div>
+                            <label><input type="radio" name="difficulty" value="1"> 1</label>
+                            <label><input type="radio" name="difficulty" value="2"> 2</label>
+                            <label><input type="radio" name="difficulty" value="3"> 3</label>
+                            <label><input type="radio" name="difficulty" value="4"> 4</label>
+                            <label><input type="radio" name="difficulty" value="5"> 5</label>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:20px;">
+                    <button class="btn" id="btnFinal">Finish Work</button>
+                    <button class="btn" id="btnRestart2" style="background:#ff9800;">Start Over</button>
+                </div>
+                <div id="thanks" style="display:none; margin-top:20px; text-align:center;">
+                    <h3 style="color:#4caf50;" id="t_thanks">Thank you for completing the virtual lab work! 🎓</h3>
+                </div>
+            </div>
+        </div>
+        <div class="sidebar">
+            <h3 id="t_refTitle">Reference Information</h3>
+            <p style="font-size:0.85em; margin:10px 0;">
+                <strong id="t_constants">Constants:</strong><br>
+                <span id="t_density">Water density</span>: ρ = 1000 kg/m³<br>
+                <span id="t_heatCap">Specific heat capacity</span>: <span class="var">c</span> = 4200 J/(kg·°C)<br>
+                <span id="t_tableVal">Table value</span>: λ = 332 kJ/kg
+            </p>
+            <div id="sidebar" style="margin-top:15px; font-size:0.85em;"></div>
+        </div>
+    </div>
+    <footer id="t_footer">
+        <strong>🖥️ Virtual Experiment:</strong> values are calculated automatically (error ≈ 0%) &nbsp;|&nbsp;
+        <strong>📋 Lab Work:</strong> you enter your own measured data, error depends on measurement accuracy
+    </footer>
+</div>
+<script>
+var step = 1;
+var mode = 'virtual';
+var lang = 'uk';
+var data = {V1:0, t0:0, tF:0, V2:0, mIce:0, m1:0, m2:0, mI:0, lam:0};
+var RHO = 1000, C = 4200, LAM = 332000;
+
+var TR = {
+    en: {
+        title: "Virtual Lab: Determining the Specific Heat of Fusion of Ice",
+        subtitle: "Interactive experiment on thermal phenomena",
+        modeVirtual: "Virtual Experiment",
+        modeLab: "Lab Work",
+        prog1: "Preparation", prog2: "Experiment", prog3: "Calculation", prog4: "Results", prog5: "Reflection",
+        prepTitle: "Preparation for the Experiment",
+        goalLabel: "Goal:",
+        goalText: "Determine the specific heat of fusion of ice using the heat balance equation.",
+        equipTitle: "Equipment:",
+        eq1: "Calorimeter", eq2: "Measuring cylinder", eq3: "Thermometer", eq4: "Cup of warm water", eq5: "Ice", eq6: "Stirrer",
+        safetyTitle: "⚠️ Safety Rules",
+        safety1: "Do not touch a damaged thermometer!",
+        safety2: "Be careful when working with hot water!",
+        safety3: "Use equipment carefully!",
+        safetyConfirm: "I have read the safety rules",
+        btnStart: "Start Experiment",
+        expTitle: "Experimental Part",
+        p1title: "Step 1: Measuring the initial volume of water",
+        p1desc: "Pour water into the measuring cylinder (100–150 ml)",
+        btnVol1: "Confirm Volume",
+        p2title: "Step 2: Preparing the calorimeter",
+        p2desc: "Pour water into the calorimeter and measure the temperature",
+        calWater: "Calorimeter with water",
+        p2label: "Initial water temperature",
+        btnTemp0: "Confirm Temperature",
+        p3title: "Step 3: Adding ice",
+        iceTextLab: "Place ice into the calorimeter (click on the ice cube)",
+        iceTextVirt: "Set the ice mass and place it into the calorimeter (click on the ice cube)",
+        iceMassLabel: "Mass of added ice",
+        iceAdded: "✓ Ice added to the calorimeter",
+        btnMelt: "Start Stirring",
+        p4title: "Step 4: Observing melting",
+        p4desc: "Stir the water until thermal equilibrium is reached",
+        melting: "⏳ Ice is melting... Please wait",
+        p5title: "Step 5: Final temperature",
+        tempFTextLab: "Measure the final temperature of the mixture",
+        tempFTextVirt: "The computer modeled the melting process using the heat balance equation:",
+        tempFLabel: "Final temperature",
+        computed: "Computer calculated",
+        btnTempF: "Confirm Temperature",
+        p6title: "Step 6: Final volume measurement",
+        p6desc: "Pour the mixture back into the measuring cylinder",
+        btnVol2: "Finish Measurement",
+        calcTitle: "Calculation Module",
+        btnCalc: "View Results",
+        resTitle: "Experiment Results",
+        btnRes: "Reflection",
+        btnRestart1: "Repeat Experiment",
+        reflTitle: "Reflection",
+        reflDesc: "Rate your work on a scale from 1 to 5:",
+        refl1: "Clarity", refl2: "Interest", refl3: "Difficulty",
+        btnFinal: "Finish Work",
+        btnRestart2: "Start Over",
+        thanks: "Thank you for completing the virtual lab work! 🎓",
+        refTitle: "Reference Information",
+        constants: "Constants:",
+        density: "Water density",
+        heatCap: "Specific heat capacity",
+        tableVal: "Table value",
+        footer: '<strong>🖥️ Virtual Experiment:</strong> values are calculated automatically (error ≈ 0%) &nbsp;|&nbsp; <strong>📋 Lab Work:</strong> you enter your own measured data, error depends on measurement accuracy',
+        ml: "ml", g: "g", water_sub: "water", ice_sub: "ice",
+        errTempHigh: "Error! The final temperature cannot be greater than or equal to the initial temperature!",
+        errVol: "Error! The total volume cannot be less than or equal to the initial water volume!",
+        errMass: "Error! The ice mass turned out to be negative or zero!",
+        currentData: "Current data:",
+        calcHead: "Step-by-step calculations:",
+        calc1: "1. Mass of initial water:",
+        calc2: "2. Total mass after adding ice:",
+        calc3: "3. Mass of ice:",
+        calc4: "4. Specific heat of fusion of ice:",
+        measTable: "Table of measured values:",
+        calcTable: "Table of calculated parameters:",
+        colQuantity: "Quantity", colValue: "Value", colUnit: "Unit", colParam: "Parameter",
+        conclusion: "Conclusion",
+        expValue: "Experimental value:",
+        tableValue: "Table value:",
+        relError: "Relative error:",
+        errOk: "✓ Result is within acceptable error!",
+        errBad: "⚠ Error exceeds 10%. Try repeating the experiment.",
+        uMl: "ml", uC: "°C", uKg: "kg", uKJ: "kJ/kg"
+    },
+    uk: {
+        title: "Віртуальна лабораторія: Визначення питомої теплоти плавлення льоду",
+        subtitle: "Інтерактивний експеримент з теплових явищ",
+        modeVirtual: "Віртуальний експеримент",
+        modeLab: "Лабораторна робота",
+        prog1: "Підготовка", prog2: "Експеримент", prog3: "Обчислення", prog4: "Результати", prog5: "Рефлексія",
+        prepTitle: "Підготовка до експерименту",
+        goalLabel: "Мета роботи:",
+        goalText: "Визначити питому теплоту плавлення льоду за рівнянням теплового балансу.",
+        equipTitle: "Обладнання:",
+        eq1: "Калориметр", eq2: "Мірний циліндр", eq3: "Термометр", eq4: "Склянка теплої води", eq5: "Лід", eq6: "Мішалка",
+        safetyTitle: "⚠️ Техніка безпеки",
+        safety1: "Не торкайтеся ушкодженого термометра!",
+        safety2: "Будьте обережні при роботі з гарячою водою!",
+        safety3: "Використовуйте обладнання акуратно!",
+        safetyConfirm: "Я ознайомився з технікою безпеки",
+        btnStart: "Почати експеримент",
+        expTitle: "Експериментальна частина",
+        p1title: "Крок 1: Вимірювання початкового об'єму води",
+        p1desc: "Налийте воду в мірний циліндр (100–150 мл)",
+        btnVol1: "Підтвердити об'єм",
+        p2title: "Крок 2: Підготовка калориметра",
+        p2desc: "Перелийте воду в калориметр та виміряйте температуру",
+        calWater: "Калориметр з водою",
+        p2label: "Початкова температура води",
+        btnTemp0: "Підтвердити температуру",
+        p3title: "Крок 3: Додавання льоду",
+        iceTextLab: "Помістіть лід в калориметр (клацніть на льодинку)",
+        iceTextVirt: "Задайте масу льоду і помістіть його в калориметр (клацніть на льодинку)",
+        iceMassLabel: "Маса доданого льоду",
+        iceAdded: "✓ Лід додано до калориметра",
+        btnMelt: "Почати перемішування",
+        p4title: "Крок 4: Спостереження за таненням",
+        p4desc: "Перемішуйте воду до встановлення теплової рівноваги",
+        melting: "⏳ Лід тане... Зачекайте",
+        p5title: "Крок 5: Кінцева температура",
+        tempFTextLab: "Виміряйте кінцеву температуру суміші",
+        tempFTextVirt: "Комп'ютер змоделював процес плавлення за рівнянням теплового балансу:",
+        tempFLabel: "Кінцева температура",
+        computed: "Комп'ютер розрахував",
+        btnTempF: "Підтвердити температуру",
+        p6title: "Крок 6: Фінальне вимірювання об'єму",
+        p6desc: "Перелийте суміш назад в мірний циліндр",
+        btnVol2: "Завершити вимірювання",
+        calcTitle: "Обчислювальний модуль",
+        btnCalc: "Переглянути результати",
+        resTitle: "Результати експерименту",
+        btnRes: "Рефлексія",
+        btnRestart1: "Повторити експеримент",
+        reflTitle: "Рефлексія",
+        reflDesc: "Оцініть свою роботу за шкалою від 1 до 5:",
+        refl1: "Зрозумілість", refl2: "Цікавість", refl3: "Труднощі",
+        btnFinal: "Завершити роботу",
+        btnRestart2: "Почати заново",
+        thanks: "Дякуємо за проходження віртуальної лабораторної роботи! 🎓",
+        refTitle: "Довідкова інформація",
+        constants: "Константи:",
+        density: "Густина води",
+        heatCap: "Питома теплоємність",
+        tableVal: "Табличне значення",
+        footer: '<strong>🖥️ Віртуальний експеримент:</strong> числа генеруються автоматично (похибка ≈ 0%) &nbsp;|&nbsp; <strong>📋 Лабораторна робота:</strong> ви вводите дані самі, похибка залежить від точності значень',
+        ml: "мл", g: "г", water_sub: "води", ice_sub: "льоду",
+        errTempHigh: "Помилка! Кінцева температура не може бути більшою або рівною початковій!",
+        errVol: "Помилка! Загальний об'єм не може бути меншим або рівним початковому об'єму води!",
+        errMass: "Помилка! Маса льоду виявилася від'ємною або нульовою!",
+        currentData: "Поточні дані:",
+        calcHead: "Покрокові обчислення:",
+        calc1: "1. Маса початкової води:",
+        calc2: "2. Загальна маса після додавання льоду:",
+        calc3: "3. Маса льоду:",
+        calc4: "4. Питома теплота плавлення льоду:",
+        measTable: "Таблиця вимірюваних величин:",
+        calcTable: "Таблиця розрахованих параметрів:",
+        colQuantity: "Величина", colValue: "Значення", colUnit: "Одиниця", colParam: "Параметр",
+        conclusion: "Висновок",
+        expValue: "Експериментальне значення:",
+        tableValue: "Табличне значення:",
+        relError: "Відносна похибка:",
+        errOk: "✓ Результат в межах допустимої похибки!",
+        errBad: "⚠ Похибка перевищує 10%. Спробуйте повторити експеримент.",
+        uMl: "мл", uC: "°C", uKg: "кг", uKJ: "кДж/кг"
+    }
+};
+
+function T() { return TR[lang]; }
+
+function $(id) { return document.getElementById(id); }
+
+function setText(id, txt) { var el = $(id); if (el) el.textContent = txt; }
+
+function applyLang() {
+    var t = T();
+    document.documentElement.lang = lang;
+    setText('t_title', t.title);
+    setText('t_subtitle', t.subtitle);
+    setText('t_modeVirtual', t.modeVirtual);
+    setText('t_modeLab', t.modeLab);
+    setText('t_prog1', t.prog1); setText('t_prog2', t.prog2); setText('t_prog3', t.prog3);
+    setText('t_prog4', t.prog4); setText('t_prog5', t.prog5);
+    setText('t_prepTitle', t.prepTitle);
+    setText('t_goalLabel', t.goalLabel);
+    setText('t_goalText', t.goalText);
+    setText('t_equipTitle', t.equipTitle);
+    setText('t_eq1', t.eq1); setText('t_eq2', t.eq2); setText('t_eq3', t.eq3);
+    setText('t_eq4', t.eq4); setText('t_eq5', t.eq5); setText('t_eq6', t.eq6);
+    setText('t_safetyTitle', t.safetyTitle);
+    setText('t_safety1', t.safety1); setText('t_safety2', t.safety2); setText('t_safety3', t.safety3);
+    setText('t_safetyConfirm', t.safetyConfirm);
+    setText('btnStart', t.btnStart);
+    setText('t_expTitle', t.expTitle);
+    setText('t_p1title', t.p1title); setText('t_p1desc', t.p1desc);
+    setText('btnVol1', t.btnVol1);
+    setText('t_p2title', t.p2title); setText('t_p2desc', t.p2desc);
+    setText('t_calWater', t.calWater); setText('t_p2label', t.p2label);
+    setText('btnTemp0', t.btnTemp0);
+    setText('t_p3title', t.p3title);
+    setText('t_iceMassLabel', t.iceMassLabel);
+    setText('t_iceAdded', t.iceAdded);
+    setText('btnMelt', t.btnMelt);
+    setText('t_p4title', t.p4title); setText('t_p4desc', t.p4desc); setText('t_melting', t.melting);
+    setText('t_p5title', t.p5title);
+    setText('t_tempFLabel', t.tempFLabel);
+    setText('t_computed', t.computed);
+    setText('btnTempF', t.btnTempF);
+    setText('t_p6title', t.p6title); setText('t_p6desc', t.p6desc);
+    setText('btnVol2', t.btnVol2);
+    setText('t_calcTitle', t.calcTitle);
+    setText('btnCalc', t.btnCalc);
+    setText('t_resTitle', t.resTitle);
+    setText('btnRes', t.btnRes);
+    setText('btnRestart1', t.btnRestart1);
+    setText('t_reflTitle', t.reflTitle); setText('t_reflDesc', t.reflDesc);
+    setText('t_refl1', t.refl1); setText('t_refl2', t.refl2); setText('t_refl3', t.refl3);
+    setText('btnFinal', t.btnFinal);
+    setText('btnRestart2', t.btnRestart2);
+    setText('t_thanks', t.thanks);
+    setText('t_refTitle', t.refTitle);
+    setText('t_constants', t.constants);
+    setText('t_density', t.density); setText('t_heatCap', t.heatCap); setText('t_tableVal', t.tableVal);
+    $('t_footer').innerHTML = t.footer;
+    // units
+    var mls = document.querySelectorAll('.t_ml');
+    for (var i = 0; i < mls.length; i++) mls[i].textContent = t.ml;
+    var gs = document.querySelectorAll('.t_g');
+    for (var i = 0; i < gs.length; i++) gs[i].textContent = t.g;
+    var ws = document.querySelectorAll('.t_water_sub');
+    for (var i = 0; i < ws.length; i++) ws[i].textContent = t.water_sub;
+    var ics = document.querySelectorAll('.t_ice_sub');
+    for (var i = 0; i < ics.length; i++) ics[i].textContent = t.ice_sub;
+    // ice text залежить від режиму
+    setText('iceText', mode === 'virtual' ? t.iceTextVirt : t.iceTextLab);
+    // оновити динамічні блоки
+    upSide();
+    if (data.lam > 0) { showCalc(); showRes(); }
+}
+
+function setEn() {
+    lang = 'en';
+    $('langEn').classList.add('active');
+    $('langUk').classList.remove('active');
+    applyLang();
+}
+
+function setUk() {
+    lang = 'uk';
+    $('langUk').classList.add('active');
+    $('langEn').classList.remove('active');
+    applyLang();
+}
+
+function upProg() {
+    var s = document.querySelectorAll('.progress-step');
+    for (var i = 0; i < s.length; i++) {
+        s[i].classList.remove('current', 'completed');
+        if (i < step - 1) s[i].classList.add('completed');
+        else if (i === step - 1) s[i].classList.add('current');
+    }
+}
+
+function next() {
+    step++;
+    upProg();
+    var s = document.querySelectorAll('.step');
+    for (var i = 0; i < s.length; i++) s[i].classList.remove('active');
+    $('step' + step).classList.add('active');
+}
+
+function upV1() {
+    var v = $('vol1').value;
+    $('vol1Display').textContent = v;
+    $('water1').style.height = (v / 150 * 100) + '%';
+}
+
+function upV2() {
+    var v = $('vol2').value;
+    $('vol2Display').textContent = v;
+    $('water2').style.height = (v / 200 * 100) + '%';
+}
+
+function upSide() {
+    var t = T();
+    var h = '<h4>' + t.currentData + '</h4>';
+    if (data.V1 > 0) h += '<p><span class="var">V</span><sub>' + t.water_sub + '</sub> = ' + (data.V1 * 1000000).toFixed(0) + ' ' + t.ml + '</p>';
+    if (data.t0 > 0) h += '<p><span class="var">t</span><sub>0</sub> = ' + data.t0 + ' °C</p>';
+    if (data.tF > 0) h += '<p><span class="var">t</span> = ' + data.tF + ' °C</p>';
+    if (data.V2 > 0) h += '<p><span class="var">V</span> = ' + (data.V2 * 1000000).toFixed(0) + ' ' + t.ml + '</p>';
+    $('sidebar').innerHTML = h;
+}
+
+function setVirtual() {
+    mode = 'virtual';
+    $('modeVirtual').classList.add('active');
+    $('modeLab').classList.remove('active');
+    setText('iceText', T().iceTextVirt);
+}
+
+function setLab() {
+    mode = 'lab';
+    $('modeLab').classList.add('active');
+    $('modeVirtual').classList.remove('active');
+    setText('iceText', T().iceTextLab);
+}
+
+function onSafety() {
+    $('btnStart').disabled = !$('safetyCheck').checked;
+}
+
+function onVol1() {
+    data.V1 = parseInt($('vol1').value) / 1000000;
+    $('phase1').style.display = 'none';
+    $('phase2').style.display = 'block';
+    upSide();
+}
+
+function onTemp0() {
+    data.t0 = parseFloat($('temp0').value);
+    $('phase2').style.display = 'none';
+    $('phase3').style.display = 'block';
+    if (mode === 'virtual') {
+        setText('iceText', T().iceTextVirt);
+        $('iceMassBox').style.display = 'block';
+    } else {
+        setText('iceText', T().iceTextLab);
+        $('iceMassBox').style.display = 'none';
+    }
+    upSide();
+}
+
+function onIce() {
+    $('ice').style.display = 'none';
+    $('iceOk').style.display = 'block';
+}
+
+function onMelt() {
+    if (mode === 'virtual') {
+        data.mIce = parseFloat($('iceMass').value) / 1000;
+    }
+    $('phase3').style.display = 'none';
+    $('phase4').style.display = 'block';
+    setTimeout(function() {
+        $('phase4').style.display = 'none';
+        $('phase5').style.display = 'block';
+        prepareTempF();
+    }, 3000);
+}
+
+function prepareTempF() {
+    var t = T();
+    if (mode === 'virtual') {
+        data.m1 = RHO * data.V1;
+        var numerator = C * data.m1 * data.t0 - LAM * data.mIce;
+        var denominator = C * (data.m1 + data.mIce);
+        var tt = numerator / denominator;
+        if (tt < 0) tt = 0;
+        data.tF = Math.round(tt * 10) / 10;
+        setText('tempFText', t.tempFTextVirt);
+        $('tempFInputBox').style.display = 'none';
+        $('tempFResultBox').style.display = 'block';
+        $('tempFResult').textContent = data.tF;
+    } else {
+        setText('tempFText', t.tempFTextLab);
+        $('tempFInputBox').style.display = 'block';
+        $('tempFResultBox').style.display = 'none';
+    }
+}
+
+function onTempF() {
+    if (mode === 'lab') {
+        data.tF = parseFloat($('tempF').value);
+        if (data.tF >= data.t0) {
+            alert(T().errTempHigh);
+            return;
+        }
+    }
+    $('phase5').style.display = 'none';
+    $('phase6').style.display = 'block';
+    if (mode === 'virtual') {
+        data.m1 = RHO * data.V1;
+        var totalMass = data.m1 + data.mIce;
+        var totalVol = totalMass / RHO * 1000000;
+        $('vol2').value = Math.round(totalVol);
+        upV2();
+    }
+    upSide();
+}
+
+function onVol2() {
+    var t = T();
+    data.V2 = parseInt($('vol2').value) / 1000000;
+    if (data.V2 <= data.V1) {
+        alert(t.errVol);
+        return;
+    }
+    data.m1 = RHO * data.V1;
+    data.m2 = RHO * data.V2;
+    data.mI = data.m2 - data.m1;
+    if (data.mI <= 0) {
+        alert(t.errMass);
+        return;
+    }
+    data.lam = (C * data.m1 * (data.t0 - data.tF) - C * data.mI * data.tF) / data.mI;
+    showCalc();
+    showRes();
+    next();
+}
+
+function showCalc() {
+    var t = T();
+    var v1 = (data.V1 * 1000000).toFixed(0);
+    var v2 = (data.V2 * 1000000).toFixed(0);
+    var html = '<h3>' + t.calcHead + '</h3>';
+    html += '<p><strong>' + t.calc1 + '</strong><br>';
+    html += '<span class="var">m</span><sub>' + t.water_sub + '</sub> = ρ · <span class="var">V</span><sub>' + t.water_sub + '</sub> = ' + RHO + ' · ' + v1 + ' × 10<sup>-6</sup> = ' + data.m1.toFixed(4) + ' ' + t.uKg + '</p>';
+    html += '<p><strong>' + t.calc2 + '</strong><br>';
+    html += '<span class="var">m</span> = ρ · <span class="var">V</span> = ' + RHO + ' · ' + v2 + ' × 10<sup>-6</sup> = ' + data.m2.toFixed(4) + ' ' + t.uKg + '</p>';
+    html += '<p><strong>' + t.calc3 + '</strong><br>';
+    html += '<span class="var">m</span><sub>' + t.ice_sub + '</sub> = ' + data.m2.toFixed(4) + ' − ' + data.m1.toFixed(4) + ' = ' + data.mI.toFixed(4) + ' ' + t.uKg + '</p>';
+    html += '<p><strong>' + t.calc4 + '</strong><br>';
+    html += 'λ = [c·m<sub>' + t.water_sub + '</sub>·(t<sub>0</sub>−t) − c·m<sub>' + t.ice_sub + '</sub>·t] / m<sub>' + t.ice_sub + '</sub><br>';
+    html += 'λ = ' + data.lam.toFixed(0) + ' ' + (lang === 'en' ? 'J/kg' : 'Дж/кг') + ' = ' + (data.lam / 1000).toFixed(1) + ' ' + t.uKJ + '</p>';
+    $('calc').innerHTML = html;
+}
+
+function showRes() {
+    var t = T();
+    var err = Math.abs((data.lam - LAM) / LAM * 100);
+    var v1 = (data.V1 * 1000000).toFixed(0);
+    var v2 = (data.V2 * 1000000).toFixed(0);
+    var html = '<h3>' + t.measTable + '</h3>';
+    html += '<table><tr><th>' + t.colQuantity + '</th><th>' + t.colValue + '</th><th>' + t.colUnit + '</th></tr>';
+    html += '<tr><td>V<sub>' + t.water_sub + '</sub></td><td>' + v1 + '</td><td>' + t.uMl + '</td></tr>';
+    html += '<tr><td>t<sub>0</sub></td><td>' + data.t0 + '</td><td>' + t.uC + '</td></tr>';
+    html += '<tr><td>V</td><td>' + v2 + '</td><td>' + t.uMl + '</td></tr>';
+    html += '<tr><td>t</td><td>' + data.tF + '</td><td>' + t.uC + '</td></tr></table>';
+    html += '<h3>' + t.calcTable + '</h3>';
+    html += '<table><tr><th>' + t.colParam + '</th><th>' + t.colValue + '</th><th>' + t.colUnit + '</th></tr>';
+    html += '<tr><td>m<sub>' + t.water_sub + '</sub></td><td>' + data.m1.toFixed(4) + '</td><td>' + t.uKg + '</td></tr>';
+    html += '<tr><td>m<sub>' + t.ice_sub + '</sub></td><td>' + data.mI.toFixed(4) + '</td><td>' + t.uKg + '</td></tr>';
+    html += '<tr><td>λ<sub>' + (lang === 'en' ? 'exp' : 'експ') + '</sub></td><td>' + (data.lam / 1000).toFixed(1) + '</td><td>' + t.uKJ + '</td></tr>';
+    html += '<tr><td>λ<sub>' + (lang === 'en' ? 'table' : 'табл') + '</sub></td><td>332</td><td>' + t.uKJ + '</td></tr></table>';
+    html += '<div class="result-box"><h3>' + t.conclusion + '</h3>';
+    html += '<p><strong>' + t.expValue + '</strong> λ = ' + (data.lam / 1000).toFixed(1) + ' ' + t.uKJ + '</p>';
+    html += '<p><strong>' + t.tableValue + '</strong> λ = 332 ' + t.uKJ + '</p>';
+    html += '<p><strong>' + t.relError + '</strong> Δ = ' + err.toFixed(1) + '%</p>';
+    if (err < 10) {
+        html += '<p style="color:green;">' + t.errOk + '</p>';
+    } else {
+        html += '<p style="color:orange;">' + t.errBad + '</p>';
+    }
+    html += '</div>';
+    $('res').innerHTML = html;
+}
+
+function onFinal() {
+    $('thanks').style.display = 'block';
+}
+
+function restart() {
+    step = 1;
+    data = {V1:0, t0:0, tF:0, V2:0, mIce:0, m1:0, m2:0, mI:0, lam:0};
+    $('safetyCheck').checked = false;
+    $('btnStart').disabled = true;
+    $('vol1').value = 125;
+    $('temp0').value = 40;
+    $('tempF').value = 15;
+    $('iceMass').value = 40;
+    $('vol2').value = 150;
+    $('phase1').style.display = 'block';
+    $('phase2').style.display = 'none';
+    $('phase3').style.display = 'none';
+    $('phase4').style.display = 'none';
+    $('phase5').style.display = 'none';
+    $('phase6').style.display = 'none';
+    $('ice').style.display = 'block';
+    $('iceOk').style.display = 'none';
+    $('iceMassBox').style.display = 'none';
+    $('thanks').style.display = 'none';
+    upProg();
+    upV1();
+    upSide();
+    var s = document.querySelectorAll('.step');
+    for (var i = 0; i < s.length; i++) s[i].classList.remove('active');
+    $('step1').classList.add('active');
+}
+
+window.onload = function() {
+    $('langEn').onclick = setEn;
+    $('langUk').onclick = setUk;
+    $('modeVirtual').onclick = setVirtual;
+    $('modeLab').onclick = setLab;
+    $('safetyCheck').onchange = onSafety;
+    $('btnStart').onclick = next;
+    $('vol1').oninput = upV1;
+    $('btnVol1').onclick = onVol1;
+    $('btnTemp0').onclick = onTemp0;
+    $('ice').onclick = onIce;
+    $('btnMelt').onclick = onMelt;
+    $('btnTempF').onclick = onTempF;
+    $('vol2').oninput = upV2;
+    $('btnVol2').onclick = onVol2;
+    $('btnCalc').onclick = next;
+    $('btnRes').onclick = next;
+    $('btnFinal').onclick = onFinal;
+    $('btnRestart1').onclick = restart;
+    $('btnRestart2').onclick = restart;
+    applyLang();
+    upV1();
+    upV2();
+};
+</script>
+</body>
+</html>

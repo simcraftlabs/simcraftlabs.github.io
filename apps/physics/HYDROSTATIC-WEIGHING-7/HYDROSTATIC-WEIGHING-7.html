@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hydrostatic Weighing</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;700&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --panel: #0e1628;
+    --border: #1a2540;
+    --accent: #00d4ff;
+    --accent2: #0085ff;
+    --gold: #ffc34d;
+    --text: #d0e4f7;
+    --muted: #5a7a99;
+    --success: #00e5a0;
+    --danger: #ff4d6d;
+    --water: rgba(0, 140, 255, 0.18);
+    --water-top: rgba(0, 200, 255, 0.45);
+    /* themeable surface helpers */
+    --input-bg: rgba(255,255,255,0.04);
+    --card-bg: rgba(255,255,255,0.03);
+    --grid-line: rgba(0,212,255,0.03);
+    --accent-soft: rgba(0,212,255,0.04);
+    --accent-soft-border: rgba(0,212,255,0.15);
+    --gold-soft: rgba(255,195,77,0.08);
+    --gold-soft-border: rgba(255,195,77,0.3);
+    --orb1: rgba(0,85,180,0.15);
+    --orb2: rgba(0,200,255,0.08);
+    --heading-fill: #fff;
+    --shadow: 0 4px 18px rgba(0,212,255,0.25);
+  }
+
+  body.light {
+    --bg: #eef3f9;
+    --panel: #ffffff;
+    --border: #d4e0ee;
+    --accent: #0077c2;
+    --accent2: #0095e0;
+    --gold: #d68a00;
+    --text: #16263b;
+    --muted: #5a7388;
+    --success: #00a060;
+    --danger: #e0344f;
+    --water: rgba(0, 140, 255, 0.12);
+    --water-top: rgba(0, 150, 220, 0.35);
+    --input-bg: rgba(20,40,70,0.03);
+    --card-bg: rgba(20,40,70,0.025);
+    --grid-line: rgba(0,90,160,0.04);
+    --accent-soft: rgba(0,119,194,0.06);
+    --accent-soft-border: rgba(0,119,194,0.2);
+    --gold-soft: rgba(214,138,0,0.08);
+    --gold-soft-border: rgba(214,138,0,0.35);
+    --orb1: rgba(120,180,255,0.25);
+    --orb2: rgba(150,215,255,0.22);
+    --heading-fill: #0a2540;
+    --shadow: 0 4px 18px rgba(0,119,194,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Montserrat', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb1 { width: 500px; height: 500px; background: var(--orb1); top: -100px; left: -100px; }
+  .orb2 { width: 400px; height: 400px; background: var(--orb2); bottom: -50px; right: -50px; }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  header .eyebrow {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 10px;
+    font-weight: 300;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    opacity: 0.8;
+  }
+
+  header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(20px, 4vw, 34px);
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--heading-fill) 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 300;
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 750px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    animation: fadeUp 0.7s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  .panel-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Inputs */
+  .input-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    padding: 10px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  input[type="number"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+
+  input[type="number"]::placeholder { color: var(--muted); }
+
+  select option { background: var(--panel); color: var(--text); }
+
+  .unit {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Visualization */
+  .vis-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+  }
+
+  .scale-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* SVG animation */
+  #vis-svg {
+    width: 100%;
+    max-width: 320px;
+    height: 340px;
+  }
+
+  /* Water ripple */
+  @keyframes ripple {
+    0% { transform: scaleX(1); opacity: 0.6; }
+    50% { transform: scaleX(1.03); opacity: 0.8; }
+    100% { transform: scaleX(1); opacity: 0.6; }
+  }
+
+  @keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-3px); }
+    100% { transform: translateY(0px); }
+  }
+
+  @keyframes swing {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(0.8deg); }
+    75% { transform: rotate(-0.8deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  .floating { animation: float 3s ease-in-out infinite; }
+  .swinging { animation: swing 2.5s ease-in-out infinite; transform-origin: top center; }
+
+  /* Result panel */
+  .result-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    animation: fadeUp 0.7s 0.2s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.5;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .result-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    transition: border-color 0.3s;
+  }
+
+  .result-card.highlight {
+    border-color: rgba(0,212,255,0.3);
+    background: var(--accent-soft);
+  }
+
+  .result-card .rc-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .result-card .rc-value {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .result-card.highlight .rc-value {
+    color: var(--gold);
+  }
+
+  .result-card .rc-unit {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .result-card .rc-material {
+    font-size: 13px;
+    color: var(--success);
+    font-weight: 500;
+    margin-top: 4px;
+  }
+
+  /* Formula section */
+  .formula-block {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-soft-border);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-top: 20px;
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--text);
+  }
+
+  .formula-block .formula-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .fv { color: var(--accent); font-weight: 600; font-family: 'Unbounded', sans-serif; font-size: 12px; }
+  .fo { color: var(--gold); }
+  .formula-desc { color: var(--muted); font-size: 11px; margin-left: 4px; }
+
+  /* Steps */
+  .steps-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 18px;
+    align-items: flex-start;
+  }
+
+  .step:last-child { margin-bottom: 0; }
+
+  .step-num {
+    min-width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-text strong { color: var(--heading-fill); font-size: 13px; display: block; margin-bottom: 3px; }
+  .step-text p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* material badge */
+  .mat-badge {
+    display: inline-block;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--success);
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 12px;
+    letter-spacing: 0.5px;
+    margin-top: 6px;
+  }
+
+  hr.divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  .error-msg {
+    color: var(--danger);
+    font-size: 12px;
+    margin-top: 8px;
+    display: none;
+  }
+
+  /* ===== Mode switcher ===== */
+  .mode-switcher {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    animation: fadeUp 0.7s 0.05s ease both;
+    flex-wrap: wrap;
+  }
+
+  .mode-btn {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 11px 24px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mode-btn:hover {
+    border-color: rgba(0,212,255,0.35);
+    color: var(--text);
+  }
+
+  .mode-btn.active {
+    color: #061018;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-color: transparent;
+    box-shadow: 0 4px 18px rgba(0,212,255,0.25);
+  }
+
+  /* ===== Explanation box ===== */
+  .mode-explain {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-soft-border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--text);
+    animation: fadeUp 0.6s ease both;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .mode-explain .icon {
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .mode-explain b { color: var(--accent); }
+  .mode-explain .sim-accent { color: var(--gold); }
+
+  /* ===== Simulation panel ===== */
+  .input-column {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  #sim-panel { display: none; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .slider-row .slider-val {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 64px;
+    text-align: right;
+  }
+
+  .sim-readout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .sim-readout .sr-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .sim-readout .sr-label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .sim-readout .sr-value {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .float-warning {
+    display: none;
+    margin-top: 14px;
+    background: var(--gold-soft);
+    border: 1px solid var(--gold-soft-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--gold);
+  }
+
+  /* ===== Language switcher ===== */
+  .lang-switcher {
+    display: flex;
+    gap: 4px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+  }
+
+  .lang-btn {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .lang-btn:hover { color: var(--text); }
+
+  .lang-btn.active {
+    color: #061018;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+  }
+
+  /* ===== Theme toggle ===== */
+  .theme-toggle {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    padding: 0;
+  }
+  .theme-toggle:hover { color: var(--text); border-color: var(--accent); }
+
+  .top-controls {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Light-theme SVG element overrides (CSS props override presentation attrs) */
+  body.light .svg-readout { fill: #eaf1f9; stroke: #c4d4e6; }
+  body.light .svg-beaker  { fill: rgba(180,210,245,0.35); stroke: #9fc0e0; }
+  body.light #vis-svg text[fill="#5a8aaa"] { fill: #5a7388; }
+</style>
+</head>
+<body>
+
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+
+<div class="top-controls">
+  <div class="lang-switcher">
+    <button class="lang-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" id="lang-uk" onclick="setLang('uk')">UA</button>
+  </div>
+  <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Theme">🌙</button>
+</div>
+
+<div class="container">
+
+  <header>
+    <div class="eyebrow" data-i18n="eyebrow">Lab Work · Physics</div>
+    <h1 data-i18n="title">Hydrostatic Weighing of a Body</h1>
+    <p data-i18n="subtitle">Interactive demonstration of determining a solid's density using Archimedes' principle</p>
+  </header>
+
+  <!-- Mode switcher -->
+  <div class="mode-switcher">
+    <button class="mode-btn active" id="btn-mode-lab" onclick="setMode('lab')"><span>🔬</span><span data-i18n="modeLabBtn">Lab Work</span></button>
+    <button class="mode-btn" id="btn-mode-sim" onclick="setMode('sim')"><span>🧪</span><span data-i18n="modeSimBtn">Simulation</span></button>
+  </div>
+
+  <!-- Explanation: Lab mode -->
+  <div class="mode-explain" id="explain-lab">
+    <div class="icon">📋</div>
+    <div data-i18n="explainLab">
+      <b>"Lab Work" mode</b> reproduces the real experiment: you enter your own measurements — the weight of the body
+      in air (P₁) and the weight of the same body submerged in liquid (P₂). The app computes the buoyant force, volume
+      and density of the body, then compares the resulting density with reference values to identify the material
+      the body is made of.
+    </div>
+  </div>
+
+  <!-- Explanation: Simulation mode -->
+  <div class="mode-explain" id="explain-sim" style="display:none">
+    <div class="icon">🧪</div>
+    <div data-i18n="explainSim">
+      <b class="sim-accent" style="color:var(--gold)">"Simulation" mode</b> works in reverse: you choose the body's
+      material, its volume and the immersion liquid in advance, and the app instantly calculates what the scale
+      should read in air and in liquid. This helps you understand how the density of the material and the liquid
+      affect the Archimedes buoyant force — and verify that the formula truly "recovers" the chosen density.
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <div class="input-column">
+    <!-- LAB MODE: Inputs -->
+    <div class="panel" id="lab-panel" style="animation-delay:0s">
+      <div class="panel-title"><span>⚗</span><span data-i18n="labPanelTitle">Measurement Parameters</span></div>
+
+      <div class="input-group">
+        <label data-i18n="weightAirLabel">Weight of body in air (P₁)</label>
+        <input type="number" id="weight-air" placeholder="e.g. 0.294" step="0.001" min="0.001" value="0.294">
+        <div class="unit" data-i18n="unitNewton">Newton (N)</div>
+      </div>
+
+      <div class="input-group">
+        <label data-i18n="weightLiquidLabel">Weight of body in liquid (P₂)</label>
+        <input type="number" id="weight-liquid" placeholder="e.g. 0.255" step="0.001" min="0.001" value="0.255">
+        <div class="unit" data-i18n="unitNewton">Newton (N)</div>
+      </div>
+
+      <div class="input-group">
+        <label data-i18n="liquidLabel">Weighing liquid</label>
+        <select id="liquid-select">
+          <option value="1000" data-i18n="liqWater">Water (ρ = 1000 kg/m³)</option>
+          <option value="790" data-i18n="liqAlcohol">Ethyl alcohol (ρ = 790 kg/m³)</option>
+          <option value="900" data-i18n="liqOil">Machine oil (ρ = 900 kg/m³)</option>
+          <option value="1260" data-i18n="liqGlycerin">Glycerin (ρ = 1260 kg/m³)</option>
+          <option value="13600" data-i18n="liqMercury">Mercury (ρ = 13600 kg/m³)</option>
+          <option value="custom" data-i18n="liqCustom">Other liquid...</option>
+        </select>
+      </div>
+
+      <div class="input-group" id="custom-liquid-group" style="display:none">
+        <label data-i18n="customLiquidLabel">Custom liquid density</label>
+        <input type="number" id="liquid-density-custom" placeholder="e.g. 1200" step="1" min="1" value="1000">
+        <div class="unit">кг/м³</div>
+      </div>
+
+      <div class="error-msg" id="err-msg" data-i18n="errMsg">⚠ Weight in liquid must be less than weight in air</div>
+
+      <div class="formula-block">
+        <div class="formula-line">
+          <span class="fv">ρ</span><span class="fo">=</span>
+          <span><span class="fv">P₁</span> <span class="fo">·</span> <span class="fv">ρ₀</span></span>
+          <span class="fo">/</span>
+          <span>(<span class="fv">P₁</span> <span class="fo">−</span> <span class="fv">P₂</span>)</span>
+        </div>
+        <hr class="divider" style="margin:10px 0">
+        <div style="font-size:11px; color:var(--muted); line-height:1.7" data-i18n="labFormulaLegend">
+          <b style="color:var(--text)">P₁</b> — weight in air &nbsp;|&nbsp;
+          <b style="color:var(--text)">P₂</b> — weight in liquid<br>
+          <b style="color:var(--text)">ρ₀</b> — liquid density &nbsp;|&nbsp;
+          <b style="color:var(--text)">F<sub>A</sub> = P₁ − P₂</b> — buoyant force
+        </div>
+      </div>
+    </div>
+    <!-- /LAB MODE -->
+
+    <!-- SIMULATION MODE: Inputs -->
+    <div class="panel" id="sim-panel" style="animation-delay:0s">
+      <div class="panel-title"><span>🧪</span><span data-i18n="simPanelTitle">Simulation Parameters</span></div>
+
+      <div class="input-group">
+        <label data-i18n="simMaterialLabel">Body material</label>
+        <select id="sim-material">
+          <option value="2700" data-i18n="matAluminum">Aluminum (2700 kg/m³)</option>
+          <option value="7800" selected data-i18n="matSteel">Steel / iron (7800 kg/m³)</option>
+          <option value="8900" data-i18n="matCopper">Copper (8900 kg/m³)</option>
+          <option value="11300" data-i18n="matLead">Lead (11300 kg/m³)</option>
+          <option value="19300" data-i18n="matGold">Gold (19300 kg/m³)</option>
+          <option value="10500" data-i18n="matSilver">Silver (10500 kg/m³)</option>
+          <option value="4500" data-i18n="matTitanium">Titanium (4500 kg/m³)</option>
+          <option value="2600" data-i18n="matGlass">Glass (2600 kg/m³)</option>
+          <option value="2700_granite" data-i18n="matGranite">Granite (2700 kg/m³)</option>
+          <option value="750" data-i18n="matOak">Wood, oak (750 kg/m³)</option>
+          <option value="900_paraffin" data-i18n="matParaffin">Paraffin (900 kg/m³)</option>
+          <option value="900_ice" data-i18n="matIce">Ice (900 kg/m³)</option>
+          <option value="2400" data-i18n="matConcrete">Concrete (2400 kg/m³)</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label data-i18n="simVolumeLabel">Body volume</label>
+        <div class="slider-row">
+          <input type="range" id="sim-volume" min="1" max="50" step="0.5" value="10">
+          <span class="slider-val" id="sim-volume-val">10.0 cm³</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label data-i18n="simLiquidLabel">Immersion liquid</label>
+        <select id="sim-liquid">
+          <option value="1000" data-i18n="liqWater">Water (ρ = 1000 kg/m³)</option>
+          <option value="790" data-i18n="liqAlcohol">Ethyl alcohol (ρ = 790 kg/m³)</option>
+          <option value="900" data-i18n="liqOil">Machine oil (ρ = 900 kg/m³)</option>
+          <option value="1260" data-i18n="liqGlycerin">Glycerin (ρ = 1260 kg/m³)</option>
+          <option value="13600" data-i18n="liqMercury">Mercury (ρ = 13600 kg/m³)</option>
+        </select>
+      </div>
+
+      <div class="sim-readout">
+        <div class="sr-box">
+          <div class="sr-label" data-i18n="simP1Label">Computed P₁</div>
+          <div class="sr-value" id="sim-p1-out">— N</div>
+        </div>
+        <div class="sr-box">
+          <div class="sr-label" data-i18n="simP2Label">Computed P₂</div>
+          <div class="sr-value" id="sim-p2-out">— N</div>
+        </div>
+      </div>
+
+      <div class="float-warning" id="sim-float-warning" data-i18n="floatWarning">
+        ⚠ The body's density is lower than the liquid's — the body will <b>float</b> and won't fully submerge.
+        For demonstration the calculation still shows values for a hypothetical full immersion (P₂ &lt; 0
+        would mean a downward force is needed to hold the body underwater).
+      </div>
+
+      <div class="formula-block">
+        <div class="formula-line">
+          <span class="fv">P₁</span><span class="fo">=</span>
+          <span><span class="fv">ρ<sub data-i18n="subBody">body</sub></span> <span class="fo">·</span> <span class="fv">V</span> <span class="fo">·</span> <span class="fv">g</span></span>
+        </div>
+        <div class="formula-line" style="margin-top:8px">
+          <span class="fv">F<sub>A</sub></span><span class="fo">=</span>
+          <span><span class="fv">ρ₀</span> <span class="fo">·</span> <span class="fv">V</span> <span class="fo">·</span> <span class="fv">g</span></span>
+          <span class="fo">,</span>
+          <span><span class="fv">P₂</span> <span class="fo">=</span> <span class="fv">P₁</span> <span class="fo">−</span> <span class="fv">F<sub>A</sub></span></span>
+        </div>
+        <hr class="divider" style="margin:10px 0">
+        <div style="font-size:11px; color:var(--muted); line-height:1.7" data-i18n="simFormulaLegend">
+          <b style="color:var(--text)">ρ<sub>body</sub></b> — chosen material density &nbsp;|&nbsp;
+          <b style="color:var(--text)">V</b> — body volume &nbsp;|&nbsp;
+          <b style="color:var(--text)">ρ₀</b> — liquid density
+        </div>
+      </div>
+    </div>
+    <!-- /SIMULATION MODE -->
+    </div>
+
+    <div class="panel vis-panel" style="animation-delay:0.1s">
+      <div class="panel-title"><span>🔬</span><span data-i18n="visTitle">Visualization</span></div>
+      <div class="scale-container">
+        <svg id="vis-svg" viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg">
+
+          <!-- Scale beam -->
+          <g class="swinging" id="scale-beam-group">
+            <!-- Beam -->
+            <line x1="60" y1="46" x2="240" y2="46" stroke="#3a5a7a" stroke-width="5" stroke-linecap="round"/>
+            <!-- Left pan string -->
+            <line id="left-string" x1="90" y1="46" x2="90" y2="85" stroke="#5a8aaa" stroke-width="1.5"/>
+            <!-- Right string -->
+            <line id="right-string" x1="210" y1="46" x2="210" y2="105" stroke="#5a8aaa" stroke-width="1.5" stroke-dasharray="4 2"/>
+
+            <!-- Scale indicator center -->
+            <circle cx="150" cy="36" r="7" fill="#1a3a5a" stroke="#00d4ff" stroke-width="1.5"/>
+            <line x1="150" y1="14" x2="150" y2="36" stroke="#3a6a8a" stroke-width="2"/>
+
+            <!-- Left pan (air) -->
+            <ellipse cx="90" cy="90" rx="28" ry="7" fill="#1a3050" stroke="#3a6a9a" stroke-width="1.5"/>
+            <!-- Object on left pan -->
+            <rect x="76" y="72" width="28" height="18" rx="4" fill="#c8a84b" stroke="#ffd060" stroke-width="1.5"/>
+            <text x="90" y="84" text-anchor="middle" font-family="Unbounded,sans-serif" font-size="8" fill="#fff" font-weight="700">m</text>
+
+            <!-- Right side: object submerged -->
+            <g id="submerged-obj">
+              <!-- String from pan/beam to object -->
+              <!-- Water beaker -->
+            </g>
+          </g>
+
+          <!-- Support pole -->
+          <line x1="150" y1="14" x2="150" y2="330" stroke="#1a2a40" stroke-width="3"/>
+          <rect x="100" y="325" width="100" height="8" rx="4" fill="#1a2a40"/>
+
+          <!-- Water beaker -->
+          <rect class="svg-beaker" x="172" y="165" width="76" height="110" rx="6" fill="rgba(0,30,80,0.5)" stroke="#1a3a6a" stroke-width="1.5"/>
+          <!-- Water fill animated -->
+          <rect id="water-fill" x="173" y="195" width="74" height="79" fill="rgba(0,100,200,0.22)"/>
+          <!-- Water surface shimmer -->
+          <ellipse id="water-surface" cx="210" cy="195" rx="37" ry="5" fill="rgba(0,180,255,0.4)">
+            <animate attributeName="rx" values="37;39;37" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="fill-opacity" values="0.5;0.7;0.5" dur="2s" repeatCount="indefinite"/>
+          </ellipse>
+
+          <!-- Submerged object (right side) -->
+          <g id="body-submerged" class="floating">
+            <!-- Thread from beam down to top of object -->
+            <line x1="210" y1="105" x2="210" y2="213" stroke="#5a8aaa" stroke-width="1.5" stroke-dasharray="4 2"/>
+            <!-- Object: top=213, bottom=231, center=222 -->
+            <rect x="196" y="213" width="28" height="18" rx="4" fill="#c8a84b" stroke="#ffd060" stroke-width="1.5"/>
+            <text x="210" y="225" text-anchor="middle" font-family="Unbounded,sans-serif" font-size="8" fill="#fff" font-weight="700">m</text>
+
+            <!-- FA arrow: from top of body upward (центр x=210, від y=213 вгору до y=190) -->
+            <line id="buoy-arrow" x1="210" y1="213" x2="210" y2="191" stroke="#00e5a0" stroke-width="2.5" marker-end="url(#arrowUp)"/>
+            <!-- FA label: right of arrow head -->
+            <text x="216" y="196" font-family="Montserrat,sans-serif" font-size="9" fill="#00e5a0" font-weight="600">F<tspan baseline-shift="sub" font-size="6.5">A</tspan></text>
+
+            <!-- P2 arrow: from bottom of body downward (центр x=210, від y=231 вниз до y=254) -->
+            <line id="weight-arrow" x1="210" y1="231" x2="210" y2="253" stroke="#ff4d6d" stroke-width="2.5" marker-end="url(#arrowDown)"/>
+            <!-- P2 label: right of arrow tail -->
+            <text x="216" y="248" font-family="Montserrat,sans-serif" font-size="9" fill="#ff4d6d" font-weight="600">P₂</text>
+          </g>
+
+          <!-- Labels -->
+          <text id="svg-label-air" x="90" y="108" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="9" fill="#5a8aaa">In air</text>
+          <text id="svg-label-liquid" x="210" y="285" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="9" fill="#5a8aaa">In liquid</text>
+
+          <!-- P1 label near left object -->
+          <text x="64" y="88" font-family="Montserrat,sans-serif" font-size="8.5" fill="#ffd060">P₁</text>
+
+          <!-- Scale display -->
+          <rect class="svg-readout" x="20" y="120" width="90" height="32" rx="8" fill="#0a1a2e" stroke="#1a3a5a" stroke-width="1"/>
+          <text id="svg-disp-air-label" x="30" y="134" font-family="Montserrat,sans-serif" font-size="8" fill="#5a8aaa">In air:</text>
+          <text id="disp-p1" x="30" y="146" font-family="Unbounded,sans-serif" font-size="10" fill="#ffd060">— N</text>
+
+          <rect class="svg-readout" x="170" y="300" width="90" height="32" rx="8" fill="#0a1a2e" stroke="#1a3a5a" stroke-width="1"/>
+          <text id="svg-disp-liquid-label" x="180" y="314" font-family="Montserrat,sans-serif" font-size="8" fill="#5a8aaa">In liquid:</text>
+          <text id="disp-p2" x="180" y="326" font-family="Unbounded,sans-serif" font-size="10" fill="#00d4ff">— N</text>
+
+          <defs>
+            <marker id="arrowUp" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+              <polyline points="0,1 8,4.5 0,8" fill="none" stroke="#00e5a0" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+            </marker>
+            <marker id="arrowDown" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+              <polyline points="0,1 8,4.5 0,8" fill="none" stroke="#ff4d6d" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="result-panel" id="result-section">
+    <div class="panel-title" style="color:var(--gold)"><span>📊</span><span data-i18n="resultsTitle">Calculation Results</span></div>
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="rc-label" data-i18n="resFaLabel">Buoyant force</div>
+        <div class="rc-value" id="res-fa">—</div>
+        <div class="rc-unit" data-i18n="unitNewton">Newton (N)</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label" data-i18n="resVolLabel">Body volume</div>
+        <div class="rc-value" id="res-vol">—</div>
+        <div class="rc-unit" data-i18n="resVolUnit">× 10⁻⁶ m³ (mL)</div>
+      </div>
+      <div class="result-card">
+        <div class="rc-label" data-i18n="resMassLabel">Body mass</div>
+        <div class="rc-value" id="res-mass">—</div>
+        <div class="rc-unit" data-i18n="resMassUnit">g</div>
+      </div>
+      <div class="result-card highlight">
+        <div class="rc-label" data-i18n="resDensityLabel">Substance density</div>
+        <div class="rc-value" id="res-density">—</div>
+        <div class="rc-unit">kg/m³</div>
+        <div class="rc-material" id="res-material"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Steps -->
+  <div class="steps-panel" style="margin-top:24px">
+    <div class="panel-title"><span>📋</span><span data-i18n="stepsTitle">Procedure</span></div>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-text">
+        <strong data-i18n="step1Title">Weighing in air</strong>
+        <p data-i18n="step1Text">Suspend the body from a dynamometer or spring scale and measure its weight <b style="color:var(--accent)">P₁ = mg</b> in air.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-text">
+        <strong data-i18n="step2Title">Weighing in liquid</strong>
+        <p data-i18n="step2Text">Fully submerge the body in a liquid of known density ρ₀ without touching the walls of the vessel. Measure the weight <b style="color:var(--accent)">P₂</b> in the liquid.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-text">
+        <strong data-i18n="step3Title">Determining the buoyant force</strong>
+        <p data-i18n="step3Text">The buoyant force equals the difference in weights: <b style="color:var(--success)">F<sub>A</sub> = P₁ − P₂ = ρ₀ · g · V</b></p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-text">
+        <strong data-i18n="step4Title">Calculating density</strong>
+        <p data-i18n="step4Text">Using Archimedes' principle: <b style="color:var(--gold)">ρ = P₁ · ρ₀ / (P₁ − P₂)</b> — we obtain the density of the body's substance.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-text">
+        <strong data-i18n="step5Title">Identifying the material</strong>
+        <p data-i18n="step5Text">By comparing the obtained density with reference values, determine the substance the body is made of.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===================================================================
+//  Internationalization (i18n)
+// ===================================================================
+let currentLang = 'uk';
+
+const T = {
+  en: {
+    docTitle: "Hydrostatic Weighing",
+    eyebrow: "Lab Work · Physics",
+    title: "Hydrostatic Weighing of a Body",
+    subtitle: "Interactive demonstration of determining a solid's density using Archimedes' principle",
+    modeLabBtn: "Lab Work",
+    modeSimBtn: "Simulation",
+    explainLab: '<b>"Lab Work" mode</b> reproduces the real experiment: you enter your own measurements — the weight of the body in air (P₁) and the weight of the same body submerged in liquid (P₂). The app computes the buoyant force, volume and density of the body, then compares the resulting density with reference values to identify the material the body is made of.',
+    explainSim: '<b class="sim-accent" style="color:var(--gold)">"Simulation" mode</b> works in reverse: you choose the body\'s material, its volume and the immersion liquid in advance, and the app instantly calculates what the scale should read in air and in liquid. This helps you understand how the density of the material and the liquid affect the Archimedes buoyant force — and verify that the formula truly "recovers" the chosen density.',
+    labPanelTitle: "Measurement Parameters",
+    weightAirLabel: "Weight of body in air (P₁)",
+    weightLiquidLabel: "Weight of body in liquid (P₂)",
+    unitNewton: "Newton (N)",
+    liquidLabel: "Weighing liquid",
+    liqWater: "Water (ρ = 1000 kg/m³)",
+    liqAlcohol: "Ethyl alcohol (ρ = 790 kg/m³)",
+    liqOil: "Machine oil (ρ = 900 kg/m³)",
+    liqGlycerin: "Glycerin (ρ = 1260 kg/m³)",
+    liqMercury: "Mercury (ρ = 13600 kg/m³)",
+    liqCustom: "Other liquid...",
+    customLiquidLabel: "Custom liquid density",
+    errMsg: "⚠ Weight in liquid must be less than weight in air",
+    labFormulaLegend: '<b style="color:var(--text)">P₁</b> — weight in air &nbsp;|&nbsp; <b style="color:var(--text)">P₂</b> — weight in liquid<br><b style="color:var(--text)">ρ₀</b> — liquid density &nbsp;|&nbsp; <b style="color:var(--text)">F<sub>A</sub> = P₁ − P₂</b> — buoyant force',
+    simPanelTitle: "Simulation Parameters",
+    simMaterialLabel: "Body material",
+    matAluminum: "Aluminum (2700 kg/m³)",
+    matSteel: "Steel / iron (7800 kg/m³)",
+    matCopper: "Copper (8900 kg/m³)",
+    matLead: "Lead (11300 kg/m³)",
+    matGold: "Gold (19300 kg/m³)",
+    matSilver: "Silver (10500 kg/m³)",
+    matTitanium: "Titanium (4500 kg/m³)",
+    matGlass: "Glass (2600 kg/m³)",
+    matGranite: "Granite (2700 kg/m³)",
+    matOak: "Wood, oak (750 kg/m³)",
+    matParaffin: "Paraffin (900 kg/m³)",
+    matIce: "Ice (900 kg/m³)",
+    matConcrete: "Concrete (2400 kg/m³)",
+    simVolumeLabel: "Body volume",
+    simLiquidLabel: "Immersion liquid",
+    simP1Label: "Computed P₁",
+    simP2Label: "Computed P₂",
+    floatWarning: '⚠ The body\'s density is lower than the liquid\'s — the body will <b>float</b> and won\'t fully submerge. For demonstration the calculation still shows values for a hypothetical full immersion (P₂ &lt; 0 would mean a downward force is needed to hold the body underwater).',
+    subBody: "body",
+    simFormulaLegend: '<b style="color:var(--text)">ρ<sub>body</sub></b> — chosen material density &nbsp;|&nbsp; <b style="color:var(--text)">V</b> — body volume &nbsp;|&nbsp; <b style="color:var(--text)">ρ₀</b> — liquid density',
+    visTitle: "Visualization",
+    svgInAir: "In air",
+    svgInLiquid: "In liquid",
+    svgAirColon: "In air:",
+    svgLiquidColon: "In liquid:",
+    resultsTitle: "Calculation Results",
+    resFaLabel: "Buoyant force",
+    resVolLabel: "Body volume",
+    resVolUnit: "× 10⁻⁶ m³ (mL)",
+    resMassLabel: "Body mass",
+    resMassUnit: "g",
+    resDensityLabel: "Substance density",
+    stepsTitle: "Procedure",
+    step1Title: "Weighing in air",
+    step1Text: 'Suspend the body from a dynamometer or spring scale and measure its weight <b style="color:var(--accent)">P₁ = mg</b> in air.',
+    step2Title: "Weighing in liquid",
+    step2Text: 'Fully submerge the body in a liquid of known density ρ₀ without touching the walls of the vessel. Measure the weight <b style="color:var(--accent)">P₂</b> in the liquid.',
+    step3Title: "Determining the buoyant force",
+    step3Text: 'The buoyant force equals the difference in weights: <b style="color:var(--success)">F<sub>A</sub> = P₁ − P₂ = ρ₀ · g · V</b>',
+    step4Title: "Calculating density",
+    step4Text: 'Using Archimedes\' principle: <b style="color:var(--gold)">ρ = P₁ · ρ₀ / (P₁ − P₂)</b> — we obtain the density of the body\'s substance.',
+    step5Title: "Identifying the material",
+    step5Text: 'By comparing the obtained density with reference values, determine the substance the body is made of.',
+    unitN: "N",
+    unitCm3: "cm³",
+    placeholderAir: "e.g. 0.294",
+    placeholderLiquid: "e.g. 0.255",
+    placeholderCustom: "e.g. 1200",
+  },
+  uk: {
+    docTitle: "Гідростатичне зважування",
+    eyebrow: "Лабораторна робота · Фізика",
+    title: "Гідростатичне зважування тіла",
+    subtitle: "Інтерактивна демонстрація методу визначення густини твердого тіла за допомогою закону Архімеда",
+    modeLabBtn: "Лабораторна робота",
+    modeSimBtn: "Симуляція",
+    explainLab: '<b>Режим «Лабораторна робота»</b> повторює реальний експеримент: ви вводите результати власних вимірювань — вагу тіла в повітрі (P₁) та вагу того самого тіла, зануреного в рідину (P₂). Застосунок обчислює виштовхувальну силу, об\'єм і густину тіла, а потім порівнює отриману густину з табличними значеннями, щоб визначити, з якого матеріалу виготовлено тіло.',
+    explainSim: '<b class="sim-accent" style="color:var(--gold)">Режим «Симуляція»</b> працює у зворотному напрямку: ви заздалегідь обираєте матеріал тіла, його об\'єм та рідину для занурення, а застосунок миттєво розраховує, які показання повинні дати ваги в повітрі та у рідині. Це допомагає зрозуміти, як густина матеріалу та рідини впливають на виштовхувальну силу Архімеда — і перевірити, що формула справді «відновлює» обрану густину.',
+    labPanelTitle: "Параметри вимірювань",
+    weightAirLabel: "Вага тіла в повітрі (P₁)",
+    weightLiquidLabel: "Вага тіла у рідині (P₂)",
+    unitNewton: "Ньютон (Н)",
+    liquidLabel: "Рідина для зважування",
+    liqWater: "Вода (ρ = 1000 кг/м³)",
+    liqAlcohol: "Спирт етиловий (ρ = 790 кг/м³)",
+    liqOil: "Машинне масло (ρ = 900 кг/м³)",
+    liqGlycerin: "Гліцерин (ρ = 1260 кг/м³)",
+    liqMercury: "Ртуть (ρ = 13600 кг/м³)",
+    liqCustom: "Інша рідина...",
+    customLiquidLabel: "Власна густина рідини",
+    errMsg: "⚠ Вага у рідині має бути меншою за вагу в повітрі",
+    labFormulaLegend: '<b style="color:var(--text)">P₁</b> — вага в повітрі &nbsp;|&nbsp; <b style="color:var(--text)">P₂</b> — вага у рідині<br><b style="color:var(--text)">ρ₀</b> — густина рідини &nbsp;|&nbsp; <b style="color:var(--text)">F<sub>A</sub> = P₁ − P₂</b> — сила Архімеда',
+    simPanelTitle: "Параметри симуляції",
+    simMaterialLabel: "Матеріал тіла",
+    matAluminum: "Алюміній (2700 кг/м³)",
+    matSteel: "Сталь / залізо (7800 кг/м³)",
+    matCopper: "Мідь (8900 кг/м³)",
+    matLead: "Свинець (11300 кг/м³)",
+    matGold: "Золото (19300 кг/м³)",
+    matSilver: "Срібло (10500 кг/м³)",
+    matTitanium: "Титан (4500 кг/м³)",
+    matGlass: "Скло (2600 кг/м³)",
+    matGranite: "Граніт (2700 кг/м³)",
+    matOak: "Дерево, дуб (750 кг/м³)",
+    matParaffin: "Парафін (900 кг/м³)",
+    matIce: "Лід (900 кг/м³)",
+    matConcrete: "Бетон (2400 кг/м³)",
+    simVolumeLabel: "Об'єм тіла",
+    simLiquidLabel: "Рідина для занурення",
+    simP1Label: "Розрахункове P₁",
+    simP2Label: "Розрахункове P₂",
+    floatWarning: '⚠ Густина тіла менша за густину рідини — тіло <b>плаватиме</b> і не зануриться повністю. Для демонстрації розрахунок все одно показує значення для умовного повного занурення (P₂ &lt; 0 означало б, що для утримання тіла під водою потрібно прикладати силу вниз).',
+    subBody: "тіла",
+    simFormulaLegend: '<b style="color:var(--text)">ρ<sub>тіла</sub></b> — обрана густина матеріалу &nbsp;|&nbsp; <b style="color:var(--text)">V</b> — об\'єм тіла &nbsp;|&nbsp; <b style="color:var(--text)">ρ₀</b> — густина рідини',
+    visTitle: "Візуалізація",
+    svgInAir: "У повітрі",
+    svgInLiquid: "У рідині",
+    svgAirColon: "У повітрі:",
+    svgLiquidColon: "У рідині:",
+    resultsTitle: "Результати обчислень",
+    resFaLabel: "Сила Архімеда",
+    resVolLabel: "Об'єм тіла",
+    resVolUnit: "× 10⁻⁶ м³ (мл)",
+    resMassLabel: "Маса тіла",
+    resMassUnit: "г",
+    resDensityLabel: "Густина речовини",
+    stepsTitle: "Хід роботи",
+    step1Title: "Зважування в повітрі",
+    step1Text: 'Підвісити тіло на динамометр або пружинні ваги і виміряти його вагу <b style="color:var(--accent)">P₁ = mg</b> у повітрі.',
+    step2Title: "Зважування у рідині",
+    step2Text: 'Занурити тіло повністю в рідину відомої густини ρ₀, не торкаючись стінок посудини. Виміряти вагу <b style="color:var(--accent)">P₂</b> у рідині.',
+    step3Title: "Визначення сили Архімеда",
+    step3Text: 'Сила Архімеда дорівнює різниці ваг: <b style="color:var(--success)">F<sub>A</sub> = P₁ − P₂ = ρ₀ · g · V</b>',
+    step4Title: "Розрахунок густини",
+    step4Text: 'Використовуючи закон Архімеда: <b style="color:var(--gold)">ρ = P₁ · ρ₀ / (P₁ − P₂)</b> — отримуємо густину речовини тіла.',
+    step5Title: "Визначення матеріалу",
+    step5Text: 'Порівнявши отриману густину з табличними значеннями, встановити речовину, з якої виготовлено тіло.',
+    unitN: "Н",
+    unitCm3: "см³",
+    placeholderAir: "напр. 0.294",
+    placeholderLiquid: "напр. 0.255",
+    placeholderCustom: "напр. 1200",
+  }
+};
+
+function setLang(lang) {
+  currentLang = lang;
+  const dict = T[lang];
+
+  document.documentElement.lang = lang;
+  document.title = dict.docTitle;
+
+  document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+  document.getElementById('lang-uk').classList.toggle('active', lang === 'uk');
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+
+  document.getElementById('weight-air').placeholder = dict.placeholderAir;
+  document.getElementById('weight-liquid').placeholder = dict.placeholderLiquid;
+  document.getElementById('liquid-density-custom').placeholder = dict.placeholderCustom;
+
+  document.getElementById('svg-label-air').textContent = dict.svgInAir;
+  document.getElementById('svg-label-liquid').textContent = dict.svgInLiquid;
+  document.getElementById('svg-disp-air-label').textContent = dict.svgAirColon;
+  document.getElementById('svg-disp-liquid-label').textContent = dict.svgLiquidColon;
+
+  if (currentMode === 'lab') calculate(); else calculateSim();
+}
+
+const MATERIALS = [
+  // Heaviest metals
+  { en: "Osmium",            uk: "Осмій",             min: 22400, max: 22700 },
+  { en: "Iridium",           uk: "Іридій",            min: 22400, max: 22650 },
+  { en: "Platinum",          uk: "Платина",           min: 21300, max: 21500 },
+  { en: "Gold",              uk: "Золото",            min: 19200, max: 19400 },
+  { en: "Tungsten",          uk: "Вольфрам",          min: 19200, max: 19350 },
+  { en: "Mercury (liquid)",  uk: "Ртуть (рідка)",     min: 13500, max: 13600 },
+  { en: "Lead",              uk: "Свинець",           min: 11200, max: 11400 },
+  { en: "Silver",            uk: "Срібло",            min: 10400, max: 10600 },
+  { en: "Palladium",         uk: "Паладій",           min: 11900, max: 12100 },
+  // Non-ferrous metals & alloys
+  { en: "Copper",            uk: "Мідь",              min: 8700,  max: 9000  },
+  { en: "Nickel",            uk: "Нікель",            min: 8800,  max: 8950  },
+  { en: "Cobalt",            uk: "Кобальт",           min: 8700,  max: 8950  },
+  { en: "Bronze",            uk: "Бронза",            min: 8400,  max: 8900  },
+  { en: "Brass",             uk: "Латунь",            min: 8400,  max: 8700  },
+  { en: "Chromium",          uk: "Хром",              min: 7100,  max: 7200  },
+  { en: "Iron / Steel",      uk: "Залізо / Сталь",    min: 7600,  max: 7950  },
+  { en: "Cast iron",         uk: "Чавун",             min: 6800,  max: 7600  },
+  { en: "Zinc",              uk: "Цинк",              min: 6900,  max: 7200  },
+  { en: "Tin",               uk: "Олово",             min: 7200,  max: 7400  },
+  { en: "Titanium",          uk: "Титан",             min: 4400,  max: 4600  },
+  { en: "Aluminum",          uk: "Алюміній",          min: 2600,  max: 2800  },
+  { en: "Magnesium",         uk: "Магній",            min: 1700,  max: 1800  },
+  // Stones & minerals
+  { en: "Diamond",           uk: "Діамант",           min: 3490,  max: 3530  },
+  { en: "Corundum (ruby/sapphire)", uk: "Корунд (рубін/сапфір)", min: 3950, max: 4100 },
+  { en: "Basalt",            uk: "Базальт",           min: 2700,  max: 3100  },
+  { en: "Granite",           uk: "Граніт",            min: 2600,  max: 2800  },
+  { en: "Marble",            uk: "Мармур",            min: 2500,  max: 2800  },
+  { en: "Limestone",         uk: "Вапняк",            min: 2100,  max: 2700  },
+  { en: "Quartz",            uk: "Кварц",             min: 2550,  max: 2700  },
+  { en: "Limestone (porous)",uk: "Вапняк (пористий)", min: 1600,  max: 2100  },
+  { en: "Dense limestone",   uk: "Вапняк щільний",    min: 2600,  max: 2800  },
+  { en: "Sandstone",         uk: "Пісковик",          min: 2200,  max: 2650  },
+  { en: "Chalk limestone",   uk: "Вапняк (крейда)",   min: 1800,  max: 2200  },
+  // Glass & ceramics
+  { en: "Glass",             uk: "Скло",              min: 2400,  max: 2800  },
+  { en: "Porcelain",         uk: "Порцеляна",         min: 2300,  max: 2500  },
+  { en: "Brick",             uk: "Цегла",             min: 1600,  max: 2000  },
+  { en: "Concrete",          uk: "Бетон",             min: 2000,  max: 2500  },
+  // Wood
+  { en: "Wood (ebony)",      uk: "Дерево (ебонове)",  min: 1050,  max: 1300  },
+  { en: "Wood (oak)",        uk: "Дерево (дуб)",      min: 600,   max: 900   },
+  { en: "Wood (birch)",      uk: "Дерево (береза)",   min: 510,   max: 770   },
+  { en: "Wood (pine)",       uk: "Дерево (сосна)",    min: 400,   max: 600   },
+  { en: "Wood (balsa)",      uk: "Дерево (бальса)",   min: 100,   max: 200   },
+  // Plastics
+  { en: "PTFE (Teflon)",     uk: "ПТФЕ (тефлон)",     min: 2100,  max: 2300  },
+  { en: "PVC",               uk: "ПВХ",               min: 1300,  max: 1450  },
+  { en: "Nylon",             uk: "Нейлон",            min: 1120,  max: 1150  },
+  { en: "Polyethylene (HD)", uk: "Поліетилен (ПВЩ)",  min: 940,   max: 970   },
+  { en: "Polypropylene",     uk: "Поліпропілен",      min: 850,   max: 920   },
+  { en: "Polyethylene (LD)", uk: "Поліетилен (ПНЩ)",  min: 910,   max: 940   },
+  { en: "Textolite",         uk: "Текстоліт",         min: 1300,  max: 1400  },
+  { en: "Acrylic (plexiglass)", uk: "Оргскло (акрил)", min: 1170, max: 1200  },
+  { en: "Polystyrene",       uk: "Полістирол",        min: 1040,  max: 1080  },
+  { en: "Rubber",            uk: "Гума",              min: 1100,  max: 1200  },
+  // Other
+  { en: "Ice",               uk: "Льод",              min: 880,   max: 920   },
+  { en: "Paraffin",          uk: "Парафін",           min: 870,   max: 930   },
+  { en: "Bone (compact)",    uk: "Кістка (компактна)",min: 1700,  max: 2000  },
+];
+
+function identifyMaterial(density) {
+  const lang = currentLang;
+  for (const m of MATERIALS) {
+    if (density >= m.min && density <= m.max) return m[lang];
+  }
+  // closest
+  let closest = MATERIALS[0], minDiff = Infinity;
+  for (const m of MATERIALS) {
+    const mid = (m.min + m.max) / 2;
+    const diff = Math.abs(density - mid);
+    if (diff < minDiff) { minDiff = diff; closest = m; }
+  }
+  if (minDiff < 800) return `~${closest[lang]}`;
+  return lang === 'uk' ? "Невідомий матеріал" : "Unknown material";
+}
+
+function calculate() {
+  const p1 = parseFloat(document.getElementById('weight-air').value);
+  const p2 = parseFloat(document.getElementById('weight-liquid').value);
+  const liquidSel = document.getElementById('liquid-select').value;
+  const errMsg = document.getElementById('err-msg');
+
+  let rho0;
+  if (liquidSel === 'custom') {
+    rho0 = parseFloat(document.getElementById('liquid-density-custom').value);
+  } else {
+    rho0 = parseFloat(liquidSel);
+  }
+
+  // Update SVG displays
+  const nU = T[currentLang].unitN;
+  document.getElementById('disp-p1').textContent = isNaN(p1) ? '— ' + nU : p1.toFixed(3) + ' ' + nU;
+  document.getElementById('disp-p2').textContent = isNaN(p2) ? '— ' + nU : p2.toFixed(3) + ' ' + nU;
+
+  if (isNaN(p1) || isNaN(p2) || isNaN(rho0) || p1 <= 0 || p2 <= 0) {
+    setEmpty(); return;
+  }
+  if (p2 >= p1) {
+    errMsg.style.display = 'block';
+    setEmpty(); return;
+  }
+  errMsg.style.display = 'none';
+
+  const g = 9.81;
+  const fA = p1 - p2;                      // N
+  const volume = fA / (rho0 * g);          // m³
+  const mass = p1 / g;                      // kg
+  const density = p1 * rho0 / (p1 - p2);  // kg/m³
+
+  document.getElementById('res-fa').textContent    = fA.toFixed(4);
+  document.getElementById('res-vol').textContent   = (volume * 1e6).toFixed(3);
+  document.getElementById('res-mass').textContent  = (mass * 1000).toFixed(2);
+  document.getElementById('res-density').textContent = Math.round(density);
+
+  const mat = identifyMaterial(density);
+  const matEl = document.getElementById('res-material');
+  matEl.textContent = mat;
+
+  // Update buoyancy arrow length based on fA
+  updateArrows(fA, p2);
+}
+
+function setEmpty() {
+  ['res-fa','res-vol','res-mass','res-density'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+  document.getElementById('res-material').textContent = '';
+}
+
+function updateArrows(fA, p2) {
+  const ratio = Math.min(Math.max(fA / (fA + p2), 0.08), 0.85);
+  const buoyLen = 10 + ratio * 28;
+  const weightLen = 10 + (1 - ratio) * 28;
+  const buoy = document.getElementById('buoy-arrow');
+  const weight = document.getElementById('weight-arrow');
+  if (buoy) {
+    buoy.setAttribute('y1', 213);
+    buoy.setAttribute('y2', 213 - buoyLen);
+  }
+  if (weight) {
+    weight.setAttribute('y1', 231);
+    weight.setAttribute('y2', 231 + weightLen);
+  }
+}
+
+// ===================================================================
+//  Mode switching
+// ===================================================================
+let currentMode = 'lab';
+
+function setMode(mode) {
+  currentMode = mode;
+  const labBtn = document.getElementById('btn-mode-lab');
+  const simBtn = document.getElementById('btn-mode-sim');
+  const labPanel = document.getElementById('lab-panel');
+  const simPanel = document.getElementById('sim-panel');
+  const explainLab = document.getElementById('explain-lab');
+  const explainSim = document.getElementById('explain-sim');
+
+  if (mode === 'lab') {
+    labBtn.classList.add('active');
+    simBtn.classList.remove('active');
+    labPanel.style.display = 'block';
+    simPanel.style.display = 'none';
+    explainLab.style.display = 'flex';
+    explainSim.style.display = 'none';
+    calculate();
+  } else {
+    labBtn.classList.remove('active');
+    simBtn.classList.add('active');
+    labPanel.style.display = 'none';
+    simPanel.style.display = 'block';
+    explainLab.style.display = 'none';
+    explainSim.style.display = 'flex';
+    calculateSim();
+  }
+}
+
+// ===================================================================
+//  Simulation mode
+// ===================================================================
+function calculateSim() {
+  const g = 9.81;
+  const rhoBody = parseFloat(document.getElementById('sim-material').value);
+  const rho0 = parseFloat(document.getElementById('sim-liquid').value);
+  const volumeCm3 = parseFloat(document.getElementById('sim-volume').value);
+  const volume = volumeCm3 * 1e-6; // m³
+
+  document.getElementById('sim-volume-val').textContent = volumeCm3.toFixed(1) + ' ' + T[currentLang].unitCm3;
+
+  const mass = rhoBody * volume;   // kg
+  const p1 = mass * g;             // N
+  const fA = rho0 * volume * g;    // N
+  let p2 = p1 - fA;                // N
+
+  const warning = document.getElementById('sim-float-warning');
+  if (p2 <= 0) {
+    warning.style.display = 'block';
+    p2 = Math.max(p2, 0.001); // keep a tiny positive value for display/visuals
+  } else {
+    warning.style.display = 'none';
+  }
+
+  const nU = T[currentLang].unitN;
+  document.getElementById('sim-p1-out').textContent = p1.toFixed(4) + ' ' + nU;
+  document.getElementById('sim-p2-out').textContent = p2.toFixed(4) + ' ' + nU;
+
+  // Feed into shared visualization / results display
+  updateVisualization(p1, p2, fA, rhoBody, rho0);
+}
+
+// ===================================================================
+//  Shared visualization + results updater
+// ===================================================================
+function updateVisualization(p1, p2, fA, rho0density, rho0) {
+  const nU = T[currentLang].unitN;
+  document.getElementById('disp-p1').textContent = p1.toFixed(3) + ' ' + nU;
+  document.getElementById('disp-p2').textContent = p2.toFixed(3) + ' ' + nU;
+
+  const volume = fA / (rho0 * 9.81);
+  const mass = p1 / 9.81;
+  const density = (p1 - p2) > 0 ? p1 * rho0 / (p1 - p2) : rho0density;
+
+  document.getElementById('res-fa').textContent    = fA.toFixed(4);
+  document.getElementById('res-vol').textContent   = (volume * 1e6).toFixed(3);
+  document.getElementById('res-mass').textContent  = (mass * 1000).toFixed(2);
+  document.getElementById('res-density').textContent = Math.round(density);
+  document.getElementById('res-material').textContent = identifyMaterial(density);
+
+  updateArrows(fA, p2);
+}
+
+// Listen
+['weight-air','weight-liquid','liquid-density-custom'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calculate);
+});
+document.getElementById('liquid-select').addEventListener('change', function() {
+  const custom = document.getElementById('custom-liquid-group');
+  custom.style.display = this.value === 'custom' ? 'block' : 'none';
+  calculate();
+});
+
+// Simulation mode listeners
+['sim-material','sim-liquid','sim-volume'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    if (currentMode === 'sim') calculateSim();
+  });
+});
+
+// ===================================================================
+//  Theme toggle
+// ===================================================================
+let currentTheme = 'dark';
+
+function toggleTheme() {
+  currentTheme = (currentTheme === 'dark') ? 'light' : 'dark';
+  applyTheme();
+}
+
+function applyTheme() {
+  const isLight = currentTheme === 'light';
+  document.body.classList.toggle('light', isLight);
+  document.getElementById('theme-toggle').textContent = isLight ? '☀️' : '🌙';
+}
+
+// Initial — English + dark by default
+applyTheme();
+setLang('uk');
+calculate();
+</script>
+</body>
+</html>
