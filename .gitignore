@@ -1,0 +1,17 @@
+# Чернетки застосунків: лише на цьому комп'ютері (і в OneDrive), не на GitHub
+drafts/
+
+# Службові матеріали: старий дизайн, розпаковані копії архівів, робочі нотатки
+_службове/
+DESIGN.md
+PRODUCT.md
+
+# Робочі файли інструментів
+.impeccable/
+.claude/
+CLAUDE.md
+
+# Службові файли Windows і OneDrive
+Thumbs.db
+desktop.ini
+~$*

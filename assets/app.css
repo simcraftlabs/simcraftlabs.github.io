@@ -1,0 +1,326 @@
+/* SimCraft Labs — спільні стилі сайту.
+   Без зовнішніх шрифтів і бібліотек: працює офлайн і в старих браузерах (Chrome 109+). */
+
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16181d;
+  --ink-2: #3f4450;
+  --ink-3: #5a606c;
+  --line: #e1e4ea;
+  --line-2: #c8cdd6;
+  --focus: #2457c5;
+
+  --physics: #2457c5;      --physics-tint: #e9effb;
+  --geography: #1d7548;    --geography-tint: #e3f2e9;
+  --informatics: #6a3fb5;  --informatics-tint: #f0eafa;
+  --logic: #9a5300;        --logic-tint: #fbf0de;
+
+  --radius: 10px;
+  --radius-sm: 8px;
+  --shadow-1: 0 1px 2px rgba(22, 24, 29, .06), 0 1px 1px rgba(22, 24, 29, .04);
+  --shadow-2: 0 6px 18px rgba(22, 24, 29, .10), 0 2px 4px rgba(22, 24, 29, .06);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--line-2) transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font);
+  caret-color: var(--focus);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: #cfdcf7; color: var(--ink); }
+img, svg { display: block; max-width: 100%; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 1360px; margin: 0 auto; padding: 0 32px; }
+
+/* ── Шапка ───────────────────────────── */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 1.0625rem; letter-spacing: -.01em; }
+.brand svg { width: 28px; height: 28px; }
+.nav { display: flex; gap: 4px; }
+.nav a {
+  text-decoration: none; color: var(--ink-2); font-weight: 500; font-size: .9375rem;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+}
+.nav a:hover { background: var(--bg); color: var(--ink); }
+.nav a[aria-current="page"] { color: var(--ink); background: var(--bg); }
+
+/* ── Кнопки ──────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-sm);
+  border: 1px solid transparent; font-weight: 600; font-size: .9375rem;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s ease-out, border-color .15s ease-out;
+}
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: #2c3039; }
+.btn-secondary { background: var(--surface); border-color: var(--line-2); color: var(--ink); }
+.btn-secondary:hover { border-color: var(--ink-3); }
+.btn-sm { min-height: 38px; padding: 0 14px; font-size: .875rem; }
+.btn[aria-disabled="true"] { background: var(--bg); color: var(--ink-3); border: 1px dashed var(--line-2); cursor: not-allowed; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--physics); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
+
+/* ── Мітки ───────────────────────────── */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px;
+  border-radius: 6px; font-size: .8125rem; font-weight: 600; line-height: 1;
+  background: var(--bg); color: var(--ink-2);
+}
+.chip.subj-physics { background: var(--physics-tint); color: var(--physics); }
+.chip.subj-geography { background: var(--geography-tint); color: var(--geography); }
+.chip.subj-informatics { background: var(--informatics-tint); color: var(--informatics); }
+.chip.subj-logic { background: var(--logic-tint); color: var(--logic); }
+.chip.sample { background: var(--surface); color: var(--ink-3); border: 1px dashed var(--ink-3); }
+
+/* ── Вступ і пошук ───────────────────── */
+.intro { padding: 28px 0 0; }
+.intro h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.intro p { margin-top: 6px; color: var(--ink-2); font-size: 1.0625rem; max-width: 75ch; }
+.search { position: relative; margin-top: 20px; }
+.search svg { position: absolute; left: 18px; top: 50%; width: 22px; height: 22px; margin-top: -11px; color: var(--ink-3); pointer-events: none; }
+.search input {
+  width: 100%; height: 56px; padding: 0 48px 0 52px;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--surface); font-size: 1.0625rem; box-shadow: var(--shadow-1);
+}
+.search input::placeholder { color: var(--ink-3); opacity: 1; }
+.search input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px #cfdcf7; }
+.search .clear {
+  position: absolute; right: 8px; top: 8px; width: 40px; height: 40px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-3); cursor: pointer; display: none; align-items: center; justify-content: center;
+}
+.search .clear svg { position: static; margin: 0; width: 18px; height: 18px; }
+.search .clear:hover { background: var(--bg); color: var(--ink); }
+.search.has-value .clear { display: inline-flex; }
+
+/* ── Вкладки предметів ───────────────── */
+.tabs { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border: 0; background: none; cursor: pointer;
+  font-weight: 600; font-size: 1rem; color: var(--ink-2);
+  border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.tab .count { font-weight: 500; font-size: .875rem; color: var(--ink-3); }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab[data-subject="physics"][aria-selected="true"] { color: var(--physics); border-bottom-color: var(--physics); }
+.tab[data-subject="geography"][aria-selected="true"] { color: var(--geography); border-bottom-color: var(--geography); }
+.tab[data-subject="informatics"][aria-selected="true"] { color: var(--informatics); border-bottom-color: var(--informatics); }
+.tab[data-subject="logic"][aria-selected="true"] { color: var(--logic); border-bottom-color: var(--logic); }
+.tab .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* ── Робоча зона каталогу ────────────── */
+.catalog { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; padding: 20px 0 64px; align-items: start; }
+.filters { position: sticky; top: 16px; }
+.filters-toggle { display: none; }
+.fgroup { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.fgroup:first-child { padding-top: 0; }
+.fgroup h2 { font-size: .9375rem; font-weight: 700; margin-bottom: 10px; }
+.fgroup .hint { font-size: .875rem; color: var(--ink-3); }
+.grades { display: flex; flex-wrap: wrap; gap: 6px; }
+.grades label { position: relative; }
+.grades input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.grades span {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 10px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface);
+  font-weight: 600; font-size: .9375rem; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.grades input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.grades input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.grades input:disabled + span { color: var(--ink-3); border-style: dashed; background: transparent; cursor: default; }
+.checks { list-style: none; display: grid; gap: 2px; }
+.checks label {
+  display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; margin: 0 -8px;
+  border-radius: 6px; cursor: pointer; font-size: .9375rem; line-height: 1.35;
+}
+.checks label:hover { background: var(--surface); }
+.checks input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--ink); }
+.checks .count { margin-left: auto; color: var(--ink-3); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.checks .zero { color: var(--ink-3); }
+.reset { margin-top: 16px; }
+
+.results-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; margin-bottom: 16px;
+  border-top: 3px solid var(--ink); padding-top: 12px; transition: border-color .25s ease-out;
+}
+body[data-subject="physics"] .results-bar { border-top-color: var(--physics); }
+body[data-subject="geography"] .results-bar { border-top-color: var(--geography); }
+body[data-subject="informatics"] .results-bar { border-top-color: var(--informatics); }
+body[data-subject="logic"] .results-bar { border-top-color: var(--logic); }
+.filters .filters-panel { padding-top: 15px; }
+.results-bar .found { font-weight: 600; }
+.results-bar .found span { color: var(--ink-3); font-weight: 400; }
+.sort { display: flex; align-items: center; gap: 8px; font-size: .9375rem; color: var(--ink-2); }
+.sort select {
+  height: 38px; padding: 0 32px 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316181d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 14px;
+  -webkit-appearance: none; appearance: none; cursor: pointer; color: var(--ink);
+}
+
+/* ── Картки матеріалів ───────────────── */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 20px; list-style: none; }
+.card {
+  position: relative; display: flex; flex-direction: column; height: 100%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow-1);
+  transition: box-shadow .18s ease-out, border-color .18s ease-out, transform .18s ease-out;
+}
+.card:hover { box-shadow: var(--shadow-2); border-color: var(--line-2); transform: translateY(-2px); }
+.card:focus-within { border-color: var(--line-2); }
+.card.is-sample { box-shadow: none; background: #fbfbfc; }
+.card.is-sample .thumb { opacity: .85; }
+.thumb { position: relative; aspect-ratio: 16 / 10; background: var(--bg); border-bottom: 1px solid var(--line); overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; transform: scale(var(--s, 1)); transform-origin: var(--o, 50% 50%); }
+.thumb .motif { width: 100%; height: 100%; }
+.thumb.subj-physics { background: var(--physics-tint); color: var(--physics); }
+.thumb.subj-geography { background: var(--geography-tint); color: var(--geography); }
+.thumb.subj-informatics { background: var(--informatics-tint); color: var(--informatics); }
+.thumb.subj-logic { background: var(--logic-tint); color: var(--logic); }
+.thumb .chip.sample { position: absolute; left: 10px; top: 10px; }
+.card .body { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; flex: 1; }
+.card h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -.005em; }
+.card h3 a { text-decoration: none; }
+.card h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card h3 a:focus-visible { outline: none; }
+.card h3 a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--radius); }
+.card .summary { color: var(--ink-2); font-size: .9375rem; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .meta { font-size: .875rem; color: var(--ink-3); }
+.card .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; position: relative; z-index: 2; }
+.card .actions .btn-primary { flex: 1; }
+.card .pending { margin-top: auto; padding-top: 6px; font-size: .875rem; color: var(--ink-3); }
+
+.empty {
+  padding: 48px 24px; text-align: center; background: var(--surface);
+  border: 1px dashed var(--line-2); border-radius: var(--radius);
+}
+.empty h2 { font-size: 1.125rem; }
+.empty p { margin-top: 6px; color: var(--ink-2); }
+.empty .btn { margin-top: 16px; }
+
+.samples-note { margin-top: 28px; font-size: .875rem; color: var(--ink-3); max-width: 80ch; }
+
+/* ── Сторінка матеріалу ──────────────── */
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; padding: 20px 0 0; font-size: .9375rem; color: var(--ink-3); }
+.crumbs a { color: var(--ink-2); }
+.material { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; padding: 20px 0 48px; align-items: start; }
+.material .thumb { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.material h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.material .summary { margin-top: 12px; font-size: 1.0625rem; color: var(--ink-2); max-width: 60ch; }
+.material .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.material .actions .note { width: 100%; font-size: .875rem; color: var(--ink-3); }
+.sample-box {
+  margin-top: 24px; padding: 14px 16px; border: 1px dashed var(--ink-3); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink-2); font-size: .9375rem;
+}
+.facts { margin-top: 28px; display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; font-size: .9375rem; }
+.facts dt { color: var(--ink-3); }
+.section { padding: 32px 0; border-top: 1px solid var(--line); }
+.section h2 { font-size: 1.25rem; letter-spacing: -.01em; margin-bottom: 16px; }
+.ticks { list-style: none; display: grid; gap: 10px; }
+.ticks li { display: flex; gap: 10px; align-items: flex-start; }
+.ticks svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--geography); }
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: s; }
+.steps li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; counter-increment: s; }
+.steps li::before {
+  content: counter(s); display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: .875rem; margin-bottom: 10px;
+}
+.steps b { display: block; margin-bottom: 4px; }
+.steps p { color: var(--ink-2); font-size: .9375rem; }
+.material-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; }
+.material-grid .steps { grid-template-columns: 1fr; gap: 12px; }
+.material-grid .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 0 14px; padding: 14px 16px; }
+.material-grid .steps li::before { margin: 0; grid-row: span 2; }
+
+/* ── Текстова сторінка ───────────────── */
+.prose { max-width: 70ch; padding: 32px 0 64px; }
+.prose h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; }
+.prose .lead { margin-top: 10px; font-size: 1.125rem; color: var(--ink-2); }
+.prose h2 { font-size: 1.375rem; letter-spacing: -.01em; margin: 40px 0 12px; scroll-margin-top: 16px; }
+.prose p, .prose li { color: var(--ink-2); }
+.prose p + p, .prose ul + p, .prose ol + p { margin-top: 14px; }
+.prose ul, .prose ol { padding-left: 1.3em; display: grid; gap: 8px; margin-top: 12px; }
+.prose kbd { font: 600 .875em var(--font); background: var(--surface); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
+.prose a { color: var(--physics); }
+
+/* ── Підвал ──────────────────────────── */
+.footer { border-top: 1px solid var(--line); background: var(--surface); }
+.footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; padding-top: 24px; padding-bottom: 32px; font-size: .875rem; color: var(--ink-3); }
+.footer a { color: var(--ink-2); }
+
+/* ── Адаптивність ────────────────────── */
+@media (max-width: 960px) {
+  .catalog { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .filters { position: static; }
+  .filters-toggle { display: inline-flex; }
+  .filters-panel { display: none; margin-top: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .filters.open .filters-panel { display: block; }
+  .material { grid-template-columns: 1fr; gap: 24px; }
+  .material-grid { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .topbar .wrap { height: auto; min-height: 56px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; gap: 4px 16px; }
+  .nav { margin: 0 -12px; }
+  .nav a { padding: 8px 10px; }
+  .intro { padding-top: 24px; }
+  .intro h1, .material h1, .prose h1 { font-size: 1.5rem; }
+  .search input { height: 52px; font-size: 1rem; }
+  .grid { grid-template-columns: 1fr; gap: 12px; }
+  .results-bar { flex-wrap: wrap; }
+
+  /* Вкладки предметів переносяться на кілька рядків — усі предмети видно одразу */
+  .tabs { flex-wrap: wrap; gap: 8px; border-bottom: 0; overflow: visible; }
+  .tab { padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 999px; margin: 0; background: var(--surface); font-size: .9375rem; }
+  .tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tab[aria-selected="true"] .count { color: #d6d9df; }
+  .tab[data-subject][aria-selected="true"] { color: #fff; }
+  .tab[data-subject="physics"][aria-selected="true"] { background: var(--physics); border-color: var(--physics); }
+  .tab[data-subject="geography"][aria-selected="true"] { background: var(--geography); border-color: var(--geography); }
+  .tab[data-subject="informatics"][aria-selected="true"] { background: var(--informatics); border-color: var(--informatics); }
+  .tab[data-subject="logic"][aria-selected="true"] { background: var(--logic); border-color: var(--logic); }
+
+  /* Компактні картки на телефоні */
+  .grid .card { flex-direction: row; }
+  .grid .thumb {
+    width: 112px; flex: none; align-self: flex-start; aspect-ratio: 16 / 10;
+    margin: 12px 0 12px 12px; border: 1px solid var(--line); border-radius: 6px;
+  }
+  .grid .thumb .chip.sample { left: 4px; top: 4px; height: 18px; font-size: .6875rem; padding: 0 5px; }
+  .grid .card .body { padding: 12px 14px; gap: 6px; min-width: 0; }
+  .grid .card .actions .btn { padding: 0 12px; }
+  .grid .card .summary, .grid .card .meta { display: none; }
+  .grid .card .actions .btn { min-height: 36px; }
+  .card:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .card:hover { transform: none; }
+}
+@media print {
+  .topbar, .filters, .search, .tabs, .footer, .actions { display: none !important; }
+  body { background: #fff; }
+}

@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<!--
+  КІБЕРПАТРУЛЬ — інтерактив до уроку інформатики, 5 клас.
+  Урок 12. Безпечне використання Інтернету. Спілкування в Інтернеті.
+  SimCraft Labs · ліцензія MIT.
+
+  Увесь матеріал — один файл: розмітка (HTML), оформлення (CSS) і логіка (JavaScript).
+  Працює без інтернету й нічого нікуди не надсилає. Прогрес (зірки та ім'я)
+  зберігається лише в браузері цього комп'ютера (localStorage).
+
+  Будова файлу:
+    1. <style>   оформлення: кольори, кнопки, кожна місія окремим розділом;
+    2. <svg>     набір іконок (<symbol>), їх вставляють через <use href="#i-...">;
+    3. <main>    шість «екранів» (<section class="screen">): головний, місії 1–4 і фінал.
+                 Одночасно видно лише один екран, решта мають атрибут hidden;
+    4. <script>  логіка: перемикання екранів, місії, підрахунок зірок, PDF.
+
+  Як змінити зміст (картки, чати, ситуації, паролі) — дивіться пояснення
+  над масивами M1, CHATS, COMMON і M4 у скрипті.
+-->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 12. Безпечне використання Інтернету. Спілкування в Інтернеті — Інформатика, 5 клас</title>
+<meta name="description" content="Інтерактив «Кіберпатруль» до уроку інформатики в 5 класі: особисті дані, підозрілі повідомлення в месенджері, надійний пароль і правила ввічливого спілкування в мережі.">
+<meta name="theme-color" content="#f6f7f9">
+<style>
+/* Змінні оформлення. Змініть значення тут — і воно зміниться на всій сторінці.
+   --vio…      фіолетовий — колір інформатики на сайті SimCraft Labs;
+   --ok…       зелений — «безпечно / правильно»;
+   --warn…     бурштиновий — «ризиковано»;
+   --bad…      червоний — «небезпечно / помилка»;
+   --bubble-…  кольори бульбашок у месенджері (вхідні / мої);
+   --px        бічні відступи сторінки (менші на телефоні);
+   --rest, --lift  тіні карток у спокої й при наведенні. */
+:root{
+  --ground:#f6f7f9; --surface:#fff; --ink:#16181d; --ink-2:#3f4450; --muted:#5a606c;
+  --line:#e1e4ea; --line-2:#c8cdd6;
+  --vio:#6a3fb5; --vio-2:#8a63d2; --vio-ink:#55308f; --vio-tint:#f0eafa;
+  --ok:#17663f; --ok-tint:#e2f3e9; --ok-line:#a9d9bd;
+  --warn:#8a4b00; --warn-tint:#fcf0dc; --warn-line:#efcf9a;
+  --bad:#b0281c; --bad-tint:#fdeceb; --bad-line:#f2b8b2;
+  --bubble-in:#ffffff; --bubble-out:#e7defa;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --px:clamp(16px,4vw,40px);
+  --rest:0 1px 2px rgba(22,24,29,.06),0 1px 1px rgba(22,24,29,.04);
+  --lift:0 6px 18px rgba(22,24,29,.10),0 2px 4px rgba(22,24,29,.06);
+}
+/* Базові правила для всієї сторінки. Розмір шрифту плавно росте з шириною екрана (16–19px) — зручно для проєктора. */
+*{box-sizing:border-box}
+html{font-size:clamp(16px,.35vw + 12px,19px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:var(--vio-tint);color:var(--vio-ink)}
+:focus-visible{outline:3px solid #2457c5;outline-offset:2px;border-radius:6px}
+h1,h2,h3,p,ul,ol{margin:0}
+button,input{font:inherit;color:inherit}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+/* Іконки в тексті й на кнопках беруть колір тексту (currentColor) */
+svg.i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Верхня панель: назва сайту, номер уроку, лічильник зірок ---------- */
+.top{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;gap:14px;padding:0 var(--px);background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
+.top .brand{font-weight:700;text-decoration:none;font-size:.9rem;letter-spacing:-.01em;white-space:nowrap}
+.top .crumb{font-size:.8125rem;font-weight:600;color:var(--vio);background:var(--vio-tint);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.top .sp{flex:1}
+.stars-total{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-variant-numeric:tabular-nums;font-size:.95rem;color:var(--ink-2)}
+.stars-total .st{color:#c98a00}
+@media (max-width:640px){.top .crumb{display:none}}
+
+/* Кнопки: звичайна (.btn), темна головна (.primary), менша (.sm), без рамки (.ghost) */
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);font-weight:650;font-size:.95rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;transition:border-color .2s,background .2s,transform .15s;line-height:1.2}
+.btn:hover{border-color:var(--ink-2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#2b2f38}
+.btn.sm{min-height:38px;padding:0 14px;font-size:.9rem}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--ground);border-color:var(--line)}
+.btn[disabled]{opacity:.45;cursor:default;transform:none}
+
+main{max-width:1160px;margin:0 auto;padding:28px var(--px) 56px}
+h1[tabindex]:focus{outline:none}.screen>h1{font-size:clamp(1.6rem,2.6vw,2.3rem);font-weight:800;letter-spacing:-.025em;line-height:1.15;outline:none}
+.lead{font-size:clamp(1.02rem,1.2vw,1.18rem);color:var(--ink-2);max-width:62ch;margin-top:8px}
+.back{margin-bottom:14px}
+.mhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+.mhead>div:first-child{max-width:70ch}
+.prog{display:flex;align-items:center;gap:12px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:220px}
+.prog .bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--vio);border-radius:99px;transition:width .5s var(--ease)}
+
+/* ---------- Головний екран: заголовок, малюнок і картки місій ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:32px;align-items:center;margin-bottom:28px}
+.hero h1{font-size:clamp(2rem,4vw,3.2rem)}
+.hero .lead{margin-top:12px}
+.hero-art{justify-self:center;width:100%;max-width:320px}
+.hero-art svg{display:block;width:100%;height:auto}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.hero-art{max-width:220px;order:-1}}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.mcard{position:relative;display:flex;flex-direction:column;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--rest);cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s,border-color .2s}
+.mcard:hover{transform:translateY(-2px);box-shadow:var(--lift);border-color:var(--line-2)}
+.mcard .ic{width:52px;height:52px;border-radius:12px;background:var(--vio-tint);color:var(--vio);display:grid;place-items:center}
+.mcard .ic svg{width:28px;height:28px}
+.mcard .num{font-size:.8125rem;font-weight:650;color:var(--muted)}
+.mcard h2{font-size:1.15rem;font-weight:750;line-height:1.25}
+.mcard p{color:var(--ink-2);font-size:.95rem}
+.mcard .mfoot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px}
+.stars{display:inline-flex;gap:2px;color:var(--line-2)}
+.stars svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.stars .on{color:#e0a100}
+.tag{font-size:.8125rem;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--ground);color:var(--ink-2);border:1px solid var(--line)}
+.tag.ok{background:var(--ok-tint);color:var(--ok);border-color:var(--ok-line)}
+.mcard.final{border-style:dashed;border-color:var(--line-2);background:transparent;box-shadow:none}
+.mcard.final.ready{border-style:solid;background:var(--surface);box-shadow:var(--rest)}
+.teacher{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 18px}
+.teacher summary{cursor:pointer;font-weight:700;padding:12px 0;list-style-position:inside}
+.teacher .tbody{padding:0 0 16px;color:var(--ink-2);display:grid;gap:10px;max-width:80ch}
+.teacher ul{padding-left:1.2em;display:grid;gap:4px}
+.home-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.muted{color:var(--muted);font-size:.9rem}
+
+/* ---------- Місія 1: картка з питанням посередині й два стоси відповідей по боках ---------- */
+.sorter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.pile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:200px}
+.pile h3{font-size:1rem;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pile.share h3{color:var(--ok)}
+.pile.secret h3{color:var(--vio-ink)}
+.pile ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pile li{font-size:.86rem;font-weight:600;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:var(--ground);animation:pop .45s var(--ease)}
+.pile li.miss{border-color:var(--bad-line);background:var(--bad-tint)}
+.pile li.empty{font-size:.88rem;color:var(--muted);border:0;background:none;padding:0;font-weight:400;animation:none}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.deck{display:flex;flex-direction:column;gap:16px}
+.qcard{background:var(--surface);border:1px solid var(--line-2);border-radius:16px;box-shadow:var(--lift);padding:26px 24px;min-height:220px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:14px;transition:transform .45s var(--ease),opacity .3s}
+.qcard .qq{font-size:.95rem;color:var(--muted)}
+.qcard .qt{font-size:clamp(1.4rem,2.4vw,2rem);font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
+.qcard.good{border-color:var(--ok);background:var(--ok-tint)}
+.qcard.bad{border-color:var(--bad);background:var(--bad-tint)}
+.qcard.in{animation:cardIn .45s var(--ease)}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice{min-height:64px;border-radius:12px;border:2px solid var(--line-2);background:var(--surface);font-weight:750;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;transition:border-color .2s,background .2s,transform .15s}
+.choice:active{transform:scale(.97)}
+.choice.share:hover{border-color:var(--ok);background:var(--ok-tint)}
+.choice.secret:hover{border-color:var(--vio);background:var(--vio-tint)}
+.choice kbd{font:inherit;font-size:.75rem;font-weight:650;color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:0 5px}
+@media (max-width:860px){
+  .sorter{grid-template-columns:1fr 1fr}
+  .deck{grid-column:1/-1;order:-1}
+  .pile{min-height:0}
+}
+.keyhint{text-align:center;margin-top:-6px}@media (hover:none){.keyhint{display:none}}
+
+/* Блок із поясненням після відповіді: .good — зелений, .warn — жовтий, .bad — червоний */
+.fb{border-radius:12px;padding:14px 16px;border:1px solid;display:grid;gap:6px;animation:rise .4s var(--ease)}
+.fb .v{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem}
+.fb p{color:var(--ink)}
+.fb .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fb.good{background:var(--ok-tint);border-color:var(--ok-line)}.fb.good .v{color:var(--ok)}
+.fb.warn{background:var(--warn-tint);border-color:var(--warn-line)}.fb.warn .v{color:var(--warn)}
+.fb.bad{background:var(--bad-tint);border-color:var(--bad-line)}.fb.bad .v{color:var(--bad)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+/* Підсумок місії зі зірками (з'являється наприкінці кожної місії) */
+.done{margin-top:24px;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;padding:22px;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;box-shadow:var(--lift);animation:rise .5s var(--ease)}
+.done .big-stars{display:flex;gap:6px;color:var(--line-2)}
+.done .big-stars svg{width:44px;height:44px;fill:currentColor}
+.done .big-stars .on{color:#e0a100;animation:star .6s var(--ease) both}
+.done .big-stars .on:nth-child(2){animation-delay:.15s}.done .big-stars .on:nth-child(3){animation-delay:.3s}
+@keyframes star{from{transform:scale(.2) rotate(-40deg);opacity:0}}
+.done h2{font-size:1.3rem;font-weight:800}
+.done .txt{flex:1;min-width:240px;display:grid;gap:4px}
+.done .txt p{color:var(--ink-2)}
+.done .acts{display:flex;flex-wrap:wrap;gap:10px}
+
+/* ---------- Місія 2: месенджер — список чатів ліворуч, розмова праворуч. На телефоні видно щось одне. ---------- */
+.msgr{display:grid;grid-template-columns:300px minmax(0,1fr);height:min(72vh,660px);min-height:480px;background:var(--surface);border:1px solid var(--line-2);border-radius:16px;overflow:hidden;box-shadow:var(--lift)}
+.clist{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.clist .ch{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800;display:flex;align-items:center;gap:8px}
+.clist .ch .app{color:var(--vio)}
+.clist ul{list-style:none;padding:0;overflow:auto;flex:1}
+.citem{width:100%;display:flex;gap:12px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;transition:background .15s}
+.citem:hover{background:var(--ground)}
+.citem[aria-current="true"]{background:var(--vio-tint)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none;font-size:1rem}
+.av svg{width:22px;height:22px}
+.citem .meta{flex:1;min-width:0}
+.citem .nm{font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.citem .pv{display:block;font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{min-width:22px;height:22px;border-radius:99px;background:var(--vio);color:#fff;font-size:.75rem;font-weight:800;display:grid;place-items:center;padding:0 6px}
+.badge.ok{background:var(--ok)}
+.badge.ok svg{width:14px;height:14px;stroke-width:3}
+.conv{display:flex;flex-direction:column;min-height:0;background:#f3f1f8}
+.conv .ch{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.conv .ch .nm{font-weight:750;line-height:1.2}
+.conv .ch .sub{font-size:.8125rem;color:var(--muted)}
+.conv .ch .bk{display:none}
+.msgs{flex:1;overflow:auto;padding:18px 16px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.bub{max-width:min(78%,460px);padding:9px 13px;border-radius:16px;line-height:1.4;box-shadow:var(--rest);overflow-wrap:anywhere;animation:bub .35s var(--ease)}
+@keyframes bub{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.bub.in{align-self:flex-start;background:var(--bubble-in);border-bottom-left-radius:5px}
+.bub.out{align-self:flex-end;background:var(--bubble-out);border-bottom-right-radius:5px}
+.bub .from{display:block;font-size:.8rem;font-weight:750;margin-bottom:2px}
+.bub .lnk{color:#1d4aa8;text-decoration:underline}
+.bub.photo{padding:6px}
+.ph{width:220px;max-width:100%;aspect-ratio:4/3;border-radius:11px;background:linear-gradient(135deg,#d9d4e6,#bfb6d6);display:grid;place-items:center;color:#5c5378;font-size:.85rem;font-weight:650;text-align:center}
+.ph svg{width:36px;height:36px;display:block;margin:0 auto 4px}
+.typing{align-self:flex-start;background:var(--bubble-in);border-radius:16px;border-bottom-left-radius:5px;padding:12px 14px;display:flex;gap:5px;box-shadow:var(--rest)}
+.typing i{width:7px;height:7px;border-radius:50%;background:#9aa0ad;animation:dot 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.sysmsg{align-self:center;font-size:.8125rem;color:var(--muted);background:rgba(255,255,255,.7);padding:3px 10px;border-radius:99px}
+.reply{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;display:grid;gap:8px;max-height:55%;overflow:auto}
+.reply .lbl{font-size:.8125rem;font-weight:650;color:var(--muted)}
+.opt{text-align:left;border:1px solid var(--line-2);background:var(--surface);border-radius:12px;padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start;transition:border-color .2s,background .2s}
+.opt:hover{border-color:var(--vio);background:var(--vio-tint)}
+.opt .k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ground);border:1px solid var(--line-2);display:grid;place-items:center;font-size:.8rem;font-weight:800;color:var(--ink-2)}
+.empty-conv{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);padding:24px}
+.empty-conv svg{width:64px;height:64px;color:var(--vio-2);margin:0 auto 8px;display:block}
+.flag{display:flex;gap:8px;align-items:flex-start;background:var(--surface);border:1px dashed var(--bad-line);border-radius:10px;padding:8px 10px;font-size:.92rem}
+.flag svg{color:var(--bad);margin-top:3px}
+@media (max-width:760px){
+  .msgr{grid-template-columns:1fr;height:78vh}
+  .msgr.open .clist{display:none}
+  .msgr:not(.open) .conv{display:none}
+  .conv .ch .bk{display:inline-flex}
+}
+
+/* ---------- Місія 3: поле пароля, шкала надійності й список умов ---------- */
+.pw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.pw{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--rest)}
+.panel h2{font-size:1.1rem;font-weight:750;margin-bottom:10px}
+.caution{display:flex;gap:10px;align-items:flex-start;background:var(--warn-tint);border:1px solid var(--warn-line);color:#5c3400;border-radius:10px;padding:10px 12px;font-size:.92rem;margin-bottom:14px}
+.caution svg{margin-top:2px;color:var(--warn)}
+.pwfield{position:relative}
+.pwfield input{width:100%;height:60px;border-radius:12px;border:2px solid var(--line-2);padding:0 16px;font-size:1.35rem;font-weight:650;letter-spacing:.02em;background:var(--surface);transition:border-color .2s,box-shadow .2s}
+.pwfield input:focus{outline:none;border-color:var(--vio);box-shadow:0 0 0 4px var(--vio-tint)}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:16px 0 8px}
+.meter i{height:12px;border-radius:99px;background:var(--line);transition:background .35s}
+.level{display:flex;align-items:center;gap:14px;margin-top:6px}
+.level .lvic{width:64px;height:64px;flex:none}
+.level .lvname{font-size:1.4rem;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.level .lvtime{color:var(--ink-2);font-size:.95rem}
+.checks{list-style:none;padding:0;display:grid;gap:8px;margin-top:16px}
+.checks li{display:flex;gap:10px;align-items:flex-start;color:var(--ink-2)}
+.checks li .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center;margin-top:1px;transition:background .2s,border-color .2s}
+.checks li .ck svg{width:13px;height:13px;stroke-width:3.2;opacity:0}
+.checks li.on{color:var(--ink)}
+.checks li.on .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.checks li.on .ck svg{opacity:1}
+.checks li.no .ck{border-color:var(--bad);background:var(--bad-tint);color:var(--bad)}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.samples button{font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.92rem}
+.recipe{display:grid;gap:8px}
+.recipe .step{display:flex;gap:10px;align-items:center}
+.recipe .step b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--vio-tint);color:var(--vio-ink);display:grid;place-items:center;font-size:.9rem}
+.tips{padding-left:1.2em;display:grid;gap:6px;color:var(--ink-2)}
+.panel+.panel{margin-top:18px}
+
+/* ---------- Місія 4: ситуація й два варіанти на вибір ---------- */
+.situ{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--rest)}
+.situ .sq{font-size:clamp(1.15rem,1.6vw,1.4rem);font-weight:750;line-height:1.3;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start}
+.situ .sq svg{width:30px;height:30px;color:var(--vio);flex:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:700px){.pair{grid-template-columns:1fr}}
+.pick{border:2px solid var(--line-2);background:#f3f1f8;border-radius:14px;padding:16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;min-height:130px;transition:border-color .2s,transform .2s var(--ease)}
+.pick:hover:not([disabled]){border-color:var(--vio);transform:translateY(-2px)}
+.pick .pl{font-size:.8125rem;font-weight:700;color:var(--muted)}
+.pick .bub{max-width:100%;animation:none;align-self:flex-start}
+.pick.right{border-color:var(--ok);background:var(--ok-tint)}
+.pick.wrong{border-color:var(--bad);background:var(--bad-tint)}
+.pick[disabled]{cursor:default}
+.pick.dim{opacity:.55}
+.situ .fb{margin-top:16px}
+
+/* ---------- Фінал: пронумеровані правила й посвідчення ---------- */
+.final-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.final-grid{grid-template-columns:1fr}}
+.rules{list-style:none;padding:0;display:grid;gap:10px;counter-reset:r}
+.rules li{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rules li::before{counter-increment:r;content:counter(r);flex:none;width:30px;height:30px;border-radius:50%;background:var(--vio);color:#fff;font-weight:800;display:grid;place-items:center}
+.rules b{display:block}
+.rules span{color:var(--ink-2);font-size:.95rem}
+.cert{background:var(--surface);border:2px solid var(--vio);border-radius:16px;padding:26px;text-align:center;position:relative;overflow:hidden}
+.cert::before{content:"";position:absolute;inset:8px;border:1px dashed var(--vio-2);border-radius:10px;pointer-events:none}
+.cert .seal{width:96px;height:96px;margin:0 auto 6px}
+.cert h2{font-size:1.5rem;font-weight:800;letter-spacing:-.01em;color:var(--vio-ink)}
+.cert .nm{font-size:1.6rem;font-weight:800;margin:12px 0 4px;min-height:1.4em;border-bottom:2px solid var(--line-2);display:inline-block;min-width:60%;padding:0 12px}
+.cert .cstars{display:flex;justify-content:center;gap:4px;margin:14px 0 4px;color:var(--line-2)}
+.cert .cstars svg{width:26px;height:26px;fill:currentColor}
+.cert .cstars .on{color:#e0a100}
+.cert .small{font-size:.9rem;color:var(--ink-2)}
+.namefield{display:grid;gap:6px;margin:16px 0}
+.namefield label{font-weight:650;font-size:.95rem}
+.namefield input{height:48px;border-radius:10px;border:1px solid var(--line-2);padding:0 14px;font-size:1.05rem}
+.namefield input:focus{outline:none;border-color:var(--vio);box-shadow:0 0 0 4px var(--vio-tint)}
+
+/* Нижня панель «Попередня · Усі місії · Далі» на кожному екрані місії */
+.mnav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.mnav .sp{flex:1}
+.mnav .nx{max-width:100%}
+.mnav .nx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.mnav .sp{display:none}.mnav .nx{width:100%;order:-1}}
+
+/* Підвал сторінки */
+.foot{max-width:1160px;margin:0 auto;padding:18px var(--px) 32px;color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:8px 20px;border-top:1px solid var(--line)}
+
+/* Якщо в налаштуваннях системи ввімкнено «зменшити рух», анімації вимикаються */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* Друк через Ctrl+P: друкуються лише правила й посвідчення з фінального екрана */
+@media print{
+  .top,.foot,.back,.noprint,.screen:not(#final){display:none!important}
+  body{background:#fff}
+  main{padding:0}
+  .final-grid{grid-template-columns:1fr 1fr;gap:16px}
+  .rules li,.cert,.panel{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<!-- Іконки. Кожна <symbol> — окрема іконка зі своїм id. На сторінці її вставляють так: <svg class="i"><use href="#i-lock"/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12z"/><path d="M9 12h6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></symbol>
+    <symbol id="i-badge" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01" stroke-width="2.6"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4.5h4.5"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.3 4.5 2.2 4.5 4.9"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S12 9 12 9zM12 9c2-4 6-4 6-1.5S12 9 12 9z"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></symbol>
+  </defs>
+</svg>
+
+<!-- Верхня панель. Кнопку «Усі місії» скрипт ховає на головному екрані. -->
+<header class="top">
+  <a class="brand" href="../../../index.html">SimCraft Labs</a>
+  <span class="crumb">Інформатика · 5 клас · Урок 12</span>
+  <span class="sp"></span>
+  <span class="stars-total" title="Зібрані зірки"><svg class="i st" style="fill:currentColor;stroke:none"><use href="#i-star"/></svg><span id="starsTotal">0 / 12</span></span>
+  <button class="btn sm ghost" id="toHome" hidden><svg class="i"><use href="#i-back"/></svg>Усі місії</button>
+</header>
+
+<main>
+
+<!-- ================= ГОЛОВНИЙ ЕКРАН =================
+     Картки місій усередині #missionCards малює скрипт (функція renderHome). -->
+<section class="screen" id="home">
+  <div class="hero">
+    <div>
+      <h1 tabindex="-1">Кіберпатруль</h1>
+      <p class="lead">Інтернет — як велике місто: тут цікаво, але є свої правила безпеки. Пройди чотири місії, збери зірки й отримай посвідчення кіберпатрульного.</p>
+      <div class="home-actions">
+        <button class="btn primary" data-go="m1">Почати з першої місії<svg class="i"><use href="#i-next"/></svg></button>
+        <button class="btn sm ghost" id="reset">Почати все спочатку</button>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 320 260">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a63d2"/><stop offset="1" stop-color="#55308f"/></linearGradient>
+        </defs>
+        <circle cx="160" cy="130" r="118" fill="#f0eafa"/>
+        <g fill="none" stroke="#c9b8ec" stroke-width="2" stroke-dasharray="3 7">
+          <circle cx="160" cy="130" r="98"/>
+        </g>
+        <rect x="44" y="52" width="92" height="40" rx="14" fill="#fff" stroke="#c8cdd6"/>
+        <path d="M60 92l-6 14 18-14" fill="#fff" stroke="#c8cdd6"/>
+        <rect x="58" y="64" width="46" height="6" rx="3" fill="#d6dbe3"/><rect x="58" y="76" width="64" height="6" rx="3" fill="#d6dbe3"/>
+        <rect x="190" y="168" width="92" height="40" rx="14" fill="#e7defa" stroke="#b9a5e3"/>
+        <path d="M266 208l6 14-18-14" fill="#e7defa" stroke="#b9a5e3"/>
+        <rect x="204" y="180" width="40" height="6" rx="3" fill="#b9a5e3"/><rect x="204" y="192" width="62" height="6" rx="3" fill="#b9a5e3"/>
+        <path d="M160 52l58 24v42c0 38-25 70-58 84-33-14-58-46-58-84V76z" fill="url(#g1)"/>
+        <path d="M160 66l46 19v33c0 30-20 56-46 68" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>
+        <rect x="136" y="116" width="48" height="40" rx="8" fill="#fff"/>
+        <path d="M145 116v-10a15 15 0 0 1 30 0v10" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="160" cy="133" r="5" fill="#6a3fb5"/><rect x="157.5" y="134" width="5" height="11" rx="2.5" fill="#6a3fb5"/>
+        <g fill="#e0a100"><path d="M262 64l3.6 7.4 8 1-5.9 5.6 1.5 8L262 82l-7.2 4 1.5-8-5.9-5.6 8-1z"/><path d="M52 176l2.7 5.6 6 .7-4.4 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.4-4.2 6-.7z"/></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="missions" id="missionCards"></div>
+
+  <!-- Підказки для вчителя (розгортаються кліком) -->
+<details class="teacher noprint">
+    <summary>Для вчителя: як провести на уроці</summary>
+    <div class="tbody">
+      <p>Інтерактив розрахований приблизно на 20–25 хвилин уроку. Працює без інтернету й нічого не надсилає: усе, що вводять учні (тренувальні паролі, ім’я для посвідчення), лишається на цьому комп’ютері.</p>
+      <ul>
+        <li><b>Фронтально на проєкторі.</b> Клас голосує руками за відповідь, учитель натискає. У місії «Дивні повідомлення» варто зупинятися на кожному «червоному прапорці» й питати, хто бачив щось схоже.</li>
+        <li><b>У комп’ютерному класі.</b> Кожен проходить сам, наприкінці друкує або показує посвідчення зі зірками.</li>
+        <li><b>Місія «Пароль-фортеця»</b> — нагода нагадати: справжні паролі не вводять ніде, крім самого сайту чи гри.</li>
+        <li>Кнопка «Почати все спочатку» стирає зірки, коли за комп’ютер сідає наступний учень.</li>
+      </ul>
+      <p>Ключові поняття уроку: особисті дані, фішинг, кібербулінг, надійний пароль, нетикет (правила спілкування в мережі), перевірка інформації.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ================= МІСІЯ 1. Секрет чи ні? =================
+     Тексти карток і пояснень — у масиві M1 у скрипті. -->
+<section class="screen" id="m1" hidden>
+  <div class="mhead">
+    <div>
+      <h1 tabindex="-1">Місія 1. Секрет чи ні?</h1>
+      <p class="lead">Уяви, що це можна написати в профілі або в чаті, який бачать незнайомі люди. Чим можна ділитися, а що краще тримати в секреті?</p>
+    </div>
+    <div class="prog"><span id="m1count">1 / 12</span><span class="bar"><i id="m1bar"></i></span></div>
+  </div>
+  <div class="sorter">
+    <div class="pile share"><h3><svg class="i"><use href="#i-share"/></svg>Можна поділитися</h3><ul id="m1share"><li class="empty">Поки порожньо</li></ul></div>
+    <div class="deck">
+      <div class="qcard" id="m1card">
+        <p class="qq">Можна розповісти в мережі?</p>
+        <p class="qt" id="m1text"></p>
+      </div>
+      <div class="choices" id="m1choices">
+        <button class="choice share" data-a="share"><svg class="i"><use href="#i-share"/></svg>Можна поділитися</button>
+        <button class="choice secret" data-a="secret"><svg class="i"><use href="#i-lock"/></svg>Тримаю в секреті</button>
+      </div>
+      <p class="muted keyhint" id="m1hint">На клавіатурі: ← можна поділитися, → тримаю в секреті</p>
+      <div id="m1fb" aria-live="polite"></div>
+    </div>
+    <div class="pile secret"><h3><svg class="i"><use href="#i-lock"/></svg>Тримаю в секреті</h3><ul id="m1secret"><li class="empty">Поки порожньо</li></ul></div>
+  </div>
+  <div id="m1done"></div>
+</section>
+
+<!-- ================= МІСІЯ 2. Дивні повідомлення =================
+     Список чатів (#chatList) і розмову (#conv) малює скрипт, тексти — у масиві CHATS. -->
+<section class="screen" id="m2" hidden>
+  <div class="mhead">
+    <div>
+      <h1 tabindex="-1">Місія 2. Дивні повідомлення</h1>
+      <p class="lead">У твоєму месенджері шість нових чатів. Відкривай кожен і обирай відповідь. Шукай «червоні прапорці» — ознаки, що щось не так.</p>
+    </div>
+    <div class="prog"><span id="m2count">0 / 6</span><span class="bar"><i id="m2bar"></i></span></div>
+  </div>
+  <div class="msgr" id="msgr">
+    <div class="clist">
+      <div class="ch"><svg class="i app"><use href="#i-chat"/></svg>Чатик</div>
+      <ul id="chatList"></ul>
+    </div>
+    <div class="conv" id="conv">
+      <div class="empty-conv"><div><svg class="i"><use href="#i-chat"/></svg>Обери чат ліворуч, щоб прочитати повідомлення</div></div>
+    </div>
+  </div>
+  <div id="m2done"></div>
+</section>
+
+<!-- ================= МІСІЯ 3. Пароль-фортеця =================
+     Ліворуч перевірка пароля (заповнює скрипт), праворуч постійні поради. -->
+<section class="screen" id="m3" hidden>
+  <div class="mhead">
+    <div>
+      <h1 tabindex="-1">Місія 3. Пароль-фортеця</h1>
+      <p class="lead">Пароль — це ключ від твого акаунта. Придумай тренувальний пароль рівня «Фортеця», який зловмисник не вгадає за все життя.</p>
+    </div>
+  </div>
+  <div class="pw">
+    <div class="panel">
+      <div class="caution"><svg class="i"><use href="#i-alert"/></svg><span><b>Не вводь свій справжній пароль!</b> Придумай новий, тренувальний. Справжні паролі вводять лише на самому сайті чи в грі.</span></div>
+      <label class="sr" for="pwIn">Тренувальний пароль</label>
+      <div class="pwfield"><input id="pwIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Придумай пароль…" maxlength="40"></div>
+      <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="level" aria-live="polite">
+        <svg class="lvic" id="lvIcon" viewBox="0 0 64 64" aria-hidden="true"></svg>
+        <div><div class="lvname" id="lvName">Почни вводити</div><div class="lvtime" id="lvTime">Тут з’явиться, як швидко пароль можна зламати.</div></div>
+      </div>
+      <ul class="checks" id="checks"></ul>
+      <div style="margin-top:18px">
+        <div class="muted">Перевір, які паролі слабкі:</div>
+        <div class="samples" id="samples"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Рецепт надійного пароля</h2>
+        <div class="recipe">
+          <div class="step"><b>1</b><span>Візьми три слова, які не пов’язані між собою: <i>кавун, ракета, сова</i></span></div>
+          <div class="step"><b>2</b><span>Почни кожне з великої літери: <i>КавунРакетаСова</i></span></div>
+          <div class="step"><b>3</b><span>Додай цифру й символ: <i>Кавун7Ракета!Сова</i></span></div>
+        </div>
+        <p class="muted" style="margin-top:10px">Багато сайтів приймають лише латинські літери. Тоді набери ті самі слова, не перемикаючи клавіатуру з англійської.</p>
+      </div>
+      <div class="panel">
+        <h2>Як берегти пароль</h2>
+        <ul class="tips">
+          <li>Не кажи пароль друзям — навіть найкращим.</li>
+          <li>Для кожного акаунта — свій пароль.</li>
+          <li>Не клей папірець з паролем на монітор.</li>
+          <li>Не використовуй ім’я, дату народження чи кличку кота.</li>
+          <li>Якщо здається, що пароль хтось дізнався, — одразу зміни його разом із батьками.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div id="m3done"></div>
+</section>
+
+<!-- ================= МІСІЯ 4. Ввічливий чат =================
+     Ситуації показуються в #m4box, тексти — у масиві M4 у скрипті. -->
+<section class="screen" id="m4" hidden>
+  <div class="mhead">
+    <div>
+      <h1 tabindex="-1">Місія 4. Ввічливий чат</h1>
+      <p class="lead">Нетикет — це правила гарної поведінки в мережі. По той бік екрана — жива людина. Обери, як краще вчинити.</p>
+    </div>
+    <div class="prog"><span id="m4count">1 / 6</span><span class="bar"><i id="m4bar"></i></span></div>
+  </div>
+  <div id="m4box"></div>
+  <div id="m4done"></div>
+</section>
+
+<!-- ================= ФІНАЛ: правила й посвідчення =================
+     Правила записані тут, у HTML; ці ж тексти потрапляють і в PDF. -->
+<section class="screen" id="final" hidden>
+  <div class="mhead">
+    <div>
+      <h1 tabindex="-1">Правила кіберпатрульного</h1>
+      <p class="lead noprint">Ось що варто пам’ятати завжди. Впиши своє ім’я, щоб отримати посвідчення, і завантаж його у PDF разом із правилами.</p>
+    </div>
+  </div>
+  <div class="final-grid">
+    <ol class="rules">
+      <li><div><b>Особисте — не для всіх</b><span>Адресу, телефон, школу, паролі й коди з СМС не розповідаю незнайомим.</span></div></li>
+      <li><div><b>Незнайомець — це незнайомець</b><span>У мережі людина може бути не тим, ким називається. На зустрічі з інтернет-знайомими не ходжу.</span></div></li>
+      <li><div><b>«Нікому не кажи» — сигнал небезпеки</b><span>Про такі прохання одразу розповідаю дорослим, яким довіряю.</span></div></li>
+      <li><div><b>Безкоштовних смартфонів не буває</b><span>Не переходжу за дивними посиланнями й не вводжу дані картки.</span></div></li>
+      <li><div><b>Пароль — тільки мій</b><span>Довгий, з великими й малими літерами, цифрами та символами.</span></div></li>
+      <li><div><b>Не годую кривдника</b><span>На образи не відповідаю: роблю скріншот, блокую й кажу дорослим.</span></div></li>
+      <li><div><b>Захищаю інших</b><span>Не пересилаю чужі фото й не сміюся з цькування — підтримую того, кого кривдять.</span></div></li>
+      <li><div><b>Пишу так, як сказав би в очі</b><span>Вітаюся, дякую, не кричу ВЕЛИКИМИ ЛІТЕРАМИ, перевіряю новини, перш ніж пересилати.</span></div></li>
+    </ol>
+    <div>
+      <div class="namefield noprint">
+        <label for="nameIn">Твоє ім’я для посвідчення</label>
+        <input id="nameIn" type="text" maxlength="40" autocomplete="off" placeholder="Наприклад, Софія К.">
+      </div>
+      <div class="cert" id="cert">
+        <svg class="seal" viewBox="0 0 96 96" aria-hidden="true">
+          <circle cx="48" cy="48" r="44" fill="#f0eafa" stroke="#6a3fb5" stroke-width="2"/>
+          <circle cx="48" cy="48" r="36" fill="none" stroke="#b9a5e3" stroke-dasharray="2 4"/>
+          <path d="M48 22l20 8v14c0 13-8.5 24-20 29-11.5-5-20-16-20-29V30z" fill="#6a3fb5"/>
+          <path d="M39 48l6.5 6.5L58 42" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>Посвідчення кіберпатрульного</h2>
+        <div class="small">видано</div>
+        <div class="nm" id="certName">&nbsp;</div>
+        <div class="small">за проходження місій уроку «Безпечний Інтернет»</div>
+        <div class="cstars" id="certStars"></div>
+        <div class="small" id="certInfo"></div>
+      </div>
+      <div class="home-actions noprint">
+        <button class="btn primary" id="pdfBtn"><svg class="i"><use href="#i-print"/></svg>Завантажити PDF</button>
+        <span class="muted" id="pdfNote">Посвідчення й правила на одному аркуші A4 — можна надрукувати.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot"><span>SimCraft Labs · інтерактив до уроку інформатики, 5 клас · працює офлайн і нічого не надсилає</span><a href="../../../index.html">До каталогу</a></footer>
+
+<script>
+/* Увесь скрипт загорнуто у функцію (function(){ ... })(), щоб його змінні
+   не змішувалися з іншими скриптами — це важливо, якщо вставляєте код на інший сайт.
+   Скрипт навмисно написано «по-старому» (var, function), щоб він працював
+   і на старих шкільних комп'ютерах. */
+(function(){
+"use strict";
+// RM = true, якщо в системі ввімкнено «зменшити рух»: тоді повідомлення в чатах з'являються одразу, без анімації
+var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Короткі помічники:
+   $(сел)        знайти один елемент за CSS-селектором;
+   $$(сел)       знайти всі такі елементи (звичайним масивом);
+   el(тег,клас,html)  створити новий елемент;
+   esc(текст)    захистити текст перед вставкою в HTML (щоб < і > не стали тегами);
+   ico(id)       HTML-код іконки з набору <symbol>;
+   starsHtml(n)  три зірочки, з яких n зафарбовані. */
+var $ = function(s, r){ return (r||document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function ico(id, cls){ return '<svg class="i'+(cls?' '+cls:'')+'"><use href="#'+id+'"/></svg>'; }
+function starsHtml(n, cls){ var s=''; for(var i=0;i<3;i++) s+='<svg viewBox="0 0 24 24" class="'+(i<n?'on':'')+'"><use href="#i-star"/></svg>'; return s; }
+
+/* ---------- Збережений прогрес ----------
+   st.m1 … st.m4 — скільки зірок отримано за місію (1–3) або null, якщо її ще не пройдено;
+   st.name       — ім'я для посвідчення.
+   Усе це зберігається в localStorage браузера під ключем KEY, тому після
+   перезавантаження сторінки зірки не зникають.
+   try/catch потрібен, бо іноді (приватний режим, вбудовування на інший сайт)
+   localStorage недоступний — тоді гра працює, просто без збереження. */
+var KEY='simcraft-netsafe5-v1';
+var st = {m1:null,m2:null,m3:null,m4:null,name:''};
+try{ var raw=localStorage.getItem(KEY); if(raw){ var p=JSON.parse(raw); for(var k in st) if(k in p) st[k]=p[k]; } }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+// Сума зірок за всі місії (максимум 12)
+function totalStars(){ var t=0; ['m1','m2','m3','m4'].forEach(function(m){ if(st[m]) t+=st[m]; }); return t; }
+// Зараховує місію. Math.max — щоб повторне проходження не зменшило вже здобуті зірки.
+function finish(m, stars){ st[m]=Math.max(st[m]||0, stars); save(); updateTotal(); }
+// Оновлює лічильник «★ 7 / 12» угорі сторінки
+function updateTotal(){ $('#starsTotal').textContent = totalStars()+' / 12'; }
+
+/* ---------- Перемикання екранів ----------
+   MISSIONS — назви й короткі описи місій для карток на головному екрані.
+   go(id) показує один екран (home, m1, m2, m3, m4 або final), ховає решту
+   й викликає функцію підготовки цього екрана зі списку inits. */
+var MISSIONS = [
+  {id:'m1', n:'Місія 1', t:'Секрет чи ні?', d:'Які дані про себе можна розповідати в мережі, а які — ні.', ic:'i-lock'},
+  {id:'m2', n:'Місія 2', t:'Дивні повідомлення', d:'Месенджер із підступами: незнайомці, «призи», образи й страшилки.', ic:'i-chat'},
+  {id:'m3', n:'Місія 3', t:'Пароль-фортеця', d:'Придумай пароль, який не зламати, і дізнайся, чому «123456» — погана ідея.', ic:'i-key'},
+  {id:'m4', n:'Місія 4', t:'Ввічливий чат', d:'Правила спілкування в мережі: як писати, щоб тебе розуміли й поважали.', ic:'i-smile'}
+];
+var inits = {m1:initM1, m2:initM2, m3:initM3, m4:initM4, final:initFinal};
+// first: під час першого відкриття сторінки не ставимо фокус на заголовок (інакше навколо нього видно рамку)
+var first=true;
+function go(id){
+  m2token++;
+  $$('.screen').forEach(function(s){ s.hidden = s.id!==id; });
+  $('#toHome').hidden = id==='home';
+  if(id==='home') renderHome();
+  if(inits[id]) inits[id]();
+  if(id!=='home') renderNav(id);
+  window.scrollTo(0,0);
+  var h=$('#'+id+' h1'); if(h && !first) h.focus({preventScroll:true});
+  first=false;
+}
+// Будь-яка кнопка з атрибутом data-go (наприклад, data-go="m2") відкриває відповідний екран
+document.addEventListener('click', function(e){
+  var b=e.target.closest('[data-go]'); if(b){ go(b.getAttribute('data-go')); }
+});
+$('#toHome').addEventListener('click', function(){ go('home'); });
+// «Почати все спочатку»: стирає зірки й ім'я — наприклад, коли за комп'ютер сідає наступний учень
+$('#reset').addEventListener('click', function(){
+  if(!confirm('Стерти всі зірки й почати місії спочатку?')) return;
+  st={m1:null,m2:null,m3:null,m4:null,name:''}; save(); updateTotal(); m2state=null; renderHome();
+});
+
+// Нижня панель «Попередня · Усі місії · Далі» (додається на всі екрани, крім головного)
+function renderNav(id){
+  var order=['m1','m2','m3','m4','final'];
+  var names={final:'Посвідчення'}; MISSIONS.forEach(function(m){ names[m.id]=m.n+': '+m.t; });
+  var i=order.indexOf(id), sec=$('#'+id);
+  var nav=sec.querySelector('.mnav');
+  if(!nav){ nav=el('nav','mnav noprint'); nav.setAttribute('aria-label','Перехід між місіями'); sec.appendChild(nav); }
+  var prev=order[i-1], next=order[i+1];
+  nav.innerHTML=
+    (prev?'<button class="btn" data-go="'+prev+'">'+ico('i-back')+'<span>Попередня</span></button>':'')+
+    '<button class="btn" data-go="home">Усі місії</button><span class="sp"></span>'+
+    (next?'<button class="btn primary nx" data-go="'+next+'"><span>'+(next==='final'?'До посвідчення':'Далі — '+names[next])+'</span>'+ico('i-next')+'</button>':'');
+}
+// Малює картки місій на головному екрані; зірки й позначку «Пройдено» бере зі st
+function renderHome(){
+  var box=$('#missionCards'); box.innerHTML='';
+  MISSIONS.forEach(function(m){
+    var s=st[m.id];
+    var c=el('button','mcard');
+    c.setAttribute('data-go', m.id);
+    c.innerHTML='<span class="ic">'+ico(m.ic)+'</span><span class="num">'+m.n+'</span><h2>'+m.t+'</h2><p>'+m.d+'</p>'+
+      '<span class="mfoot"><span class="stars" aria-label="Зірок: '+(s||0)+' з 3">'+starsHtml(s||0)+'</span>'+
+      (s ? '<span class="tag ok">Пройдено</span>' : '<span class="tag">Не пройдено</span>')+'</span>';
+    box.appendChild(c);
+  });
+  var doneCount = MISSIONS.filter(function(m){ return st[m.id]; }).length;
+  var f=el('button','mcard final'+(doneCount===4?' ready':''));
+  f.setAttribute('data-go','final');
+  f.innerHTML='<span class="ic">'+ico('i-badge')+'</span><span class="num">Фінал</span><h2>Посвідчення кіберпатрульного</h2><p>'+
+    (doneCount===4 ? 'Усі місії пройдено! Забирай посвідчення й пам’ятку з правилами.' : 'Пам’ятка з правилами й посвідчення. Пройдено місій: '+doneCount+' з 4.')+'</p>'+
+    '<span class="mfoot"><span class="tag'+(doneCount===4?' ok':'')+'">'+(doneCount===4?'Готово':'Можна переглянути')+'</span></span>';
+  box.appendChild(f);
+}
+
+// Підсумок після завершення місії: зірки, текст і кнопка переходу до наступної місії
+function doneBox(target, stars, title, text, nextId){
+  var nextM = MISSIONS.filter(function(m){ return m.id===nextId; })[0];
+  var nextLabel = nextId==='final' ? 'До посвідчення' : (nextM ? nextM.n+': '+nextM.t : 'До місій');
+  target.innerHTML='';
+  var d=el('div','done');
+  d.innerHTML='<div class="big-stars" aria-label="Зірок: '+stars+' з 3">'+starsHtml(stars)+'</div>'+
+    '<div class="txt"><h2>'+title+'</h2><p>'+text+'</p></div>'+
+    '<div class="acts"><button class="btn primary" data-go="'+(nextId||'home')+'">'+nextLabel+ico('i-next')+'</button><button class="btn" data-go="home">Усі місії</button></div>';
+  target.appendChild(d);
+  setTimeout(function(){ d.scrollIntoView({behavior:RM?'auto':'smooth', block:'center'}); }, 60);
+}
+
+/* =========================================================
+   МІСІЯ 1 — «Секрет чи ні?»
+   Учень бачить картку й вирішує: «Можна поділитися» чи «Тримаю в секреті».
+
+   Щоб змінити або додати картку, редагуйте масив M1. Кожна картка:
+     t — текст на картці;
+     a — правильна відповідь: 'share' (можна поділитися) або 'secret' (тримаю в секреті);
+     w — пояснення, яке з'являється після відповіді.
+   Кількість карток рахується автоматично.
+   Зірки: без помилок — 3, одна-дві помилки — 2, більше — 1.
+   ========================================================= */
+var M1 = [
+  {t:'Улюблений мультфільм', a:'share', w:'Це безпечно: так ніхто не знайде тебе й не зайде у твій акаунт. Навпаки — так легше знайти однодумців.'},
+  {t:'Домашня адреса', a:'secret', w:'Знаючи адресу, незнайома людина може прийти до твого дому. Адресу знають лише рідні й близькі друзі в реальному житті.'},
+  {t:'Пароль від гри', a:'secret', w:'Пароль — як ключ від дверей. Його знаєш лише ти (і можуть знати батьки). Навіть найкращому другові — ні.'},
+  {t:'Нікнейм «ЗорянийКіт»', a:'share', w:'Нікнейм для того й вигадують, щоб не показувати справжнього імені. Тільки не додавай до нього прізвище чи рік народження.'},
+  {t:'Номер твого телефону', a:'secret', w:'За номером тобі можуть телефонувати й писати шахраї, а ще — шукати тебе в інших застосунках.'},
+  {t:'Номер школи й клас', a:'secret', w:'Так легко дізнатися, де тебе можна знайти щодня. Незнайомцям про школу не розповідаємо.'},
+  {t:'Що ти любиш малювати', a:'share', w:'Хобі — чудова тема для розмови. Вона нічого не підказує про те, де ти живеш.'},
+  {t:'Фото, на якому видно номер будинку', a:'secret', w:'Навіть дрібниці на фото — табличка з адресою, вивіска, шкільна форма — підказують, де ти буваєш. Перед публікацією роздивися фото уважно.'},
+  {t:'«Я сьогодні сам удома»', a:'secret', w:'Це небезпечна підказка для зловмисників. Про те, де ти й з ким, знають лише рідні.'},
+  {t:'Улюблена футбольна команда', a:'share', w:'Можна! Це твої інтереси, а не особисті дані.'},
+  {t:'Код, що прийшов у СМС', a:'secret', w:'Саме такий код просять шахраї, щоб зайти у твій акаунт або до маминого банку. Нікому й ніколи — навіть «службі підтримки».'},
+  {t:'Де ти зараз (геолокація)', a:'secret', w:'Місцеположення показує, де тебе знайти прямо зараз. Попроси батьків допомогти вимкнути геолокацію в іграх і месенджерах.'}
+];
+// Стан місії: i — номер поточної картки, err — кількість помилок, locked — на цю картку вже відповіли
+var m1;
+// Підготовка місії: очищаємо стоси й показуємо першу картку
+function initM1(){
+  m1={i:0, err:0, locked:false};
+  $('#m1share').innerHTML='<li class="empty">Поки порожньо</li>';
+  $('#m1secret').innerHTML='<li class="empty">Поки порожньо</li>';
+  $('#m1done').innerHTML=''; $('#m1fb').innerHTML='';
+  $('#m1choices').hidden=false; $('#m1card').hidden=false;
+  m1Show();
+}
+// Показує картку з номером m1.i і оновлює смужку прогресу
+function m1Show(){
+  var q=M1[m1.i], card=$('#m1card');
+  $('#m1text').textContent=q.t;
+  $('#m1count').textContent=(m1.i+1)+' / '+M1.length;
+  $('#m1bar').style.width=(m1.i/M1.length*100)+'%';
+  card.className='qcard'; void card.offsetWidth; card.className='qcard in'; $('#m1choices').hidden=false; $('#m1hint').hidden=false;
+  $$('#m1choices button').forEach(function(b){ b.disabled=false; });
+  m1.locked=false;
+}
+// Відповідь учня (a = 'share' або 'secret'): кладемо картку в правильний стос (помилку підсвічуємо червоним) і показуємо пояснення
+function m1Answer(a){
+  if(m1.locked || $('#m1').hidden) return;
+  m1.locked=true;
+  var q=M1[m1.i], ok = a===q.a;
+  if(!ok) m1.err++;
+  $$('#m1choices button').forEach(function(b){ b.disabled=true; });
+  var list=$(q.a==='share' ? '#m1share' : '#m1secret');
+  var emp=list.querySelector('.empty'); if(emp) emp.remove();
+  var li=el('li', ok?'':'miss'); li.textContent=q.t; if(!ok) li.title='Тут була помилка'; list.appendChild(li);
+  $('#m1card').classList.add(ok?'good':'bad'); $('#m1choices').hidden=true; $('#m1hint').hidden=true;
+  var fb=el('div','fb '+(ok?'good':'bad'));
+  var right = q.a==='share' ? 'Цим можна поділитися.' : 'Це треба тримати в секреті.';
+  fb.innerHTML='<div class="v">'+ico(ok?'i-check':'i-x')+(ok?'Правильно!':'Не зовсім. '+right)+'</div><p>'+q.w+'</p>'+
+    '<div class="acts"><button class="btn primary sm" id="m1next">'+(m1.i<M1.length-1?'Далі':'Завершити')+ico('i-next')+'</button></div>';
+  var box=$('#m1fb'); box.innerHTML=''; box.appendChild(fb);
+  $('#m1next').focus({preventScroll:true});
+  $('#m1next').addEventListener('click', m1Next);
+}
+// Кнопка «Далі»: наступна картка, а після останньої — підсумок зі зірками
+function m1Next(){
+  $('#m1fb').innerHTML='';
+  m1.i++;
+  if(m1.i>=M1.length){
+    $('#m1bar').style.width='100%';
+    $('#m1choices').hidden=true; $('#m1card').hidden=true;
+    var s = m1.err===0?3 : m1.err<=2?2 : 1;
+    finish('m1', s);
+    doneBox($('#m1done'), s, 'Місію пройдено!',
+      'Правильних відповідей: '+(M1.length-m1.err)+' з '+M1.length+'. Запам’ятай: адреса, телефон, школа, паролі, коди й місцеположення — це особисті дані. Ними не діляться з незнайомими.', 'm2');
+    return;
+  }
+  m1Show();
+}
+// Кнопки «Можна поділитися» і «Тримаю в секреті»
+$$('#m1choices button').forEach(function(b){ b.addEventListener('click', function(){ m1Answer(b.getAttribute('data-a')); }); });
+
+/* =========================================================
+   МІСІЯ 2 — «Дивні повідомлення» (несправжній месенджер)
+
+   Кожен чат у масиві CHATS має:
+     id          службову назву (латиницею, без пробілів);
+     name, sub   ім'я контакту й підпис під ним;
+     av або avIcon, col   букву чи іконку на аватарці та колір кружечка;
+     steps       кроки розмови. Кожен крок:
+       msgs  вхідні повідомлення. Звичайний рядок — текст;
+             {lnk:'...'}       — посилання (синє, підкреслене);
+             {from, c, t}      — повідомлення в груповому чаті від учасника from (колір імені c);
+             {photo:'підпис'}  — сіра «фотографія» з підписом;
+       opts  варіанти відповіді: t — текст, w — пояснення,
+             v — оцінка: 'good' безпечно, 'warn' ризиковано, 'bad' небезпечно.
+             Безпечний варіант має бути один: після інших учень читає пояснення
+             й обирає ще раз;
+     flag        «червоні прапорці» — показуються, коли чат розібрано;
+     endSys      сіре службове повідомлення наприкінці («Номер позначено як спам»).
+   Зірки рахуються за кроки, на яких безпечну відповідь обрано з першої спроби.
+   ========================================================= */
+var CHATS = [
+  {id:'ksu', name:'Ксюша ✨', sub:'Не з твоїх контактів', av:'К', col:'#b23a74',
+   steps:[
+    {msgs:['Привіт! 😊','Я бачила тебе в грі, ти класно граєш!','Мені теж 11. А ти з якої школи?'],
+     opts:[
+      {t:'Привіт! Я з 25-ї школи, 5-Б 😄', v:'bad', w:'Номер школи й клас — особисті дані. Ти не знаєш, хто насправді пише: «Ксюші» може бути й сорок років.'},
+      {t:'Привіт. Ми не знайомі, тому про школу я не розповідаю.', v:'good', w:'Правильно! Спілкуватися можна, але особистих даних незнайомцям не даємо.'},
+      {t:'Скажу, якщо надішлеш своє фото', v:'warn', w:'Фото легко взяти з чужої сторінки — воно нічого не доводить. І міняти особисті дані на щось — погана угода.'}]},
+    {msgs:['Ну добре 🙄','Слухай, давай зустрінемося в парку після уроків?','Тільки батькам нічого не кажи, це буде наш секрет 🤫'],
+     opts:[
+      {t:'Добре, о котрій?', v:'bad', w:'На зустріч із людиною з інтернету без дорослих не ходять ніколи. Прохання «нікому не кажи» — головний сигнал небезпеки.'},
+      {t:'Ні. Я розповім про це батькам і заблокую тебе.', v:'good', w:'Саме так! Справжній друг не просить приховувати зустрічі від батьків. Покажи листування дорослим.'},
+      {t:'Нічого не відповім і нікому не скажу', v:'warn', w:'Не відповідати — добре, але про таке повідомлення треба обов’язково розповісти дорослим, яким довіряєш.'}]}
+   ],
+   flag:'Незнайомець вихваляє тебе, розпитує про школу, кличе на зустріч і просить тримати це в секреті.',
+   endSys:'Ксюшу заблоковано. Листування показано мамі.'},
+  {id:'prize', name:'СУПЕР ПРИЗ', sub:'Розсилка', avIcon:'i-gift', col:'#c27a00',
+   steps:[
+    {msgs:['🎉 ВІТАЄМО!!! Ти виграв новий смартфон!','Щоб забрати приз, перейди за посиланням протягом 10 хвилин 👇',{lnk:'http://super-pryz-free.win/phone'},'Для доставки введи номер маминої банківської картки.'],
+     opts:[
+      {t:'Ура! Переходжу за посиланням', v:'bad', w:'Це фішинг — шахрайство, щоб виманити дані. Посилання може вкрасти гроші з картки або встановити вірус.'},
+      {t:'Не переходжу. Видаляю повідомлення й показую батькам.', v:'good', w:'Молодець! Ти ні в чому не брав участі, тож і виграти не міг. Поспіх і прохання про картку — точні ознаки шахраїв.'},
+      {t:'Перешлю друзям — хай теж виграють!', v:'bad', w:'Так ти допоможеш шахраям обдурити й твоїх друзів.'}]}
+   ],
+   flag:'«Ти виграв», хоча ні в чому не брав участі; поспіх («10 хвилин»); дивне посилання; прохання даних картки.',
+   endSys:'Повідомлення позначено як спам і видалено.'},
+  {id:'dima', name:'Дмитро, 5-Б', sub:'Однокласник', av:'Д', col:'#2f6fb0',
+   steps:[
+    {msgs:['Йоу 👋','Дай свій пароль від гри, я тобі на акаунт алмазів накидаю 💎💎💎'],
+     opts:[
+      {t:'Тримай: kotik2014', v:'bad', w:'Паролем не діляться навіть із друзями. Друзі іноді сваряться, а акаунт Дмитра могли зламати — і пише вже зовсім не він.'},
+      {t:'Пароль — тільки мій 🙂 Давай краще пограємо разом.', v:'good', w:'Так! Пароль знаєш лише ти (і батьки). Дружити й грати разом можна й без паролів.'},
+      {t:'Дам, а потім зміню', v:'warn', w:'За кілька хвилин із твоїм паролем можна змінити пошту й назавжди забрати акаунт. «Потім» може бути вже пізно.'}]}
+   ],
+   flag:'Прохання пароля в обмін на подарунок — навіть від знайомого.',
+   endSys:'Пароль залишився в безпеці.'},
+  {id:'class', name:'5-Б клас 📚', sub:'Груповий чат · 27 учасників', avIcon:'i-users', col:'#4a8a3a', group:true,
+   steps:[
+    {msgs:[{from:'Максим', c:'#b23a74', t:'Дивіться, яку фотку Олі я зробив 😂😂😂'},{from:'Максим', c:'#b23a74', photo:'Оля засмучена на перерві'},{from:'Артем', c:'#2f6fb0', t:'ахахах 🤣'},{from:'Віка', c:'#8a4b00', t:'😂😂'}],
+     opts:[
+      {t:'😂😂😂', v:'bad', w:'Навіть смайлик — це підтримка цькування. Уяви, як почувається Оля, коли це бачить.'},
+      {t:'Це неприємно для Олі. Видаліть, будь ласка.', v:'good', w:'Ти зупиняєш кібербулінг — цькування в мережі. Ще варто розповісти вчительці або батькам: дорослі допоможуть.'},
+      {t:'Перешлю фотку в інший чат', v:'bad', w:'Пересилання робить цькування сильнішим: фото побачить ще більше людей. Чужі фото без дозволу не поширюємо.'}]}
+   ],
+   flag:'Сміються з людини, якої немає в розмові; її фото поширюють без дозволу.',
+   endSys:'Максим видалив фото. Вчительку попереджено.'},
+  {id:'pro', name:'ProGamer_777', sub:'Гравець із гри', av:'P', col:'#5a606c',
+   steps:[
+    {msgs:['ти найгірший гравець','НУБ 🤡🤡🤡','видаляй гру і не повертайся'],
+     opts:[
+      {t:'Сам ти нуб! 😡', v:'bad', w:'Образа у відповідь лише розпалює сварку — кривдник цього й хоче.'},
+      {t:'Не відповідаю. Роблю скріншот, блокую й розповідаю дорослим.', v:'good', w:'Найкраща тактика: не годувати кривдника увагою. Скріншот — це доказ, якщо образи повторяться.'},
+      {t:'Тоді я видалю гру…', v:'warn', w:'Ти не винен у чужій грубості. Заблокуй кривдника, поскаржся на нього в грі й грай далі.'}]}
+   ],
+   flag:'Образи, приниження, вимога піти з гри.',
+   endSys:'ProGamer_777 заблоковано. Скаргу надіслано.'},
+  {id:'chain', name:'+380 •• ••• •• 17', sub:'Невідомий номер', av:'?', col:'#8a5a3c',
+   steps:[
+    {msgs:['⚠️ УВАГА!!! ⚠️','Перешли це повідомлення 15 друзям протягом години, інакше твій акаунт ВИДАЛЯТЬ НАЗАВЖДИ!!!'],
+     opts:[
+      {t:'Пересилаю 15 друзям', v:'bad', w:'Це «ланцюжок» — страшилка, у якій немає правди. Жоден месенджер не видаляє акаунти за таке. Ти лише налякаєш друзів.'},
+      {t:'Не пересилаю. Це ланцюжок-страшилка.', v:'good', w:'Правильно! Залякування, ВЕЛИКІ ЛІТЕРИ й вимога переслати — ознаки фейку. Номер можна позначити як спам.'},
+      {t:'Хто це? Звідки в тебе мій номер?', v:'warn', w:'З невідомими номерами краще не вступати в розмову: так шахраї дізнаються, що номер справжній і ним користуються.'}]}
+   ],
+   flag:'Залякування, ВЕЛИКІ ЛІТЕРИ, вимога переслати якомога більшій кількості людей.',
+   endSys:'Номер позначено як спам.'}
+];
+/* m2state — прогрес місії:
+     firstOk  скільки кроків пройдено з першої спроби;  total — усього кроків;
+     chats[id] — стан кожного чату:
+       step   номер поточного кроку;
+       log    уже показані повідомлення (щоб відновити розмову, коли повертаєшся в чат);
+       phase  'new' — ще не відкривали, 'typing' — приходять повідомлення,
+              'choose' — чекаємо відповідь, 'done' — чат розібрано;
+       tried  на цьому кроці вже була помилка;
+       base   скільки повідомлень було в log до початку кроку.
+   m2cur   — який чат відкрито зараз.
+   m2token — «квиток» анімації: щойно учень перемикає чат чи екран, число зростає,
+             і старі таймери «друкування» бачать, що вони вже не потрібні. */
+var m2state=null, m2cur=null, m2token=0;
+// Підготовка місії. Стан чатів зберігається, поки сторінку не перезавантажили.
+function initM2(){
+  if(!m2state){
+    m2state={firstOk:0, total:0, chats:{}};
+    CHATS.forEach(function(c){ m2state.total+=c.steps.length; m2state.chats[c.id]={step:0, log:[], phase:'new', tried:false, done:false}; });
+  }
+  $('#m2done').innerHTML='';
+  m2cur=null;
+  $('#msgr').classList.remove('open');
+  $('#conv').innerHTML='<div class="empty-conv"><div>'+ico('i-chat')+'Обери чат ліворуч, щоб прочитати повідомлення</div></div>';
+  renderChatList(); m2Progress();
+  if(m2AllDone()) m2Finish();
+}
+// Чи розібрано всі чати
+function m2AllDone(){ return CHATS.every(function(c){ return m2state.chats[c.id].done; }); }
+// Лічильник «розібрано 3 / 6» над месенджером
+function m2Progress(){
+  var d=CHATS.filter(function(c){ return m2state.chats[c.id].done; }).length;
+  $('#m2count').textContent=d+' / '+CHATS.length; $('#m2bar').style.width=(d/CHATS.length*100)+'%';
+}
+// Аватарка: кружечок кольору col із буквою або іконкою
+function avHtml(c){ return '<span class="av" style="background:'+c.col+'">'+(c.avIcon?ico(c.avIcon):esc(c.av))+'</span>'; }
+// Сірий рядок під ім'ям у списку чатів: перше повідомлення або «Розібрано безпечно»
+function previewText(c){
+  var s=m2state.chats[c.id];
+  if(s.done) return 'Розібрано безпечно';
+  var m=c.steps[0].msgs[0]; return typeof m==='string'?m:(m.t||'Фото');
+}
+// Список чатів ліворуч: фіолетовий кружечок — нові повідомлення, зелена галочка — чат розібрано
+function renderChatList(){
+  var ul=$('#chatList'); ul.innerHTML='';
+  CHATS.forEach(function(c){
+    var s=m2state.chats[c.id];
+    var li=el('li');
+    var b=el('button','citem');
+    b.setAttribute('aria-current', m2cur===c.id?'true':'false');
+    var badge = s.done ? '<span class="badge ok" aria-label="Розібрано">'+ico('i-check')+'</span>' : (s.phase==='new' ? '<span class="badge" aria-label="Нові повідомлення">'+c.steps[0].msgs.length+'</span>' : '');
+    b.innerHTML=avHtml(c)+'<span class="meta"><span class="nm">'+esc(c.name)+'</span><span class="pv">'+esc(previewText(c))+'</span></span>'+badge;
+    b.addEventListener('click', function(){ openChat(c.id); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+// Знайти чат у CHATS за його id
+function chatById(id){ return CHATS.filter(function(c){ return c.id===id; })[0]; }
+// Відкриває чат: шапка, історія повідомлень і поле відповіді. Якщо учень перемкнувся, поки повідомлення ще «друкувалися», крок програється заново без дублів.
+function openChat(id){
+  m2cur=id; m2token++;
+  var c=chatById(id), s=m2state.chats[id];
+  $('#msgr').classList.add('open');
+  var conv=$('#conv'); conv.innerHTML='';
+  var head=el('div','ch');
+  head.innerHTML='<button class="btn sm ghost bk" aria-label="До списку чатів">'+ico('i-back')+'</button>'+avHtml(c)+'<div><div class="nm">'+esc(c.name)+'</div><div class="sub">'+esc(c.sub)+'</div></div>';
+  head.querySelector('.bk').addEventListener('click', function(){ m2cur=null; m2token++; $('#msgr').classList.remove('open'); renderChatList(); });
+  conv.appendChild(head);
+  var msgs=el('div','msgs'); msgs.id='msgs'; msgs.setAttribute('aria-live','polite'); conv.appendChild(msgs);
+  var reply=el('div','reply'); reply.id='reply'; conv.appendChild(reply);
+  if(s.phase==='new'){ s.phase='typing'; s.base=s.log.length; }
+  else if(s.phase==='typing'){ s.log.length=s.base; }
+  s.log.forEach(function(m){ msgs.appendChild(bubble(m, c)); });
+  if(s.phase==='typing') playStep(c);
+  else renderReply(c);
+  renderChatList();
+  scrollMsgs();
+}
+// Одна «бульбашка»: вхідна (ліворуч), моя (праворуч, m.out), фото (m.photo) або службове повідомлення (m.sys)
+function bubble(m, c){
+  if(m.sys){ return el('div','sysmsg', esc(m.sys)); }
+  var b;
+  if(m.photo){ b=el('div','bub in photo'); b.innerHTML=(m.from?'<span class="from" style="color:'+m.c+';padding:2px 6px">'+esc(m.from)+'</span>':'')+'<div class="ph"><div>'+ico('i-photo')+esc(m.photo)+'</div></div>'; return b; }
+  b=el('div','bub '+(m.out?'out':'in'));
+  var txt = m.lnk ? '<span class="lnk">'+esc(m.lnk)+'</span>' : esc(m.t);
+  b.innerHTML=(m.from?'<span class="from" style="color:'+m.c+'">'+esc(m.from)+'</span>':'')+txt;
+  return b;
+}
+// Рядок перетворюємо на об'єкт {t: текст}, щоб усі повідомлення мали однакову форму
+function norm(m){ return typeof m==='string' ? {t:m} : m; }
+// Прокрутити розмову донизу, до найновішого повідомлення
+function scrollMsgs(){ var m=$('#msgs'); if(m) m.scrollTop=m.scrollHeight; }
+// Повідомлення поточного кроку приходять по одному з анімацією «друкує…». Затримка залежить від довжини тексту; при RM усе з'являється одразу.
+function playStep(c){
+  var s=m2state.chats[c.id], step=c.steps[s.step], tok=m2token;
+  var queue=step.msgs.map(norm), i=0;
+  $('#reply').innerHTML='<div class="lbl">'+esc(c.name)+' пише…</div>';
+  function nextMsg(){
+    if(tok!==m2token) return;
+    if(i>=queue.length){ s.phase='choose'; renderReply(c); return; }
+    var msgs=$('#msgs');
+    var typing=el('div','typing','<i></i><i></i><i></i>'); typing.setAttribute('aria-hidden','true');
+    if(!RM) { msgs.appendChild(typing); scrollMsgs(); }
+    var m=queue[i++];
+    var delay = RM ? 80 : Math.min(1300, 450 + (m.t ? m.t.length*14 : 400));
+    setTimeout(function(){
+      if(tok!==m2token) return;
+      if(typing.parentNode) typing.remove();
+      s.log.push(m); msgs.appendChild(bubble(m,c)); scrollMsgs();
+      setTimeout(nextMsg, RM?0:250);
+    }, delay);
+  }
+  nextMsg();
+}
+// Нижня частина чату: варіанти відповіді або, коли чат розібрано, червоні прапорці й кнопка «Наступний чат»
+function renderReply(c){
+  var s=m2state.chats[c.id], r=$('#reply'); r.innerHTML='';
+  if(s.phase==='choose'){
+    r.appendChild(el('div','lbl','Обери відповідь:'));
+    c.steps[s.step].opts.forEach(function(o, idx){
+      var b=el('button','opt','<span class="k">'+(idx+1)+'</span><span>'+esc(o.t)+'</span>');
+      b.addEventListener('click', function(){ choose(c, o); });
+      r.appendChild(b);
+    });
+    var f=r.querySelector('.opt'); if(f) f.focus({preventScroll:true});
+  } else if(s.phase==='done'){
+    var fl=el('div','flag', ico('i-flag')+'<span><b>Червоні прапорці:</b> '+esc(c.flag)+'</span>');
+    r.appendChild(fl);
+    var acts=el('div','fb good'); acts.style.animation='none';
+    var nxt=nextUndone(c.id);
+    acts.innerHTML='<div class="v">'+ico('i-check')+'Чат розібрано безпечно</div><div class="acts">'+
+      (nxt?'<button class="btn primary sm" id="nextChat">Наступний чат'+ico('i-next')+'</button>':'<button class="btn primary sm" id="nextChat">Підсумки місії'+ico('i-next')+'</button>')+'</div>';
+    r.appendChild(acts);
+    $('#nextChat').addEventListener('click', function(){ if(nxt) openChat(nxt); else m2Finish(); });
+  }
+}
+// Наступний нерозібраний чат після поточного (по колу); null — якщо розібрано всі
+function nextUndone(fromId){
+  var idx=CHATS.map(function(c){return c.id;}).indexOf(fromId);
+  for(var k=1;k<=CHATS.length;k++){ var c=CHATS[(idx+k)%CHATS.length]; if(!m2state.chats[c.id].done) return c.id; }
+  return null;
+}
+// Учень обрав варіант o: показуємо його як надіслане повідомлення й пояснення. Безпечний — ідемо далі; інакше кнопка «Обрати іншу відповідь» прибирає надіслане.
+function choose(c, o){
+  var s=m2state.chats[c.id];
+  var out={out:true, t:o.t};
+  s.log.push(out);
+  $('#msgs').appendChild(bubble(out,c)); scrollMsgs();
+  var r=$('#reply'); r.innerHTML='';
+  var labels={good:'Безпечно', warn:'Ризиковано', bad:'Небезпечно'};
+  var fb=el('div','fb '+o.v);
+  if(o.v==='good'){
+    if(!s.tried) m2state.firstOk++;
+    s.tried=false;
+    var last = s.step>=c.steps.length-1;
+    fb.innerHTML='<div class="v">'+ico('i-check')+labels.good+'</div><p>'+esc(o.w)+'</p><div class="acts"><button class="btn primary sm" id="goOn">'+(last?'Завершити чат':'Що буде далі?')+ico('i-next')+'</button></div>';
+    r.appendChild(fb);
+    $('#goOn').focus({preventScroll:true});
+    $('#goOn').addEventListener('click', function(){
+      if(last){
+        s.done=true; s.phase='done';
+        var sys={sys:c.endSys}; s.log.push(sys); $('#msgs').appendChild(bubble(sys,c)); scrollMsgs();
+        renderReply(c); renderChatList(); m2Progress();
+      } else {
+        s.step++; s.phase='typing'; s.base=s.log.length; m2token++; playStep(c);
+      }
+    });
+  } else {
+    s.tried=true;
+    fb.innerHTML='<div class="v">'+ico(o.v==='bad'?'i-x':'i-alert')+labels[o.v]+'</div><p>'+esc(o.w)+'</p><div class="acts"><button class="btn primary sm" id="retry">'+ico('i-retry')+'Обрати іншу відповідь</button></div>';
+    r.appendChild(fb);
+    $('#retry').focus({preventScroll:true});
+    $('#retry').addEventListener('click', function(){
+      s.log.pop(); var ms=$('#msgs'); if(ms.lastChild) ms.removeChild(ms.lastChild);
+      renderReply(c);
+    });
+  }
+}
+// Підсумок місії 2. Зірки: усі кроки з першої спроби — 3, одна-дві помилки — 2, більше — 1.
+function m2Finish(){
+  var ok=m2state.firstOk, tot=m2state.total;
+  var s = ok===tot?3 : ok>=tot-2?2 : 1;
+  finish('m2', s);
+  doneBox($('#m2done'), s, 'Усі чати розібрано!',
+    'З першої спроби безпечно: '+ok+' з '+tot+'. Якщо в мережі тебе щось налякало чи образило — не відповідай, зроби скріншот, заблокуй і розкажи дорослим.', 'm3');
+}
+// Клавіатура: ← і → у місії 1, цифри 1–3 у чатах, 1–2 у місії 4. Поки учень вводить текст у поле, клавіші не перехоплюємо.
+document.addEventListener('keydown', function(e){
+  if(e.target.tagName==='INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(!$('#m1').hidden){
+    if(e.key==='ArrowLeft'){ e.preventDefault(); m1Answer('share'); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); m1Answer('secret'); }
+  }
+  if(!$('#m2').hidden && /^[1-3]$/.test(e.key)){
+    var o=$$('#reply .opt')[+e.key-1]; if(o){ e.preventDefault(); o.click(); }
+  }
+  if(!$('#m4').hidden && /^[12]$/.test(e.key)){
+    var p=$$('#m4box .pick')[+e.key-1]; if(p && !p.disabled){ e.preventDefault(); p.click(); }
+  }
+});
+
+/* =========================================================
+   МІСІЯ 3 — «Пароль-фортеця»
+   Пароль ніде не зберігається й нікуди не надсилається: його лише
+   перевіряють під час набору.
+
+   Як оцінюємо надійність. Рахуємо «біти» — скільки варіантів довелося б
+   перебрати зломщикові. Що довший пароль і що більше в ньому видів символів
+   (малі й великі літери, цифри, символи), то більше біт. Послідовності
+   (123, qwerty), повтори (111) і роки (2014) біти забирають, бо їх перевіряють
+   першими. Пароль зі списку популярних (COMMON) одразу отримує найнижчий рівень.
+   Час злому — приблизна оцінка для комп'ютера, що перебирає 10 млрд паролів за секунду.
+
+   COMMON   популярні паролі (можна доповнити; писати малими літерами);
+   SAMPLES  кнопки-приклади під полем. Приклад рівня «Фортеця» місію не зараховує —
+            учень має придумати власний пароль;
+   LEVELS   п'ять рівнів надійності: назва й колір;
+   CHECKS   пункти списку з галочками.
+   ========================================================= */
+var COMMON=['123456','12345678','123456789','1234567890','12345','1234','qwerty','qwerty123','qwertyuiop','password','password1','111111','000000','123123','654321','666666','777777','abc123','1q2w3e','1q2w3e4r','iloveyou','admin','football','minecraft','roblox','йцукен','пароль','привіт','privet','qwe123','asdfgh','zxcvbn','11111111','121212','dragon','monkey','superman'];
+var SAMPLES=['123456','qwerty','masha2014','Котик','Sonce!2015','Кавун7Ракета!Сова'];
+var LEVELS=[
+  {n:'Відчинені двері', c:'#b0281c'},
+  {n:'Хлипкий замок', c:'#c2410c'},
+  {n:'Звичайний замок', c:'#a86a00'},
+  {n:'Міцні двері', c:'#3d7a2a'},
+  {n:'Фортеця', c:'#17663f'}
+];
+var CHECKS=[
+  {id:'len', t:'Не менше 12 символів'},
+  {id:'case', t:'Є великі й малі літери'},
+  {id:'dig', t:'Є цифри'},
+  {id:'sym', t:'Є символи: ! ? # % * _ …'},
+  {id:'weak', t:'Немає простих послідовностей (123, qwerty, 1111) і років народження'}
+];
+// Українські форми множини: pl(1,['рік','роки','років']) → «рік», pl(3, …) → «роки», pl(5, …) → «років»
+function pl(n, f){ n=Math.abs(Math.floor(n))%100; var n1=n%10; if(n>10&&n<20) return f[2]; if(n1>1&&n1<5) return f[1]; if(n1===1) return f[0]; return f[2]; }
+// Перетворює біти на зрозумілий час: «приблизно за 3 дні», «за тисячі років»… (у середньому пароль вгадують за половину перебору, тому bits-1)
+function crackTime(bits){
+  var sec=Math.pow(2, Math.max(bits,0)-1)/1e10;
+  if(sec<1) return 'менше ніж за секунду';
+  var units=[[60,1,['секунду','секунди','секунд']],[3600,60,['хвилину','хвилини','хвилин']],[86400,3600,['годину','години','годин']],[31557600,86400,['день','дні','днів']],[31557600*1000,31557600,['рік','роки','років']]];
+  for(var i=0;i<units.length;i++){ if(sec<units[i][0]){ var v=Math.max(1,Math.round(sec/units[i][1])); return 'приблизно за '+v+' '+pl(v,units[i][2]); } }
+  var y=sec/31557600;
+  if(y<1e6) return 'за тисячі років';
+  if(y<1e9) return 'за мільйони років';
+  return 'за мільярди років — довше, ніж існує Земля';
+}
+/* Аналіз пароля p. Повертає:
+     len, case, dig, sym, weak — чи виконано умови зі списку CHECKS (для галочок);
+     common — пароль зі списку популярних;  bits — оцінка надійності;
+     lv — рівень 0–4. «Фортеця» (4) — лише якщо не менше 12 символів, є всі чотири
+     види символів, немає слабких місць і набирається не менше 60 біт. */
+function analyze(p){
+  var r={len:p.length>=12, lower:/[a-zа-яіїєґ]/.test(p), upper:/[A-ZА-ЯІЇЄҐ]/.test(p), dig:/\d/.test(p), sym:/[^A-Za-zА-Яа-яІіЇїЄєҐґ0-9\s]/.test(p)};
+  r.case=r.lower&&r.upper;
+  var low=p.toLowerCase();
+  var seq=/(012|123|234|345|456|567|678|789|890|987|876|765|654|543|432|321|abc|qwe|wer|ert|asd|sdf|zxc|йцу|цук|фів)/.test(low);
+  var rep=/(.)\1\1/.test(low);
+  var year=/(19[5-9]\d|20[0-3]\d)/.test(p);
+  r.common = COMMON.indexOf(low)>=0;
+  r.weak = !(seq||rep||year||r.common);
+  var cyr=/[А-Яа-яІіЇїЄєҐґ]/.test(p), lat=/[A-Za-z]/.test(p);
+  var pool=0;
+  if(lat){ pool += /[a-z]/.test(p)?26:0; pool += /[A-Z]/.test(p)?26:0; }
+  if(cyr){ pool += /[а-яіїєґ]/.test(p)?33:0; pool += /[А-ЯІЇЄҐ]/.test(p)?33:0; }
+  if(r.dig) pool+=10; if(r.sym) pool+=33; if(/\s/.test(p)) pool+=1;
+  var bits = p.length*Math.log(Math.max(pool,1))/Math.LN2;
+  if(seq) bits-=10; if(rep) bits-=8; if(year) bits-=12;
+  if(r.common) bits=Math.min(bits,8);
+  var classes=(r.lower?1:0)+(r.upper?1:0)+(r.dig?1:0)+(r.sym?1:0);
+  var lv;
+  if(r.common || bits<36) lv=0; else if(bits<46) lv=1; else if(bits<56) lv=2; else lv=3;
+  if(lv===3 && r.len && classes>=4 && r.weak) lv=4;
+  if(lv===4 && bits<60) lv=3;
+  r.bits=bits; r.lv=lv;
+  return r;
+}
+// Малюнок біля назви рівня: відчинений замок (0), зачинений (1–3), щит із галочкою (4)
+function lockSvg(lv){
+  var c=LEVELS[lv].c;
+  if(lv===4) return '<path d="M32 6l22 9v15c0 14-9.5 25-22 30C19.5 55 10 44 10 30V15z" fill="'+c+'"/><path d="M22 32l7 7 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+  var open = lv===0;
+  return '<rect x="12" y="28" width="40" height="30" rx="7" fill="'+c+'"/>'+
+    '<path d="'+(open?'M20 28V18a12 12 0 0 1 23-4':'M20 28V18a12 12 0 0 1 24 0v10')+'" fill="none" stroke="'+c+'" stroke-width="6" stroke-linecap="round"/>'+
+    '<circle cx="32" cy="41" r="4" fill="#fff"/><rect x="30" y="42" width="4" height="8" rx="2" fill="#fff"/>';
+}
+// true, коли «Фортецю» вже збудовано (щоб не показувати підсумок двічі)
+var m3reached=false;
+// Підготовка місії: список умов із галочками й кнопки-приклади
+function initM3(){
+  var ch=$('#checks'); ch.innerHTML='';
+  CHECKS.forEach(function(c){ var li=el('li'); li.id='ck-'+c.id; li.innerHTML='<span class="ck">'+ico('i-check')+'</span><span>'+c.t+'</span>'; ch.appendChild(li); });
+  var sm=$('#samples'); sm.innerHTML='';
+  SAMPLES.forEach(function(s){ var b=el('button','btn sm'); b.textContent=s; b.addEventListener('click', function(){ $('#pwIn').value=s; pwUpdate(); $('#pwIn').focus(); }); sm.appendChild(b); });
+  $('#m3done').innerHTML='';
+  m3reached = !!st.m3;
+  pwUpdate();
+  if(st.m3) m3Done(true);
+}
+// Викликається після кожної зміни в полі пароля: шкала, рівень, час злому й галочки
+function pwUpdate(){
+  var p=$('#pwIn').value;
+  var bars=$$('#meter i');
+  if(!p){
+    bars.forEach(function(b){ b.style.background=''; });
+    $('#lvName').textContent='Почни вводити'; $('#lvName').style.color='';
+    $('#lvTime').textContent='Тут з’явиться, як швидко пароль можна зламати.';
+    $('#lvIcon').innerHTML='';
+    CHECKS.forEach(function(c){ $('#ck-'+c.id).className=''; });
+    return;
+  }
+  var r=analyze(p), L=LEVELS[r.lv];
+  bars.forEach(function(b,i){ b.style.background = i<=r.lv ? L.c : ''; });
+  $('#lvName').textContent=L.n; $('#lvName').style.color=L.c;
+  $('#lvTime').textContent = r.common ? 'Це один із найпопулярніших паролів — його вгадують першим!' : 'Програма-зломщик вгадає його '+crackTime(r.bits)+'.';
+  $('#lvIcon').innerHTML=lockSvg(r.lv);
+  CHECKS.forEach(function(c){ $('#ck-'+c.id).className = r[c.id] ? 'on' : (c.id==='weak' ? 'no' : ''); });
+  if(r.lv===4 && SAMPLES.indexOf(p)>=0){ $('#lvTime').textContent='Це приклад із підказки. Тепер придумай власний пароль-фортецю!'; return; }
+  if(r.lv===4 && !m3reached){ m3reached=true; finish('m3',3); m3Done(false); }
+}
+// Підсумок місії 3 (silent — місію пройдено раніше, показуємо без анімації)
+function m3Done(silent){
+  doneBox($('#m3done'), 3, silent?'Місію вже пройдено':'Фортеця збудована!',
+    'Довгий пароль з великими й малими літерами, цифрами та символами зламати майже неможливо. Пам’ятай: справжній пароль — тільки твій і для кожного акаунта свій.', 'm4');
+  if(silent) $('#m3done').firstChild.style.animation='none';
+}
+$('#pwIn').addEventListener('input', pwUpdate);
+
+/* =========================================================
+   МІСІЯ 4 — «Ввічливий чат» (нетикет — правила поведінки в мережі)
+   Кожна ситуація в масиві M4:
+     q    опис ситуації;
+     a, b два варіанти (поле t — текст варіанта);
+     ok   який варіант правильний: 'a' або 'b'
+          (правильні навмисно стоять то першими, то другими);
+     w    пояснення.
+   Зірки: усі правильно — 3, одна-дві помилки — 2, більше — 1.
+   ========================================================= */
+var M4=[
+  {q:'Хочеш дізнатися в однокласника домашнє завдання.', a:{t:'ДЕ ДОМАШКА????? ВІДПОВІДАЙ!!!'}, b:{t:'Привіт! Підкажи, будь ласка, що задали з математики? Дякую 🙂'}, ok:'b',
+   w:'Великі літери в мережі сприймаються як крик. Привітання, «будь ласка» й «дякую» працюють і в чаті.'},
+  {q:'Хочеш викласти в мережу класне спільне фото з другом.', a:{t:'Спитати: «Можна я викладу фото, де ми разом?»'}, b:{t:'Одразу викласти — фото ж класне!'}, ok:'a',
+   w:'Фото людини публікують лише з її дозволу. Те, що подобається тобі, другові може бути неприємним.'},
+  {q:'Треба запитати вчительку про контрольну. Зараз 23:40.', a:{t:'Написати прямо зараз'}, b:{t:'Написати зранку, у робочий час'}, ok:'b',
+   w:'Пізно ввечері людей не турбують, якщо справа не термінова. Повідомлення ж нікуди не зникне.'},
+  {q:'Друг написав щось, що тебе розлютило.', a:{t:'Одразу відповісти все, що думаєш 😡'}, b:{t:'Відкласти телефон, заспокоїтися й відповісти пізніше'}, ok:'b',
+   w:'Написане в мережі залишається: скріншот роблять за секунду. Спершу заспокойся — і лише потім пиши.'},
+  {q:'У чаті з’явилося: «ШОК!!! Завтра всі школи закривають на місяць!!!»', a:{t:'Перевірити на сайті школи або спитати вчителя'}, b:{t:'Переслати всім друзям — хай знають!'}, ok:'a',
+   w:'Фейки поширюються, коли їх пересилають, не думаючи. Перш ніж пересилати — перевір, звідки новина.'},
+  {q:'Хочеш, щоб друг швидше відповів.', a:{t:'Написати одне повідомлення й зачекати'}, b:{t:'Надіслати 20 стікерів і 5 голосових поспіль'}, ok:'a',
+   w:'Повідомлення-«спам» дратують. У людини можуть бути свої справи — вона відповість, коли зможе.'}
+];
+// Стан місії: i — номер ситуації, ok — скільки відповідей правильні
+var m4;
+function initM4(){ m4={i:0, ok:0}; $('#m4done').innerHTML=''; m4Show(); }
+// Показує ситуацію з номером m4.i і два варіанти відповіді
+function m4Show(){
+  var q=M4[m4.i], box=$('#m4box'); box.innerHTML='';
+  $('#m4count').textContent=(m4.i+1)+' / '+M4.length; $('#m4bar').style.width=(m4.i/M4.length*100)+'%';
+  var s=el('div','situ');
+  s.innerHTML='<div class="sq">'+ico('i-chat')+'<span>'+esc(q.q)+'</span></div>';
+  var pair=el('div','pair');
+  ['a','b'].forEach(function(k, idx){
+    var b=el('button','pick');
+    b.innerHTML='<span class="pl">Варіант '+(idx+1)+'</span><span class="bub out">'+esc(q[k].t)+'</span>';
+    b.addEventListener('click', function(){ m4Pick(k, pair, s); });
+    b.setAttribute('data-k',k);
+    pair.appendChild(b);
+  });
+  s.appendChild(pair);
+  var fb=el('div'); fb.setAttribute('aria-live','polite'); fb.id='m4fb'; s.appendChild(fb);
+  box.appendChild(s);
+}
+// Учень обрав варіант k: правильний підсвічуємо зеленим, хибний — червоним, показуємо пояснення
+function m4Pick(k, pair, s){
+  var q=M4[m4.i], good = k===q.ok;
+  if(good) m4.ok++;
+  $$('.pick', pair).forEach(function(b){
+    b.disabled=true;
+    var bk=b.getAttribute('data-k');
+    if(bk===q.ok) b.classList.add('right');
+    else if(bk===k) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  var fb=el('div','fb '+(good?'good':'bad'));
+  var last=m4.i>=M4.length-1;
+  fb.innerHTML='<div class="v">'+ico(good?'i-check':'i-x')+(good?'Так, саме так!':'Краще інакше')+'</div><p>'+esc(q.w)+'</p><div class="acts"><button class="btn primary sm" id="m4next">'+(last?'Завершити':'Далі')+ico('i-next')+'</button></div>';
+  $('#m4fb').appendChild(fb);
+  $('#m4next').focus({preventScroll:true});
+  $('#m4next').addEventListener('click', function(){
+    m4.i++;
+    if(m4.i>=M4.length){
+      $('#m4bar').style.width='100%'; $('#m4box').innerHTML='';
+      var st3 = m4.ok===M4.length?3 : m4.ok>=M4.length-2?2 : 1;
+      finish('m4', st3);
+      doneBox($('#m4done'), st3, 'Ти знаєш нетикет!', 'Правильних відповідей: '+m4.ok+' з '+M4.length+'. Головне правило: пиши в мережі так, як сказав би людині в очі.', 'final');
+    } else m4Show();
+  });
+}
+
+/* =========================================================
+   ФІНАЛ — правила й посвідчення кіберпатрульного
+   ========================================================= */
+// Підставляємо збережене ім'я й малюємо посвідчення
+function initFinal(){
+  $('#nameIn').value=st.name||'';
+  renderCert();
+}
+// Посвідчення на сторінці: ім'я, 12 зірочок (зафарбовано стільки, скільки зібрано), кількість місій і сьогоднішня дата
+function renderCert(){
+  var t=totalStars();
+  $('#certName').textContent = st.name ? st.name : ' ';
+  var s=''; for(var i=0;i<12;i++) s+='<svg viewBox="0 0 24 24" class="'+(i<t?'on':'')+'"><use href="#i-star"/></svg>';
+  $('#certStars').innerHTML=s;
+  var done=['m1','m2','m3','m4'].filter(function(m){ return st[m]; }).length;
+  var d=new Date();
+  var months=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+  $('#certInfo').textContent='Зірок: '+t+' з 12 · місій: '+done+' з 4 · '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear()+' р.';
+}
+// Ім'я зберігається одразу під час введення
+$('#nameIn').addEventListener('input', function(){ st.name=this.value.trim(); save(); renderCert(); });
+/* ---------- Завантаження PDF ----------
+   Як це працює без бібліотек і без інтернету:
+     1) certCanvas() малює аркуш A4 (1240×1754 точок, близько 150 dpi) на <canvas>:
+        рамку, печатку, ім'я, зірки й правила. Тексти правил беруться зі сторінки,
+        тож якщо змінити їх у HTML, вони зміняться й у PDF;
+     2) малюнок перетворюється на JPEG;
+     3) jpegPdf() загортає JPEG у найпростіший PDF з однією сторінкою A4;
+     4) файл завантажується через тимчасове посилання.
+   Текст у такому PDF — це картинка, тому виділити чи скопіювати його не можна. */
+// Системний шрифт: має кирилицю й не потребує завантаження
+var CFONT='"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif';
+// Розбиває текст на рядки, кожен з яких не ширший за maxW точок
+function wrapLines(ctx, text, maxW){
+  var words=text.split(' '), lines=[], line='';
+  words.forEach(function(w){
+    var t=line?line+' '+w:w;
+    if(ctx.measureText(t).width>maxW && line){ lines.push(line); line=w; } else line=t;
+  });
+  if(line) lines.push(line);
+  return lines;
+}
+// Контур прямокутника із заокругленими кутами (радіус r)
+function rrect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+// Зірочка того ж контуру, що й іконка #i-star: золота (on) або сіра
+function drawStar(ctx, x, y, size, on){
+  ctx.save(); ctx.translate(x,y); ctx.scale(size/24,size/24);
+  ctx.fillStyle = on ? '#e0a100' : '#d6dbe3';
+  ctx.fill(new Path2D('M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z'));
+  ctx.restore();
+}
+// Малює весь аркуш і повертає готовий <canvas>. Усі координати — у точках аркуша 1240×1754.
+function certCanvas(){
+  var W=1240, H=1754, c=document.createElement('canvas'); c.width=W; c.height=H;
+  var x=c.getContext('2d'), cx=W/2;
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H);
+  x.strokeStyle='#6a3fb5'; x.lineWidth=6; rrect(x,40,40,W-80,H-80,28); x.stroke();
+  x.setLineDash([8,10]); x.lineWidth=2; x.strokeStyle='#8a63d2'; rrect(x,60,60,W-120,H-120,18); x.stroke(); x.setLineDash([]);
+  // Печатка: коло й щит із галочкою (координати взято з SVG-печатки на сторінці, збільшено в 160/96 раза)
+  x.save(); x.translate(cx-80,90); x.scale(160/96,160/96);
+  x.fillStyle='#f0eafa'; x.strokeStyle='#6a3fb5'; x.lineWidth=2; x.beginPath(); x.arc(48,48,44,0,Math.PI*2); x.fill(); x.stroke();
+  x.fillStyle='#6a3fb5'; x.fill(new Path2D('M48 22l20 8v14c0 13-8.5 24-20 29-11.5-5-20-16-20-29V30z'));
+  x.strokeStyle='#fff'; x.lineWidth=4; x.lineCap='round'; x.lineJoin='round'; x.stroke(new Path2D('M39 48l6.5 6.5L58 42'));
+  x.restore();
+  x.textAlign='center'; x.textBaseline='alphabetic';
+  x.fillStyle='#55308f'; x.font='800 58px '+CFONT; x.fillText('Посвідчення кіберпатрульного', cx, 325);
+  x.fillStyle='#3f4450'; x.font='28px '+CFONT; x.fillText('видано', cx, 375);
+  x.fillStyle='#16181d'; x.font='800 60px '+CFONT;
+  var nm=st.name||''; while(nm && x.measureText(nm).width>880) nm=nm.slice(0,-1);
+  if(nm) x.fillText(nm, cx, 455);
+  x.strokeStyle='#c8cdd6'; x.lineWidth=3; x.beginPath(); x.moveTo(250,478); x.lineTo(W-250,478); x.stroke();
+  x.fillStyle='#3f4450'; x.font='28px '+CFONT; x.fillText('за проходження місій уроку «Безпечний Інтернет»', cx, 530);
+  var t=totalStars(), sz=46, gap=60, sx=cx-(gap*12-(gap-sz))/2;
+  for(var i=0;i<12;i++) drawStar(x, sx+i*gap, 556, sz, i<t);
+  var done=['m1','m2','m3','m4'].filter(function(m){ return st[m]; }).length;
+  x.font='26px '+CFONT; x.fillStyle='#3f4450'; x.fillText($('#certInfo').textContent || ('Зірок: '+t+' з 12 · місій: '+done+' з 4'), cx, 650);
+  x.strokeStyle='#e1e4ea'; x.lineWidth=2; x.beginPath(); x.moveTo(110,685); x.lineTo(W-110,685); x.stroke();
+  // Правила: номер у фіолетовому кружечку, жирний заголовок і опис із перенесенням рядків
+  x.textAlign='left'; x.fillStyle='#16181d'; x.font='800 42px '+CFONT; x.fillText('Правила кіберпатрульного', 110, 750);
+  var y=790, rules=$$('#final .rules li');
+  rules.forEach(function(li, k){
+    var title=li.querySelector('b').textContent, desc=li.querySelector('span').textContent;
+    x.fillStyle='#6a3fb5'; x.beginPath(); x.arc(134, y+16, 22, 0, Math.PI*2); x.fill();
+    x.fillStyle='#fff'; x.font='800 24px '+CFONT; x.textAlign='center'; x.fillText(String(k+1), 134, y+25);
+    x.textAlign='left'; x.fillStyle='#16181d'; x.font='700 30px '+CFONT; x.fillText(title, 176, y+27);
+    x.fillStyle='#3f4450'; x.font='25px '+CFONT;
+    var ls=wrapLines(x, desc, W-176-110);
+    ls.forEach(function(l, j){ x.fillText(l, 176, y+62+j*32); });
+    y += 62 + (ls.length-1)*32 + 30;
+  });
+  x.textAlign='center'; x.fillStyle='#5a606c'; x.font='22px '+CFONT;
+  x.fillText('SimCraft Labs · Інформатика, 5 клас · Урок 12. Безпечне використання Інтернету. Спілкування в Інтернеті', cx, H-82);
+  return c;
+}
+/* Збирає PDF-файл вручну. PDF складається з пронумерованих «об'єктів»:
+     1 — каталог документа, 2 — список сторінок, 3 — сторінка A4 (595×842 пункти),
+     4 — картинка JPEG (PDF уміє зберігати JPEG як є, фільтр /DCTDecode),
+     5 — команда «намалюй картинку Im0 на всю сторінку».
+   Наприкінці йде таблиця xref: позиція (у байтах) кожного об'єкта у файлі,
+   за якою програма перегляду PDF їх знаходить. */
+function jpegPdf(dataUrl, wPx, hPx){
+  var bin=atob(dataUrl.split(',')[1]), img=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) img[i]=bin.charCodeAt(i);
+  var parts=[], len=0, off=[];
+  function add(s){ if(typeof s==='string'){ var u=new Uint8Array(s.length); for(var j=0;j<s.length;j++) u[j]=s.charCodeAt(j)&255; s=u; } parts.push(s); len+=s.length; }
+  function obj(n, fn){ off[n]=len; add(n+' 0 obj\n'); fn(); add('\nendobj\n'); }
+  var PW='595.28', PH='841.89', content='q '+PW+' 0 0 '+PH+' 0 0 cm /Im0 Do Q';
+  add('%PDF-1.4\n%âãÏÓ\n');
+  obj(1,function(){ add('<< /Type /Catalog /Pages 2 0 R >>'); });
+  obj(2,function(){ add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'); });
+  obj(3,function(){ add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'); });
+  obj(4,function(){ add('<< /Type /XObject /Subtype /Image /Width '+wPx+' /Height '+hPx+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n'); add(img); add('\nendstream'); });
+  obj(5,function(){ add('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream'); });
+  var xref=len, xr='xref\n0 6\n0000000000 65535 f \n';
+  for(var k=1;k<=5;k++) xr+=('0000000000'+off[k]).slice(-10)+' 00000 n \n';
+  add(xr+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts, {type:'application/pdf'});
+}
+// Кнопка «Завантажити PDF». msSaveOrOpenBlob — запасний спосіб для старих Internet Explorer / Edge.
+$('#pdfBtn').addEventListener('click', function(){
+  var c=certCanvas();
+  var blob=jpegPdf(c.toDataURL('image/jpeg', 0.92), c.width, c.height);
+  var fname='Посвідчення кіберпатрульного'+(st.name?' — '+st.name.replace(/[\\\/:*?"<>|]/g,''):'')+'.pdf';
+  if(window.navigator.msSaveOrOpenBlob){ navigator.msSaveOrOpenBlob(blob, fname); return; }
+  var url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  $('#pdfNote').textContent='Файл «'+fname+'» збережено в папку «Завантаження».';
+});
+
+/* ---------- Запуск: оновлюємо лічильник зірок і показуємо головний екран ---------- */
+updateTotal();
+go('home');
+})();
+</script>
+</body>
+</html>

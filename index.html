@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimCraft Labs — інтерактивні симуляції та лабораторні для уроків</title>
+<meta name="description" content="Каталог інтерактивних симуляцій, лабораторних, атласів і тренажерів з фізики, географії, інформатики та логіки. Кожен матеріал — один файл, що працює без інтернету.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316181d'/%3E%3Cpath d='M6 19c3-8 6-8 9 0s6 8 9 0' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='11' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="catalog">
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg>
+      SimCraft Labs
+    </a>
+    <nav class="nav" aria-label="Головна навігація">
+      <a href="index.html" aria-current="page">Каталог</a>
+      <a href="teachers.html">Для вчителя</a>
+      <a href="teachers.html#offline">Без інтернету</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>Інтерактивні симуляції та лабораторні для уроків</h1>
+    <p>Фізика, географія, інформатика й логіка за програмою НУШ. Кожен матеріал — один файл, який відкривається в браузері й працює без інтернету.</p>
+    <div class="search" role="search">
+      <label for="q" class="visually-hidden">Пошук матеріалів</label>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      <input id="q" type="search" autocomplete="off" placeholder="Тема уроку, явище або назва">
+      <button class="clear" id="clear" type="button" aria-label="Очистити пошук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Предмети"></div>
+  </section>
+
+  <div class="catalog">
+    <aside class="filters" id="filters" aria-label="Фільтри">
+      <button class="btn btn-secondary filters-toggle" id="filters-toggle" type="button" aria-expanded="false" aria-controls="filters-panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+        Фільтри<span id="f-count" class="num"></span>
+      </button>
+      <div class="filters-panel" id="filters-panel">
+        <div class="fgroup">
+          <h2 id="h-grades">Клас</h2>
+          <div class="grades" id="f-grades" role="group" aria-labelledby="h-grades"></div>
+        </div>
+        <div class="fgroup">
+          <h2>Тема програми</h2>
+          <div id="f-topics"></div>
+        </div>
+        <div class="fgroup">
+          <h2>Тип матеріалу</h2>
+          <div id="f-types"></div>
+        </div>
+        <div class="fgroup">
+          <ul class="checks">
+            <li><label><input type="checkbox" id="f-mobile"><span>Працює на телефоні</span></label></li>
+            <li><label><input type="checkbox" id="f-samples"><span>Сховати приклади</span></label></li>
+          </ul>
+        </div>
+        <button class="link-btn reset" id="reset" type="button" hidden>Скинути всі фільтри</button>
+      </div>
+    </aside>
+
+    <section aria-label="Матеріали">
+      <div class="results-bar">
+        <p class="found num" id="found" aria-live="polite"></p>
+        <label class="sort">Порядок
+          <select id="sort">
+            <option value="new">Спершу нові</option>
+            <option value="title">За назвою</option>
+            <option value="grade">За класом</option>
+          </select>
+        </label>
+      </div>
+      <ul class="grid" id="grid"></ul>
+      <div class="empty" id="empty" hidden>
+        <h2>Нічого не знайдено</h2>
+        <p id="empty-text"></p>
+        <button class="btn btn-secondary" id="empty-reset" type="button">Скинути фільтри</button>
+      </div>
+      <p class="samples-note">Картки з позначкою «Приклад» показують, як працюватиме каталог із великою кількістю матеріалів. Їх можна сховати фільтром «Сховати приклади».</p>
+      <noscript>
+        <div class="empty">
+          <h2>Для каталогу потрібен JavaScript</h2>
+          <p>Матеріали можна відкрити напряму: <a href="apps/geography/ATLAS-UKRAINE-8/ATLAS-UKRAINE.html">Атлас України, 8 клас</a> · <a href="apps/geography/ATLAS-9-ECONOMY/ATLAS-9-ECONOMY.html">Україна у світовій економіці, 9 клас</a>.</p>
+        </div>
+      </noscript>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>SimCraft Labs · безкоштовно, <a href="LICENSE.uk.md">відкритий код (MIT)</a></span>
+    <span><a href="teachers.html">Як користуватися на уроці</a> · <a href="teachers.html#sources">Звідки дані</a></span>
+  </div>
+</footer>
+
+<script src="assets/catalog.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
