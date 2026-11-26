@@ -7,7 +7,7 @@
   Поля:
     id        — коротка латинська назва (для адреси material.html?id=...)
     title     — назва українською
-    subject   — physics | geography | informatics | logic
+    subject   — physics | geography | informatics | logic | misc
     grades    — масив класів, наприклад [8] або [8, 9]
     topic     — тема програми (має збігатися з однією з SUBJECTS[...].topics)
     type      — simulation | lab | atlas | drill | game | builder | handout | tool
@@ -52,6 +52,10 @@ window.SIMCRAFT = {
     logic: {
       name: "Логіка",
       topics: ["Логічні операції", "Логічні задачі"]
+    },
+    misc: {
+      name: "Різне",
+      topics: ["Час і годинник"]
     }
   },
 
@@ -737,6 +741,27 @@ window.SIMCRAFT = {
       download: "archives/MASTERMIND-5.zip",
       size: "8 КБ",
       thumb: "assets/thumbs/mastermind-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "clock-trainer-5",
+      title: "Годинник: тренажер визначення часу",
+      subject: "misc",
+      grades: [5],
+      topic: "Час і годинник",
+      type: "drill",
+      summary: "Аналоговий і цифровий годинник поруч: учні ставлять стрілки, вписують час цифрами й виконують вправи.",
+      features: [
+        "Вільний режим, «Постав на аналоговому», «Впиши цифрами»",
+        "Вправи: вибери годинник, вибери час, розстав за порядком, з'єднай пари",
+        "12- і 24-годинний формат",
+        "Складність: від цілих годин до кроку в 1 хвилину"
+      ],
+      open: "apps/misc/CLOCK-TRAINER-5/CLOCK-TRAINER-5.html",
+      download: "archives/CLOCK-TRAINER-5.zip",
+      size: "10 КБ",
+      thumb: "assets/thumbs/clock-trainer-5.png",
       mobile: true,
       added: "2026-11-27"
     },

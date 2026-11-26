@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Годинник — навчальний тренажер часу</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Golos+Text:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#182644;
+    --ink-2:#22335c;
+    --ink-3:#0d1730;
+    --paper:#F7F1E1;
+    --paper-2:#EFE6CF;
+    --brass:#B8763E;
+    --brass-dark:#8C5A2B;
+    --brass-light:#D9A65C;
+    --terra:#BF5B2E;
+    --success:#3E7A54;
+    --error:#B23A32;
+    --text-dark:#1B2A4A;
+    --text-light:#F7F1E1;
+    --shadow: 0 10px 28px rgba(0,0,0,0.30);
+    --radius: 16px;
+    --font-display:'PT Serif', Georgia, serif;
+    --font-ui:'Golos Text', 'Segoe UI', sans-serif;
+    --font-mono:'Share Tech Mono', monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 50% -10%, #2a3d6b 0%, transparent 60%),
+      linear-gradient(180deg, var(--ink-2) 0%, var(--ink) 55%, #101c38 100%);
+    color:var(--text-light);
+    font-family:var(--font-ui);
+    line-height:1.4;
+  }
+
+  button{font-family:inherit; cursor:pointer;}
+  button:focus-visible, .clock-option:focus-visible, .match-card:focus-visible{
+    outline:3px solid var(--brass-light); outline-offset:2px;
+  }
+
+  .app{max-width:1000px;margin:0 auto;padding:0 16px 48px;}
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:18px;
+    padding:20px 4px 18px;
+    border-bottom:2px solid var(--brass-dark);
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px;margin-right:auto;}
+  .brand h1{font-family:var(--font-display);font-size:1.6rem;margin:0;color:var(--brass-light);letter-spacing:0.5px;}
+  .brand p{margin:0;font-size:0.8rem;color:#9fb0d6;font-style:italic;}
+  #brandIcon svg{display:block;}
+
+  .tabs{display:flex;gap:8px;background:rgba(0,0,0,0.2);padding:4px;border-radius:999px;}
+  .tab-btn{
+    background:transparent;border:none;color:var(--text-light);
+    padding:9px 18px;border-radius:999px;font-weight:600;font-size:0.95rem;
+    transition:background .2s, color .2s;
+  }
+  .tab-btn.active{background:var(--brass);color:var(--ink-3);}
+
+  .icon-btn{
+    width:42px;height:42px;border-radius:50%;
+    background:var(--ink-2);border:2px solid var(--brass);color:var(--brass-light);
+    font-size:1.2rem;display:flex;align-items:center;justify-content:center;
+    transition:transform .4s ease, background .2s;
+  }
+  .icon-btn:hover{transform:rotate(45deg);background:var(--ink);}
+
+  /* ---------- Panels ---------- */
+  .tab-panel{display:none;padding-top:20px;}
+  .tab-panel.active{display:block;}
+
+  .mode-switch, .exercise-switch{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px;
+  }
+  .mode-btn, .ex-btn{
+    background:var(--ink-2);border:2px solid var(--brass-dark);color:var(--text-light);
+    padding:8px 16px;border-radius:999px;font-size:0.9rem;font-weight:600;
+    transition:all .2s;
+  }
+  .mode-btn.active, .ex-btn.active{background:var(--brass);border-color:var(--brass);color:var(--ink-3);}
+  .mode-btn:hover:not(.active), .ex-btn:hover:not(.active){border-color:var(--brass-light);}
+
+  .clocks-row{
+    display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;margin-bottom:18px;
+  }
+  .clock-card{
+    background:var(--paper);color:var(--text-dark);border-radius:var(--radius);
+    padding:18px 22px;box-shadow:var(--shadow);text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .card-label{font-family:var(--font-display);font-style:italic;color:var(--brass-dark);font-size:0.95rem;}
+
+  /* ---------- Analog clock ---------- */
+  .clock-svg{display:block;}
+  .clock-bezel{fill:var(--brass); stroke:var(--brass-dark); stroke-width:2;}
+  .clock-face{fill:var(--paper); stroke:var(--brass-dark); stroke-width:1;}
+  .tick-hour{stroke:var(--text-dark); stroke-width:3.5; stroke-linecap:round;}
+  .tick-min{stroke:#8a7f66; stroke-width:1.5; stroke-linecap:round;}
+  .numeral{
+    font-family:var(--font-display); font-size:24px; fill:var(--text-dark);
+    text-anchor:middle; dominant-baseline:middle;
+  }
+  .hand{stroke-linecap:round;}
+  .hour-hand{stroke:var(--text-dark); stroke-width:9;}
+  .minute-hand{stroke:var(--terra); stroke-width:5;}
+  .clock-pin{fill:var(--brass-dark); stroke:var(--paper); stroke-width:1.5;}
+  .grabzone{stroke:rgba(0,0,0,0.001); stroke-width:26; stroke-linecap:round; cursor:grab; touch-action:none;}
+  .grabzone:active{cursor:grabbing;}
+  .clock-locked{opacity:0.55; filter:grayscale(20%);}
+
+  /* ---------- Digital clock ---------- */
+  .digital-display{display:flex;align-items:center;}
+  .digital-card{
+    background:var(--ink-3); border:3px solid var(--brass); border-radius:14px;
+    padding:14px 18px; display:flex; align-items:center; gap:10px;
+  }
+  .digital-card.digital-locked{opacity:0.6;}
+  .digit-col{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .digit-box{
+    background:#0a1226; border:2px solid var(--brass-dark); border-radius:8px;
+    padding:6px 14px; font-family:var(--font-mono); font-size:2.3rem; color:#F2C879;
+    letter-spacing:1px; min-width:64px; text-align:center;
+  }
+  .digit-colon{font-family:var(--font-mono); font-size:2.3rem; color:#F2C879; padding:0 2px;}
+  .digit-ampm{font-family:var(--font-ui); font-weight:700; color:var(--brass-light); margin-left:8px; font-size:0.95rem;}
+  .updown{display:flex;flex-direction:column;gap:3px;align-items:center;}
+  .updown-placeholder{height:22px;}
+  .tri-btn{
+    width:0;height:0;background:transparent;border:none;padding:0;
+    border-left:9px solid transparent;border-right:9px solid transparent;
+  }
+  .tri-up{border-bottom:11px solid var(--brass-light);}
+  .tri-up:hover{border-bottom-color:var(--brass);}
+  .tri-down{border-top:11px solid var(--brass-light);}
+  .tri-down:hover{border-top-color:var(--brass);}
+
+  /* ---------- Controls ---------- */
+  .task-instruction{
+    text-align:center;max-width:560px;margin:0 auto 16px;color:#cfd9f2;font-size:0.95rem;
+  }
+  .controls-row{
+    display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:14px 0;
+  }
+  .primary-btn{
+    background:linear-gradient(180deg, var(--brass-light), var(--brass-dark));
+    color:var(--ink-3); border:none; padding:11px 22px; border-radius:999px;
+    font-weight:700; font-size:0.95rem; box-shadow:0 4px 10px rgba(0,0,0,0.3);
+    transition:transform .15s;
+  }
+  .primary-btn:hover{transform:translateY(-2px);}
+  .primary-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+  .pill-btn{
+    background:transparent;border:2px solid var(--brass-light);color:var(--brass-light);
+    padding:9px 18px;border-radius:999px;font-weight:600;font-size:0.9rem;
+  }
+  .pill-btn:hover{background:rgba(217,166,92,0.15);}
+
+  .feedback{
+    text-align:center;font-weight:700;min-height:1.4em;font-size:1.05rem;
+  }
+  .feedback-ok{color:#7FCB9C;}
+  .feedback-bad{color:#E38C85;}
+
+  /* ---------- Exercises ---------- */
+  .exercise-score{text-align:center;color:var(--brass-light);font-weight:600;margin-bottom:10px;}
+  .exercise-block{background:rgba(247,241,225,0.06);border:1px solid var(--brass-dark);border-radius:var(--radius);padding:22px;}
+  .exercise-instruction{text-align:center;font-size:1.05rem;margin:0 0 18px;color:#e8edf9;}
+
+  .ex-grid-4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:520px;margin:0 auto;}
+  .clock-option{
+    background:var(--paper);border:3px solid var(--brass-dark);border-radius:12px;padding:8px;
+    transition:transform .15s, border-color .15s;
+  }
+  .clock-option:hover:not(:disabled){transform:scale(1.03);border-color:var(--brass-light);}
+  .clock-option.option-correct{border-color:var(--success);box-shadow:0 0 0 3px var(--success) inset;}
+  .clock-option.option-wrong{border-color:var(--error);opacity:0.6;}
+
+  .ex-single-clock{display:flex;justify-content:center;margin-bottom:20px;}
+  .ex-options-list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px;margin:0 auto;}
+  .time-option{
+    background:var(--ink-3);border:2px solid var(--brass);color:#F2C879;font-family:var(--font-mono);
+    font-size:1.15rem;padding:10px 18px;border-radius:10px;
+  }
+  .time-option:hover:not(:disabled){background:var(--ink-2);}
+  .time-option.option-correct{border-color:var(--success);color:#a8f0c4;}
+  .time-option.option-wrong{border-color:var(--error);color:#f2b3ac;opacity:0.7;}
+
+  .order-list{display:flex;flex-direction:column;gap:10px;max-width:480px;margin:0 auto;}
+  .order-row{
+    display:flex;align-items:center;gap:14px;background:var(--paper);border-radius:12px;
+    padding:8px 14px;color:var(--text-dark);
+  }
+  .order-pos{font-family:var(--font-display);font-weight:700;font-size:1.2rem;color:var(--brass-dark);width:20px;}
+  .order-preview{flex:1;display:flex;align-items:center;justify-content:center;}
+  .order-digital{
+    font-family:var(--font-mono);font-size:1.6rem;background:var(--ink-3);color:#F2C879;
+    padding:6px 14px;border-radius:8px;border:2px solid var(--brass-dark);
+  }
+  .order-buttons{display:flex;flex-direction:column;gap:4px;}
+  .order-move{
+    background:var(--brass);border:none;color:var(--ink-3);width:28px;height:22px;border-radius:5px;font-size:0.8rem;
+  }
+  .order-move:disabled{opacity:0.25;cursor:not-allowed;}
+
+  .match-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:560px;margin:0 auto;}
+  .match-card{
+    background:var(--paper);border:3px solid var(--brass-dark);border-radius:10px;
+    padding:6px;display:flex;align-items:center;justify-content:center;min-height:90px;
+    transition:transform .15s, border-color .15s;
+  }
+  .match-card:hover{border-color:var(--brass-light);}
+  .match-card.match-selected{border-color:var(--terra);box-shadow:0 0 0 3px var(--terra) inset;}
+  .match-card.match-locked{border-color:var(--success);box-shadow:0 0 0 3px var(--success) inset;opacity:0.55;}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(8,12,24,0.7);display:flex;
+    align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .modal-overlay[hidden]{display:none;}
+  .modal{
+    background:var(--paper);color:var(--text-dark);border-radius:var(--radius);
+    padding:26px;max-width:440px;width:100%;box-shadow:var(--shadow);
+  }
+  .modal h2{font-family:var(--font-display);margin-top:0;color:var(--brass-dark);}
+  .setting-group{margin-bottom:18px;}
+  .setting-group label{display:block;font-weight:700;margin-bottom:8px;font-size:0.9rem;}
+  .segmented{display:flex;border:2px solid var(--brass-dark);border-radius:10px;overflow:hidden;flex-wrap:wrap;}
+  .segmented button{
+    flex:1;min-width:70px;background:var(--paper);border:none;padding:9px 4px;font-size:0.82rem;
+    color:var(--text-dark);border-right:1px solid var(--brass-dark);
+  }
+  .segmented button:last-child{border-right:none;}
+  .segmented button.active{background:var(--brass);color:#fff;font-weight:700;}
+  #closeSettingsBtn{width:100%;margin-top:6px;}
+
+  @media (max-width: 640px){
+    .brand h1{font-size:1.3rem;}
+    .digit-box{font-size:1.7rem;min-width:48px;padding:4px 8px;}
+    .digit-colon{font-size:1.7rem;}
+    .ex-grid-4{grid-template-columns:1fr 1fr;gap:10px;}
+    .match-grid{grid-template-columns:repeat(3,1fr);}
+    .order-row{gap:8px;padding:6px 10px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div id="brandIcon"></div>
+      <div>
+        <h1>Годинник</h1>
+        <p>тренажер визначення часу</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="trainer">Тренажер</button>
+      <button class="tab-btn" data-tab="exercises">Вправи</button>
+    </nav>
+    <button class="icon-btn" id="settingsBtn" title="Налаштування" aria-label="Налаштування">⚙</button>
+  </header>
+
+  <main>
+    <section id="tab-trainer" class="tab-panel active">
+      <div class="mode-switch">
+        <button data-mode="free" class="mode-btn active">Вільний режим</button>
+        <button data-mode="analogInput" class="mode-btn">Постав на аналоговому</button>
+        <button data-mode="digitalInput" class="mode-btn">Впиши цифрами</button>
+      </div>
+
+      <div class="clocks-row">
+        <div class="clock-card">
+          <div class="card-label" id="analogLabel">Аналоговий</div>
+          <div class="clock-wrap" id="analogWrap"></div>
+        </div>
+        <div class="clock-card">
+          <div class="card-label" id="digitalLabel">Цифровий</div>
+          <div id="digitalWrap"></div>
+        </div>
+      </div>
+
+      <p class="task-instruction" id="taskInstruction" hidden></p>
+
+      <div class="controls-row">
+        <button id="ampmBtn" class="pill-btn" hidden></button>
+        <button id="realTimeBtn" class="pill-btn">🕐 Поточний час</button>
+        <button id="newTaskBtn" class="primary-btn" hidden>Нове завдання</button>
+        <button id="checkBtn" class="primary-btn" hidden>Перевірити</button>
+      </div>
+      <p class="feedback" id="trainerFeedback"></p>
+    </section>
+
+    <section id="tab-exercises" class="tab-panel">
+      <div class="exercise-switch">
+        <button data-ex="choose-image" class="ex-btn active">Виберіть годинник</button>
+        <button data-ex="choose-digital" class="ex-btn">Виберіть час</button>
+        <button data-ex="order" class="ex-btn">Розставте за порядком</button>
+        <button data-ex="match" class="ex-btn">З'єднайте пари</button>
+      </div>
+      <p class="exercise-score" id="exerciseScore"></p>
+      <div class="exercise-area" id="exerciseArea"></div>
+      <div class="controls-row">
+        <button id="newExerciseBtn" class="primary-btn">Нова вправа</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="settingsOverlay" hidden>
+    <div class="modal">
+      <h2>Налаштування</h2>
+      <div class="setting-group">
+        <label>Формат часу</label>
+        <div class="segmented" id="formatSeg">
+          <button data-value="12" class="active">12-годинний</button>
+          <button data-value="24">24-годинний</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Складність (крок хвилин)</label>
+        <div class="segmented" id="incrementSeg">
+          <button data-value="60">Тільки год.</button>
+          <button data-value="30">30 хв</button>
+          <button data-value="15" class="active">15 хв</button>
+          <button data-value="5">5 хв</button>
+          <button data-value="1">1 хв</button>
+        </div>
+      </div>
+      <button class="primary-btn" id="closeSettingsBtn">Готово</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Утиліти =====
+let uidCounter = 0;
+function nextId(prefix) { return prefix + '-' + (uidCounter++); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function mod(n, m) { return ((n % m) + m) % m; }
+
+function polarToCartesian(cx, cy, r, angleDeg) {
+  const rad = (angleDeg - 90) * Math.PI / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+// ===== Стан застосунку =====
+const state = {
+  format24: false,
+  increment: 15,
+  tab: 'trainer',
+  trainerMode: 'free',
+  time: { h: 15, m: 45 },
+  target: null,
+  dragging: null,
+  ticking: false,
+  tickHandle: null,
+  taskChecked: false,
+  exType: 'choose-image',
+  exData: null,
+  scores: {
+    'choose-image': { correct: 0, total: 0 },
+    'choose-digital': { correct: 0, total: 0 },
+    'order': { correct: 0, total: 0 },
+    'match': { correct: 0, total: 0 }
+  }
+};
+
+// ===== Генерація SVG годинника =====
+function buildClockSVG(id, hour, minute, opts) {
+  opts = opts || {};
+  const size = opts.size || 200;
+  const interactive = !!opts.interactive;
+  const locked = !!opts.locked;
+  const hourAngle = (mod(hour, 12) + minute / 60) * 30;
+  const minuteAngle = minute * 6;
+
+  let ticks = '';
+  let numerals = '';
+  for (let i = 0; i < 60; i++) {
+    const angle = i * 6;
+    const isHour = i % 5 === 0;
+    const outer = 130;
+    const inner = isHour ? 116 : 124;
+    const p1 = polarToCartesian(150, 150, outer, angle);
+    const p2 = polarToCartesian(150, 150, inner, angle);
+    ticks += `<line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" class="${isHour ? 'tick-hour' : 'tick-min'}" />`;
+  }
+  for (let h = 1; h <= 12; h++) {
+    const angle = h * 30;
+    const p = polarToCartesian(150, 150, 100, angle);
+    numerals += `<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" class="numeral">${h}</text>`;
+  }
+
+  const grabZones = interactive ? `
+    <line x1="150" y1="150" x2="150" y2="80" class="grabzone" data-hand="hour" transform="rotate(${hourAngle} 150 150)" />
+    <line x1="150" y1="150" x2="150" y2="45" class="grabzone" data-hand="minute" transform="rotate(${minuteAngle} 150 150)" />
+  ` : '';
+
+  return `
+  <svg id="${id}" class="clock-svg ${locked ? 'clock-locked' : ''}" viewBox="0 0 300 300" width="${size}" height="${size}">
+    <circle cx="150" cy="150" r="142" class="clock-bezel" />
+    <circle cx="150" cy="150" r="130" class="clock-face" />
+    ${ticks}
+    ${numerals}
+    <line x1="150" y1="150" x2="150" y2="80" class="hand hour-hand" transform="rotate(${hourAngle} 150 150)" />
+    <line x1="150" y1="150" x2="150" y2="45" class="hand minute-hand" transform="rotate(${minuteAngle} 150 150)" />
+    ${grabZones}
+    <circle cx="150" cy="150" r="9" class="clock-pin" />
+  </svg>`;
+}
+
+// ===== Формат цифрового часу =====
+function formatDigital(h, m, format24) {
+  if (format24) {
+    return { hourStr: pad(h), minStr: pad(m), ampm: null };
+  }
+  let dh = h % 12;
+  if (dh === 0) dh = 12;
+  return { hourStr: pad(dh), minStr: pad(m), ampm: h >= 12 ? 'PM' : 'AM' };
+}
+
+function timeEquals(a, b) {
+  return a && b && a.h === b.h && a.m === b.m;
+}
+
+function randomTime(increment) {
+  const steps = 60 / increment;
+  const h = Math.floor(Math.random() * 24);
+  const m = Math.floor(Math.random() * steps) * increment;
+  return { h, m };
+}
+
+function randomDistinctTimes(count, increment) {
+  const result = [];
+  let guard = 0;
+  while (result.length < count && guard < 500) {
+    guard++;
+    const t = randomTime(increment);
+    if (!result.some(r => timeEquals(r, t))) result.push(t);
+  }
+  return result;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ===== Рендер тренажера =====
+function renderTrainer() {
+  const analogWrap = document.getElementById('analogWrap');
+  const digitalWrap = document.getElementById('digitalWrap');
+  const analogLabel = document.getElementById('analogLabel');
+  const digitalLabel = document.getElementById('digitalLabel');
+
+  let analogTime, digitalTime, analogInteractive, digitalInteractive, analogLockedFlag, digitalLockedFlag;
+
+  if (state.trainerMode === 'free') {
+    analogTime = state.time; digitalTime = state.time;
+    analogInteractive = true; digitalInteractive = true;
+    analogLockedFlag = false; digitalLockedFlag = false;
+    analogLabel.textContent = 'Аналоговий';
+    digitalLabel.textContent = 'Цифровий';
+  } else if (state.trainerMode === 'analogInput') {
+    analogTime = state.time; digitalTime = state.target;
+    analogInteractive = true; digitalInteractive = false;
+    analogLockedFlag = false; digitalLockedFlag = true;
+    analogLabel.textContent = 'Твоя відповідь';
+    digitalLabel.textContent = 'Ціль 🔒';
+  } else {
+    analogTime = state.target; digitalTime = state.time;
+    analogInteractive = false; digitalInteractive = true;
+    analogLockedFlag = true; digitalLockedFlag = false;
+    analogLabel.textContent = 'Ціль 🔒';
+    digitalLabel.textContent = 'Твоя відповідь';
+  }
+
+  analogWrap.innerHTML = buildClockSVG('mainAnalog', analogTime.h, analogTime.m, { size: 260, interactive: analogInteractive, locked: analogLockedFlag });
+  if (analogInteractive) attachDragHandlers(document.getElementById('mainAnalog'));
+
+  const d = formatDigital(digitalTime.h, digitalTime.m, state.format24);
+  digitalWrap.innerHTML = renderDigitalMarkup(d, digitalInteractive, digitalLockedFlag);
+  if (digitalInteractive) attachDigitalHandlers();
+
+  const ampmBtn = document.getElementById('ampmBtn');
+  if (!state.format24) {
+    ampmBtn.hidden = false;
+    ampmBtn.textContent = 'Перемкнути ' + (state.time.h >= 12 ? 'на AM' : 'на PM');
+  } else {
+    ampmBtn.hidden = true;
+  }
+
+  const isTask = state.trainerMode !== 'free';
+  document.getElementById('newTaskBtn').hidden = !isTask;
+  document.getElementById('checkBtn').hidden = !isTask;
+  document.getElementById('taskInstruction').hidden = !isTask;
+  if (isTask) {
+    document.getElementById('taskInstruction').textContent =
+      state.trainerMode === 'analogInput'
+        ? 'Постав стрілки на аналоговому годиннику так, щоб вони показували час, вказаний на цифровому.'
+        : 'Встанови на цифровому годиннику такий самий час, як показує аналоговий.';
+  }
+}
+
+function renderDigitalMarkup(d, interactive, locked) {
+  const upDown = (field) => interactive ? `
+    <div class="updown">
+      <button class="tri-btn tri-up" data-field="${field}" aria-label="Збільшити"></button>
+      <button class="tri-btn tri-down" data-field="${field}" aria-label="Зменшити"></button>
+    </div>` : '<div class="updown updown-placeholder"></div>';
+
+  return `
+  <div class="digital-card ${locked ? 'digital-locked' : ''}">
+    <div class="digit-col">
+      ${upDown('hour')}
+      <div class="digit-box">${d.hourStr}</div>
+    </div>
+    <div class="digit-colon">:</div>
+    <div class="digit-col">
+      ${upDown('minute')}
+      <div class="digit-box">${d.minStr}</div>
+    </div>
+    ${d.ampm ? `<div class="digit-ampm">${d.ampm}</div>` : ''}
+  </div>`;
+}
+
+function attachDigitalHandlers() {
+  document.querySelectorAll('.tri-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const field = btn.dataset.field;
+      const dir = btn.classList.contains('tri-up') ? 1 : -1;
+      if (field === 'hour') {
+        state.time.h = mod(state.time.h + dir, 24);
+      } else {
+        let newM = state.time.m + dir * state.increment;
+        if (newM >= 60) { newM -= 60; state.time.h = mod(state.time.h + 1, 24); }
+        if (newM < 0) { newM += 60; state.time.h = mod(state.time.h - 1, 24); }
+        state.time.m = newM;
+      }
+      state.taskChecked = false;
+      clearFeedback();
+      renderTrainer();
+    });
+  });
+}
+
+// ===== Перетягування стрілок =====
+function svgPoint(svg, clientX, clientY) {
+  const pt = svg.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function angleFromCenter(x, y) {
+  const dx = x - 150, dy = y - 150;
+  let ang = Math.atan2(dx, -dy) * 180 / Math.PI;
+  if (ang < 0) ang += 360;
+  return ang;
+}
+
+function attachDragHandlers(svg) {
+  if (!svg) return;
+  svg.querySelectorAll('.grabzone').forEach(zone => {
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      state.dragging = { hand: zone.dataset.hand };
+      svg.setPointerCapture(e.pointerId);
+    });
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    const p = svgPoint(svg, e.clientX, e.clientY);
+    const angle = angleFromCenter(p.x, p.y);
+    if (state.dragging.hand === 'minute') {
+      const raw = angle / 6;
+      let snapped = Math.round(raw / state.increment) * state.increment;
+      snapped = mod(snapped, 60);
+      const prev = state.time.m;
+      if (prev >= 45 && snapped <= 15) {
+        state.time.h = mod(state.time.h + 1, 24);
+      } else if (prev <= 15 && snapped >= 45) {
+        state.time.h = mod(state.time.h - 1, 24);
+      }
+      state.time.m = snapped;
+    } else {
+      const raw = angle / 30;
+      const snapped12 = Math.round(raw) % 12;
+      const base = state.time.h >= 12 ? 12 : 0;
+      state.time.h = base + snapped12;
+    }
+    state.taskChecked = false;
+    clearFeedback();
+    renderTrainer();
+  });
+  svg.addEventListener('pointerup', () => { state.dragging = null; });
+  svg.addEventListener('pointercancel', () => { state.dragging = null; });
+}
+
+function clearFeedback() {
+  const fb = document.getElementById('trainerFeedback');
+  fb.textContent = '';
+  fb.className = 'feedback';
+}
+
+// ===== Завдання тренажера =====
+function newTrainerTask() {
+  state.target = randomTime(state.increment);
+  state.time = randomTime(state.increment);
+  while (timeEquals(state.time, state.target)) {
+    state.time = randomTime(state.increment);
+  }
+  state.taskChecked = false;
+  clearFeedback();
+  renderTrainer();
+}
+
+function checkTrainerTask() {
+  const fb = document.getElementById('trainerFeedback');
+  if (timeEquals(state.time, state.target)) {
+    fb.textContent = 'Правильно! Молодець!';
+    fb.className = 'feedback feedback-ok';
+  } else {
+    const d = formatDigital(state.target.h, state.target.m, state.format24);
+    fb.textContent = `Ще не так. Правильний час: ${d.hourStr}:${d.minStr}${d.ampm ? ' ' + d.ampm : ''}`;
+    fb.className = 'feedback feedback-bad';
+  }
+  state.taskChecked = true;
+}
+
+// ===== Реальний час =====
+function toggleRealTime() {
+  const btn = document.getElementById('realTimeBtn');
+  if (state.ticking) {
+    clearInterval(state.tickHandle);
+    state.ticking = false;
+    btn.textContent = '🕐 Поточний час';
+  } else {
+    state.ticking = true;
+    btn.textContent = '⏸ Зупинити';
+    const tick = () => {
+      const now = new Date();
+      state.time = { h: now.getHours(), m: now.getMinutes() };
+      renderTrainer();
+    };
+    tick();
+    state.tickHandle = setInterval(tick, 1000 * 15);
+  }
+}
+
+// ===== Вправи =====
+function updateScoreDisplay() {
+  const s = state.scores[state.exType];
+  document.getElementById('exerciseScore').textContent = `Правильно: ${s.correct} / ${s.total}`;
+}
+
+function newExercise() {
+  const area = document.getElementById('exerciseArea');
+  area.innerHTML = '';
+  if (state.exType === 'choose-image') buildChooseImageExercise(area);
+  else if (state.exType === 'choose-digital') buildChooseDigitalExercise(area);
+  else if (state.exType === 'order') buildOrderExercise(area);
+  else if (state.exType === 'match') buildMatchExercise(area);
+  updateScoreDisplay();
+}
+
+// --- 1. Виберіть годинник, що показує вказаний час ---
+function buildChooseImageExercise(area) {
+  const target = randomTime(state.increment);
+  const distractors = randomDistinctTimes(4, state.increment).filter(t => !timeEquals(t, target)).slice(0, 3);
+  const options = shuffle([{ t: target, correct: true }, ...distractors.map(t => ({ t, correct: false }))]);
+  const d = formatDigital(target.h, target.m, state.format24);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'exercise-block';
+  wrap.innerHTML = `<p class="exercise-instruction">Виберіть годинник, який показує <strong>${d.hourStr}:${d.minStr}${d.ampm ? ' ' + d.ampm : ''}</strong></p>
+  <div class="ex-grid-4" id="chooseImageGrid"></div>`;
+  area.appendChild(wrap);
+
+  const grid = wrap.querySelector('#chooseImageGrid');
+  options.forEach(opt => {
+    const id = nextId('opt');
+    const card = document.createElement('button');
+    card.className = 'clock-option';
+    card.innerHTML = buildClockSVG(id, opt.t.h, opt.t.m, { size: 140 });
+    card.addEventListener('click', () => {
+      grid.querySelectorAll('.clock-option').forEach(b => b.disabled = true);
+      state.scores['choose-image'].total++;
+      if (opt.correct) {
+        card.classList.add('option-correct');
+        state.scores['choose-image'].correct++;
+      } else {
+        card.classList.add('option-wrong');
+      }
+      updateScoreDisplay();
+    });
+    grid.appendChild(card);
+  });
+}
+
+// --- 2. Виберіть правильний час для показаного годинника ---
+function buildChooseDigitalExercise(area) {
+  const target = randomTime(state.increment);
+  const distractors = randomDistinctTimes(4, state.increment).filter(t => !timeEquals(t, target)).slice(0, 3);
+  const options = shuffle([{ t: target, correct: true }, ...distractors.map(t => ({ t, correct: false }))]);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'exercise-block';
+  wrap.innerHTML = `<p class="exercise-instruction">Який час показує цей годинник?</p>
+  <div class="ex-single-clock" id="singleClockWrap"></div>
+  <div class="ex-options-list" id="digitalOptions"></div>`;
+  area.appendChild(wrap);
+
+  wrap.querySelector('#singleClockWrap').innerHTML = buildClockSVG(nextId('single'), target.h, target.m, { size: 200 });
+
+  const list = wrap.querySelector('#digitalOptions');
+  options.forEach(opt => {
+    const d = formatDigital(opt.t.h, opt.t.m, state.format24);
+    const btn = document.createElement('button');
+    btn.className = 'time-option';
+    btn.textContent = `${d.hourStr}:${d.minStr}${d.ampm ? ' ' + d.ampm : ''}`;
+    btn.addEventListener('click', () => {
+      list.querySelectorAll('.time-option').forEach(b => b.disabled = true);
+      state.scores['choose-digital'].total++;
+      if (opt.correct) {
+        btn.classList.add('option-correct');
+        state.scores['choose-digital'].correct++;
+      } else {
+        btn.classList.add('option-wrong');
+      }
+      updateScoreDisplay();
+    });
+    list.appendChild(btn);
+  });
+}
+
+// --- 3. Розставте за порядком ---
+function buildOrderExercise(area) {
+  const times = randomDistinctTimes(4, state.increment);
+  const items = shuffle(times.map((t, i) => ({ t, type: i % 2 === 0 ? 'analog' : 'digital', key: i })));
+
+  const wrap = document.createElement('div');
+  wrap.className = 'exercise-block';
+  wrap.innerHTML = `<p class="exercise-instruction">Розстав годинники за порядком від найранішого до найпізнішого часу (використай стрілки ▲▼).</p>
+  <div class="order-list" id="orderList"></div>`;
+  area.appendChild(wrap);
+
+  const list = wrap.querySelector('#orderList');
+
+  function renderList() {
+    list.innerHTML = '';
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'order-row';
+      const preview = item.type === 'analog'
+        ? buildClockSVG(nextId('ord'), item.t.h, item.t.m, { size: 80 })
+        : (() => { const d = formatDigital(item.t.h, item.t.m, state.format24); return `<div class="order-digital">${d.hourStr}:${d.minStr}${d.ampm ? ' ' + d.ampm : ''}</div>`; })();
+      row.innerHTML = `<span class="order-pos">${idx + 1}</span><div class="order-preview">${preview}</div>
+        <div class="order-buttons">
+          <button class="order-move" data-dir="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button>
+          <button class="order-move" data-dir="down" data-idx="${idx}" ${idx === items.length - 1 ? 'disabled' : ''}>▼</button>
+        </div>`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('.order-move').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        const dir = btn.dataset.dir;
+        const swapWith = dir === 'up' ? idx - 1 : idx + 1;
+        if (swapWith < 0 || swapWith >= items.length) return;
+        [items[idx], items[swapWith]] = [items[swapWith], items[idx]];
+        renderList();
+      });
+    });
+  }
+  renderList();
+
+  const checkWrap = document.createElement('div');
+  checkWrap.className = 'controls-row';
+  checkWrap.innerHTML = `<button class="primary-btn" id="orderCheckBtn">Перевірити порядок</button>`;
+  area.appendChild(checkWrap);
+
+  checkWrap.querySelector('#orderCheckBtn').addEventListener('click', () => {
+    const sorted = [...items].sort((a, b) => (a.t.h * 60 + a.t.m) - (b.t.h * 60 + b.t.m));
+    const correct = items.every((it, i) => it.key === sorted[i].key);
+    state.scores['order'].total++;
+    if (correct) state.scores['order'].correct++;
+    const fb = document.createElement('p');
+    fb.className = correct ? 'feedback feedback-ok' : 'feedback feedback-bad';
+    fb.textContent = correct ? 'Правильно! Порядок вірний.' : 'Ще не так. Спробуй ще раз переставити рядки.';
+    checkWrap.appendChild(fb);
+    updateScoreDisplay();
+  });
+}
+
+// --- 4. З'єднайте пари ---
+function buildMatchExercise(area) {
+  const times = randomDistinctTimes(4, state.increment);
+  let cards = [];
+  times.forEach((t, i) => {
+    cards.push({ t, type: 'analog', pairId: i });
+    cards.push({ t, type: 'digital', pairId: i });
+  });
+  cards = shuffle(cards);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'exercise-block';
+  wrap.innerHTML = `<p class="exercise-instruction">Знайди пари: аналоговий та цифровий годинник з однаковим часом.</p>
+  <div class="match-grid" id="matchGrid"></div>`;
+  area.appendChild(wrap);
+
+  const grid = wrap.querySelector('#matchGrid');
+  let selected = null;
+  let foundCount = 0;
+  let lock = false;
+
+  cards.forEach((card, idx) => {
+    const el = document.createElement('button');
+    el.className = 'match-card';
+    if (card.type === 'analog') {
+      el.innerHTML = buildClockSVG(nextId('match'), card.t.h, card.t.m, { size: 100 });
+    } else {
+      const d = formatDigital(card.t.h, card.t.m, state.format24);
+      el.innerHTML = `<div class="order-digital">${d.hourStr}:${d.minStr}${d.ampm ? ' ' + d.ampm : ''}</div>`;
+    }
+    el.addEventListener('click', () => {
+      if (lock || el.classList.contains('match-locked') || el.classList.contains('match-selected')) return;
+      el.classList.add('match-selected');
+      if (!selected) {
+        selected = { idx, el };
+        return;
+      }
+      lock = true;
+      const isMatch = cards[selected.idx].pairId === card.pairId && selected.idx !== idx;
+      setTimeout(() => {
+        if (isMatch) {
+          selected.el.classList.add('match-locked');
+          el.classList.add('match-locked');
+          foundCount++;
+          state.scores['match'].correct++;
+        } else {
+          selected.el.classList.remove('match-selected');
+          el.classList.remove('match-selected');
+        }
+        state.scores['match'].total++;
+        updateScoreDisplay();
+        selected = null;
+        lock = false;
+        if (foundCount === times.length) {
+          const fb = document.createElement('p');
+          fb.className = 'feedback feedback-ok';
+          fb.textContent = 'Чудово! Всі пари знайдено!';
+          wrap.appendChild(fb);
+        }
+      }, isMatch ? 150 : 600);
+    });
+    grid.appendChild(el);
+  });
+}
+
+// ===== Налаштування =====
+function applySettingsFromUI() {
+  const formatBtn = document.querySelector('#formatSeg button.active');
+  const incBtn = document.querySelector('#incrementSeg button.active');
+  state.format24 = formatBtn.dataset.value === '24';
+  state.increment = parseInt(incBtn.dataset.value, 10);
+}
+
+function setupSegmented(containerId) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+
+// ===== Ініціалізація =====
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('tab-trainer').classList.toggle('active', tab === 'trainer');
+  document.getElementById('tab-exercises').classList.toggle('active', tab === 'exercises');
+  if (tab === 'exercises' && !state.exData) { state.exData = true; newExercise(); }
+}
+
+function switchTrainerMode(mode) {
+  state.trainerMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  clearFeedback();
+  if (mode === 'free') {
+    renderTrainer();
+  } else {
+    newTrainerTask();
+  }
+}
+
+function init() {
+  document.getElementById('brandIcon').innerHTML = buildClockSVG('brandClock', 3, 15, { size: 44 });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTrainerMode(btn.dataset.mode));
+  });
+  document.getElementById('newTaskBtn').addEventListener('click', newTrainerTask);
+  document.getElementById('checkBtn').addEventListener('click', checkTrainerTask);
+  document.getElementById('realTimeBtn').addEventListener('click', toggleRealTime);
+  document.getElementById('ampmBtn').addEventListener('click', () => {
+    state.time.h = mod(state.time.h + 12, 24);
+    clearFeedback();
+    renderTrainer();
+  });
+
+  document.querySelectorAll('.ex-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.ex-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.exType = btn.dataset.ex;
+      newExercise();
+    });
+  });
+  document.getElementById('newExerciseBtn').addEventListener('click', newExercise);
+
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsOverlay').hidden = false;
+  });
+  document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+    applySettingsFromUI();
+    document.getElementById('settingsOverlay').hidden = true;
+    if (state.ticking) toggleRealTime();
+    if (state.trainerMode === 'free') renderTrainer(); else newTrainerTask();
+    if (state.tab === 'exercises') newExercise();
+  });
+  setupSegmented('formatSeg');
+  setupSegmented('incrementSeg');
+
+  renderTrainer();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
