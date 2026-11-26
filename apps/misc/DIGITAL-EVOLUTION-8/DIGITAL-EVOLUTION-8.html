@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Цифрова еволюція</title>
+    <style>
+        :root {
+            --bg-main: #f4f6f8;
+            --text-main: #333;
+            --panel-bg: #ffffff;
+            --canvas-bg: #e9ecef;
+            --btn-bg: #007bff;
+            --btn-hover: #0056b3;
+            --border-color: #dee2e6;
+        }
+        [data-theme="dark"] {
+            --bg-main: #121212;
+            --text-main: #e0e0e0;
+            --panel-bg: #1e1e1e;
+            --canvas-bg: #2c2c2c;
+            --btn-bg: #375a7f;
+            --btn-hover: #2b4764;
+            --border-color: #444;
+        }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .header, .controls, .stats {
+            background: var(--panel-bg);
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            width: 800px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+        }
+        .controls { justify-content: space-around; flex-wrap: wrap; }
+        .control-group { display: flex; flex-direction: column; align-items: center; margin: 5px; }
+        .control-group label { margin-bottom: 5px; font-size: 14px; font-weight: bold; }
+        canvas {
+            background: var(--canvas-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+        }
+        button {
+            background: var(--btn-bg);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        button:hover { background: var(--btn-hover); }
+        .stat-box { text-align: center; font-size: 16px; }
+        .stat-value { font-weight: bold; font-size: 20px; color: var(--btn-bg); }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div class="header">
+        <h2 id="titleStr" style="margin:0;">Цифрова Еволюція</h2>
+        <div>
+            <button id="langToggle">🇺🇦 UA / EN</button>
+            <button id="themeToggle">🌓 Темна/Світла</button>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-box"><span id="popStr">Популяція</span>: <span id="statPop" class="stat-value">0</span></div>
+        <div class="stat-box"><span id="speedStr">Сер. Швидкість</span>: <span id="statSpeed" class="stat-value">0.00</span></div>
+        <div class="stat-box"><span id="effStr">Сер. Ефективність</span>: <span id="statEff" class="stat-value">0.00</span></div>
+    </div>
+
+    <canvas id="simCanvas" width="800" height="500"></canvas>
+
+    <div class="controls">
+        <div class="control-group">
+            <label id="mutLabel" for="mutRate">Мутації (0-100%)</label>
+            <input type="range" id="mutRate" min="0" max="100" value="20">
+        </div>
+        <div class="control-group">
+            <label id="foodLabel" for="foodRate">Поява їжі</label>
+            <input type="range" id="foodRate" min="1" max="50" value="10">
+        </div>
+        <div class="control-group">
+            <label id="costLabel" for="energyCost">Базова витрата енергії</label>
+            <input type="range" id="energyCost" min="1" max="20" value="5">
+        </div>
+        <div class="control-group">
+            <button id="btnPlay">Пауза</button>
+        </div>
+        <div class="control-group">
+            <button id="btnReset">Перезапуск</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Dictionary for i18n
+        const dict = {
+            ua: { title: "Цифрова Еволюція", pop: "Популяція", speed: "Сер. Швидкість", eff: "Сер. Ефективність", mut: "Мутації (0-100%)", food: "Поява їжі", cost: "Базова витрата енергії", play: "Старт", pause: "Пауза", reset: "Перезапуск" },
+            en: { title: "Digital Evolution", pop: "Population", speed: "Avg Speed", eff: "Avg Efficiency", mut: "Mutation Rate (0-100%)", food: "Food Spawn", cost: "Base Energy Cost", play: "Play", pause: "Pause", reset: "Reset" }
+        };
+        
+        let currentLang = 'ua';
+        let isPlaying = true;
+        
+        // Simulation State
+        let organisms = [];
+        let foods = [];
+        let frameCount = 0;
+
+        class Organism {
+            constructor(x, y, speed, efficiency) {
+                this.x = x;
+                this.y = y;
+                this.energy = 50;
+                this.speed = Math.max(0.2, speed);
+                this.efficiency = Math.max(0.2, efficiency);
+                this.radius = 6;
+            }
+            
+            update(baseCost) {
+                // Find nearest food
+                let target = null;
+                let minDist = Infinity;
+                for (let f of foods) {
+                    let d = Math.hypot(f.x - this.x, f.y - this.y);
+                    if (d < minDist) { minDist = d; target = f; }
+                }
+
+                // Move towards food
+                if (target) {
+                    let angle = Math.atan2(target.y - this.y, target.x - this.x);
+                    this.x += Math.cos(angle) * this.speed;
+                    this.y += Math.sin(angle) * this.speed;
+                } else {
+                    // Random wander if no food
+                    this.x += (Math.random() - 0.5) * this.speed;
+                    this.y += (Math.random() - 0.5) * this.speed;
+                }
+
+                // Keep in bounds
+                this.x = Math.max(this.radius, Math.min(canvas.width - this.radius, this.x));
+                this.y = Math.max(this.radius, Math.min(canvas.height - this.radius, this.y));
+
+                // Energy cost: Base + kinetic energy formula (v^2)
+                this.energy -= (baseCost / 10) + (Math.pow(this.speed, 2) * 0.02);
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                // Color based on speed: faster = red, slower = blue
+                let r = Math.min(255, Math.floor(this.speed * 80));
+                let b = Math.min(255, 255 - r);
+                ctx.fillStyle = `rgb(${r}, 50, ${b})`;
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+
+        function initSim() {
+            organisms = [];
+            foods = [];
+            for (let i = 0; i < 30; i++) {
+                organisms.push(new Organism(Math.random() * canvas.width, Math.random() * canvas.height, 1.5, 1.0));
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('titleStr').innerText = dict[currentLang].title;
+            document.getElementById('popStr').innerText = dict[currentLang].pop;
+            document.getElementById('speedStr').innerText = dict[currentLang].speed;
+            document.getElementById('effStr').innerText = dict[currentLang].eff;
+            document.getElementById('mutLabel').innerText = dict[currentLang].mut;
+            document.getElementById('foodLabel').innerText = dict[currentLang].food;
+            document.getElementById('costLabel').innerText = dict[currentLang].cost;
+            document.getElementById('btnPlay').innerText = isPlaying ? dict[currentLang].pause : dict[currentLang].play;
+            document.getElementById('btnReset').innerText = dict[currentLang].reset;
+        }
+
+        function loop() {
+            if (!isPlaying) { requestAnimationFrame(loop); return; }
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            frameCount++;
+
+            const mutRate = document.getElementById('mutRate').value / 100;
+            const foodRate = document.getElementById('foodRate').value;
+            const baseCost = document.getElementById('energyCost').value;
+
+            // Spawn food
+            if (frameCount % (60 - foodRate) === 0) {
+                foods.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height });
+            }
+
+            // Draw food
+            ctx.fillStyle = document.body.getAttribute('data-theme') === 'dark' ? '#81c784' : '#4caf50';
+            for (let f of foods) {
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            let nextGen = [];
+            let totalSpeed = 0, totalEff = 0;
+
+            for (let i = organisms.length - 1; i >= 0; i--) {
+                let org = organisms[i];
+                org.update(baseCost);
+                org.draw();
+
+                // Check food collision
+                for (let j = foods.length - 1; j >= 0; j--) {
+                    if (Math.hypot(org.x - foods[j].x, org.y - foods[j].y) < org.radius + 3) {
+                        org.energy += 30 * org.efficiency;
+                        foods.splice(j, 1);
+                    }
+                }
+
+                // Reproduction
+                if (org.energy > 100) {
+                    org.energy /= 2;
+                    let mSpeed = org.speed + (Math.random() < mutRate ? (Math.random() - 0.5) * 0.5 : 0);
+                    let mEff = org.efficiency + (Math.random() < mutRate ? (Math.random() - 0.5) * 0.2 : 0);
+                    nextGen.push(new Organism(org.x + 10, org.y + 10, mSpeed, mEff));
+                }
+
+                if (org.energy > 0) {
+                    nextGen.push(org);
+                    totalSpeed += org.speed;
+                    totalEff += org.efficiency;
+                }
+            }
+
+            organisms = nextGen;
+
+            // Update Stats
+            document.getElementById('statPop').innerText = organisms.length;
+            document.getElementById('statSpeed').innerText = organisms.length ? (totalSpeed / organisms.length).toFixed(2) : "0.00";
+            document.getElementById('statEff').innerText = organisms.length ? (totalEff / organisms.length).toFixed(2) : "0.00";
+
+            requestAnimationFrame(loop);
+        }
+
+        // Event Listeners
+        document.getElementById('langToggle').addEventListener('click', () => {
+            currentLang = currentLang === 'ua' ? 'en' : 'ua';
+            updateUI();
+        });
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const current = document.body.getAttribute('data-theme');
+            document.body.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+        });
+
+        document.getElementById('btnPlay').addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            updateUI();
+        });
+
+        document.getElementById('btnReset').addEventListener('click', initSim);
+
+        // Start
+        initSim();
+        updateUI();
+        loop();
+    </script>
+</body>
+</html>

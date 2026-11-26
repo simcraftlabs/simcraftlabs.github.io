@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>24 часових пояси Землі — наживо</title>
+<style>
+  :root {
+    --bg: #0b0e17;
+    --card-bg: #12172a;
+    --accent: #ffd257;
+    --text-dim: #8a92ab;
+    --london-accent: #ff6b6b;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(ellipse at top, #161d33 0%, #0b0e17 60%);
+    color: #f2f4fa;
+    min-height: 100vh;
+    padding: 26px 0 50px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 6px;
+    padding: 0 16px;
+  }
+
+  header h1 {
+    font-size: clamp(20px, 4vw, 32px);
+    margin: 0 0 6px;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, #ffd257, #ff9d5c, #ff6b6b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  header p {
+    color: var(--text-dim);
+    margin: 0;
+    font-size: 13.5px;
+  }
+
+  .mode-toggle {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .mode-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text-dim);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn:hover { background: rgba(255,255,255,0.1); }
+
+  .mode-btn.active {
+    background: linear-gradient(135deg, #ff5a5a22, #ff8a3d22);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .mode-hint {
+    margin-top: 8px !important;
+    font-size: 11.5px !important;
+    color: #6d7590 !important;
+  }
+
+  /* ── стрічка сонця над картками ── */
+  .globe-strip {
+    margin: 18px auto 4px;
+    max-width: 1200px;
+    position: relative;
+    height: 24px;
+    padding: 0 16px;
+  }
+
+  .globe-strip .earth-line {
+    position: absolute;
+    left: 16px; right: 16px; top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg,
+      #1a2340 0%, #2b3a63 15%, #ffd257 32%, #ff9d5c 45%,
+      #ff9d5c 55%, #ffd257 68%, #2b3a63 85%, #1a2340 100%);
+    border-radius: 2px;
+    transform: translateY(-50%);
+    opacity: 0.7;
+  }
+
+  .sun-marker {
+    position: absolute;
+    top: 50%;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff6cf, #ffd257 60%, transparent 75%);
+    box-shadow: 0 0 16px 4px #ffd25788;
+    transform: translate(-50%, -50%);
+    transition: left 1s linear;
+  }
+
+  /* ── ряд карток: усі 24 пояси, горизонтальний скрол ── */
+  .row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin: 18px auto 0;
+    overflow-x: auto;
+    padding: 6px 16px 14px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .row::-webkit-scrollbar { height: 8px; }
+  .row::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 4px; }
+  .row::-webkit-scrollbar-thumb { background: rgba(255,210,87,0.3); border-radius: 4px; }
+
+  .card {
+    flex: 0 0 150px;
+    border-radius: 14px;
+    padding: 12px 10px 14px;
+    background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.6s ease;
+    position: relative;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+  }
+
+  .card.center {
+    border: 2px solid var(--london-accent);
+    box-shadow: 0 0 0 3px rgba(255,107,107,0.1);
+  }
+
+  .card.night { background: #0d1020; }
+  .card.day { background: #17203a; }
+
+  .offset-badge {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    background: rgba(255,255,255,0.07);
+    padding: 2px 10px;
+    border-radius: 20px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+    min-width: 62px;
+    text-align: center;
+  }
+
+  .offset-badge.dst-active {
+    background: rgba(255,210,87,0.18);
+    color: #ffe08a;
+    border: 1px solid rgba(255,210,87,0.4);
+  }
+
+  .daynight { font-size: 20px; height: 26px; margin-bottom: 4px; }
+
+  .flag { font-size: 20px; margin-bottom: 1px; }
+
+  .city-name {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 1px 0 0;
+    text-align: center;
+    line-height: 1.2;
+    min-height: 31px;
+    display: flex;
+    align-items: center;
+  }
+
+  .country-name {
+    font-size: 9.5px;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 1.2;
+    min-height: 12px;
+    margin-top: 1px;
+  }
+
+  .time {
+    font-size: 21px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+    letter-spacing: 0.5px;
+    margin: 4px 0 1px;
+    min-width: 96px;
+    text-align: center;
+  }
+
+  .date-line {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    min-height: 13px;
+  }
+
+  .cam-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #ff5a5a, #ff8a3d);
+    color: white;
+    text-decoration: none;
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 10.5px;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(255,90,90,0.3);
+    transition: filter 0.2s;
+    white-space: nowrap;
+  }
+  .cam-link:hover { filter: brightness(1.12); }
+  .cam-link .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #fff;
+    animation: pulse 1.4s infinite;
+  }
+
+  .no-cam {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    padding: 5px 0;
+  }
+
+  @keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.25; }
+    100% { opacity: 1; }
+  }
+
+  .legend {
+    max-width: 760px;
+    margin: 26px auto 0;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 0 16px;
+  }
+
+  .center-btn {
+    display: block;
+    margin: 14px auto 0;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .center-btn:hover { background: rgba(255,255,255,0.12); }
+
+  /* ── Цікаві факти ── */
+  .facts-block {
+    max-width: 680px;
+    margin: 30px auto 0;
+    padding: 20px 22px;
+    background: linear-gradient(160deg, #1a2138, #12172a);
+    border: 1px solid rgba(255,210,87,0.18);
+    border-radius: 16px;
+    text-align: center;
+  }
+
+  .facts-block h2 {
+    font-size: 16px;
+    margin: 0 0 12px;
+    color: var(--accent);
+  }
+
+  .fact-text {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #dfe3f2;
+    min-height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  /* ── Футер ── */
+  .site-footer {
+    margin: 36px auto 0;
+    padding: 18px 16px 4px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    max-width: 900px;
+    text-align: center;
+  }
+
+  .footer-line {
+    font-size: 12.5px;
+    margin-bottom: 6px;
+    color: #c7cbe0;
+  }
+
+  .footer-line.dim {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ── нижні інструменти: порівнювач + вікторина ── */
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    max-width: 1000px;
+    margin: 30px auto 0;
+    padding: 0 16px;
+  }
+
+  .tool-card {
+    flex: 1 1 380px;
+    max-width: 480px;
+    background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 18px 20px 20px;
+  }
+
+  .tool-card h2 {
+    font-size: 16px;
+    margin: 0 0 14px;
+    color: var(--accent);
+  }
+
+  .tool-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .tool-row label {
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+
+  .tool-arrow { color: var(--text-dim); font-size: 16px; }
+
+  .tool-card select,
+  .tool-card input[type="time"],
+  .tool-card input[type="number"] {
+    background: #0d1120;
+    color: #f2f4fa;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .tool-card input[type="number"] { max-width: 140px; }
+
+  .tool-result {
+    background: rgba(255,210,87,0.08);
+    border: 1px dashed rgba(255,210,87,0.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    min-height: 44px;
+  }
+
+  .quiz-q {
+    font-size: 13.5px;
+    line-height: 1.5;
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    min-height: 44px;
+  }
+
+  .quiz-btn {
+    background: linear-gradient(135deg, #ff5a5a, #ff8a3d);
+    border: none;
+    color: white;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: filter 0.2s;
+  }
+  .quiz-btn:hover { filter: brightness(1.12); }
+  .quiz-btn.check { background: linear-gradient(135deg, #3ecf8e, #2bb8a3); }
+
+  .quiz-feedback {
+    font-size: 13px;
+    font-weight: 700;
+    min-height: 20px;
+    margin-bottom: 10px;
+  }
+  .quiz-feedback.ok { color: #3ecf8e; }
+  .quiz-feedback.bad { color: #ff6b6b; }
+
+  .quiz-score {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌍 24 часових пояси Землі</h1>
+  <p>Від UTC−11 до UTC+12 — уся планета в одному ряду. Гортайте вліво і вправо. Лондон (UTC±0) — точка відліку.</p>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeModel">📐 Поясний час (модель)</button>
+    <button class="mode-btn" id="modeReal">🕐 Реальний місцевий час</button>
+  </div>
+  <p class="mode-hint" id="modeHint">Класична модель 24 поясів — без урахування літнього часу.</p>
+</header>
+
+<div class="globe-strip">
+  <div class="earth-line"></div>
+  <div class="sun-marker" id="sunMarker"></div>
+</div>
+
+<div class="row" id="cityRow"></div>
+
+<button class="center-btn" id="centerBtn">📍 До Лондона (UTC±0)</button>
+
+<div class="tools">
+  <!-- Порівнювач -->
+  <section class="tool-card">
+    <h2>🔁 Порівняй два міста</h2>
+    <div class="tool-row">
+      <select id="cmpA"></select>
+      <span class="tool-arrow">→</span>
+      <select id="cmpB"></select>
+    </div>
+    <div class="tool-row">
+      <label for="cmpTime">Коли у першому місті</label>
+      <input type="time" id="cmpTime" value="12:00">
+    </div>
+    <div class="tool-result" id="cmpResult">—</div>
+  </section>
+
+  <!-- Вікторина -->
+  <section class="tool-card">
+    <h2>🎯 Вікторина: вгадай час</h2>
+    <div class="quiz-q" id="quizQ">Натисни «Нове запитання», щоб почати!</div>
+    <div class="tool-row quiz-answer-row" id="quizAnswerRow" style="display:none">
+      <input type="number" id="quizAnswer" min="0" max="23" placeholder="година (0–23)">
+      <button class="quiz-btn check" id="quizCheck">Перевірити</button>
+    </div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+    <div class="tool-row quiz-controls">
+      <button class="quiz-btn" id="quizNew">🎲 Нове запитання</button>
+      <span class="quiz-score" id="quizScore">Рахунок: 0/0</span>
+    </div>
+  </section>
+</div>
+
+<div class="legend">
+  Показано класичну модель 24 стандартних поясів (без урахування літнього часу та «дробових» поясів на кшталт Індії UTC+5:30). Реальний місцевий час у деяких із цих міст улітку може відрізнятися на годину. Кнопка «Наживо» відкриває пряму сторінку камери в новій вкладці — камера є в кожному з 24 поясів (21 — SkylineWebcams; Бішкек — Baltic Live Cam, Пд. Джорджія — урядові камери полярної станції, Порт-Віла — Windy). 🌙 — у поясі зараз ніч, ☀️ — день, 🌅/🌇 — світанок або захід.
+</div>
+
+<!-- ── Цікаві факти ── -->
+<section class="facts-block">
+  <h2>💡 Чи знали ви?</h2>
+  <div class="fact-text" id="factText"></div>
+  <button class="center-btn" id="factNext">Наступний факт →</button>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-line">🌍 <strong>24 часових пояси Землі</strong> — інтерактивний освітній застосунок з живими камерами</div>
+  <div class="footer-line dim">Час: база часових поясів IANA · Камери: SkylineWebcams, Baltic Live Cam, Surf-Forecast · Для уроків географії та інформатики</div>
+</footer>
+
+<script>
+// 24 стандартних пояси: UTC-11 ... UTC+12 з містом-представником.
+// Камери — прямі сторінки конкретних камер SkylineWebcams (перевірені URL).
+const zones = [
+  { off: -11, city: "Атол Мідвей", tz: "Pacific/Midway", country: "США · Тихий океан", flag: "🇺🇸",
+    cam: "https://www.skylinewebcams.com/en/webcam/united-states/hawaii/midway-atoll/sand-island.html" },
+  { off: -10, city: "Гонолулу", tz: "Pacific/Honolulu", country: "США · Гаваї", flag: "🇺🇸",
+    cam: "https://www.skylinewebcams.com/en/webcam/united-states/hawaii/honolulu/waikiki.html" },
+  { off: -9, city: "Анкоридж", tz: "America/Anchorage", country: "США · Аляска, гідроплани", flag: "🇺🇸",
+    cam: "https://www.skylinewebcams.com/en/webcam/united-states/alaska/anchorage/anchorage-lago-hood.html" },
+  { off: -8, city: "Лос-Анджелес", tz: "America/Los_Angeles", country: "США", flag: "🇺🇸",
+    cam: "https://www.skylinewebcams.com/en/webcam/united-states/california/los-angeles/venice-beach.html" },
+  { off: -7, city: "Кабо-Сан-Лукас", tz: "America/Mazatlan", country: "Мексика", flag: "🇲🇽",
+    cam: "https://www.skylinewebcams.com/en/webcam/mexico/baja-california-sur/cabo-san-lucas/cabo-san-lucas.html" },
+  { off: -6, city: "Острів Пасхи", tz: "Pacific/Easter", country: "Чилі · моаї", flag: "🇨🇱",
+    cam: "https://www.skylinewebcams.com/en/webcam/chile/valparaiso/easter-island/easter-island.html" },
+  { off: -5, city: "Нью-Йорк", tz: "America/New_York", country: "США", flag: "🇺🇸",
+    cam: "https://www.skylinewebcams.com/en/webcam/united-states/new-york/new-york/times-square.html" },
+  { off: -4, city: "Вотер-Айленд", tz: "America/St_Thomas", country: "Віргінські о-ви", flag: "🇻🇮",
+    cam: "https://www.skylinewebcams.com/en/webcam/us-virgin-islands/st-thomas/water-island/water-island.html" },
+  { off: -3, city: "Ушуая", tz: "America/Argentina/Ushuaia", country: "Аргентина · край світу", flag: "🇦🇷",
+    cam: "https://www.skylinewebcams.com/en/webcam/argentina/tierra-del-fuego/ushuaia/ushuaia.html" },
+  { off: -2, city: "Пд. Джорджія", tz: "Atlantic/South_Georgia", country: "полярна станція КЕП", flag: "🇬🇸", alt: true,
+    cam: "https://www.gov.gs/media-2/webcams/" },
+  { off: -1, city: "Кабо-Верде", tz: "Atlantic/Cape_Verde", country: "Боа-Вішта · Прая-да-Круш", flag: "🇨🇻",
+    cam: "https://www.skylinewebcams.com/en/webcam/cabo-verde/boa-vista/boa-vista/praia-da-cruz.html" },
+  { off: 0, city: "Лондон", tz: "Europe/London", country: "Велика Британія", flag: "🇬🇧", center: true,
+    cam: "https://www.skylinewebcams.com/en/webcam/united-kingdom/england/london/london-abbey-road.html" },
+  { off: 1, city: "Рим", tz: "Europe/Rome", country: "Італія · Колізей", flag: "🇮🇹",
+    cam: "https://www.skylinewebcams.com/en/webcam/italia/lazio/roma/roma-colosseo.html" },
+  { off: 2, city: "Єрусалим", tz: "Asia/Jerusalem", country: "Ізраїль · Стіна Плачу", flag: "🇮🇱",
+    cam: "https://www.skylinewebcams.com/en/webcam/israel/jerusalem-district/jerusalem/western-wall.html" },
+  { off: 3, city: "Цаво (сафарі)", tz: "Africa/Nairobi", country: "Кенія · тварини", flag: "🇰🇪",
+    cam: "https://www.skylinewebcams.com/en/webcam/kenya/taita-taveta-county/voi/tsavo-east-national-park.html" },
+  { off: 4, city: "Сейшели", tz: "Indian/Mahe", country: "о. Мае, Бо-Валлон", flag: "🇸🇨",
+    cam: "https://www.skylinewebcams.com/en/webcam/seychelles/mahe/beau-vallon/beau-vallon-seychelles.html" },
+  { off: 5, city: "Мальдіви", tz: "Indian/Maldives", country: "атол Лавіяні", flag: "🇲🇻",
+    cam: "https://www.skylinewebcams.com/en/webcam/maldives/lhaviyani-atoll/kurendhoo/kuredu-island.html" },
+  { off: 6, city: "Бішкек", tz: "Asia/Bishkek", country: "Киргизстан · пл. Ала-Тоо", flag: "🇰🇬", alt: true,
+    cam: "https://balticlivecam.com/cameras/kyrgyzstan/bishkek/ala-too-square/" },
+  { off: 7, city: "Бангкок", tz: "Asia/Bangkok", country: "Таїланд · вул. Петчабурі", flag: "🇹🇭",
+    cam: "https://www.skylinewebcams.com/en/webcam/thailand/central-thailand/bangkok/petchaburi-road.html" },
+  { off: 8, city: "Шанхай", tz: "Asia/Shanghai", country: "Китай", flag: "🇨🇳",
+    cam: "https://www.skylinewebcams.com/en/webcam/china/shanghai/shanghai/skyline-of-shanghai.html" },
+  { off: 9, city: "Токіо", tz: "Asia/Tokyo", country: "Японія · Шибуя", flag: "🇯🇵",
+    cam: "https://www.skylinewebcams.com/en/webcam/japan/kanto/tokyo/tokyo-shibuya-scramble-crossing.html" },
+  { off: 10, city: "Сідней", tz: "Australia/Sydney", country: "Австралія", flag: "🇦🇺",
+    cam: "https://www.skylinewebcams.com/en/webcam/australia/new-south-wales/sydney/sydney.html" },
+  { off: 11, city: "Порт-Віла", tz: "Pacific/Efate", country: "Вануату", flag: "🇻🇺", alt: true,
+    cam: "https://www.windy.com/webcams/1454998833" },
+  { off: 12, city: "Окленд", tz: "Pacific/Auckland", country: "Н. Зеландія · панорама", flag: "🇳🇿",
+    cam: "https://www.skylinewebcams.com/en/webcam/new-zealand/auckland/auckland/panorama.html" }
+];
+
+const row = document.getElementById('cityRow');
+
+zones.forEach((z, i) => {
+  const card = document.createElement('div');
+  card.className = 'card' + (z.center ? ' center' : '');
+  card.id = 'zone-' + i;
+
+  const sign = z.off > 0 ? '+' : (z.off < 0 ? '−' : '±');
+  const offLabel = 'UTC' + sign + Math.abs(z.off);
+
+  const camBlock = z.cam
+    ? `<a class="cam-link" href="${z.cam}" target="_blank" rel="noopener"><span class="dot"></span>Наживо</a>`
+    : `<div class="no-cam">без камери</div>`;
+
+  card.innerHTML = `
+    <div class="offset-badge">${offLabel}</div>
+    <div class="daynight" id="dn-${i}">☀️</div>
+    <div class="flag">${z.flag}</div>
+    <div class="city-name">${z.city}</div>
+    <div class="country-name">${z.country}</div>
+    <div class="time" id="time-${i}">--:--:--</div>
+    <div class="date-line" id="date-${i}">—</div>
+    ${camBlock}
+  `;
+  row.appendChild(card);
+});
+
+const weekdayUA = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+const monthUA = ['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function dayNightIcon(h) {
+  if (h >= 6 && h < 8) return '🌅';
+  if (h >= 8 && h < 18) return '☀️';
+  if (h >= 18 && h < 20) return '🌇';
+  return '🌙';
+}
+
+// Режим відображення: 'model' — класичні пояси, 'real' — реальний час (IANA, з літнім часом)
+let timeMode = 'model';
+
+function getRealParts(tz, date) {
+  const dtf = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hour12: false,
+    year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: 'numeric', second: 'numeric',
+    weekday: 'short'
+  });
+  const p = {};
+  dtf.formatToParts(date).forEach(x => p[x.type] = x.value);
+  return p;
+}
+
+function getRealOffset(tz, date) {
+  const p = getRealParts(tz, date);
+  const asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second);
+  return Math.round((asUTC - date.getTime()) / 3600000 * 2) / 2; // до 0.5 год
+}
+
+const wdShort = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+function update() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+
+  zones.forEach((z, i) => {
+    let h, m, s, dayIdx, dateNum, monthIdx, realOff = null;
+
+    if (timeMode === 'real' && z.tz) {
+      const p = getRealParts(z.tz, now);
+      h = parseInt(p.hour) % 24; m = parseInt(p.minute); s = parseInt(p.second);
+      dayIdx = wdShort[p.weekday]; dateNum = parseInt(p.day); monthIdx = parseInt(p.month) - 1;
+      realOff = getRealOffset(z.tz, now);
+    } else {
+      const local = new Date(utcMs + z.off * 3600000);
+      h = local.getHours(); m = local.getMinutes(); s = local.getSeconds();
+      dayIdx = local.getDay(); dateNum = local.getDate(); monthIdx = local.getMonth();
+    }
+
+    document.getElementById('time-' + i).textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+    document.getElementById('date-' + i).textContent =
+      `${weekdayUA[dayIdx]}, ${dateNum} ${monthUA[monthIdx]}`;
+    document.getElementById('dn-' + i).textContent = dayNightIcon(h);
+
+    // Бейдж UTC: у реальному режимі показуємо фактичний зсув (з літнім часом)
+    const badge = document.querySelector(`#zone-${i} .offset-badge`);
+    if (badge) {
+      const off = (timeMode === 'real' && realOff !== null) ? realOff : z.off;
+      const sign = off > 0 ? '+' : (off < 0 ? '−' : '±');
+      badge.textContent = 'UTC' + sign + Math.abs(off);
+      badge.classList.toggle('dst-active', timeMode === 'real' && realOff !== null && realOff !== z.off);
+    }
+
+    const card = document.getElementById('zone-' + i);
+    card.classList.toggle('night', h < 6 || h >= 20);
+    card.classList.toggle('day', h >= 8 && h < 18);
+  });
+
+  // Позиція сонця: сонце в зеніті там, де зараз ~12:00.
+  // Пояс, де полудень: off = 12 - utcHours  →  позиція на стрічці.
+  const utcH = (utcMs / 3600000) % 24;
+  let noonOff = 12 - utcH;               // пояс, де зараз полудень
+  while (noonOff > 12) noonOff -= 24;
+  while (noonOff < -11) noonOff += 24;
+  const pct = ((noonOff + 11) / 23) * 100;  // -11 → 0%, +12 → 100%
+  document.getElementById('sunMarker').style.left = `calc(16px + (100% - 32px) * ${pct / 100})`;
+}
+
+// Перемикач режимів
+const modeModelBtn = document.getElementById('modeModel');
+const modeRealBtn = document.getElementById('modeReal');
+const modeHint = document.getElementById('modeHint');
+
+function setMode(mode) {
+  timeMode = mode;
+  modeModelBtn.classList.toggle('active', mode === 'model');
+  modeRealBtn.classList.toggle('active', mode === 'real');
+  modeHint.textContent = mode === 'model'
+    ? 'Класична модель 24 поясів — без урахування літнього часу.'
+    : 'Фактичний час у містах прямо зараз. Жовті бейджі — країна зараз на літньому часі (зсув відрізняється від модельного).';
+  update();
+}
+modeModelBtn.addEventListener('click', () => setMode('model'));
+modeRealBtn.addEventListener('click', () => setMode('real'));
+
+update();
+setInterval(update, 1000);
+
+// Автопрокрутка до Лондона при завантаженні + кнопка
+function scrollToLondon() {
+  const idx = zones.findIndex(z => z.center);
+  const card = document.getElementById('zone-' + idx);
+  if (card) {
+    const rowRect = row.getBoundingClientRect();
+    row.scrollLeft = card.offsetLeft - rowRect.width / 2 + card.offsetWidth / 2;
+  }
+}
+window.addEventListener('load', scrollToLondon);
+document.getElementById('centerBtn').addEventListener('click', scrollToLondon);
+
+/* ─────────── Порівнювач двох міст ─────────── */
+const cmpA = document.getElementById('cmpA');
+const cmpB = document.getElementById('cmpB');
+const cmpTime = document.getElementById('cmpTime');
+const cmpResult = document.getElementById('cmpResult');
+
+zones.forEach((z, i) => {
+  const sign = z.off > 0 ? '+' : (z.off < 0 ? '−' : '±');
+  const label = `${z.flag} ${z.city} (UTC${sign}${Math.abs(z.off)})`;
+  cmpA.add(new Option(label, i));
+  cmpB.add(new Option(label, i));
+});
+cmpA.value = zones.findIndex(z => z.center);       // Лондон
+cmpB.value = zones.findIndex(z => z.off === 9);    // Токіо
+
+function updateCompare() {
+  const a = zones[cmpA.value], b = zones[cmpB.value];
+  const [h, m] = cmpTime.value.split(':').map(Number);
+  if (isNaN(h)) { cmpResult.textContent = 'Оберіть час.'; return; }
+
+  const totalB = h * 60 + m + (b.off - a.off) * 60;
+  let dayShift = 0, t = totalB;
+  while (t < 0) { t += 1440; dayShift--; }
+  while (t >= 1440) { t -= 1440; dayShift++; }
+  const hB = Math.floor(t / 60), mB = t % 60;
+
+  const diff = b.off - a.off;
+  const dsign = diff > 0 ? '+' : '';
+  const dayNote = dayShift === 1 ? ' (наступного дня! 📅)' :
+                  dayShift === -1 ? ' (попереднього дня! 📅)' : '';
+
+  cmpResult.innerHTML =
+    `Коли у <b>${a.city}</b> ${pad(h)}:${pad(m)}, ` +
+    `у <b>${b.city}</b> — <b>${pad(hB)}:${pad(mB)}</b>${dayNote}<br>` +
+    `<span style="color:var(--text-dim)">Різниця: ${dsign}${diff} год</span>`;
+}
+cmpA.addEventListener('change', updateCompare);
+cmpB.addEventListener('change', updateCompare);
+cmpTime.addEventListener('input', updateCompare);
+updateCompare();
+
+/* ─────────── Вікторина ─────────── */
+const quizQ = document.getElementById('quizQ');
+const quizAnswerRow = document.getElementById('quizAnswerRow');
+const quizAnswer = document.getElementById('quizAnswer');
+const quizFeedback = document.getElementById('quizFeedback');
+const quizScore = document.getElementById('quizScore');
+let quiz = null, score = 0, total = 0;
+
+function newQuiz() {
+  let ia = Math.floor(Math.random() * zones.length), ib;
+  do { ib = Math.floor(Math.random() * zones.length); } while (ib === ia);
+  const h = Math.floor(Math.random() * 24);
+  quiz = { a: zones[ia], b: zones[ib], h };
+  const answer = ((h + quiz.b.off - quiz.a.off) % 24 + 24) % 24;
+  quiz.answer = answer;
+
+  quizQ.innerHTML =
+    `У місті <b>${quiz.a.flag} ${quiz.a.city}</b> зараз <b>${pad(h)}:00</b>.<br>` +
+    `Котра година у місті <b>${quiz.b.flag} ${quiz.b.city}</b>?`;
+  quizAnswerRow.style.display = 'flex';
+  quizAnswer.value = '';
+  quizFeedback.textContent = '';
+  quizFeedback.className = 'quiz-feedback';
+  quizAnswer.focus();
+}
+
+function checkQuiz() {
+  if (!quiz) return;
+  const v = parseInt(quizAnswer.value);
+  if (isNaN(v) || v < 0 || v > 23) {
+    quizFeedback.textContent = 'Введи годину від 0 до 23';
+    quizFeedback.className = 'quiz-feedback bad';
+    return;
+  }
+  total++;
+  if (v === quiz.answer) {
+    score++;
+    quizFeedback.textContent = `✅ Правильно! У ${quiz.b.city} зараз ${pad(quiz.answer)}:00`;
+    quizFeedback.className = 'quiz-feedback ok';
+  } else {
+    quizFeedback.textContent = `❌ Не зовсім. Правильна відповідь: ${pad(quiz.answer)}:00 (підказка: різниця ${quiz.b.off - quiz.a.off > 0 ? '+' : ''}${quiz.b.off - quiz.a.off} год)`;
+    quizFeedback.className = 'quiz-feedback bad';
+  }
+  quizScore.textContent = `Рахунок: ${score}/${total}`;
+  quiz = null;
+}
+
+document.getElementById('quizNew').addEventListener('click', newQuiz);
+document.getElementById('quizCheck').addEventListener('click', checkQuiz);
+quizAnswer.addEventListener('keydown', e => { if (e.key === 'Enter') checkQuiz(); });
+
+// ── Цікаві факти ──
+const facts = [
+  "Пояс UTC−2 — «найбезлюдніший» на планеті: це майже суцільна Атлантика. Постійно там живе лише жменька людей, тож єдина стабільна камера поясу — на полярній станції Кінг-Едвард-Пойнт (Південна Джорджія), де зимує близько 10 науковців. Улітку на пляжі перед камерою лежать пінгвіни й морські слони, а неподалік похований легендарний полярник Ернест Шеклтон.",
+  "Китай — величезна країна завширшки майже 5 часових поясів, але офіційно вся живе за одним часом: пекінським (UTC+8). На заході країни сонце влітку може сідати аж опівночі!",
+  "Непал живе за UTC+5:45 — це один з небагатьох поясів у світі зі зсувом у 45 хвилин. Індія поруч має UTC+5:30.",
+  "Франція — світовий рекордсмен за кількістю часових поясів: 12! Все завдяки заморським територіям від Полінезії до Карибів.",
+  "Через лінію зміни дат можна «подорожувати в часі»: перелетівши з Самоа до Американського Самоа (30 хв польоту), ви потрапите у вчорашній день.",
+  "У 1884 році на конференції у Вашингтоні саме Гринвіцький меридіан (Лондон) обрали нульовим — з того часу весь світ рахує час від нього.",
+  "Кірибаті у 1995 році «перестрибнула» лінію зміни дат, щоб уся країна жила в одному дні. Тому там існує пояс UTC+14 — коли там понеділок, у Гонолулу ще неділя!",
+  "На Північному та Південному полюсах сходяться всі 24 пояси одразу. Полярники зазвичай живуть за часом своєї станції або UTC.",
+  "Україна живе за київським часом (UTC+2 взимку, UTC+3 влітку). Географічно країна лежить у 2-му поясі майже повністю — це один з «найчесніших» часів у Європі.",
+  "Іспанія географічно лежить у поясі Лондона (UTC+0), але живе за часом Берліна (UTC+1) — ще з 1940 року. Тому іспанці «пізно» вечеряють: за сонцем це звичайний час!",
+  "Міжнародна космічна станція облітає Землю за ~92 хвилини і бачить 16 світанків на добу. Космонавти живуть за UTC — «лондонським» часом."
+];
+let factIdx = Math.floor(Math.random() * facts.length);
+const factText = document.getElementById('factText');
+function showFact() {
+  factText.textContent = facts[factIdx];
+  factIdx = (factIdx + 1) % facts.length;
+}
+showFact();
+document.getElementById('factNext').addEventListener('click', showFact);
+</script>
+
+</body>
+</html>

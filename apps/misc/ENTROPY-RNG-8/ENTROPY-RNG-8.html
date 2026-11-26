@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENTROPY — генератор випадкових чисел</title>
+<style>
+  /* ── Fonts ── */
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap');
+
+  /* ════════════════════════
+     THEMES (design tokens)
+     Default = dark. [data-theme="light"] overrides on <html>.
+  ════════════════════════ */
+  :root {
+    --bg:         #07070d;
+    --panel:      #10101c;
+    --panel-soft: #16162a;
+    --border:     #262640;
+    --text:       #e8ecf7;   /* high-contrast body text   */
+    --dim:        #8b93b4;   /* secondary text — readable  */
+    --accent:     #00ffcc;
+    --danger:     #ff547e;
+    --num-color:  #ffffff;   /* big result number          */
+    --glow:       0 0 20px rgba(0,255,204,0.30);
+    --glow2:      0 0 20px rgba(255,84,126,0.30);
+    --scanline:   rgba(0,0,0,0.03);
+    --tag-int:    #aff7e8;
+    --tag-float:  #ffe58a;
+    --tag-hex:    #ff9ab5;
+  }
+  :root[data-theme="light"] {
+    --bg:         #eceff5;
+    --panel:      #ffffff;
+    --panel-soft: #f4f6fb;
+    --border:     #d3d9e8;
+    --text:       #14182a;
+    --dim:        #5a melt;  /* placeholder fixed below */
+    --dim:        #5d6party; /* placeholder fixed below */
+    --dim:        #56607c;
+    --accent:     #00a486;
+    --danger:     #d8345f;
+    --num-color:  #14182a;
+    --glow:       0 0 14px rgba(0,164,134,0.20);
+    --glow2:      0 0 14px rgba(216,52,95,0.18);
+    --scanline:   rgba(0,0,0,0.015);
+    --tag-int:    #0a8f78;
+    --tag-float:  #9a7400;
+    --tag-hex:    #c0264f;
+  }
+
+  /* ── Reset ── */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ════════════════════════
+     CUSTOM CURSOR
+     Dot = synced; ring = inertial lerp via rAF
+  ════════════════════════ */
+  #cursor {
+    position: fixed; width: 8px; height: 8px;
+    background: var(--accent); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%); box-shadow: var(--glow);
+  }
+  #cursor-ring {
+    position: fixed; width: 32px; height: 32px;
+    border: 1px solid var(--accent); opacity: 0.45;
+    border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+  }
+  /* Hide custom cursor on touch / coarse pointers */
+  @media (pointer: coarse) {
+    body { cursor: auto; }
+    #cursor, #cursor-ring, #trail-canvas { display: none; }
+  }
+
+  /* ════════════════════════
+     MOUSE TRAIL CANVAS
+  ════════════════════════ */
+  #trail-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  /* ── CRT scanlines overlay ── */
+  body::after {
+    content: ''; position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, var(--scanline) 0px, var(--scanline) 1px,
+      transparent 1px, transparent 2px);
+    pointer-events: none; z-index: 9990;
+  }
+
+  /* ════════════════════════
+     LAYOUT
+  ════════════════════════ */
+  .container {
+    position: relative; z-index: 10;
+    max-width: 880px; margin: 0 auto;
+    padding: 24px 24px 60px;
+    min-height: 100vh;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+
+  /* ── Topbar: theme + language toggles ── */
+  .topbar { display: flex; justify-content: flex-end; gap: 10px; }
+  .toggle-group { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .toggle-btn {
+    background: transparent; border: none;
+    color: var(--dim); font-family: 'Space Mono', monospace;
+    font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    padding: 8px 14px; cursor: none; transition: background 0.2s, color 0.2s;
+  }
+  .toggle-btn.active           { background: var(--accent); color: var(--bg); }
+  .toggle-btn:hover:not(.active){ background: var(--panel-soft); color: var(--text); }
+  .theme-toggle .toggle-btn    { font-size: 15px; padding: 8px 13px; }
+
+  /* ════════════════════════
+     HEADER
+  ════════════════════════ */
+  header {
+    display: flex; align-items: baseline; gap: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 18px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 56px; letter-spacing: 8px;
+    color: var(--accent); text-shadow: var(--glow); line-height: 1;
+  }
+  .tagline {
+    font-size: 13px; color: var(--dim);
+    letter-spacing: 2px; text-transform: uppercase; line-height: 1.7;
+  }
+  .entropy-badge { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .entropy-badge-label { font-size: 12px; color: var(--dim); letter-spacing: 2px; text-transform: uppercase; }
+  .entropy-badge-value {
+    font-family: 'Bebas Neue', sans-serif; font-size: 40px; letter-spacing: 2px;
+    color: var(--danger); text-shadow: var(--glow2); transition: color 0.3s; line-height: 1;
+  }
+  .entropy-bar-wrap { width: 120px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .entropy-bar { height: 100%; background: linear-gradient(90deg, var(--danger), var(--accent)); border-radius: 2px; width: 0%; transition: width 0.4s ease; }
+
+  /* ════════════════════════
+     MAIN OUTPUT
+  ════════════════════════ */
+  .main-output {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 32px; display: flex; flex-direction: column; gap: 22px;
+    position: relative; overflow: hidden;
+  }
+  .main-output::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.6;
+  }
+  .output-label { font-size: 12px; color: var(--dim); letter-spacing: 3px; text-transform: uppercase; }
+
+  /* Big result number — now reasonably sized */
+  .number-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 7vw, 72px);
+    color: var(--num-color); letter-spacing: 2px; line-height: 1.1;
+    min-height: 1.1em; word-break: break-word;
+    text-shadow: 0 0 40px rgba(0,255,204,0.10);
+  }
+  .number-display.flash { animation: flash-anim 0.15s ease; }
+  @keyframes flash-anim {
+    0%   { color: var(--accent); text-shadow: var(--glow); }
+    100% { color: var(--num-color); text-shadow: 0 0 40px rgba(0,255,204,0.10); }
+  }
+
+  .entropy-warn { display: none; font-size: 13px; color: var(--danger); letter-spacing: 1px; text-transform: uppercase; }
+  .entropy-warn.show { display: block; }
+
+  /* ── Controls grids ── */
+  .controls, .extra-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .control-group { display: flex; flex-direction: column; gap: 8px; }
+  .control-group label { font-size: 12px; color: var(--dim); letter-spacing: 2px; text-transform: uppercase; }
+
+  /* Range inputs */
+  .range-row { display: flex; gap: 10px; align-items: center; }
+  .range-input, .select-input, .count-input {
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Space Mono', monospace;
+    font-size: 16px; padding: 11px 14px; width: 100%;
+    outline: none; border-radius: 6px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+  .range-input::-webkit-outer-spin-button, .range-input::-webkit-inner-spin-button,
+  .count-input::-webkit-outer-spin-button, .count-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .range-input:focus, .select-input:focus, .count-input:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,255,204,0.12);
+  }
+  .select-input { cursor: none; }
+  .select-input option { background: var(--panel); color: var(--text); }
+  .range-sep { color: var(--dim); font-size: 16px; flex-shrink: 0; }
+
+  /* Mode toggle */
+  .mode-toggle { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .mode-btn {
+    flex: 1; background: transparent; border: none; color: var(--dim);
+    font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 12px 6px; cursor: none; transition: background 0.2s, color 0.2s;
+  }
+  .mode-btn.active             { background: var(--accent); color: var(--bg); font-weight: 700; }
+  .mode-btn:hover:not(.active) { background: var(--panel-soft); color: var(--text); }
+
+  /* Count: number input + preset chips + range hint */
+  .count-row { display: flex; gap: 8px; align-items: center; }
+  .count-input { width: 110px; flex-shrink: 0; }
+  .count-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .preset-chip {
+    background: transparent; border: 1px solid var(--border); color: var(--dim);
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    padding: 7px 12px; border-radius: 6px; cursor: none; transition: all 0.2s;
+  }
+  .preset-chip:hover  { border-color: var(--accent); color: var(--accent); }
+  .preset-chip.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .count-hint { font-size: 11px; color: var(--dim); letter-spacing: 1px; margin-top: 2px; }
+
+  /* Batch progress */
+  .batch-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .batch-bar-wrap { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .batch-bar { height: 100%; background: linear-gradient(90deg, var(--danger), var(--accent)); border-radius: 2px; width: 0%; transition: width 0.2s ease; }
+  .batch-label { font-size: 11px; color: var(--dim); letter-spacing: 1px; white-space: nowrap; }
+
+  /* Decimals — only in float mode */
+  #decimals-group { display: none; }
+  #decimals-group.visible { display: flex; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    font-family: 'Space Mono', monospace; font-size: 14px; letter-spacing: 2px;
+    text-transform: uppercase; padding: 16px 32px; border-radius: 6px; border: none;
+    cursor: none; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-primary         { background: var(--accent); color: var(--bg); font-weight: 700; }
+  .btn-primary:hover   { filter: brightness(1.15); box-shadow: var(--glow); }
+  .btn-primary:active  { transform: scale(0.97); }
+  .btn-secondary       { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled        { opacity: 0.4; pointer-events: none; }
+
+  /* Batch hint */
+  .batch-hint {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    border: 1px solid var(--accent); border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    flex: 1; min-width: 180px;
+  }
+  .batch-hint.pulsing { animation: hint-pulse 2s ease-in-out infinite; }
+  @keyframes hint-pulse { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
+  .batch-hint-icon { font-size: 17px; color: var(--accent); flex-shrink: 0; }
+  .batch-hint-icon.spinning { animation: spin 1.5s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .batch-hint-text { font-size: 12px; color: var(--accent); letter-spacing: 0.5px; line-height: 1.5; }
+
+  /* ════════════════════════
+     STATS PANEL
+  ════════════════════════ */
+  .info-panel {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+    background: var(--border); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  .info-cell { background: var(--panel); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .info-cell-label { font-size: 11px; color: var(--dim); letter-spacing: 2px; text-transform: uppercase; }
+  .info-cell-value { font-size: 22px; color: var(--text); letter-spacing: 1px; word-break: break-all; }
+
+  /* ════════════════════════
+     SEQUENCE PANEL
+  ════════════════════════ */
+  .sequence-panel, .history-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .sequence-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .sequence-title { font-size: 12px; color: var(--dim); letter-spacing: 3px; text-transform: uppercase; flex: 1; min-width: 90px; }
+  .seq-filter-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .seq-filter-label { font-size: 11px; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+  .seq-filter-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--dim);
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1px;
+    padding: 5px 10px; border-radius: 5px; cursor: none; transition: all 0.2s; text-transform: uppercase;
+  }
+  .seq-filter-btn.active             { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .seq-filter-btn:hover:not(.active) { border-color: var(--dim); color: var(--text); }
+  .sep-select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    font-family: 'Space Mono', monospace; font-size: 12px; padding: 5px 8px;
+    outline: none; cursor: none; border-radius: 5px;
+  }
+  .sep-select option { background: var(--panel); }
+  .seq-actions { display: flex; gap: 8px; }
+  .seq-btn {
+    background: none; border: 1px solid var(--border); color: var(--dim);
+    font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 6px 14px; border-radius: 5px;
+    cursor: none; transition: all 0.2s; white-space: nowrap;
+  }
+  .seq-btn.copy-seq-btn:hover  { border-color: var(--accent); color: var(--accent); }
+  .seq-btn.clear-seq-btn:hover { border-color: var(--danger);  color: var(--danger); }
+  .sequence-body { padding: 16px 18px; min-height: 54px; line-height: 2; word-break: break-all; }
+  .seq-tag {
+    display: inline-block; margin: 3px 5px 3px 0; padding: 3px 10px; border-radius: 5px;
+    background: var(--panel-soft); border: 1px solid var(--border);
+    font-size: 14px; letter-spacing: 1px; transition: opacity 0.2s;
+  }
+  .seq-tag[data-mode="integer"] { color: var(--tag-int);   border-color: color-mix(in srgb, var(--tag-int) 40%, var(--border)); }
+  .seq-tag[data-mode="float"]   { color: var(--tag-float); border-color: color-mix(in srgb, var(--tag-float) 40%, var(--border)); }
+  .seq-tag[data-mode="hex"]     { color: var(--tag-hex);   border-color: color-mix(in srgb, var(--tag-hex) 40%, var(--border)); }
+  .seq-tag.filtered-out         { opacity: 0.18; }
+  .seq-empty     { font-size: 13px; color: var(--dim); letter-spacing: 1px; }
+  .seq-copy-info { display: block; font-size: 11px; color: var(--dim); letter-spacing: 0.5px; margin-top: 8px; }
+
+  /* ════════════════════════
+     HISTORY PANEL
+  ════════════════════════ */
+  .panel-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .panel-title { font-size: 12px; color: var(--dim); letter-spacing: 3px; text-transform: uppercase; }
+  .clear-btn {
+    background: none; border: none; color: var(--dim);
+    font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 1px;
+    text-transform: uppercase; cursor: none; transition: color 0.2s;
+  }
+  .clear-btn:hover { color: var(--danger); }
+  .history-list { list-style: none; max-height: 220px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 13px 18px; border-bottom: 1px solid var(--border); font-size: 15px; gap: 12px;
+    animation: slide-in 0.2s ease;
+  }
+  @keyframes slide-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+  .history-item:last-child { border-bottom: none; }
+  .history-num  { color: var(--text); letter-spacing: 1px; word-break: break-all; }
+  .history-meta { font-size: 12px; color: var(--dim); white-space: nowrap; flex-shrink: 0; }
+  .empty-history { padding: 26px 18px; font-size: 13px; color: var(--dim); letter-spacing: 1px; text-align: center; }
+
+  /* ── Responsive ── */
+  @media (max-width: 620px) {
+    .controls, .extra-controls { grid-template-columns: 1fr; }
+    .info-panel { grid-template-columns: 1fr; }
+    .logo { font-size: 40px; }
+    header { flex-wrap: wrap; }
+    .entropy-badge { margin-left: 0; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom cursor + trail -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="trail-canvas"></canvas>
+
+<div class="container">
+
+  <!-- ══ TOPBAR: theme + language ══ -->
+  <div class="topbar">
+    <div class="toggle-group theme-toggle" id="theme-toggle">
+      <button class="toggle-btn"        data-theme-val="light" title="Light">☀</button>
+      <button class="toggle-btn active" data-theme-val="dark"  title="Dark">☾</button>
+    </div>
+    <div class="toggle-group lang-toggle" id="lang-toggle">
+      <button class="toggle-btn" data-lang="en">EN</button>
+      <button class="toggle-btn active" data-lang="uk">UK</button>
+    </div>
+  </div>
+
+  <!-- ══ HEADER ══ -->
+  <header>
+    <div>
+      <div class="logo">ENTROPY</div>
+      <div class="tagline" data-i18n="tagline"></div>
+    </div>
+    <div class="entropy-badge">
+      <div class="entropy-badge-label" data-i18n="entropy"></div>
+      <div class="entropy-badge-value" id="entropy-pct">0%</div>
+      <div class="entropy-bar-wrap"><div class="entropy-bar" id="entropy-bar"></div></div>
+    </div>
+  </header>
+
+  <!-- ══ MAIN OUTPUT ══ -->
+  <div class="main-output">
+    <div class="output-label" data-i18n="generated_number"></div>
+    <div class="number-display" id="number-display">—</div>
+    <div class="entropy-warn" id="entropy-warn" data-i18n="low_entropy"></div>
+
+    <!-- Range + mode -->
+    <div class="controls">
+      <div class="control-group">
+        <label data-i18n="range"></label>
+        <div class="range-row">
+          <input type="number" class="range-input" id="min-val" value="-100" data-i18n-ph="from">
+          <span class="range-sep">—</span>
+          <input type="number" class="range-input" id="max-val" value="100" data-i18n-ph="to">
+        </div>
+      </div>
+      <div class="control-group">
+        <label data-i18n="mode"></label>
+        <div class="mode-toggle">
+          <button class="mode-btn active" data-mode="integer" data-i18n="m_integer"></button>
+          <button class="mode-btn"        data-mode="float"   data-i18n="m_float"></button>
+          <button class="mode-btn"        data-mode="hex"     data-i18n="m_hex"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Count + decimals -->
+    <div class="extra-controls">
+      <div class="control-group">
+        <label data-i18n="count"></label>
+        <div class="count-row">
+          <input type="number" class="count-input" id="count-input" value="10" min="1" max="1000">
+          <div class="count-presets">
+            <button class="preset-chip" data-preset="1">1</button>
+            <button class="preset-chip" data-preset="10">10</button>
+            <button class="preset-chip" data-preset="100">100</button>
+            <button class="preset-chip" data-preset="1000">1000</button>
+          </div>
+        </div>
+        <div class="count-hint" id="count-hint"></div>
+        <div class="batch-progress" id="batch-progress" style="display:none">
+          <div class="batch-bar-wrap"><div class="batch-bar" id="batch-bar"></div></div>
+          <span class="batch-label" id="batch-label">0 / 0</span>
+        </div>
+      </div>
+      <div class="control-group" id="decimals-group">
+        <label data-i18n="decimals"></label>
+        <select class="select-input" id="decimals-select">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="6" selected>6</option>
+          <option value="8">8</option>
+          <option value="10">10</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Buttons + batch hint -->
+    <div class="btn-row">
+      <button class="btn btn-primary"   id="generate-btn" data-i18n="generate"></button>
+      <button class="btn btn-secondary" id="copy-btn"     data-i18n="copy"></button>
+      <div class="batch-hint" id="batch-hint" style="display:none">
+        <span class="batch-hint-icon" id="batch-hint-icon">⟳</span>
+        <span class="batch-hint-text" id="batch-hint-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ STATS ══ -->
+  <div class="info-panel">
+    <div class="info-cell">
+      <div class="info-cell-label" data-i18n="moves_collected"></div>
+      <div class="info-cell-value" id="moves-count">0</div>
+    </div>
+    <div class="info-cell">
+      <div class="info-cell-label" data-i18n="entropy_hash"></div>
+      <div class="info-cell-value" id="entropy-hash" style="font-size:15px;color:var(--dim)">—</div>
+    </div>
+    <div class="info-cell">
+      <div class="info-cell-label" data-i18n="generated"></div>
+      <div class="info-cell-value" id="gen-count">0</div>
+    </div>
+  </div>
+
+  <!-- ══ SEQUENCE ══ -->
+  <div class="sequence-panel">
+    <div class="sequence-header">
+      <span class="sequence-title" data-i18n="sequence"></span>
+      <div class="seq-filter-row">
+        <span class="seq-filter-label" data-i18n="show"></span>
+        <button class="seq-filter-btn active" data-filter="all"     data-i18n="f_all"></button>
+        <button class="seq-filter-btn"        data-filter="integer" data-i18n="m_integer"></button>
+        <button class="seq-filter-btn"        data-filter="float"   data-i18n="m_float"></button>
+        <button class="seq-filter-btn"        data-filter="hex"     data-i18n="m_hex"></button>
+      </div>
+      <div class="seq-filter-row">
+        <span class="seq-filter-label" data-i18n="format"></span>
+        <select class="sep-select" id="sep-select">
+          <option value=", " selected data-i18n="sep_comma"></option>
+          <option value="; "         data-i18n="sep_semicolon"></option>
+          <option value=" "          data-i18n="sep_space"></option>
+          <option value="\n"         data-i18n="sep_newline"></option>
+          <option value="\t"         data-i18n="sep_tab"></option>
+          <option value="|"          data-i18n="sep_pipe"></option>
+        </select>
+        <select class="sep-select" id="wrap-select">
+          <option value="none" selected data-i18n="wrap_none"></option>
+          <option value="array"         data-i18n="wrap_array"></option>
+          <option value="tuple"         data-i18n="wrap_tuple"></option>
+          <option value="braces"        data-i18n="wrap_braces"></option>
+          <option value="curly"         data-i18n="wrap_curly"></option>
+        </select>
+      </div>
+      <div class="seq-actions">
+        <button class="seq-btn copy-seq-btn"  id="copy-seq-btn" data-i18n="copy"></button>
+        <button class="seq-btn clear-seq-btn" id="clear-seq-btn" data-i18n="clear"></button>
+      </div>
+    </div>
+    <div class="sequence-body" id="sequence-body"><span class="seq-empty" data-i18n="seq_empty"></span></div>
+  </div>
+
+  <!-- ══ HISTORY ══ -->
+  <div class="history-panel">
+    <div class="panel-header">
+      <span class="panel-title" data-i18n="history"></span>
+      <button class="clear-btn" id="clear-btn" data-i18n="clear"></button>
+    </div>
+    <ul class="history-list" id="history-list"><li class="empty-history" data-i18n="empty_history"></li></ul>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════
+   I18N — English default, Ukrainian alternative
+══════════════════════════════════════════════════ */
+const I18N = {
+  en: {
+    tagline: 'Random number generator\nbased on mouse entropy',
+    entropy: 'Entropy',
+    generated_number: 'Generated number',
+    low_entropy: '⚠ Low entropy — move your mouse',
+    range: 'Range', from: 'From', to: 'To',
+    mode: 'Mode', m_integer: 'Integer', m_float: 'Float', m_hex: 'HEX',
+    count: 'Count', decimals: 'Decimal places',
+    count_hint: 'Any number from {min} to {max}',
+    generate: 'Generate', copy: 'Copy', clear: 'Clear',
+    copied: 'Copied!', generating: 'Generating…',
+    hint_preset: 'Generating {n} numbers — move your mouse for better entropy',
+    hint_active: 'Move your mouse — it feeds entropy during generation',
+    moves_collected: 'Moves collected', entropy_hash: 'Entropy hash', generated: 'Generated',
+    sequence: 'Sequence', show: 'Show:', f_all: 'All', format: 'Format:',
+    sep_comma: ', (comma)', sep_semicolon: '; (semicolon)', sep_space: '· (space)',
+    sep_newline: '↵ (newline)', sep_tab: '⇥ (tab)', sep_pipe: '| (pipe)',
+    wrap_none: 'no wrapper', wrap_array: '[…] JS / Python', wrap_tuple: '(…) Python tuple',
+    wrap_braces: '{…} C / Java', wrap_curly: '{ … } JS object',
+    seq_empty: 'Generate numbers — they will appear here',
+    copy_info: '{n} values ({mode}) · separator: {sep} · {wrap}',
+    all_types: 'all types',
+    history: 'Generation history', empty_history: 'Nothing generated yet',
+    numbers_word: 'numbers'
+  },
+  uk: {
+    tagline: 'Генератор випадкових чисел\nна основі ентропії мишки',
+    entropy: 'Ентропія',
+    generated_number: 'Згенероване число',
+    low_entropy: '⚠ Мало ентропії — рухайте мишею',
+    range: 'Діапазон', from: 'Від', to: 'До',
+    mode: 'Режим', m_integer: 'Ціле', m_float: 'Дріб', m_hex: 'HEX',
+    count: 'Кількість', decimals: 'Знаків після коми',
+    count_hint: 'Будь-яке число від {min} до {max}',
+    generate: 'Генерувати', copy: 'Копіювати', clear: 'Очистити',
+    copied: 'Скопійовано!', generating: 'Генерую…',
+    hint_preset: 'При генерації {n} чисел — рухайте мишею для кращої ентропії',
+    hint_active: 'Рухайте мишею — підживлює ентропію під час генерації',
+    moves_collected: 'Рухів зібрано', entropy_hash: 'Хеш ентропії', generated: 'Згенеровано',
+    sequence: 'Послідовність', show: 'Показати:', f_all: 'Усі', format: 'Формат:',
+    sep_comma: ', (кома)', sep_semicolon: '; (крапка з комою)', sep_space: '· (пробіл)',
+    sep_newline: '↵ (новий рядок)', sep_tab: '⇥ (табуляція)', sep_pipe: '| (pipe)',
+    wrap_none: 'без обгортки', wrap_array: '[…] JS / Python', wrap_tuple: '(…) Python tuple',
+    wrap_braces: '{…} C / Java', wrap_curly: '{ … } JS обʼєкт',
+    seq_empty: 'Генеруйте числа — вони зʼявляться тут',
+    copy_info: '{n} значень ({mode}) · роздільник: {sep} · {wrap}',
+    all_types: 'усіх типів',
+    history: 'Історія генерацій', empty_history: 'Ще нічого не згенеровано',
+    numbers_word: 'чисел'
+  }
+};
+
+let lang = 'uk';
+
+/** Translate a key with optional {placeholders} */
+function t(key, params = {}) {
+  let s = I18N[lang][key] ?? key;
+  for (const k in params) s = s.replaceAll(`{${k}}`, params[k]);
+  return s;
+}
+
+/** Apply translations to all [data-i18n] / [data-i18n-ph] nodes */
+function applyI18n() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+  document.getElementById('count-hint').textContent = t('count_hint', { min: COUNT_MIN, max: COUNT_MAX });
+  renderSequence(); // copy-info string is language-dependent
+  renderDisplay();  // summary text is language-dependent
+}
+
+
+/* ══════════════════════════════════════════════════
+   CUSTOM CURSOR (dot synced, ring inertial)
+══════════════════════════════════════════════════ */
+const $cursor = document.getElementById('cursor');
+const $ring   = document.getElementById('cursor-ring');
+let mx = -200, my = -200, rx = -200, ry = -200;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  $cursor.style.left = mx + 'px';
+  $cursor.style.top  = my + 'px';
+});
+(function animRing() {
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  $ring.style.left = rx + 'px';
+  $ring.style.top  = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+
+
+/* ══════════════════════════════════════════════════
+   MOUSE TRAIL (fading particles on canvas)
+══════════════════════════════════════════════════ */
+const $canvas = document.getElementById('trail-canvas');
+const ctx     = $canvas.getContext('2d');
+let W, H;
+function resizeCanvas() { W = $canvas.width = innerWidth; H = $canvas.height = innerHeight; }
+resizeCanvas();
+addEventListener('resize', resizeCanvas);
+
+const particles = [];
+document.addEventListener('mousemove', e => {
+  particles.push({ x: e.clientX, y: e.clientY, life: 1, r: Math.random() * 3 + 1 });
+  if (particles.length > 120) particles.splice(0, 1);
+});
+(function animTrail() {
+  ctx.clearRect(0, 0, W, H);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= 0.025;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(0,200,170,${p.life * 0.5})`;
+    ctx.fill();
+  }
+  requestAnimationFrame(animTrail);
+})();
+
+
+/* ══════════════════════════════════════════════════
+   ENTROPY ENGINE
+   Each move/click pushes two 32-bit values built from
+   coordinates, deltas and microtiming. poolHash() folds
+   the pool with a Knuth multiplicative hash; rng() does a
+   two-pass XOR and splices ~10% of the pool so repeated
+   calls diverge.
+══════════════════════════════════════════════════ */
+const ENTROPY_TARGET = 500;
+let entropyPool = [], movesCount = 0, genCount = 0;
+let lastX = 0, lastY = 0, lastT = 0;
+
+function collectEntropy(e) {
+  const t0 = performance.now();
+  const dx = e.clientX - lastX, dy = e.clientY - lastY, dt = t0 - lastT;
+  const v1 = (e.clientX * 7919 + e.clientY * 6271 + Math.round(dt * 100)) >>> 0;
+  const v2 = (dx * 3571 + dy * 2657 + Math.round(t0 * 10)) >>> 0;
+  entropyPool.push(v1, v2);
+  if (entropyPool.length > 4000) entropyPool.splice(0, 100);
+  stirPRNG(v1); stirPRNG(v2); // keep the live PRNG state mouse-driven
+  lastX = e.clientX; lastY = e.clientY; lastT = t0;
+  movesCount++;
+  updateUI();
+}
+document.addEventListener('mousemove', collectEntropy);
+document.addEventListener('click',     collectEntropy);
+
+function entropyLevel() { return Math.min(1, entropyPool.length / ENTROPY_TARGET); }
+
+/* ── poolHash: fold the whole pool into one 32-bit value ──
+   `salt` lets us derive several independent words from the same pool
+   (used to seed the 4-word PRNG state). Also mixes in both clocks. */
+function poolHash(salt = 0) {
+  let h = (0xdeadbeef ^ salt ^ (Date.now() & 0xffff)) >>> 0;
+  h = Math.imul(h ^ ((performance.now() * 1000) >>> 0), 0x85ebca6b);
+  for (let i = 0; i < entropyPool.length; i++) {
+    h = Math.imul(h ^ entropyPool[i], 0x9e3779b9);
+    h = (h << 13) | (h >>> 19);
+  }
+  return h >>> 0;
+}
+
+/* ── sfc32 PRNG ──
+   A small, fast, statistically solid generator with 4×32-bit state.
+   Crucially it advances deterministically with a GOOD distribution,
+   so calling it 1000× in a row gives a proper uniform sequence —
+   no more runs of identical consecutive values. */
+let s0 = 1, s1 = 2, s2 = 3, s3 = 4;
+
+function sfc32() {
+  s0 |= 0; s1 |= 0; s2 |= 0; s3 |= 0;
+  const t = (s0 + s1 | 0) + s3 | 0;
+  s3 = s3 + 1 | 0;
+  s0 = s1 ^ s1 >>> 9;
+  s1 = s2 + (s2 << 3) | 0;
+  s2 = (s2 << 21 | s2 >>> 11);
+  s2 = s2 + t | 0;
+  return (t >>> 0) / 4294967296;
+}
+
+/* Seed the PRNG state from the current entropy pool (mouse-derived).
+   Called once at the start of every generation, so each batch is
+   freshly seeded by whatever entropy the mouse has produced. */
+function reseedPRNG() {
+  s0 = poolHash(0x1111);
+  s1 = poolHash(0x2222);
+  s2 = poolHash(0x3333);
+  s3 = poolHash(0x4444);
+  for (let i = 0; i < 12; i++) sfc32(); // warm-up to diffuse the seed
+}
+
+/* Stir fresh mouse entropy into the live state.
+   Lets mid-batch mouse movement keep injecting unpredictability. */
+function stirPRNG(v) {
+  s0 = (s0 ^ Math.imul(v >>> 0, 0x9e3779b9)) >>> 0;
+  s3 = (s3 + (v | 0)) | 0;
+  sfc32();
+}
+
+/** One draw in [0, 1) */
+function rng() { return sfc32(); }
+
+
+/* ══════════════════════════════════════════════════
+   GENERATOR STATE
+══════════════════════════════════════════════════ */
+const COUNT_MIN = 1, COUNT_MAX = 1000;
+const BATCH_THRESHOLD = 25; // counts above this run asynchronously
+
+let mode = 'integer';
+let lastResults = [];       // raw values of the last generation
+let sequence = [];          // [{values, mode}] for the whole session
+let seqFilter = 'all';
+let isBatchRunning = false;
+
+
+/* ── Helpers ── */
+function syncDecimalsVisibility() {
+  document.getElementById('decimals-group').classList.toggle('visible', mode === 'float');
+}
+function getDecimals() { return parseInt(document.getElementById('decimals-select').value) || 6; }
+function getRange() {
+  const a = parseFloat(document.getElementById('min-val').value);
+  const b = parseFloat(document.getElementById('max-val').value);
+  return { lo: isNaN(a) ? 0 : a, hi: isNaN(b) ? 100 : b };
+}
+/** Read + clamp the count input to [COUNT_MIN, COUNT_MAX] */
+function getCount() {
+  let n = parseInt(document.getElementById('count-input').value);
+  if (isNaN(n)) n = 1;
+  return Math.max(COUNT_MIN, Math.min(COUNT_MAX, n));
+}
+
+/** Make one value from r ∈ [0,1) per current mode/range */
+function makeValue(r, lo, hi) {
+  if (mode === 'integer') {
+    const ilo = Math.ceil(Math.min(lo, hi)), ihi = Math.floor(Math.max(lo, hi));
+    return String(Math.floor(r * (ihi - ilo + 1)) + ilo);
+  }
+  if (mode === 'float') {
+    const flo = Math.min(lo, hi), fhi = Math.max(lo, hi);
+    return (r * (fhi - flo) + flo).toFixed(getDecimals());
+  }
+  return Math.floor(r * 0x100000000).toString(16).toUpperCase().padStart(8, '0');
+}
+
+
+/* ══════════════════════════════════════════════════
+   GENERATION (sync for small, async batch for large)
+══════════════════════════════════════════════════ */
+function generate() {
+  if (isBatchRunning) return;
+  const warn = document.getElementById('entropy-warn');
+  if (entropyLevel() < 0.1) { warn.classList.add('show'); return; }
+  warn.classList.remove('show');
+
+  const count = getCount();
+  document.getElementById('count-input').value = count; // reflect clamp
+  if (count > BATCH_THRESHOLD) { generateBatch(count); return; }
+
+  reseedPRNG(); // fresh seed from current mouse entropy
+  const { lo, hi } = getRange();
+  finishGeneration(Array.from({ length: count }, () => makeValue(rng(), lo, hi)));
+}
+
+async function generateBatch(total) {
+  if (isBatchRunning) return;
+  isBatchRunning = true;
+
+  // Aim for ~30–40 visible steps regardless of count, with a small
+  // floor on duration so the mouse keeps stirring entropy mid-stream.
+  const STEPS = Math.min(40, total);
+  const CHUNK = Math.ceil(total / STEPS);
+  const DELAY = 55;
+
+  const $p = document.getElementById('batch-progress');
+  const $bar = document.getElementById('batch-bar');
+  const $label = document.getElementById('batch-label');
+  const $gen = document.getElementById('generate-btn');
+  const $hint = document.getElementById('batch-hint');
+  const $hintIcon = document.getElementById('batch-hint-icon');
+  const $hintText = document.getElementById('batch-hint-text');
+
+  $p.style.display = 'flex';
+  $hint.style.display = 'flex';
+  $hint.classList.add('pulsing');
+  $hintIcon.classList.add('spinning');
+  $hintText.textContent = t('hint_active');
+  $gen.disabled = true;
+  $gen.textContent = t('generating');
+
+  reseedPRNG(); // fresh seed from current mouse entropy
+  const { lo, hi } = getRange();
+  const results = [];
+  for (let i = 0; i < total; i += CHUNK) {
+    await new Promise(r => setTimeout(r, DELAY)); // let mousemove refill the pool
+    const size = Math.min(CHUNK, total - i);
+    for (let j = 0; j < size; j++) results.push(makeValue(rng(), lo, hi));
+    const pct = Math.round(((i + size) / total) * 100);
+    $bar.style.width = pct + '%';
+    $label.textContent = `${i + size} / ${total}`;
+  }
+
+  isBatchRunning = false;
+  $gen.disabled = false;
+  $gen.textContent = t('generate');
+  $p.style.display = 'none';
+  $bar.style.width = '0%';
+  $hint.style.display = 'none';
+  $hint.classList.remove('pulsing');
+  $hintIcon.classList.remove('spinning');
+
+  finishGeneration(results);
+}
+
+/** Common tail: update display, sequence, history, counters */
+function finishGeneration(results) {
+  lastResults = results;
+  genCount++;
+  renderDisplay();
+
+  sequence.push({ values: results, mode });
+  renderSequence();
+
+  addHistory(results.length > 5
+    ? `[${results.length}×]  ${results[0]} … ${results[results.length - 1]}`
+    : results.join('  '));
+
+  document.getElementById('gen-count').textContent = genCount;
+  updateUI();
+}
+
+/** Render the big number display (with flash + summary for many) */
+function renderDisplay() {
+  const $d = document.getElementById('number-display');
+  if (lastResults.length === 0) { $d.textContent = '—'; return; }
+  $d.textContent = lastResults.length > 8
+    ? `[${lastResults.length} ${t('numbers_word')}]  ${lastResults[0]} … ${lastResults[lastResults.length - 1]}`
+    : lastResults.join('  ');
+  $d.classList.remove('flash');
+  void $d.offsetWidth;
+  $d.classList.add('flash');
+}
+
+
+/* ══════════════════════════════════════════════════
+   SEQUENCE
+══════════════════════════════════════════════════ */
+function renderSequence() {
+  const $body = document.getElementById('sequence-body');
+  if (sequence.length === 0) {
+    $body.innerHTML = `<span class="seq-empty">${t('seq_empty')}</span>`;
+    return;
+  }
+  const filtered = sequence
+    .filter(e => seqFilter === 'all' || e.mode === seqFilter)
+    .flatMap(e => e.values);
+
+  let html = '';
+  sequence.forEach(entry => {
+    const dim = (seqFilter !== 'all' && entry.mode !== seqFilter) ? 'filtered-out' : '';
+    entry.values.forEach(v => {
+      html += `<span class="seq-tag ${dim}" data-mode="${entry.mode}">${v}</span>`;
+    });
+  });
+
+  const $sep = document.getElementById('sep-select');
+  const $wrap = document.getElementById('wrap-select');
+  const modeLabel = seqFilter === 'all' ? t('all_types') : t('m_' + seqFilter);
+  html += `<span class="seq-copy-info">${t('copy_info', {
+    n: filtered.length,
+    mode: modeLabel,
+    sep: $sep.options[$sep.selectedIndex].text,
+    wrap: $wrap.options[$wrap.selectedIndex].text
+  })}</span>`;
+  $body.innerHTML = html;
+}
+
+function getSeparator() {
+  return document.getElementById('sep-select').value.replace('\\n', '\n').replace('\\t', '\t');
+}
+function wrapValues(arr) {
+  const inner = arr.join(getSeparator());
+  switch (document.getElementById('wrap-select').value) {
+    case 'array':  return `[${inner}]`;
+    case 'tuple':  return `(${inner})`;
+    case 'braces': return `{${inner}}`;
+    case 'curly':  return `{ ${inner} }`;
+    default:       return inner;
+  }
+}
+
+
+/* ══════════════════════════════════════════════════
+   HISTORY (last 20)
+══════════════════════════════════════════════════ */
+function addHistory(label) {
+  const $list = document.getElementById('history-list');
+  const $empty = $list.querySelector('.empty-history');
+  if ($empty) $empty.remove();
+  const $li = document.createElement('li');
+  $li.className = 'history-item';
+  const time = new Date().toLocaleTimeString(lang === 'uk' ? 'uk-UA' : 'en-GB',
+    { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $li.innerHTML = `<span class="history-num">${label}</span><span class="history-meta">${time} · ${t('m_' + mode)}</span>`;
+  $list.insertBefore($li, $list.firstChild);
+  while ($list.children.length > 20) $list.removeChild($list.lastChild);
+}
+
+
+/* ══════════════════════════════════════════════════
+   UI STATS
+══════════════════════════════════════════════════ */
+function updateUI() {
+  const pct = Math.round(entropyLevel() * 100);
+  document.getElementById('entropy-pct').textContent = pct + '%';
+  document.getElementById('entropy-bar').style.width = pct + '%';
+  document.getElementById('moves-count').textContent = movesCount;
+  if (entropyPool.length > 0) {
+    document.getElementById('entropy-hash').textContent =
+      poolHash().toString(16).toUpperCase().padStart(8, '0');
+  }
+}
+
+
+/* ══════════════════════════════════════════════════
+   CLIPBOARD (API → execCommand fallback for file://)
+══════════════════════════════════════════════════ */
+function copyToClipboard(text, $btn) {
+  const original = $btn.dataset.i18n ? t($btn.dataset.i18n) : $btn.textContent;
+  const ok = () => {
+    $btn.textContent = t('copied');
+    $btn.style.borderColor = 'var(--accent)';
+    $btn.style.color = 'var(--accent)';
+    setTimeout(() => { $btn.textContent = original; $btn.style.borderColor = ''; $btn.style.color = ''; }, 1500);
+  };
+  const fb = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (_) {}
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok).catch(fb);
+  else fb();
+}
+
+
+/* ══════════════════════════════════════════════════
+   THEME + LANGUAGE TOGGLES
+══════════════════════════════════════════════════ */
+document.getElementById('theme-toggle').addEventListener('click', e => {
+  const btn = e.target.closest('.toggle-btn'); if (!btn) return;
+  document.documentElement.setAttribute('data-theme', btn.dataset.themeVal);
+  document.querySelectorAll('#theme-toggle .toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
+});
+
+document.getElementById('lang-toggle').addEventListener('click', e => {
+  const btn = e.target.closest('.toggle-btn'); if (!btn) return;
+  lang = btn.dataset.lang;
+  document.querySelectorAll('#lang-toggle .toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
+  applyI18n();
+});
+
+
+/* ══════════════════════════════════════════════════
+   EVENT HANDLERS
+══════════════════════════════════════════════════ */
+document.querySelectorAll('.mode-btn').forEach($btn => {
+  $btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    $btn.classList.add('active');
+    mode = $btn.dataset.mode;
+    syncDecimalsVisibility();
+  });
+});
+
+document.querySelectorAll('.seq-filter-btn').forEach($btn => {
+  $btn.addEventListener('click', () => {
+    document.querySelectorAll('.seq-filter-btn').forEach(b => b.classList.remove('active'));
+    $btn.classList.add('active');
+    seqFilter = $btn.dataset.filter;
+    renderSequence();
+  });
+});
+
+// Count presets fill the input and highlight the active chip
+function syncPresetChips() {
+  const n = getCount();
+  document.querySelectorAll('.preset-chip').forEach(c =>
+    c.classList.toggle('active', parseInt(c.dataset.preset) === n));
+}
+document.querySelectorAll('.preset-chip').forEach($chip => {
+  $chip.addEventListener('click', () => {
+    document.getElementById('count-input').value = $chip.dataset.preset;
+    syncPresetChips();
+    updateBatchHint();
+  });
+});
+
+// Count input → clamp + sync chips + hint
+const $countInput = document.getElementById('count-input');
+$countInput.addEventListener('input', () => { syncPresetChips(); updateBatchHint(); });
+$countInput.addEventListener('blur', () => { $countInput.value = getCount(); syncPresetChips(); });
+
+/** Show a static "move your mouse" hint when a large count is selected */
+function updateBatchHint() {
+  if (isBatchRunning) return;
+  const n = getCount();
+  const $hint = document.getElementById('batch-hint');
+  const $icon = document.getElementById('batch-hint-icon');
+  const $text = document.getElementById('batch-hint-text');
+  if (n > BATCH_THRESHOLD) {
+    $hint.style.display = 'flex';
+    $hint.classList.remove('pulsing');
+    $icon.classList.remove('spinning');
+    $text.textContent = t('hint_preset', { n });
+  } else {
+    $hint.style.display = 'none';
+  }
+}
+
+document.getElementById('generate-btn').addEventListener('click', generate);
+document.getElementById('copy-btn').addEventListener('click', () => {
+  if (!lastResults.length) return;
+  copyToClipboard(lastResults.join('  '), document.getElementById('copy-btn'));
+});
+document.getElementById('copy-seq-btn').addEventListener('click', () => {
+  const values = sequence.filter(e => seqFilter === 'all' || e.mode === seqFilter).flatMap(e => e.values);
+  if (!values.length) return;
+  copyToClipboard(wrapValues(values), document.getElementById('copy-seq-btn'));
+});
+document.getElementById('clear-seq-btn').addEventListener('click', () => { sequence = []; renderSequence(); });
+document.getElementById('clear-btn').addEventListener('click', () => {
+  document.getElementById('history-list').innerHTML = `<li class="empty-history">${t('empty_history')}</li>`;
+});
+
+document.getElementById('sep-select').addEventListener('change', renderSequence);
+document.getElementById('wrap-select').addEventListener('change', renderSequence);
+
+document.addEventListener('keydown', e => {
+  // Don't hijack typing inside inputs
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if ((e.code === 'Space' || e.code === 'Enter') && !isBatchRunning) { e.preventDefault(); generate(); }
+});
+
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+applyI18n();
+syncDecimalsVisibility();
+syncPresetChips();
+updateUI();
+</script>
+</body>
+</html>

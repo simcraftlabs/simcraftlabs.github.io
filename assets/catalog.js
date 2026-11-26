@@ -43,7 +43,7 @@ window.SIMCRAFT = {
     },
     geography: {
       name: "Географія",
-      topics: ["Фізична географія України", "Економічна географія України"]
+      topics: ["Час і часові пояси", "Фізична географія України", "Населення й адміністративний устрій", "Економічна географія України"]
     },
     informatics: {
       name: "Інформатика",
@@ -55,7 +55,7 @@ window.SIMCRAFT = {
     },
     misc: {
       name: "Різне",
-      topics: ["Час і годинник"]
+      topics: ["Час і годинник", "Сприйняття й ілюзії", "Випадковість", "Моделювання"]
     }
   },
 
@@ -763,6 +763,112 @@ window.SIMCRAFT = {
       size: "10 КБ",
       thumb: "assets/thumbs/clock-trainer-5.png",
       mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "time-zones-6",
+      title: "24 часові пояси Землі",
+      subject: "geography",
+      grades: [6, 8],
+      topic: "Час і часові пояси",
+      type: "simulation",
+      summary: "Усі пояси від UTC−11 до UTC+12 в одному ряду з годинниками, що йдуть наживо. Лондон (UTC±0) — точка відліку.",
+      features: [
+        "Поясний час (модель) і реальний місцевий час",
+        "Порівняння двох міст",
+        "Вікторина «Вгадай час»",
+        "Посилання на вебкамери в різних поясах"
+      ],
+      open: "apps/geography/TIME-ZONES-6/TIME-ZONES-6.html",
+      download: "archives/TIME-ZONES-6.zip",
+      size: "10 КБ",
+      thumb: "assets/thumbs/time-zones-6.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "ukraine-map-8",
+      title: "Векторна карта України",
+      subject: "geography",
+      grades: [8, 9],
+      topic: "Населення й адміністративний устрій",
+      type: "atlas",
+      summary: "Області України на векторній карті: населення, площа й густота населення, порівняння регіонів і власні позначки.",
+      features: [
+        "Чотири режими: регіони, населення, площа, густота",
+        "Картка області: центр, населення, площа, густота",
+        "Порівняння двох регіонів",
+        "Шари для написів, точок і ліній, збереження в PNG"
+      ],
+      open: "apps/geography/UKRAINE-MAP-8/UKRAINE-MAP-8.html",
+      download: "archives/UKRAINE-MAP-8.zip",
+      size: "63 КБ",
+      thumb: "assets/thumbs/ukraine-map-8.png",
+      sources: "MapSVG, Держстат (на 1 січня 2022 року)",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "optical-illusions-5",
+      title: "Оптичні ілюзії",
+      subject: "misc",
+      grades: [5, 6, 7, 8, 9],
+      topic: "Сприйняття й ілюзії",
+      type: "simulation",
+      summary: "Дев'ятнадцять класичних ілюзій з регулятором, що прибирає обман: перевірте самі, що очі помиляються, і дізнайтеся чому.",
+      features: [
+        "Розмір і довжина, лінії та форма, колір і яскравість, контури, рух",
+        "Регулятор знімає ілюзію просто на фігурі",
+        "Автор і рік кожної ілюзії",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/misc/OPTICAL-ILLUSIONS-5/OPTICAL-ILLUSIONS-5.html",
+      download: "archives/OPTICAL-ILLUSIONS-5.zip",
+      size: "34 КБ",
+      thumb: "assets/thumbs/optical-illusions-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "entropy-rng-8",
+      title: "Генератор випадкових чисел ENTROPY",
+      subject: "misc",
+      grades: [8, 9],
+      topic: "Випадковість",
+      type: "simulation",
+      summary: "Випадкові числа не з Math.random(), а з рухів мишки: видно, як накопичується ентропія і звідки береться випадковість.",
+      features: [
+        "Цілі, дробові й HEX-числа в будь-якому діапазоні",
+        "Від 1 до 1000 чисел за раз",
+        "Індикатор накопиченої ентропії",
+        "Копіювання послідовності у форматі Python, Java та інших мов"
+      ],
+      open: "apps/misc/ENTROPY-RNG-8/ENTROPY-RNG-8.html",
+      download: "archives/ENTROPY-RNG-8.zip",
+      size: "17 КБ",
+      thumb: "assets/thumbs/entropy-rng-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "digital-evolution-8",
+      title: "Цифрова еволюція",
+      subject: "misc",
+      grades: [8, 9],
+      topic: "Моделювання",
+      type: "simulation",
+      summary: "Цифрові організми змагаються за їжу: швидкі витрачають більше енергії, ощадливі виживають довше. Природний відбір на екрані.",
+      features: [
+        "Геном із двох ознак: швидкість і ефективність",
+        "Мутації під час поділу",
+        "Регулятори мутацій і кількості їжі",
+        "Середні значення популяції наживо"
+      ],
+      open: "apps/misc/DIGITAL-EVOLUTION-8/DIGITAL-EVOLUTION-8.html",
+      download: "archives/DIGITAL-EVOLUTION-8.zip",
+      size: "8 КБ",
+      thumb: "assets/thumbs/digital-evolution-8.png",
+      mobile: false,
       added: "2026-11-27"
     },
 

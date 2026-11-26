@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optical Illusions — Perception Lab</title>
+<style>
+:root{
+  --bg:#e8e8e6; --panel:#f6f6f4; --ink:#1c1c1b; --ink-2:#5c5c58; --ink-3:#8a8a85;
+  --line:#c9c9c4; --line-2:#a8a8a2; --stage:#f0f0ee; --sig:#d93a2b; --sel:#1c1c1b; --sel-ink:#f6f6f4;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+html[data-theme="dark"]{
+  --bg:#191918; --panel:#232322; --ink:#ececea; --ink-2:#a3a39e; --ink-3:#6f6f6a;
+  --line:#3a3a38; --line-2:#54544f; --stage:#2a2a28; --sig:#f0584a; --sel:#ececea; --sel-ink:#191918;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+
+header{border-bottom:1px solid var(--line);padding:28px 0 20px;margin-bottom:6px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.12;letter-spacing:-.02em;font-weight:650;margin:0}
+.lede{color:var(--ink-2);max-width:62ch;margin:10px 0 0;font-size:15px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px}
+.tools{display:flex;gap:8px;flex-shrink:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--line-2);border-radius:2px}
+button:focus-visible{outline:2px solid var(--sig);outline-offset:2px}
+.tool{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;background:var(--panel)}
+.tool:hover{border-color:var(--ink)}
+
+nav{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin-bottom:28px;
+  position:sticky;top:0;background:var(--bg);z-index:5;padding-top:12px}
+.cat{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+  padding:11px 14px;border:0;border-bottom:2px solid transparent;color:var(--ink-3);border-radius:0}
+.cat:hover{color:var(--ink)}
+.cat[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--sig)}
+.cat span{font-size:10px;color:var(--ink-3);margin-left:6px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;margin-bottom:22px;overflow:hidden}
+.hd{display:flex;gap:14px;align-items:baseline;padding:16px 18px 12px}
+.code{font-family:var(--mono);font-size:12px;color:var(--sig);letter-spacing:.06em;flex-shrink:0;padding-top:2px}
+.nm{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0}
+.sub{font-family:var(--mono);font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em;margin:2px 0 0}
+
+.stage{background:var(--stage);border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:18px;display:flex;justify-content:center;color:var(--ink)}
+.stage[data-fixed="1"]{background:#8f8f8f;color:#111}
+.stage svg{width:100%;max-width:660px;height:auto;display:block}
+
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.ctl label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2);
+  display:flex;align-items:center;gap:9px;flex:1;min-width:220px}
+.ctl input[type=range]{flex:1;accent-color:var(--sig);min-width:90px}
+.val{font-family:var(--mono);font-size:11px;color:var(--ink);min-width:52px;text-align:right}
+.tgl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;background:transparent}
+.tgl:hover{border-color:var(--ink)}
+.tgl[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.ctlrow{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;
+  text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2)}
+.seg{display:inline-flex}
+.sg{font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:6px 13px;
+  border:1px solid var(--line-2);border-left-width:0;background:transparent}
+.sg:first-child{border-left-width:1px;border-radius:2px 0 0 2px}
+.sg:last-child{border-radius:0 2px 2px 0}
+.sg:hover{border-color:var(--ink);border-left-color:var(--line-2)}
+.sg[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+
+.txt{padding:16px 18px 18px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:720px){.txt{grid-template-columns:1fr;gap:14px}}
+.txt h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+  margin:0 0 5px;font-weight:400}
+.txt p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.txt p b{color:var(--ink);font-weight:600}
+.rule{grid-column:1/-1;border-top:1px dashed var(--line-2);padding-top:12px;margin-top:2px}
+.rule p{font-size:14px}
+.rule h4{color:var(--sig)}
+
+.note{font-size:13px;color:var(--ink-3);border-left:2px solid var(--line-2);padding:2px 0 2px 12px;margin:0 0 26px}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);
+  font-size:11px;color:var(--ink-3);letter-spacing:.05em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top">
+    <div>
+      <p class="eyebrow" data-i18n="eyebrow"></p>
+      <h1 data-i18n="title"></h1>
+      <p class="lede" data-i18n="lede"></p>
+    </div>
+    <div class="tools">
+      <button class="tool" data-act="lang" id="langBtn">ENG</button>
+      <button class="tool" data-act="theme" id="themeBtn"></button>
+    </div>
+  </div>
+</header>
+
+<nav id="nav" role="tablist"></nav>
+<p class="note" data-i18n="note"></p>
+<main id="main"></main>
+
+<footer><span data-i18n="foot"></span></footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- UI strings ---------- */
+const UI = {
+  en:{
+    eyebrow:"Perception lab · grades 5–9",
+    title:"Optical illusions",
+    lede:"Nineteen classic illusions you can switch on and off. Every figure has a control that removes the trick, so you can check for yourself that your eyes were wrong — and read why.",
+    note:"The stage behind each figure is deliberately plain grey or neutral. Colour and brightness illusions only work at exact tones, so those stages ignore the light/dark theme — the theme changes the page around them, not the experiment inside.",
+    foot:"Single file · works offline · open in any browser",
+    lang:"ENG", theme_light:"Dark", theme_dark:"Light",
+    see:"What you see", why:"Why it happens", rule:"The rule behind it",
+    all:"All"
+  },
+  uk:{
+    eyebrow:"Лабораторія сприйняття · 5–9 класи",
+    title:"Оптичні ілюзії",
+    lede:"Дев'ятнадцять класичних ілюзій, які можна вимкнути. У кожної фігури є регулятор, що прибирає обман, — тож ви самі перевірите, що очі помилялися, і прочитаєте чому.",
+    note:"Тло під кожною фігурою навмисно сіре або нейтральне. Ілюзії кольору та яскравості працюють лише за точних відтінків, тому ці тла не реагують на світлу/темну тему — тема змінює сторінку навколо, а не сам дослід.",
+    foot:"Один файл · працює без інтернету · відкривається в будь-якому браузері",
+    lang:"УКР", theme_light:"Темна", theme_dark:"Світла",
+    see:"Що ви бачите", why:"Чому так стається", rule:"Правило, що за цим стоїть",
+    all:"Усі"
+  }
+};
+
+const CATS = [
+  {id:"size",  letter:"A", en:"Size & length",       uk:"Розмір і довжина"},
+  {id:"lines", letter:"B", en:"Lines & shape",       uk:"Лінії та форма"},
+  {id:"color", letter:"C", en:"Colour & brightness", uk:"Колір і яскравість"},
+  {id:"form",  letter:"D", en:"Contours & meaning",  uk:"Контури та зміст"},
+  {id:"move",  letter:"E", en:"Motion",              uk:"Рух"}
+];
+
+/* ---------- helpers ---------- */
+const svg = (h, inner) => `<svg viewBox="0 0 660 ${h}" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
+const INK = 'var(--ink)';
+const pt = (x,y)=>x.toFixed(1)+" "+y.toFixed(1);
+function annulus(cx,cy,r1,r2,a0,a1){
+  const p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+  const A=p(r2,a0),B=p(r2,a1),C=p(r1,a1),D=p(r1,a0);
+  return `M${pt(A[0],A[1])}A${r2} ${r2} 0 0 1 ${pt(B[0],B[1])}L${pt(C[0],C[1])}A${r1} ${r1} 0 0 0 ${pt(D[0],D[1])}Z`;
+}
+
+/* ---------- the illusions ---------- */
+const ILL = [
+
+/* ============ A. SIZE & LENGTH ============ */
+{
+ id:"muller", cat:"size",
+ nm:{en:"Müller-Lyer illusion", uk:"Ілюзія Мюллера-Лаєра"},
+ by:{en:"Franz Müller-Lyer, 1889", uk:"Франц Мюллер-Лаєр, 1889"},
+ st:{len:300, show:0},
+ ctl:[{k:"len",t:"range",min:200,max:400,step:2,en:"Length of the lower line",uk:"Довжина нижньої лінії",unit:" px"},
+      {k:"show",t:"toggle",en:"Show measurements",uk:"Показати виміри"}],
+ fig(s){
+  const L=300, xa=340-s.len/2, xb=340+s.len/2;
+  return svg(200,`
+   <g stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round">
+     <line x1="190" y1="62" x2="490" y2="62"/>
+     <path d="M190 62 L216 42 M190 62 L216 82 M490 62 L464 42 M490 62 L464 82"/>
+     <line x1="${xa}" y1="140" x2="${xb}" y2="140"/>
+     <path d="M${xa} 140 L${xa-26} 120 M${xa} 140 L${xa-26} 160 M${xb} 140 L${xb+26} 120 M${xb} 140 L${xb+26} 160"/>
+   </g>
+   ${s.show?`<g fill="var(--sig)" font-family="ui-monospace,monospace" font-size="12" text-anchor="middle">
+     <text x="340" y="34">${L} px</text><text x="340" y="182">${s.len} px</text></g>
+     <g stroke="var(--sig)" stroke-width="1" stroke-dasharray="3 3">
+     <line x1="190" y1="48" x2="190" y2="152"/><line x1="490" y1="48" x2="490" y2="152"/>
+     </g>`:``}`);
+ },
+ see:{en:"The line with arrowheads pointing inward looks clearly shorter than the one with fins pointing outward — even when the slider says both are 300 px. Set them to look equal and check the numbers: you will overshoot by 20–30 px.",
+      uk:"Лінія зі стрілками, поверненими всередину, виглядає помітно коротшою за ту, у якої «пір'їни» назовні, — навіть коли повзунок показує 300 px в обох. Спробуйте зробити їх однаковими на око й перевірте числа: ви помилитесь на 20–30 px."},
+ why:{en:"The fins are not decoration — the brain reads them as depth cues. Outward fins look like the inside corner of a room (a far edge); inward arrows look like the outside corner of a building (a near edge). A far edge that takes up the same space on the retina must really be longer, so the brain enlarges it. The correction is automatic and does not switch off when you learn about it.",
+      uk:"«Пір'їни» — не прикраса: мозок читає їх як підказки глибини. Розхилені назовні схожі на внутрішній кут кімнати (далеке ребро), стрілки всередину — на зовнішній кут будинку (близьке ребро). Далеке ребро, що займає на сітківці стільки ж місця, насправді має бути довшим — і мозок його «збільшує». Ця поправка автоматична й не зникає, коли ви про неї дізналися."},
+ rule:{en:"Your brain does not measure images. It guesses the size of real objects, using context as evidence. Here the evidence is false.",
+       uk:"Мозок не вимірює зображення. Він угадує розмір реальних предметів, спираючись на контекст як на доказ. Тут доказ фальшивий."}
+},
+{
+ id:"ponzo", cat:"size",
+ nm:{en:"Ponzo illusion", uk:"Ілюзія Понцо"},
+ by:{en:"Mario Ponzo, 1911", uk:"Маріо Понцо, 1911"},
+ st:{rails:1, floor:0, show:0},
+ ctl:[{k:"rails",t:"toggle",en:"Converging rails",uk:"Рейки, що сходяться"},
+      {k:"floor",t:"toggle",en:"Add ground texture",uk:"Додати текстуру землі"},
+      {k:"show",t:"toggle",en:"Show measurements",uk:"Показати виміри"}],
+ fig(s){
+  let g="";
+  if(s.floor) for(let i=1;i<=9;i++){
+    const y=60+300*(i/9)*(i/9), k=(360-y)/300;
+    const xl=180+120*k, xr=500-120*k;
+    g+=`<line x1="${xl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${INK}" stroke-width="1" opacity="0.28"/>`;}
+  return svg(400,`
+   ${s.rails?`<g stroke="${INK}" stroke-width="2.5" fill="none"><line x1="180" y1="360" x2="300" y2="60"/><line x1="500" y1="360" x2="380" y2="60"/></g>`:``}
+   ${g}
+   <g stroke="${INK}" stroke-width="8" stroke-linecap="butt">
+     <line x1="276" y1="120" x2="404" y2="120"/>
+     <line x1="276" y1="300" x2="404" y2="300"/>
+   </g>
+   ${s.show?`<g fill="var(--sig)" font-family="ui-monospace,monospace" font-size="12">
+     <text x="418" y="124">128 px</text><text x="418" y="304">128 px</text></g>
+     <g stroke="var(--sig)" stroke-width="1" stroke-dasharray="3 3">
+       <line x1="276" y1="112" x2="276" y2="308"/><line x1="404" y1="112" x2="404" y2="308"/></g>`:``}`);
+ },
+ see:{en:"The upper bar looks longer and thicker than the lower one. Both are exactly 128 px. Switch the rails off and they snap back to equal.",
+      uk:"Верхня смуга виглядає довшою й товщою за нижню. Обидві — рівно 128 px. Вимкніть рейки — і вони миттєво стають однаковими."},
+ why:{en:"Converging lines are the strongest depth signal we have: railway tracks, a road, a corridor. The brain reads the top of the picture as far away. A bar that is far away yet still covers 128 px of your retina must be a big bar, so the brain scales it up. This is size constancy — the same machinery that lets you recognise a friend as normal-sized from 50 metres away.",
+      uk:"Лінії, що сходяться, — найсильніший сигнал глибини, який ми маємо: рейки, дорога, коридор. Мозок читає верх зображення як «далеко». Смуга, яка далеко, але все одно займає 128 px сітківки, мусить бути великою — і мозок її збільшує. Це константність розміру: той самий механізм, завдяки якому друг за 50 метрів здається нормального зросту, а не лялькою."},
+ rule:{en:"Same size on the retina + looks further away = must be bigger in reality. The brain applies this everywhere, including on flat paper.",
+       uk:"Однаковий розмір на сітківці + «здається далі» = «насправді більше». Мозок застосовує це правило всюди, зокрема й на плоскому папері."}
+},
+{
+ id:"ebbing", cat:"size",
+ nm:{en:"Ebbinghaus illusion", uk:"Ілюзія Еббінгауза"},
+ by:{en:"Hermann Ebbinghaus, ~1890", uk:"Герман Еббінгауз, бл. 1890"},
+ st:{ctx:1, show:0},
+ ctl:[{k:"ctx",t:"toggle",en:"Show surrounding circles",uk:"Показати оточення"},
+      {k:"show",t:"toggle",en:"Show measurements",uk:"Показати виміри"}],
+ fig(s){
+  const big=[[180,45],[105,90],[105,150],[180,195],[255,150],[255,90]];
+  const sm=[[500,85],[528,103],[535,128],[520,152],[493,160],[467,150],[457,125],[468,101]];
+  return svg(240,`
+   <g fill="var(--ink-3)" opacity="${s.ctx?1:0}" style="transition:opacity .35s">
+     ${big.map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="34"/>`).join("")}
+     ${sm.map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="11"/>`).join("")}
+   </g>
+   <circle cx="180" cy="120" r="26" fill="var(--sig)"/>
+   <circle cx="497" cy="122" r="26" fill="var(--sig)"/>
+   ${s.show?`<g fill="var(--sig)" font-family="ui-monospace,monospace" font-size="12" text-anchor="middle">
+     <text x="180" y="232">r = 26 px</text><text x="497" y="232">r = 26 px</text></g>
+     <g stroke="var(--sig)" stroke-width="1" fill="none">
+       <circle cx="180" cy="120" r="26"/><circle cx="497" cy="122" r="26"/></g>`:``}`);
+ },
+ see:{en:"The right orange circle looks noticeably bigger. Both have a radius of 26 px. Hide the neighbours and the difference vanishes.",
+      uk:"Праве помаранчеве коло виглядає помітно більшим. В обох радіус 26 px. Сховайте сусідів — і різниця зникає."},
+ why:{en:"The visual system judges size by comparison, not by absolute measurement — it has no ruler. A circle surrounded by giants is filed as \"the small one\"; the same circle among midgets becomes \"the big one\". Interestingly, the illusion is weaker in young children: they compare less and measure more. It also has a practical side — golfers putt better when the hole is surrounded by smaller circles.",
+      uk:"Зорова система оцінює розмір порівнянням, а не абсолютним виміром — лінійки в неї немає. Коло серед велетнів записується як «мале»; те саме коло серед дрібних стає «великим». Цікаво, що в маленьких дітей ілюзія слабша: вони менше порівнюють. Є й практичний бік — гольфісти влучають точніше, коли лунку оточити меншими колами."},
+ rule:{en:"Perception is relative. \"Big\" and \"small\" are not properties of an object, they are the result of a comparison with the neighbours.",
+       uk:"Сприйняття відносне. «Великий» і «малий» — це не властивості предмета, а результат порівняння із сусідами."}
+},
+{
+ id:"vh", cat:"size",
+ nm:{en:"Vertical–horizontal illusion", uk:"Вертикально-горизонтальна ілюзія"},
+ by:{en:"Wilhelm Wundt, 1858", uk:"Вільгельм Вундт, 1858"},
+ st:{h:180, show:0},
+ ctl:[{k:"h",t:"range",min:100,max:240,step:2,en:"Length of the horizontal line",uk:"Довжина горизонтальної лінії",unit:" px"},
+      {k:"show",t:"toggle",en:"Show measurements",uk:"Показати виміри"}],
+ fig(s){
+  const V=180, x0=330-s.h/2;
+  return svg(280,`
+   <g stroke="${INK}" stroke-width="4" stroke-linecap="round">
+     <line x1="${x0}" y1="240" x2="${x0+s.h}" y2="240"/>
+     <line x1="330" y1="240" x2="330" y2="${240-V}"/>
+   </g>
+   ${s.show?`<g fill="var(--sig)" font-family="ui-monospace,monospace" font-size="12">
+     <text x="342" y="150">${V} px</text><text x="${330-s.h/2}" y="266" text-anchor="middle">${s.h} px</text></g>`:``}`);
+ },
+ see:{en:"Adjust the horizontal line until the two look equal, then reveal the numbers. Most people stop when the horizontal is about 10–20 % longer than the vertical — the vertical line looks taller than it is.",
+      uk:"Підберіть горизонтальну лінію так, щоб вони здавалися рівними, і покажіть числа. Більшість зупиняється, коли горизонталь довша за вертикаль на 10–20 %: вертикаль здається вищою, ніж є."},
+ why:{en:"Two effects add up. First, our field of view is wider than it is tall, so a vertical of the same length fills a bigger share of it. Second, the vertical line cuts the horizontal one in half, and a divided line always looks shorter than an unbroken one. That is why buildings and trees look taller from below than photos of them suggest.",
+      uk:"Складаються два ефекти. По-перше, наше поле зору ширше, ніж вище, тож вертикаль тієї ж довжини займає більшу його частку. По-друге, вертикаль розрізає горизонталь навпіл, а поділена лінія завжди здається коротшою за суцільну. Тому будівлі й дерева знизу здаються вищими, ніж на фото."},
+ rule:{en:"The eye is not symmetric. Up–down and left–right are processed differently, so the same millimetres are not worth the same in both directions.",
+       uk:"Око несиметричне. Напрямки «вгору-вниз» і «ліворуч-праворуч» опрацьовуються по-різному, тож однакові міліметри «коштують» не однаково."}
+},
+
+/* ============ B. LINES & SHAPE ============ */
+{
+ id:"cafe", cat:"lines", fixed:1,
+ nm:{en:"Café wall illusion", uk:"Ілюзія стіни кафе"},
+ by:{en:"R. Gregory & P. Heard, 1979", uk:"Р. Ґреґорі та П. Герд, 1979"},
+ st:{off:14, mort:3},
+ ctl:[{k:"off",t:"range",min:0,max:27,step:1,en:"Row shift",uk:"Зсув рядів",unit:" px"},
+      {k:"mort",t:"range",min:0,max:8,step:1,en:"Grey mortar thickness",uk:"Товщина сірого шва",unit:" px"}],
+ fig(s){
+  const tw=54,th=27,mo=s.mort;let r="";
+  for(let i=0;i<10;i++){const y=i*(th+mo), sh=(i%4===1?s.off:i%4===3?s.off:i%4===2?s.off*2:0);
+    for(let c=-1;c<14;c++){const x=c*tw+sh-tw/2;
+      r+=`<rect x="${x}" y="${y}" width="${tw}" height="${th}" fill="${c%2===0?'#111':'#f2f2f2'}"/>`;}}
+  const H=10*(th+mo);
+  return svg(H,`<rect width="660" height="${H}" fill="#9a9a9a"/><g clip-path="url(#cw)">${r}</g>
+    <clipPath id="cw"><rect width="660" height="${H}"/></clipPath>`);
+ },
+ see:{en:"The grey lines between the rows look wedge-shaped — sloping down, then up. They are perfectly parallel and horizontal. Slide the shift to 0 and the wall straightens instantly; set the mortar to 0 and it straightens too.",
+      uk:"Сірі шви між рядами здаються клиноподібними — то вниз, то вгору. Насправді вони строго паралельні й горизонтальні. Поставте зсув на 0 — стіна миттєво вирівнюється; поставте товщину шва на 0 — так само."},
+ why:{en:"The mortar must be grey — a middle brightness between the tiles — and thin. Neurons in the visual cortex that detect edges then pick up a black tile and a white tile pulling the grey line in opposite directions at each junction, and they average the two into a small tilt. Ten rows of small tilts add up to a visible wedge. The illusion is named after a real café in Bristol whose tiling did this to passers-by.",
+      uk:"Шов має бути саме сірим — середньої яскравості між плитками — і тонким. Нейрони зорової кори, що виявляють краї, на кожному стику дістають чорну й білу плитку, які тягнуть сіру лінію в різні боки, і усереднюють це в маленький нахил. Десять рядів маленьких нахилів складаються в помітний клин. Ілюзію назвали на честь справжнього кафе у Брістолі, чиє облицювання так дурило перехожих."},
+ rule:{en:"Edge detectors work locally — each one sees a tiny patch. A local error repeated many times becomes a global one.",
+       uk:"Детектори країв працюють локально — кожен бачить лише крихітну ділянку. Локальна похибка, повторена багато разів, стає глобальною."}
+},
+{
+ id:"zollner", cat:"lines",
+ nm:{en:"Zöllner illusion", uk:"Ілюзія Цольнера"},
+ by:{en:"Johann Zöllner, 1860", uk:"Йоганн Цольнер, 1860"},
+ st:{hatch:1, ang:45},
+ ctl:[{k:"hatch",t:"toggle",en:"Show crossing hatches",uk:"Показати штрихи"},
+      {k:"ang",t:"range",min:10,max:80,step:1,en:"Hatch angle",uk:"Кут штрихів",unit:"°"}],
+ fig(s){
+  let out="";
+  for(let i=0;i<7;i++){const y=40+i*42;
+    out+=`<line x1="40" y1="${y}" x2="620" y2="${y}" stroke="${INK}" stroke-width="3"/>`;
+    if(s.hatch){const d=(i%2?-1:1)*s.ang*Math.PI/180, dx=16*Math.cos(d), dy=16*Math.sin(d);
+      for(let x=52;x<620;x+=28)
+        out+=`<line x1="${(x-dx).toFixed(1)}" y1="${(y-dy).toFixed(1)}" x2="${(x+dx).toFixed(1)}" y2="${(y+dy).toFixed(1)}" stroke="${INK}" stroke-width="2"/>`;}}
+  return svg(300,out);
+ },
+ see:{en:"The long lines seem to tilt towards and away from each other, like a badly built fence. They are exactly parallel. Turn the hatches off, or drag the angle to 80°, and the tilt disappears.",
+      uk:"Довгі лінії ніби нахиляються одна до одної й одна від одної, як погано зроблений паркан. Насправді вони строго паралельні. Вимкніть штрихи або поставте кут 80° — нахил зникає."},
+ why:{en:"Where two lines cross at a sharp angle, the brain exaggerates that angle — small angles are pushed apart. This makes each crossing point look slightly \"opened up\", and since the hatches lean one way on one line and the other way on the next, the long lines appear to rotate in opposite directions. The effect peaks near 10–30° and dies at 90°, which the slider lets you prove.",
+      uk:"Там, де дві лінії перетинаються під гострим кутом, мозок цей кут перебільшує — малі кути «розсуваються». Кожен перетин ніби трохи «розкривається», а оскільки на одній лінії штрихи нахилені в один бік, а на сусідній — у інший, довгі лінії здаються поверненими в протилежні боки. Ефект найсильніший біля 10–30° і зникає на 90° — це можна довести повзунком."},
+ rule:{en:"The brain sharpens contrasts, including contrasts of angle. Exaggeration usually helps you see edges — here it lies.",
+       uk:"Мозок підсилює контрасти, зокрема й контрасти кутів. Зазвичай таке перебільшення допомагає бачити краї — тут воно обманює."}
+},
+{
+ id:"hering", cat:"lines",
+ nm:{en:"Hering illusion", uk:"Ілюзія Герінга"},
+ by:{en:"Ewald Hering, 1861", uk:"Евальд Герінг, 1861"},
+ st:{fan:1},
+ ctl:[{k:"fan",t:"toggle",en:"Show radiating fan",uk:"Показати віяло"}],
+ fig(s){
+  let f="";
+  if(s.fan) for(let a=0;a<180;a+=7.5){const r=520, t=a*Math.PI/180;
+    f+=`<line x1="${330-r*Math.cos(t)}" y1="${170-r*Math.sin(t)}" x2="${330+r*Math.cos(t)}" y2="${170+r*Math.sin(t)}" stroke="var(--ink-3)" stroke-width="1"/>`;}
+  return svg(340,`<g clip-path="url(#hr)">${f}</g>
+   <clipPath id="hr"><rect width="660" height="340"/></clipPath>
+   <line x1="240" y1="10" x2="240" y2="330" stroke="var(--sig)" stroke-width="4"/>
+   <line x1="420" y1="10" x2="420" y2="330" stroke="var(--sig)" stroke-width="4"/>`);
+ },
+ see:{en:"The two red lines bow outwards in the middle, as if pushed apart. They are dead straight and parallel — hide the fan and see.",
+      uk:"Дві червоні лінії ніби вигинаються назовні посередині, наче їх розпирає. Вони абсолютно прямі й паралельні — сховайте віяло й переконайтеся."},
+ why:{en:"The fan is a textbook picture of perspective: lines running away from you meet at a vanishing point. So the brain treats the centre as far and the edges as near, and stretches whatever sits in the \"far\" middle. There is a second explanation that also fits: it takes about a tenth of a second to build a percept, so the brain quietly predicts what the scene will look like a moment later — as if you were moving into it. Both readings say the same thing: the fan hijacks the depth machinery.",
+      uk:"Віяло — це підручникова картинка перспективи: лінії, що тікають від вас, сходяться в точці сходу. Тому мозок читає центр як «далеко», а краї як «близько», і розтягує те, що опинилося в «далекій» середині. Є й друга пояснювальна версія: на побудову образу йде близько десятої частки секунди, тож мозок тихенько передбачає, як сцена виглядатиме за мить — ніби ви в неї рухаєтеся. Обидва прочитання кажуть те саме: віяло перехоплює механізм глибини."},
+ rule:{en:"Perspective cues are so powerful that the brain applies them to a flat page it knows is flat. Knowing does not help.",
+       uk:"Підказки перспективи настільки сильні, що мозок застосовує їх до плоского аркуша, про плоскість якого чудово знає. Знання не рятує."}
+},
+{
+ id:"pogg", cat:"lines",
+ nm:{en:"Poggendorff illusion", uk:"Ілюзія Поггендорфа"},
+ by:{en:"Johann Poggendorff, 1860", uk:"Йоганн Поггендорф, 1860"},
+ st:{band:1, truth:0, off:16},
+ ctl:[{k:"off",t:"range",min:0,max:36,step:1,en:"Vertical shift of the right line",uk:"Зсув правої лінії по вертикалі",unit:" px"},
+      {k:"truth",t:"toggle",en:"Show the true continuation",uk:"Показати справжнє продовження"},
+      {k:"band",t:"toggle",en:"Show the band",uk:"Показати смугу"}],
+ fig(s){
+  const k=0.3947, y1=120+k*140, y2=120+k*240, yd=y2+s.off;
+  return svg(320,`
+   <line x1="140" y1="120" x2="280" y2="${y1}" stroke="${INK}" stroke-width="4"/>
+   ${s.band?`<rect x="280" y="20" width="100" height="280" fill="var(--ink-3)" opacity="0.35"/>
+     <line x1="280" y1="20" x2="280" y2="300" stroke="${INK}" stroke-width="2"/>
+     <line x1="380" y1="20" x2="380" y2="300" stroke="${INK}" stroke-width="2"/>`:``}
+   <line x1="380" y1="${yd}" x2="520" y2="${yd+k*140}" stroke="${INK}" stroke-width="4"/>
+   ${s.truth?`<line x1="380" y1="${y2}" x2="520" y2="${y2+k*140}" stroke="var(--sig)" stroke-width="4" opacity="${s.off===0?0.55:1}"/>
+     <line x1="280" y1="${y1}" x2="380" y2="${y2}" stroke="var(--sig)" stroke-width="2" stroke-dasharray="6 5"/>
+     <g font-family="ui-monospace,monospace" font-size="12">
+       <text x="530" y="${y2+4+k*140}" fill="var(--sig)">= 0 px</text>
+       ${s.off>0?`<text x="530" y="${yd+18+k*140}" fill="var(--ink-3)">+${s.off} px</text>`:``}</g>`:``}`);
+ },
+ see:{en:"Move the slider until the right line looks like an honest continuation of the left one. Then press the button: the true continuation (red) is at 0 px, and most people settle somewhere around 10–20 px below it. Set the slider to 0 — the truly aligned line now looks too high. Hide the band and the error becomes obvious.",
+      uk:"Рухайте повзунок, поки права лінія не стане виглядати чесним продовженням лівої. Потім натисніть кнопку: справжнє продовження (червоне) — на 0 px, а більшість людей зупиняється десь на 10–20 px нижче. Поставте повзунок на 0 — по-справжньому вирівняна лінія тепер здається зависоко. Сховайте смугу — і помилка стає очевидною."},
+ why:{en:"The brain cannot see through the band, so it has to extrapolate. Near the band's vertical edges the acute angle between the diagonal and the edge gets exaggerated (the same distortion as in Zöllner), which rotates the mental continuation slightly. Over a 100 px gap that small rotation becomes tens of pixels of error. Note that the illusion only works with a solid band: a bare gap is much easier.",
+      uk:"Мозок не бачить крізь смугу, тож змушений екстраполювати. Біля вертикальних країв смуги гострий кут між діагоналлю й краєм перебільшується (те саме викривлення, що в Цольнера), і уявне продовження трохи повертається. На проміжку 100 px цей крихітний поворот перетворюється на десятки пікселів помилки. Зверніть увагу: ілюзія працює лише зі суцільною смугою — з простим розривом усе набагато легше."},
+ rule:{en:"Where information is missing, the brain fills the gap by guessing — and never tells you it guessed.",
+       uk:"Там, де інформації бракує, мозок заповнює пропуск здогадкою — і ніколи не попереджає, що це була здогадка."}
+},
+
+/* ============ C. COLOUR & BRIGHTNESS ============ */
+{
+ id:"simcon", cat:"color", fixed:1,
+ nm:{en:"Simultaneous contrast", uk:"Одночасний контраст"},
+ by:{en:"Michel Chevreul, 1839", uk:"Мішель Шеврель, 1839"},
+ st:{split:1, bridge:0},
+ ctl:[{k:"split",t:"toggle",en:"Different backgrounds",uk:"Різні тла"},
+      {k:"bridge",t:"toggle",en:"Connect the squares",uk:"З'єднати квадрати"}],
+ fig(s){
+  const L=s.split?"#2b3a67":"#9a9a9a", R=s.split?"#e8d9a0":"#9a9a9a", G="#8b8f66";
+  return svg(240,`
+   <rect x="0" y="0" width="330" height="240" fill="${L}"/>
+   <rect x="330" y="0" width="330" height="240" fill="${R}"/>
+   ${s.bridge?`<rect x="165" y="105" width="330" height="30" fill="${G}"/>`:``}
+   <rect x="125" y="80" width="80" height="80" fill="${G}"/>
+   <rect x="455" y="80" width="80" height="80" fill="${G}"/>
+   <g font-family="ui-monospace,monospace" font-size="11" fill="#fff" opacity="0.75">
+     <text x="16" y="230">#8B8F66</text></g>
+   <g font-family="ui-monospace,monospace" font-size="11" fill="#333" opacity="0.75">
+     <text x="580" y="230">#8B8F66</text></g>`);
+ },
+ see:{en:"The left square looks lighter and yellower, the right one darker and greener. Both are exactly #8B8F66 — the same three numbers sent to the same screen. The connecting bar makes it undeniable.",
+      uk:"Лівий квадрат виглядає світлішим і жовтішим, правий — темнішим і зеленішим. Обидва — рівно #8B8F66, ті самі три числа на тому самому екрані. Перемичка робить це незаперечним."},
+ why:{en:"Retinal cells do not report brightness — they report the difference between a spot and its neighbourhood (lateral inhibition). A bright neighbour switches a cell down, a dark one lets it fire. Colour works the same way in opponent channels: a blue surround makes the same grey look yellowish. This is not a bug: it is how you recognise a sheet of paper as white both in sunlight (thousands of lux) and indoors (a hundred). The brain reports the object, not the light.",
+      uk:"Клітини сітківки повідомляють не про яскравість, а про різницю між точкою та її оточенням (латеральне гальмування). Яскравий сусід «притискає» клітину, темний дозволяє їй працювати. Колір улаштований так само в опонентних каналах: синє оточення робить той самий сірий жовтуватим. Це не помилка: саме так ви впізнаєте аркуш як білий і на сонці (тисячі люксів), і в кімнаті (сотня). Мозок доповідає про предмет, а не про світло."},
+ rule:{en:"There is no such thing as \"the colour of a pixel\" for your eye. There is only the colour of a pixel among its neighbours.",
+       uk:"Для ока не існує «кольору пікселя». Існує лише колір пікселя серед сусідів."}
+},
+{
+ id:"checker", cat:"color", fixed:1,
+ nm:{en:"Checker-shadow illusion", uk:"Ілюзія шахівниці з тінню"},
+ by:{en:"Edward Adelson, 1995", uk:"Едвард Адельсон, 1995"},
+ st:{bridge:0},
+ ctl:[{k:"bridge",t:"toggle",en:"Join A and B with one strip",uk:"З'єднати A і B однією смугою"}],
+ fig(s){
+  const bx=154, by=56, cw=44, LI="#c8c8c8", DK="#7d7d7d", LS="#7d7d7d", DS="#4f4f4f";
+  const poly=[[4.9,1.2],[7.1,1.2],[3.0,7.4],[-0.8,7.4]];
+  const inShadow=(px,py)=>{let c=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      if((poly[i][1]>py)!=(poly[j][1]>py) &&
+         px<(poly[j][0]-poly[i][0])*(py-poly[i][1])/(poly[j][1]-poly[i][1])+poly[i][0]) c=!c;}
+    return c;};
+  const P=poly.map(p=>`${(bx+p[0]*cw).toFixed(1)} ${(by+p[1]*cw).toFixed(1)}`).join(" L");
+  let b="";
+  for(let r=0;r<6;r++)for(let c=0;c<8;c++){
+    const light=(c+r)%2===0, sh=inShadow(c+0.5,r+0.5);
+    b+=`<rect x="${bx+c*cw}" y="${by+r*cw}" width="${cw}" height="${cw}" fill="${light?(sh?LS:LI):(sh?DS:DK)}"/>`;}
+  const cx=bx+6.0*cw, cy=by+1.2*cw;
+  return svg(400,`
+   <rect width="660" height="400" fill="#6e6e6e"/>
+   <path d="M${P} Z" fill="#464646"/>
+   ${b}
+   ${s.bridge?`<rect x="${bx+2.25*cw}" y="${by+1.5*cw}" width="${0.5*cw}" height="${3*cw}" fill="#7d7d7d"/>`:``}
+   <path d="M${cx-25} ${cy} L${cx-25} ${cy-112} L${cx+25} ${cy-112} L${cx+25} ${cy} Z" fill="#6f8f4e"/>
+   <ellipse cx="${cx}" cy="${cy-112}" rx="25" ry="9" fill="#8fb26a"/>
+   <ellipse cx="${cx}" cy="${cy}" rx="25" ry="9" fill="#55703b"/>
+   <g font-family="ui-monospace,monospace" font-size="16" font-weight="700" fill="#eaeaea">
+     <text x="${bx+2.5*cw}" y="${by+1.5*cw+6}" text-anchor="middle">A</text>
+     <text x="${bx+2.5*cw}" y="${by+4.5*cw+6}" text-anchor="middle">B</text></g>
+   <g font-family="ui-monospace,monospace" font-size="11" fill="#dcdcdc">
+     <text x="20" y="388">A = B = #7D7D7D</text></g>`);
+ },
+ see:{en:"Square A looks dark grey, square B looks light — obviously a different shade. They are pixel-identical: #7D7D7D. Press the button and one strip of that same grey links them; the strip proves it, yet A and B still refuse to look equal.",
+      uk:"Квадрат A здається темно-сірим, B — світлим, очевидно іншого відтінку. Вони піксель у піксель однакові: #7D7D7D. Натисніть кнопку — і смуга того самого сірого з'єднає їх; смуга це доводить, а A і B все одно відмовляються виглядати однаково."},
+ why:{en:"The brain is not trying to tell you how much light reaches your eye. It is trying to tell you what the tile is painted with — and to do that it must undo the shadow. It knows B is in shadow (the cylinder, the soft edge, the whole scene), so it reasons: \"this tile reflects little light but stands in shadow, therefore it is really a light tile\". It also uses the checkerboard pattern itself: a tile between two dark neighbours ought to be a light one. The correction is applied before you get to look — which is why knowing the answer changes nothing.",
+      uk:"Мозок не намагається повідомити, скільки світла дійшло до ока. Він намагається повідомити, чим пофарбована плитка, — а для цього мусить «відняти» тінь. Він знає, що B у тіні (циліндр, м'який край, уся сцена), тож міркує: «ця плитка відбиває мало світла, але стоїть у тіні, отже, насправді вона світла». Він також користується самим візерунком шахівниці: плитка між двома темними сусідами має бути світлою. Поправка застосовується до того, як ви встигли подивитися, — тому знання відповіді нічого не змінює."},
+ rule:{en:"Vision is not photography. It is a reconstruction of the world from a photo — and reconstruction means correcting the photo.",
+       uk:"Зір — це не фотографія. Це реконструкція світу за фотографією, а реконструкція означає виправлення фотографії."}
+},
+{
+ id:"grid", cat:"color", fixed:1,
+ nm:{en:"Scintillating & Hermann grid", uk:"Мерехтлива сітка й сітка Германа"},
+ by:{en:"Hermann 1870 · Lingelbach 1994", uk:"Герман 1870 · Лінґельбах 1994"},
+ st:{dots:1, dark:1},
+ ctl:[{k:"dots",t:"toggle",en:"White dots (off = Hermann grid)",uk:"Білі кружечки (вимк. = сітка Германа)"},
+      {k:"dark",t:"toggle",en:"Dark background",uk:"Темне тло"}],
+ fig(s){
+  const bg=s.dark?"#111":"#f2f2f2", ln=s.dark?"#8a8a8a":"#8a8a8a", dot=s.dark?"#fff":"#fff";
+  let g="";
+  for(let x=45;x<=615;x+=57) g+=`<rect x="${x-4.5}" y="0" width="9" height="400" fill="${ln}"/>`;
+  for(let y=45;y<=385;y+=57) g+=`<rect x="0" y="${y-4.5}" width="660" height="9" fill="${ln}"/>`;
+  if(s.dots) for(let x=45;x<=615;x+=57) for(let y=45;y<=385;y+=57)
+    g+=`<circle cx="${x}" cy="${y}" r="6" fill="${dot}"/>`;
+  return svg(400,`<rect width="660" height="400" fill="${bg}"/>${g}`);
+ },
+ see:{en:"Black blobs flash in and out at the intersections you are not looking at. Look straight at one and it is clean white. With the dots off you get the older Hermann grid: grey smudges appear at the crossings instead.",
+      uk:"На перехрестях, куди ви не дивитеся, спалахують і зникають чорні цятки. Подивіться прямо на одну — вона чиста біла. Без кружечків маємо старішу сітку Германа: на перетинах з'являються сірі плями."},
+ why:{en:"Only the very centre of your retina — the fovea, about 1 % of the field — sees sharply. Everywhere else, one nerve cell collects light from a wide patch and reports the difference between its centre and its ring. At a crossing that ring is filled with white bars from four sides instead of two, so the cell is inhibited harder and reports \"darker\". The fovea's cells are too small for the effect, so the blob always dies where you point your gaze — you can never catch it.",
+      uk:"Різко бачить лише сама середина сітківки — фовеа, близько 1 % поля. Скрізь-інде одна нервова клітина збирає світло з широкої ділянки й доповідає різницю між центром і кільцем. На перехресті це кільце заповнене білими смугами з чотирьох боків замість двох, тож клітину сильніше гальмують — і вона доповідає «темніше». У фовеї клітини надто дрібні для цього ефекту, тому цятка завжди гине там, куди ви дивитеся, — впіймати її неможливо."},
+ rule:{en:"You see sharply only in a spot the size of your thumbnail at arm's length. The rest of the \"picture\" is the brain's estimate.",
+       uk:"Різко ви бачите лише пляму завбільшки з ніготь великого пальця витягнутої руки. Решта «картинки» — оцінка мозку."}
+},
+{
+ id:"after", cat:"color", fixed:1,
+ nm:{en:"Negative afterimage", uk:"Негативний післяобраз"},
+ by:{en:"Known since antiquity", uk:"Відомо ще з античності"},
+ st:{white:0},
+ ctl:[{k:"white",t:"toggle",en:"Switch to the white field",uk:"Перейти на біле поле"}],
+ fig(s){
+  if(s.white) return svg(300,`<rect width="660" height="300" fill="#fff"/>
+    <circle cx="330" cy="150" r="3" fill="#d93a2b"/>
+    <text x="330" y="290" fill="#999" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle">keep staring at the dot</text>`);
+  return svg(300,`<rect width="660" height="300" fill="#fff"/>
+   <rect x="165" y="60" width="330" height="90" fill="#ff9d3d"/>
+   <rect x="165" y="150" width="330" height="90" fill="#3d3dff"/>
+   <circle cx="330" cy="150" r="3" fill="#111"/>`);
+ },
+ see:{en:"Stare at the small dot in the middle of the orange-and-blue rectangle for a slow count of thirty — do not move your eyes. Then press the button. On the white field you will see the Ukrainian flag: blue above, yellow below. It fades in a few seconds.",
+      uk:"Дивіться на маленьку цятку посеред помаранчево-синього прямокутника, повільно рахуючи до тридцяти, — не рухайте очима. Потім натисніть кнопку. На білому полі ви побачите прапор України: синє вгорі, жовте внизу. За кілька секунд він зникне."},
+ why:{en:"The retina has three cone types — roughly red, green and blue — and they get tired. Thirty seconds of orange exhausts the red and green cones in that patch; thirty seconds of blue exhausts the blue ones. White light contains all three, but where the cones are tired they answer weakly, so the balance tips towards the opposite colour. Orange leaves blue, blue leaves yellow. The afterimage is printed on your retina, not on the screen — it moves when your eyes move.",
+      uk:"У сітківці три типи колбочок — умовно червоні, зелені та сині — і вони втомлюються. Тридцять секунд помаранчевого виснажують червоні й зелені колбочки на цій ділянці; тридцять секунд синього — сині. Біле світло містить усі три, але там, де колбочки втомлені, вони відповідають слабко, і баланс хилиться до протилежного кольору. Помаранчевий лишає синій, синій лишає жовтий. Післяобраз надрукований на вашій сітківці, а не на екрані, — він рухається разом із очима."},
+ rule:{en:"Your eye has moving parts that wear out in seconds. Perception depends not only on the signal, but on how tired the sensor is.",
+       uk:"В оці є частини, які «сідають» за секунди. Сприйняття залежить не лише від сигналу, а й від того, наскільки втомлений давач."}
+},
+
+/* ============ D. CONTOURS & MEANING ============ */
+{
+ id:"kanizsa", cat:"form",
+ nm:{en:"Kanizsa triangle", uk:"Трикутник Канізси"},
+ by:{en:"Gaetano Kanizsa, 1955", uk:"Ґаетано Канізса, 1955"},
+ st:{rot:0},
+ ctl:[{k:"rot",t:"range",min:0,max:180,step:5,en:"Rotate the notches",uk:"Повернути виїмки",unit:"°"}],
+ fig(s){
+  const R=42;
+  const pac=(cx,cy,face)=>{const a=(face+s.rot)*Math.PI/180, h=30*Math.PI/180;
+    const x1=cx+R*Math.cos(a-h), y1=cy+R*Math.sin(a-h), x2=cx+R*Math.cos(a+h), y2=cy+R*Math.sin(a+h);
+    return `<path d="M${cx} ${cy} L${pt(x1,y1)} A${R} ${R} 0 1 0 ${pt(x2,y2)} Z" fill="${INK}"/>`;};
+  return svg(370,`
+   ${pac(330,110,90)}${pac(215,300,-30)}${pac(445,300,210)}`);
+ },
+ see:{en:"A bright white triangle sits on top, with crisp edges — and it looks slightly whiter than the page. There is no triangle. There is no white. Rotate the notches away and everything but three Pac-Man discs disappears.",
+      uk:"Згори лежить яскравий білий трикутник із чіткими краями — і він здається трохи білішим за сторінку. Ніякого трикутника немає. Ніякого білого немає. Поверніть виїмки — і, окрім трьох дисків, не лишиться нічого."},
+ why:{en:"Three discs with wedges cut out is an unlikely coincidence. A white triangle lying on top of three whole discs explains everything at once, and the brain always prefers the simplest explanation that covers all the evidence. Having decided a triangle is there, it draws the missing edges itself — these are called illusory or subjective contours, and cells in the visual cortex genuinely fire along them, as if a real line were present.",
+      uk:"Три диски з вирізаними клинами — надто неймовірний збіг. Білий трикутник, що лежить згори на трьох цілих дисках, пояснює все одразу, а мозок завжди обирає найпростіше пояснення, яке покриває всі факти. Вирішивши, що трикутник є, він сам домальовує відсутні краї — це ілюзорні (суб'єктивні) контури, і нейрони зорової кори справді збуджуються вздовж них, наче там є справжня лінія."},
+ rule:{en:"The brain does not collect pixels, it tests hypotheses about objects. When a hypothesis wins, it invents the details it needs.",
+       uk:"Мозок не збирає пікселі, а перевіряє гіпотези про предмети. Коли гіпотеза перемагає, він домальовує потрібні їй деталі."}
+},
+{
+ id:"necker", cat:"form",
+ nm:{en:"Necker cube", uk:"Куб Некера"},
+ by:{en:"Louis Necker, 1832", uk:"Луї Некер, 1832"},
+ st:{face:0},
+ ctl:[{k:"face",t:"toggle",en:"Fix the front face",uk:"Закріпити передню грань"}],
+ fig(s){
+  const A=[240,90], B=[440,90], C=[440,250], D=[240,250], o=60;
+  const a=[A[0]+o,A[1]+o], b=[B[0]+o,B[1]+o], c=[C[0]+o,C[1]+o], d=[D[0]+o,D[1]+o];
+  const L=(p,q,w)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${INK}" stroke-width="${w||2.5}"/>`;
+  return svg(340,`
+   ${s.face?`<rect x="${a[0]}" y="${a[1]}" width="200" height="160" fill="var(--sig)" opacity="0.22"/>`:``}
+   ${L(A,B)}${L(B,C)}${L(C,D)}${L(D,A)}
+   ${L(a,b)}${L(b,c)}${L(c,d)}${L(d,a)}
+   ${L(A,a)}${L(B,b)}${L(C,c)}${L(D,d)}`);
+ },
+ see:{en:"Keep looking. The cube flips: first the lower-left square is at the front, then suddenly the upper-right one is, and it feels as if the drawing physically jumped. You cannot hold either version for long, and you cannot see both at once. The toggle fixes one reading by shading a face.",
+      uk:"Дивіться далі. Куб перекидається: спершу передньою здається нижня-ліва грань, потім раптом верхня-права, і виникає відчуття, що малюнок фізично сіпнувся. Утримати одну версію надовго не вдається, а бачити обидві водночас — неможливо. Перемикач закріплює одне прочитання, затінюючи грань."},
+ why:{en:"Twelve lines on paper are compatible with two different 3-D cubes and the drawing contains nothing that would decide between them — no shading, no occlusion, no perspective. The brain refuses to output \"ambiguous\": it always commits to one complete interpretation. When the neurons supporting that reading adapt, the rival interpretation wins and you get a flip. This is a direct demonstration that seeing is a decision, not a recording.",
+      uk:"Дванадцять ліній на папері однаково сумісні з двома різними тривимірними кубами, а на малюнку немає нічого, що розсудило б їх, — ні тіней, ні перекриття, ні перспективи. Мозок відмовляється видавати «невизначено»: він завжди зупиняється на одному цілісному тлумаченні. Коли нейрони, що підтримують це прочитання, втомлюються, перемагає суперник — і відбувається перекид. Це прямий доказ того, що бачення — це рішення, а не запис."},
+ rule:{en:"Same picture, two answers, no tie allowed. Ambiguity lives in the drawing; your experience is always definite.",
+       uk:"Та сама картинка, дві відповіді, нічия заборонена. Двозначність живе в малюнку — а ваш досвід завжди однозначний."}
+},
+{
+ id:"rubin", cat:"form",
+ nm:{en:"Rubin's vase", uk:"Ваза Рубіна"},
+ by:{en:"Edgar Rubin, 1915", uk:"Едґар Рубін, 1915"},
+ st:{split:0},
+ ctl:[{k:"split",t:"toggle",en:"Colour the two readings",uk:"Розфарбувати два прочитання"}],
+ fig(s){
+  // (y, half-width): crown, forehead, brow, nose, lips, chin, neck, foot
+  const pr=[[24,84],[38,72],[54,64],[70,59],[82,56],[90,49],[99,53],[112,48],[126,34],[133,47],[140,44],[147,37],[153,45],[160,39],[168,48],[178,42],[190,51],[204,61],[224,70],[248,78],[272,87],[292,95],[306,100]];
+  const N=pr.length;
+  const cr=(side)=>{ // Catmull-Rom -> cubic bezier through the profile
+    const P=pr.map(q=>[330+side*q[1],q[0]]);
+    let d="";
+    for(let i=0;i<N-1;i++){
+      const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(N-1,i+2)];
+      d+=` C${pt(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6)} ${pt(p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6)} ${pt(p2[0],p2[1])}`;}
+    return d;};
+  const rev=[...pr].reverse();
+  const back=(()=>{const P=rev.map(q=>[330+q[1],q[0]]);let d="";
+    for(let i=0;i<N-1;i++){
+      const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(N-1,i+2)];
+      d+=` C${pt(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6)} ${pt(p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6)} ${pt(p2[0],p2[1])}`;}
+    return d;})();
+  const vase=`M${pt(330-pr[0][1],pr[0][0])}${cr(-1)} L${pt(330+pr[N-1][1],pr[N-1][0])}${back} Z`;
+  const bg=s.split?"#c9b48a":"var(--stage)", fg=s.split?"#3f4f6b":INK;
+  return svg(340,`<rect x="140" y="8" width="380" height="322" fill="${bg}"/>
+   <path d="${vase}" fill="${fg}"/>
+   ${s.split?`<g font-family="ui-monospace,monospace" font-size="11" fill="#5a4a2a">
+     <text x="154" y="324">faces</text><text x="506" y="324" text-anchor="end">faces</text></g>
+     <text x="330" y="24" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#c9d4e6">vase</text>`:``}`);
+ },
+ see:{en:"Either a vase in the middle, or two faces nose to nose. Never both. Whichever you choose becomes the object, and the other half instantly turns into empty background with no shape of its own.",
+      uk:"Або ваза посередині, або два обличчя ніс до носа. Ніколи водночас. Те, що ви обрали, стає предметом, а друга половина миттєво перетворюється на порожнє тло, яке не має власної форми."},
+ why:{en:"Before the brain can recognise anything, it must split the image into figure and ground — decide which side of a contour is the object. The contour then belongs to the figure only; that is why the background never seems to have edges. Here the picture is perfectly balanced, so the split can go either way and keeps switching. Rubin's point in 1915 was that figure and ground is not in the picture at all: it is something you do to the picture.",
+      uk:"Перш ніж мозок щось упізнає, він мусить поділити зображення на фігуру й тло — вирішити, з якого боку контуру предмет. Далі контур належить лише фігурі; саме тому тло ніколи не здається таким, що має краї. Тут картинка ідеально збалансована, тож поділ може піти в будь-який бік і постійно перемикається. Думка Рубіна 1915 року була саме в цьому: фігура й тло — це не властивість картинки, а те, що ви з нею робите."},
+ rule:{en:"\"Figure\" and \"background\" are not in the world. They are a choice your visual system makes, and it makes it before you notice.",
+       uk:"«Фігура» і «тло» — не властивості світу. Це вибір вашої зорової системи, і вона робить його раніше, ніж ви помітите."}
+},
+
+/* ============ E. MOTION ============ */
+{
+ id:"drift", cat:"move", fixed:1,
+ nm:{en:"Peripheral drift (\"Rotating snakes\")", uk:"Периферичний дрейф («Змії, що обертаються»)"},
+ by:{en:"Akiyoshi Kitaoka, 2003", uk:"Акійоші Кітаока, 2003"},
+ st:{n:2},
+ ctl:[{k:"n",t:"seg",opts:[1,2,3,4],en:"Number of discs",uk:"Кількість дисків"}],
+ fig(s){
+  const cols=["#111","#2b3fa0","#f6f2e8","#f2c800"];
+  const disk=(cx,cy,dir,R)=>{let o="";const rings=[R,R*0.81,R*0.64,R*0.48,R*0.33,R*0.2];
+    for(let r=0;r<rings.length-1;r++){const n=22;
+      for(let i=0;i<n;i++){const a0=(i/n)*2*Math.PI+r*0.14*dir, a1=((i+1)/n)*2*Math.PI+r*0.14*dir;
+        o+=`<path d="${annulus(cx,cy,rings[r+1],rings[r],a0,a1)}" fill="${cols[((i*dir+r)%4+4)%4]}"/>`;}}
+    return o+`<circle cx="${cx}" cy="${cy}" r="${R*0.2}" fill="#111"/>`;};
+  let H,R,pos;
+  if(s.n===1){H=300;R=130;pos=[[330,150,1]];}
+  else if(s.n===2){H=300;R=125;pos=[[190,150,1],[470,150,-1]];}
+  else if(s.n===3){H=440;R=112;pos=[[195,127,1],[465,127,-1],[330,315,1]];}
+  else{H=470;R=105;pos=[[185,125,1],[475,125,-1],[185,345,-1],[475,345,1]];}
+  return svg(H,`<rect width="660" height="${H}" fill="#7a7a52"/>`+pos.map(p=>disk(p[0],p[1],p[2],R)).join(""));
+ },
+ see:{en:"The rings creep round, faster the moment you blink or move your gaze across the page. Stare hard at one point in a single ring and that ring stops dead. Nothing on the screen changes — this is a still picture.",
+      uk:"Кільця повзуть по колу, і швидше — щойно ви кліпнете або переведете погляд. Втупіться в одну точку одного кільця — і воно негайно спиниться. На екрані нічого не змінюється: це нерухома картинка."},
+ why:{en:"Each little sector repeats the same order of tones — black, dark blue, white, yellow. The retina answers to high contrast (black next to white) a few milliseconds faster than to low contrast. The motion detectors in your cortex compare arrival times of neighbouring signals: earlier here, later there means \"it moved that way\". The tiny involuntary jitter of your eyes, which never stops, keeps feeding them fresh signals — so the picture that never moves produces a steady stream of movement reports. Hold your gaze perfectly still and you cut off the supply.",
+      uk:"Кожен сектор повторює той самий порядок тонів: чорний, темно-синій, білий, жовтий. Сітківка відповідає на високий контраст (чорне поруч із білим) на кілька мілісекунд швидше, ніж на низький. Детектори руху в корі порівнюють час приходу сусідніх сигналів: раніше тут, пізніше там означає «рухалося туди». Крихітне мимовільне тремтіння очей, яке не припиняється ніколи, весь час підкидає їм свіжі сигнали — тож нерухома картинка породжує рівний потік повідомлень про рух. Затримайте погляд абсолютно нерухомо — і потік обірветься."},
+ rule:{en:"Motion is not seen directly. It is computed from timing differences — and timing can be faked with contrast alone.",
+       uk:"Рух не видно безпосередньо. Він обчислюється з різниці в часі — а час можна підробити самим лише контрастом."}
+},
+{
+ id:"spiral", cat:"move", fixed:1,
+ nm:{en:"Motion aftereffect (the spiral)", uk:"Післяефект руху (спіраль)"},
+ by:{en:"Robert Addams, 1834", uk:"Роберт Аддамс, 1834"},
+ st:{run:1, spd:2.2},
+ ctl:[{k:"run",t:"toggle",en:"Rotate",uk:"Обертати"},
+      {k:"spd",t:"range",min:1,max:6,step:.2,en:"Seconds per turn",uk:"Секунд на оберт",unit:" s"}],
+ fig(s){
+  let d="M330 165";
+  for(let t=0;t<=6.4*Math.PI;t+=0.08) d+=` L${pt(330+t*7.4*Math.cos(t),165+t*7.4*Math.sin(t))}`;
+  return svg(330,`<rect width="660" height="330" fill="#efefe9"/>
+   <g data-anim="spin" data-id="spiral" data-spd="${s.spd}" data-run="${s.run?1:0}">
+     <circle cx="330" cy="165" r="155" fill="#efefe9"/>
+     <path d="${d}" fill="none" stroke="#141414" stroke-width="13"/>
+   </g>
+   <circle cx="330" cy="165" r="4" fill="#d93a2b"/>`);
+ },
+ see:{en:"Fix your eyes on the red dot for about 30 seconds while the spiral turns. Then stop it — or better, look at your own hand. It swells, or shrinks, and clearly moves, while staying exactly where it is. The effect lasts a few seconds and is completely harmless.",
+      uk:"Утримуйте погляд на червоній цятці приблизно 30 секунд, поки спіраль обертається. Потім спиніть її — а ще краще подивіться на власну руку. Вона роздувається або стискається й виразно рухається, лишаючись на місці. Ефект триває кілька секунд і абсолютно нешкідливий."},
+ why:{en:"There are neurons tuned to \"inward\" motion and neurons tuned to \"outward\" motion, and what you perceive is the balance between the two teams. Thirty seconds of one direction exhausts one team. On a still image both teams should be silent, but the tired one is now quieter than the rested one — and the brain reads that imbalance as motion in the opposite direction. Addams described this in 1834 after staring at the Falls of Foyers in Scotland, which is why it is also called the waterfall illusion.",
+      uk:"Є нейрони, налаштовані на рух «усередину», і нейрони, налаштовані на рух «назовні», а сприймаєте ви баланс між двома командами. Тридцять секунд одного напрямку виснажують одну команду. На нерухомому зображенні обидві мали б мовчати, але втомлена тепер тихіша за відпочилу — і мозок читає цю нерівність як рух у протилежний бік. Аддамс описав це 1834 року, надивившись на водоспад Фойерс у Шотландії, — тому ефект також звуть ілюзією водоспаду."},
+ rule:{en:"The brain measures differences, not values. Zero signal from a tired detector is not the same as zero motion.",
+       uk:"Мозок вимірює різниці, а не значення. Нуль від утомленого детектора — це не те саме, що нуль руху."}
+},
+{
+ id:"phi", cat:"move",
+ nm:{en:"Phi phenomenon", uk:"Фі-феномен"},
+ by:{en:"Max Wertheimer, 1912", uk:"Макс Вертгеймер, 1912"},
+ st:{spd:1.2},
+ ctl:[{k:"spd",t:"range",min:.4,max:4,step:.1,en:"Seconds per lap",uk:"Секунд на коло",unit:" s"}],
+ fig(s){
+  let o="";const N=12;
+  for(let i=0;i<N;i++){const a=i*2*Math.PI/N-Math.PI/2;
+    o+=`<circle cx="${(330+120*Math.cos(a)).toFixed(1)}" cy="${(170+120*Math.sin(a)).toFixed(1)}" r="14" fill="${INK}"/>`;}
+  return svg(340,`<g data-anim="phi" data-spd="${s.spd}" data-n="${N}">${o}</g>
+   <circle cx="330" cy="170" r="3" fill="var(--sig)"/>`);
+ },
+ see:{en:"Twelve dots, none of them moving. One dot vanishes at a time — but you do not see a gap jumping, you see a hole gliding smoothly round the ring. Slow it down past about two seconds a lap and the movement collapses into simple blinking.",
+      uk:"Дванадцять цяток, жодна не рухається. Щоразу зникає одна — але ви бачите не стрибок пропуску, а діру, що плавно ковзає по колу. Уповільніть приблизно до двох секунд на коло — і рух розсиплеться на просте блимання."},
+ why:{en:"Two events close in space and in time (roughly under 200 ms) are read by the brain as one object that travelled between them. Objects in the real world do not teleport, so \"it moved\" is a better hypothesis than \"one thing died and another was born\". This is exactly why cinema exists: 24 still photographs a second are not motion, they are 24 photographs — the motion is added by you. Wertheimer's 1912 paper on this launched Gestalt psychology.",
+      uk:"Дві події, близькі в просторі й у часі (приблизно до 200 мс), читаються мозком як один предмет, що перемістився між ними. У реальному світі предмети не телепортуються, тож «воно рухалося» — краща гіпотеза, ніж «одне зникло, а інше народилося». Саме тому існує кіно: 24 нерухомі фотографії на секунду — це не рух, це 24 фотографії; рух додаєте ви. Стаття Вертгеймера 1912 року про це започаткувала гештальтпсихологію."},
+ rule:{en:"Motion is a conclusion, not a measurement. Give the brain two hints in the right rhythm and it supplies the journey between them.",
+       uk:"Рух — це висновок, а не вимір. Дайте мозкові дві підказки в правильному ритмі — і він сам домалює шлях між ними."}
+},
+{
+ id:"ouchi", cat:"move", fixed:1,
+ nm:{en:"Ouchi illusion", uk:"Ілюзія Оучі"},
+ by:{en:"Hajime Ouchi, 1977", uk:"Хадзіме Оучі, 1977"},
+ st:{r:110},
+ ctl:[{k:"r",t:"range",min:60,max:150,step:5,en:"Disc radius",uk:"Радіус диска",unit:" px"}],
+ fig(s){
+  return svg(400,`
+   <defs>
+     <pattern id="ob" width="16" height="48" patternUnits="userSpaceOnUse">
+       <rect width="16" height="48" fill="#f4f4f4"/><rect width="8" height="24" fill="#141414"/><rect x="8" y="24" width="8" height="24" fill="#141414"/></pattern>
+     <pattern id="of" width="48" height="16" patternUnits="userSpaceOnUse">
+       <rect width="48" height="16" fill="#f4f4f4"/><rect width="24" height="8" fill="#141414"/><rect x="24" y="8" width="24" height="8" fill="#141414"/></pattern>
+     <clipPath id="oc"><circle cx="330" cy="200" r="${s.r}"/></clipPath>
+   </defs>
+   <rect width="660" height="400" fill="url(#ob)"/>
+   <rect width="660" height="400" fill="url(#of)" clip-path="url(#oc)"/>`);
+ },
+ see:{en:"The central disc floats above the background and wobbles independently, as if it were a separate plate laid on top and slightly loose. Move your head, or scroll the page slowly, and it drifts. Both regions are printed in the same plane with the same two colours.",
+      uk:"Центральний диск ніби висить над тлом і хитається окремо — наче це покладена зверху й погано закріплена тарілка. Поворухніть головою або повільно прокрутіть сторінку — і він попливе. Обидві ділянки лежать в одній площині й намальовані тими самими двома кольорами."},
+ why:{en:"Elongated rectangles carry motion information only across their short axis — along their length, a shift is invisible (this is the aperture problem). The background can only report vertical motion, the disc only horizontal. When your eye or head moves even slightly, the two regions send incompatible reports, and the brain resolves the contradiction the way it does in real life: they must be different surfaces, at different depths, moving apart. So it hands you a floating plate.",
+      uk:"Витягнуті прямокутники несуть інформацію про рух лише впоперек короткої осі — уздовж довжини зсув невидимий (це «проблема апертури»). Тло здатне доповісти лише про вертикальний рух, диск — лише про горизонтальний. Коли око або голова ледь ворухнеться, дві ділянки надсилають несумісні звіти, і мозок розв'язує суперечність так само, як у житті: це різні поверхні, на різній глибині, які роз'їжджаються. І він видає вам «тарілку, що висить»."},
+ rule:{en:"When two parts of an image disagree, the brain does not report an error. It invents a world in which both are right.",
+       uk:"Коли дві частини зображення суперечать одна одній, мозок не повідомляє про помилку. Він вигадує світ, у якому обидві мають рацію."}
+}
+];
+
+/* ---------- state ---------- */
+let LANG = "uk";
+let CAT  = "size";
+const S = {};
+ILL.forEach(i => S[i.id] = Object.assign({}, i.st));
+
+/* ---------- render ---------- */
+function t(k){ return UI[LANG][k]; }
+
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.getElementById("langBtn").textContent = LANG === "en" ? "УКР" : "ENG";
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.getElementById("themeBtn").textContent = dark ? t("theme_dark") : t("theme_light");
+  document.title = t("title") + " — " + (LANG === "en" ? "Perception Lab" : "Лабораторія сприйняття");
+}
+
+function paintNav(){
+  const nav = document.getElementById("nav");
+  const items = [{id:"all", label:t("all"), n:ILL.length}]
+    .concat(CATS.map(c => ({id:c.id, label:c[LANG], n:ILL.filter(i=>i.cat===c.id).length})));
+  nav.innerHTML = items.map(c =>
+    `<button class="cat" role="tab" data-act="cat" data-cat="${c.id}" aria-selected="${CAT===c.id}">${c.label}<span>${c.n}</span></button>`
+  ).join("");
+}
+
+function figure(ill){
+  const s = S[ill.id];
+  return `<div class="stage" data-fixed="${ill.fixed?1:0}">${ill.fig(s)}</div>`;
+}
+
+function controls(ill){
+  const s = S[ill.id];
+  if(!ill.ctl || !ill.ctl.length) return "";
+  return `<div class="ctl">` + ill.ctl.map(c => {
+    if(c.t === "seg"){
+      return `<div class="ctlrow"><span>${c[LANG]}</span><span class="seg">` +
+        c.opts.map(v => `<button class="sg" data-act="seg" data-id="${ill.id}" data-k="${c.k}" data-v="${v}" aria-pressed="${s[c.k]===v}">${v}</button>`).join("") +
+        `</span></div>`;
+    }
+    if(c.t === "range"){
+      const v = s[c.k], u = c.unit || "";
+      return `<label>${c[LANG]}
+        <input type="range" data-act="set" data-id="${ill.id}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}">
+        <span class="val">${v}${u}</span></label>`;
+    }
+    return `<button class="tgl" data-act="tgl" data-id="${ill.id}" data-k="${c.k}" aria-pressed="${!!s[c.k]}">${c[LANG]}</button>`;
+  }).join("") + `</div>`;
+}
+
+function card(ill, idx){
+  const cat = CATS.find(c => c.id === ill.cat);
+  const num = cat.letter + (ILL.filter(i => i.cat === ill.cat).indexOf(ill) + 1);
+  return `<article class="card" id="c-${ill.id}">
+    <div class="hd">
+      <div class="code">${num}</div>
+      <div><h3 class="nm">${ill.nm[LANG]}</h3><p class="sub">${ill.by[LANG]}</p></div>
+    </div>
+    <div data-fig="${ill.id}">${figure(ill)}</div>
+    ${controls(ill)}
+    <div class="txt">
+      <div><h4>${t("see")}</h4><p>${ill.see[LANG]}</p></div>
+      <div><h4>${t("why")}</h4><p>${ill.why[LANG]}</p></div>
+      <div class="rule"><h4>${t("rule")}</h4><p><b>${ill.rule[LANG]}</b></p></div>
+    </div>
+  </article>`;
+}
+
+function paintMain(){
+  const list = CAT === "all" ? ILL : ILL.filter(i => i.cat === CAT);
+  document.getElementById("main").innerHTML = list.map(card).join("");
+}
+
+function paintAll(){ paintChrome(); paintNav(); paintMain(); }
+
+function refig(id){
+  const ill = ILL.find(i => i.id === id);
+  const host = document.querySelector(`[data-fig="${id}"]`);
+  if(host) host.innerHTML = figure(ill);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const a = b.dataset.act;
+  if(a === "lang"){ LANG = LANG === "en" ? "uk" : "en"; paintAll(); }
+  if(a === "theme"){
+    const r = document.documentElement;
+    r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+    paintChrome();
+  }
+  if(a === "cat"){ CAT = b.dataset.cat; paintNav(); paintMain(); }
+  if(a === "seg"){
+    S[b.dataset.id][b.dataset.k] = parseFloat(b.dataset.v);
+    b.parentNode.querySelectorAll(".sg").forEach(x => x.setAttribute("aria-pressed", x === b));
+    refig(b.dataset.id);
+  }
+  if(a === "tgl"){
+    const s = S[b.dataset.id]; s[b.dataset.k] = s[b.dataset.k] ? 0 : 1;
+    b.setAttribute("aria-pressed", !!s[b.dataset.k]);
+    refig(b.dataset.id);
+  }
+});
+
+document.addEventListener("input", e => {
+  const el = e.target.closest('[data-act="set"]'); if(!el) return;
+  const id = el.dataset.id, k = el.dataset.k;
+  S[id][k] = parseFloat(el.value);
+  const ill = ILL.find(i => i.id === id);
+  const c = ill.ctl.find(x => x.k === k);
+  el.parentNode.querySelector(".val").textContent = el.value + (c.unit || "");
+  refig(id);
+});
+
+/* single animation loop for spiral and phi — survives re-renders and reduced-motion settings */
+const PH = {};
+function tick(now){
+  document.querySelectorAll('[data-anim="spin"]').forEach(el=>{
+    const id = el.dataset.id, spd = (+el.dataset.spd)*1000, run = el.dataset.run === "1";
+    if(!(id in PH)) PH[id] = {a:0, last:now};
+    const ph = PH[id];
+    if(run) ph.a = (ph.a + (now - ph.last)/spd*360) % 360;
+    ph.last = now;
+    el.setAttribute("transform", `rotate(${ph.a.toFixed(2)} 330 165)`);
+  });
+  document.querySelectorAll('[data-anim="phi"]').forEach(g=>{
+    const spd = (+g.dataset.spd)*1000, N = +g.dataset.n;
+    const idx = Math.floor((now % spd)/spd*N);
+    let i = 0;
+    for(const c of g.children){ c.setAttribute("opacity", i===idx ? 0 : 1); i++; }
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+paintAll();
+</script>
+</body>
+</html>
