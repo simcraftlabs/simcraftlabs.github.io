@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Передача теплоти · Heat transfer</title>
+<style>
+/* ── Тема: світла за замовчуванням, темна — за системою або кнопкою ◐ ── */
+:root{--bg:#f4f6fb;--card:#fff;--tx:#18202e;--mut:#5a6578;--ac:#2563eb;--ac2:#e11d48;--ln:#cfd6e2;--ok:#15803d;
+  --scene:#eef2f8;--wall:#64748b;color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1520;--card:#182131;--tx:#e8edf6;--mut:#9aa7bd;--ac:#60a5fa;--ac2:#fb7185;--ln:#33415a;--ok:#4ade80;--scene:#121a28;--wall:#8b9ab3;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1520;--card:#182131;--tx:#e8edf6;--mut:#9aa7bd;--ac:#60a5fa;--ac2:#fb7185;--ln:#33415a;--ok:#4ade80;--scene:#121a28;--wall:#8b9ab3;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:12px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:1.25rem;margin:0}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.on,button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.tabs button{flex:1 1 160px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.pane{display:none}.pane.show{display:block}
+.g{display:grid;grid-template-columns:1fr 300px;gap:12px}
+@media(max-width:800px){.g{grid-template-columns:1fr}}
+canvas{width:100%;display:block;background:var(--card);border:1px solid var(--ln);border-radius:12px;margin-bottom:8px}
+.ct{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px}.row button{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 40%;padding:6px 8px}
+label{display:block;font-size:.92rem}
+input[type=range]{width:100%}
+.tg label{display:inline-block;margin-right:12px}
+.ro{border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font-size:.95rem}
+.ro b{color:var(--ac)}
+.fm{font-size:.85rem;color:var(--mut);margin:0}
+h2{font-size:1.05rem;margin:.2rem 0 .4rem}
+.th2 p,.th2 li{margin:.25rem 0}
+.k{background:var(--bg);border-left:4px solid var(--ac);padding:6px 10px;border-radius:6px;margin:6px 0}
+.info{margin-top:12px}.info p{margin:.3rem 0}
+.sub{font-size:.85rem;color:var(--mut);margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="w">
+<header><h1 data-i="title"></h1>
+<div><button data-act="lang" id="lg">EN</button> <button data-act="theme">◐</button></div></header>
+
+<div class="tabs">
+  <button data-t="p0" class="on" data-i="t0"></button>
+  <button data-t="p1" data-i="t1"></button>
+  <button data-t="p2" data-i="t2"></button>
+  <button data-t="p3" data-i="t3"></button>
+</div>
+
+<!-- ═══ 1. ВИДИ ТЕПЛОПЕРЕДАЧІ (теорія) ═══ -->
+<section id="p0" class="pane show card th2" data-ih="theory"></section>
+
+<!-- ═══ 2. ТЕПЛОПРОВІДНІСТЬ ═══ -->
+<section id="p1" class="pane">
+ <div class="g">
+  <div><canvas id="cvCond" style="height:190px"></canvas><canvas id="cvCondG" style="height:210px"></canvas></div>
+  <div class="ct card">
+   <div class="row"><button class="pri" data-act="go" data-sim="cond"></button><button data-act="reset" data-sim="cond" data-i="reset"></button></div>
+   <label><span data-i="heaterT"></span>: <b id="vCondTh"></b><input type="range" data-k="condTh" min="100" max="500" step="10" value="300"></label>
+   <div><div class="sub" data-i="mat"></div>
+    <div class="seg">
+     <button data-mat="3" class="on" data-i="m3"></button><button data-mat="2" data-i="m2"></button>
+     <button data-mat="1" data-i="m1"></button><button data-mat="0" data-i="m0"></button>
+    </div></div>
+   <div class="ro"><span data-i="tNear"></span>: <b id="rC0"></b><br><span data-i="tMid"></span>: <b id="rC1"></b><br><span data-i="tFar"></span>: <b id="rC2"></b><br><span data-i="time"></span>: <b id="rCt"></b></div>
+   <div class="tg"><label><input type="checkbox" data-c="atoms" checked> <span data-i="cAtoms"></span></label><label><input type="checkbox" data-c="graph" checked> <span data-i="cGraph"></span></label></div>
+  </div>
+ </div>
+ <div class="card info" data-ih="infoCond"></div>
+</section>
+
+<!-- ═══ 3. КОНВЕКЦІЯ ═══ -->
+<section id="p2" class="pane">
+ <div class="g">
+  <div><canvas id="cvConv" style="height:380px"></canvas></div>
+  <div class="ct card">
+   <div class="seg"><button data-mode="natural" class="on" data-i="natural"></button><button data-mode="forced" data-i="forced"></button></div>
+   <div class="row"><button class="pri" data-act="go" data-sim="conv"></button><button data-act="reset" data-sim="conv" data-i="reset"></button></div>
+   <div id="natCtl">
+    <div class="sub" data-i="medium"></div>
+    <div class="seg" style="margin-bottom:8px"><button data-med="water" class="on" data-i="water"></button><button data-med="air" data-i="air"></button></div>
+    <label><span data-i="power"></span>: <b id="vPow"></b><input type="range" data-k="natPower" min="20" max="100" step="5" value="60"></label>
+   </div>
+   <div id="forCtl" style="display:none">
+    <label><span data-i="fanSpeed"></span>: <b id="vFan"></b><input type="range" data-k="fanSpeed" min="10" max="100" step="5" value="50"></label>
+    <label><span data-i="heaterT"></span>: <b id="vFanT"></b><input type="range" data-k="fanTemp" min="30" max="80" step="5" value="60"></label>
+   </div>
+   <div class="ro"><span id="lT1"></span>: <b id="rT1"></b><br><span id="lT2"></span>: <b id="rT2"></b></div>
+   <div class="tg"><label><input type="checkbox" data-c="arrows" checked> <span data-i="cArrows"></span></label><label><input type="checkbox" data-c="probes" checked> <span data-i="cProbes"></span></label></div>
+   <p class="fm" data-i="convNote"></p>
+  </div>
+ </div>
+ <div class="card info" id="infoConv"></div>
+</section>
+
+<!-- ═══ 4. ВИПРОМІНЮВАННЯ ═══ -->
+<section id="p3" class="pane">
+ <div class="g">
+  <div><canvas id="cvRad" style="height:360px"></canvas></div>
+  <div class="ct card">
+   <div class="row"><button class="pri" data-act="go" data-sim="rad"></button><button data-act="reset" data-sim="rad" data-i="reset"></button></div>
+   <label><span data-i="lampT"></span>: <b id="vLamp"></b><input type="range" data-k="lampT" min="200" max="800" step="20" value="500"></label>
+   <label><span data-i="dist"></span>: <b id="vDist"></b><input type="range" data-k="dist" min="0" max="100" step="5" value="40"></label>
+   <div class="ro"><span data-i="dark"></span>: <b id="rDark"></b><br><span data-i="light"></span>: <b id="rLight"></b></div>
+   <div class="tg"><label><input type="checkbox" data-c="rays" checked> <span data-i="cRays"></span></label></div>
+  </div>
+ </div>
+ <div class="card info" data-ih="infoRad"></div>
+</section>
+</div>
+
+<script>
+/* =====================================================================
+   ПЕРЕКЛАДИ. data-i → textContent, data-ih → innerHTML (є <b>)
+   ===================================================================== */
+const L={uk:{
+title:"Передача теплоти",t0:"1. Види теплопередачі",t1:"2. Теплопровідність",t2:"3. Конвекція",t3:"4. Випромінювання",
+start:"▶ Пуск",pause:"⏸ Пауза",reset:"⟲ Спочатку",time:"Час",u_s:"с",
+heaterT:"Температура нагрівача",mat:"Матеріал стрижня",m0:"Скло",m1:"Залізо",m2:"Алюміній",m3:"Мідь",
+tNear:"Біля нагрівача",tMid:"Посередині",tFar:"Далекий кінець",cAtoms:"Частинки",cGraph:"Графік",
+heater:"нагрівач",xAxis:"відстань від нагрівача →",lam:" Вт/(м·К)",
+natural:"Природна",forced:"Примусова",medium:"Середовище",water:"Вода",air:"Повітря",
+power:"Потужність нагрівача",fanSpeed:"Швидкість вентилятора",cArrows:"Стрілки потоку",cProbes:"Датчики",
+convNote:"Датчики показують спрощену модель: як змінюється температура, а не точне вимірювання.",
+pBot:"T₁ внизу",pTop:"T₂ вгорі",pFloor:"T₁ біля підлоги",pCeil:"T₂ під стелею",room:"Кімната (переріз)",
+lampT:"Температура нитки лампи",dist:"Відстань до пластин",dark:"Чорна пластина",light:"Біла пластина",cRays:"Промені",
+blackL:"чорна",whiteL:"біла",vacuum:"Промені не потребують речовини — так тепло Сонця долітає до Землі",
+theory:`<h2>Як передається теплота</h2>
+<p>Теплота завжди переходить від <b>теплішого</b> тіла до <b>холоднішого</b>. Є три способи теплопередачі.</p>
+<div class="k"><b>Теплопровідність</b> — частинки передають енергію сусіднім частинкам. Сама речовина не переміщується. Так нагрівається ручка ложки в гарячому чаї.</div>
+<div class="k"><b>Конвекція</b> — теплоту переносять потоки рідини або газу. Тепла речовина піднімається, холодна опускається. Так нагрівається вода в каструлі й повітря в кімнаті.</div>
+<div class="k"><b>Випромінювання</b> — теплоту переносять невидимі (інфрачервоні) промені. Речовина не потрібна: так тепло Сонця проходить крізь порожнечу космосу.</div>
+<p><b>Добрі провідники тепла</b> — метали. <b>Погані (теплоізолятори)</b> — скло, дерево, пластмаса, повітря, вата.</p>
+<p>Конвекція можлива лише в рідинах і газах. У твердих тілах її немає.</p>
+<p>Відкрийте вкладки 2–4: що змінюється, коли змінюєте матеріал, середовище, колір поверхні?</p>`,
+infoCond:`<p><b>Що бачимо.</b> Стрижень нагрівається поступово — від нагрівача до далекого кінця. Частинки біля нагрівача коливаються сильніше.</p>
+<p><b>Чому.</b> Частинки, що коливаються сильніше, передають енергію сусіднім. Сама речовина не рухається. Водночас стрижень віддає трохи тепла повітрю.</p>
+<p><b>Правило.</b> Мідь і алюміній швидко проводять тепло — далекий кінець стає майже таким гарячим, як нагрівач. Скло — теплоізолятор: далекий кінець лишається холодним. Тому ручки каструль роблять із пластмаси чи дерева.</p>`,
+infoNat:`<p><b>Що бачимо.</b> Над нагрівачем тепла речовина піднімається, вгорі розходиться в сторони, охолоджується й опускається вздовж стінок. Утворюються два кільця потоків.</p>
+<p><b>Чому.</b> Під час нагрівання рідина чи газ розширюється і стає легшою. Легша тепла речовина спливає, а важча холодна займає її місце.</p>
+<p><b>Правило.</b> Рідини й гази нагрівають знизу, а охолоджують зверху. Тому батареї ставлять біля підлоги, а морозильну камеру — вгорі холодильника.</p>`,
+infoFor:`<p><b>Що бачимо.</b> Вентилятор гонить тепле повітря по кімнаті. Під стелею тепліше, ніж біля підлоги.</p>
+<p><b>Чому.</b> Тепле повітря легше і збирається вгорі. Вентилятор перемішує повітря, тому різниця температур зменшується.</p>
+<p><b>Правило.</b> Примусова конвекція (вентилятор, насос) переносить тепло швидше й рівномірніше, ніж природна. Приклади: тепловентилятор, кулер комп'ютера, система охолодження двигуна.</p>`,
+infoRad:`<p><b>Що бачимо.</b> Від лампи на всі боки летять промені. Чорна пластина їх поглинає й нагрівається сильно. Біла здебільшого відбиває й нагрівається слабко.</p>
+<p><b>Чому.</b> Кожне нагріте тіло випромінює невидимі (інфрачервоні) промені. Чим гарячіше тіло, тим сильніше воно випромінює. Що далі від лампи, то менше променів потрапляє на пластину.</p>
+<p><b>Правило.</b> Темні поверхні добре поглинають випромінювання, світлі — відбивають. Тому влітку носять світлий одяг, а сонячні колектори фарбують у чорний колір.</p>`},
+en:{
+title:"Heat transfer",t0:"1. Types of heat transfer",t1:"2. Conduction",t2:"3. Convection",t3:"4. Radiation",
+start:"▶ Start",pause:"⏸ Pause",reset:"⟲ Reset",time:"Time",u_s:"s",
+heaterT:"Heater temperature",mat:"Rod material",m0:"Glass",m1:"Iron",m2:"Aluminium",m3:"Copper",
+tNear:"Near the heater",tMid:"Middle",tFar:"Far end",cAtoms:"Particles",cGraph:"Graph",
+heater:"heater",xAxis:"distance from heater →",lam:" W/(m·K)",
+natural:"Natural",forced:"Forced",medium:"Medium",water:"Water",air:"Air",
+power:"Heater power",fanSpeed:"Fan speed",cArrows:"Flow arrows",cProbes:"Sensors",
+convNote:"The sensors show a simplified model: how temperature changes, not an exact measurement.",
+pBot:"T₁ bottom",pTop:"T₂ top",pFloor:"T₁ near floor",pCeil:"T₂ under ceiling",room:"Room (cross-section)",
+lampT:"Lamp filament temperature",dist:"Distance to plates",dark:"Black plate",light:"White plate",cRays:"Rays",
+blackL:"black",whiteL:"white",vacuum:"Rays need no matter — this is how the Sun's heat reaches Earth",
+theory:`<h2>How heat is transferred</h2>
+<p>Heat always passes from a <b>warmer</b> body to a <b>colder</b> one. There are three ways of heat transfer.</p>
+<div class="k"><b>Conduction</b> — particles pass energy to neighbouring particles. The substance itself does not move. This is how a spoon handle heats up in hot tea.</div>
+<div class="k"><b>Convection</b> — heat is carried by flows of liquid or gas. Warm matter rises, cold matter sinks. This is how water heats in a pot and air in a room.</div>
+<div class="k"><b>Radiation</b> — heat is carried by invisible (infrared) rays. No matter is needed: this is how the Sun's heat crosses empty space.</div>
+<p><b>Good heat conductors</b> are metals. <b>Poor ones (insulators)</b> are glass, wood, plastic, air, cotton wool.</p>
+<p>Convection is possible only in liquids and gases, not in solids.</p>
+<p>Open tabs 2–4: what changes when you change the material, the medium, the surface colour?</p>`,
+infoCond:`<p><b>What we see.</b> The rod heats up gradually — from the heater to the far end. Particles near the heater vibrate more.</p>
+<p><b>Why.</b> Strongly vibrating particles pass energy to their neighbours. The substance itself does not move. Meanwhile the rod gives a little heat to the air.</p>
+<p><b>Rule.</b> Copper and aluminium conduct heat fast — the far end becomes almost as hot as the heater. Glass is an insulator: its far end stays cold. That is why pan handles are made of plastic or wood.</p>`,
+infoNat:`<p><b>What we see.</b> Above the heater warm matter rises, spreads sideways at the top, cools and sinks along the walls. Two flow loops form.</p>
+<p><b>Why.</b> When heated, a liquid or gas expands and becomes lighter. The lighter warm matter floats up and the heavier cold matter takes its place.</p>
+<p><b>Rule.</b> Liquids and gases are heated from below and cooled from above. That is why radiators are placed near the floor and the freezer at the top of a fridge.</p>`,
+infoFor:`<p><b>What we see.</b> The fan drives warm air around the room. It is warmer under the ceiling than near the floor.</p>
+<p><b>Why.</b> Warm air is lighter and collects at the top. The fan mixes the air, so the temperature difference becomes smaller.</p>
+<p><b>Rule.</b> Forced convection (a fan, a pump) carries heat faster and more evenly than natural convection. Examples: a fan heater, a computer cooler, an engine cooling system.</p>`,
+infoRad:`<p><b>What we see.</b> Rays fly from the lamp in all directions. The black plate absorbs them and heats up strongly. The white plate mostly reflects them and heats up only a little.</p>
+<p><b>Why.</b> Every heated body emits invisible (infrared) rays. The hotter the body, the stronger it radiates. The farther from the lamp, the fewer rays reach the plate.</p>
+<p><b>Rule.</b> Dark surfaces absorb radiation well, light ones reflect it. That is why people wear light clothes in summer and solar collectors are painted black.</p>`}};
+let lang='uk';
+const tr=k=>L[lang][k];
+
+/* =====================================================================
+   СПІЛЬНІ ДОПОМІЖНІ ФУНКЦІЇ
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const C=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const FONT=(px,w)=>(w||600)+' '+px+'px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+
+// Підготовка canvas: внутрішній буфер у фізичних пікселях (чіткість на HiDPI),
+// координати малювання — у CSS-пікселях. Розміри беремо з самого canvas,
+// тому пропорції не спотворюються (коло лишається колом).
+function fit(c){
+  const d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext('2d'); x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h);
+  return [x,w,h];
+}
+
+// Колір за температурою: синій (холодно) → бурштиновий → червоний (гаряче).
+// Ці кольори добре видно і на світлому, і на темному фоні.
+const STOPS=[[47,111,222],[217,119,6],[220,38,38]];
+function tcol(t,tmin,tmax){
+  const f=clamp((t-tmin)/Math.max(tmax-tmin,1),0,1)*2, i=Math.min(1,Math.floor(f)), u=f-i;
+  const a=STOPS[i], b=STOPS[i+1];
+  return `rgb(${Math.round(lerp(a[0],b[0],u))},${Math.round(lerp(a[1],b[1],u))},${Math.round(lerp(a[2],b[2],u))})`;
+}
+
+function arrow(c,x1,y1,x2,y2){
+  const a=Math.atan2(y2-y1,x2-x1), h=7;
+  c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2);
+  c.lineTo(x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45));
+  c.moveTo(x2,y2); c.lineTo(x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45)); c.stroke();
+}
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+
+// Перемикачі видимості (чекбокси data-c)
+const show={atoms:true,graph:true,arrows:true,probes:true,rays:true};
+
+/* =====================================================================
+   2. ТЕПЛОПРОВІДНІСТЬ
+   Модель: 1D рівняння теплопровідності з невеликими втратами в повітря
+     dT/dt = D·∂²T/∂x² − β·(T − 20)
+   Лівий кінець = температура нагрівача; правий кінець ВІЛЬНИЙ (теплоізольований
+   торець), тому стрижень справді прогрівається до кінця.
+   D пропорційний табличній λ. Час стиснутий: мідь ≈ 20 с, залізо ≈ 1,5 хв.
+   Скло: далекий кінець майже не гріється — це реальна властивість ізолятора.
+   ===================================================================== */
+const MAT_LAMBDA=[1.05,50,237,401];      // скло, залізо, алюміній, мідь — Вт/(м·К)
+const N=60;                              // кількість ділянок стрижня
+const D_CU=1/10;                         // коефіцієнт для міді (довжина стрижня = 1)
+const BETA=0.1/10;                       // втрати тепла в повітря, 1/с
+const cond={run:false,t:0,Th:300,mat:3,T:new Array(N+1).fill(20)};
+
+function condReset(){cond.run=false;cond.t=0;cond.T.fill(20);syncButtons()}
+
+function condStep(dt){
+  const D=D_CU*MAT_LAMBDA[cond.mat]/401, dx=1/N;
+  // Кількість підкроків для стійкості явної схеми (r ≤ 0.4)
+  const r=D*dt/(dx*dx), n=Math.max(1,Math.ceil(r/0.4)), h=dt/n, k=D*h/(dx*dx);
+  const T=cond.T, nx=new Array(N+1);
+  for(let s=0;s<n;s++){
+    T[0]=cond.Th;
+    for(let i=1;i<N;i++) nx[i]=T[i]+k*(T[i-1]-2*T[i]+T[i+1])-BETA*h*(T[i]-20);
+    nx[N]=T[N]+k*2*(T[N-1]-T[N])-BETA*h*(T[N]-20);   // ізольований торець
+    for(let i=1;i<=N;i++) T[i]=nx[i];
+  }
+  T[0]=cond.Th;
+}
+
+function drawCond(){
+  // ── Сцена: нагрівач + стрижень ──
+  const [c,w,h]=fit($('#cvCond'));
+  const mut=C('--mut'), tx=C('--tx'), ln=C('--ln');
+  const heatW=58, x0=16+heatW, x1=w-18, rodW=x1-x0, rodH=46, cy=h/2+4;
+  const T=cond.T, Th=cond.Th, on=cond.run||cond.t>0;
+
+  // Нагрівач: сірий, поки не ввімкнули; червоний — коли працює
+  rrect(c,16,cy-38,heatW,76,8);
+  c.fillStyle=on?'#dc2626':ln; c.fill();
+  c.strokeStyle=C('--wall'); c.lineWidth=1.5; c.stroke();
+  c.fillStyle=on?'#fff':tx; c.font=FONT(14); c.textAlign='center';
+  c.fillText(Th+'°C',16+heatW/2,cy+5);
+  c.fillStyle=mut; c.font=FONT(13,500);
+  c.fillText(tr('heater'),16+heatW/2,cy+58);
+
+  // Стрижень — кольорова смуга за температурою ділянок
+  const segW=rodW/N, tmax=Math.max(Th,100);
+  for(let i=0;i<N;i++){
+    c.fillStyle=tcol((T[i]+T[i+1])/2,20,tmax);
+    c.fillRect(x0+i*segW,cy-rodH/2,segW+1,rodH);
+  }
+  c.strokeStyle=ln; c.lineWidth=1.5; c.strokeRect(x0,cy-rodH/2,rodW,rodH);
+
+  // Частинки: амплітуда коливань ∝ температурі ділянки
+  if(show.atoms){
+    const cols=Math.max(8,Math.floor(rodW/26)), tt=performance.now()/1000;
+    for(let j=0;j<cols;j++)for(let r=0;r<2;r++){
+      const f=(j+.5)/cols, Ti=T[Math.round(f*N)], amp=clamp((Ti-20)/(tmax-20),0,1)*6;
+      const ph=tt*14+j*1.7+r*2.3;
+      const ax=x0+f*rodW+Math.sin(ph*1.3)*amp*.5, ay=cy+(r?10:-10)+Math.sin(ph)*amp;
+      c.beginPath(); c.arc(ax,ay,4,0,7); c.fillStyle='rgba(255,255,255,.9)'; c.fill();
+      c.strokeStyle='rgba(0,0,0,.35)'; c.lineWidth=1; c.stroke();
+    }
+  }
+
+  // Підписи температур над стрижнем: біля нагрівача, посередині, на кінці
+  c.font=FONT(15); c.textAlign='center';
+  [[2,x0+24],[N/2,x0+rodW/2],[N,x1-24]].forEach(([i,x])=>{
+    c.fillStyle=tcol(T[i],20,tmax); c.fillText(Math.round(T[i])+'°C',x,cy-rodH/2-12);
+  });
+  c.fillStyle=mut; c.font=FONT(13,500);
+  c.fillText(tr('m'+cond.mat)+' · λ = '+MAT_LAMBDA[cond.mat]+tr('lam'),x0+rodW/2,cy+rodH/2+22);
+
+  // ── Графік T(x) ──
+  const gc=$('#cvCondG'); gc.style.display=show.graph?'':'none';
+  if(!show.graph) return;
+  const [g,gw,gh]=fit(gc);
+  const pl=52, pr=14, pt=26, pb=30, W2=gw-pl-pr, H2=gh-pt-pb;
+  const ymax=Math.ceil(tmax/100)*100;
+  g.strokeStyle=ln; g.lineWidth=1; g.font=FONT(12,500); g.fillStyle=mut; g.textAlign='right';
+  for(let k=0;k<=4;k++){
+    const v=ymax*k/4, y=pt+H2-H2*v/ymax;
+    g.beginPath(); g.moveTo(pl,y); g.lineTo(pl+W2,y); g.stroke();
+    g.fillText(v+'°',pl-6,y+4);
+  }
+  g.fillText(tr('xAxis'),pl+W2,gh-8);
+  g.textAlign='left'; g.fillStyle=tx; g.font=FONT(14); g.fillText('T, °C',8,16);
+  g.strokeStyle=C('--ac'); g.lineWidth=2.5; g.beginPath();
+  for(let i=0;i<=N;i++){const x=pl+W2*i/N, y=pt+H2-H2*T[i]/ymax; i?g.lineTo(x,y):g.moveTo(x,y)}
+  g.stroke();
+}
+
+/* =====================================================================
+   3. КОНВЕКЦІЯ
+   Частинки рухаються в заданому бездивергентному полі швидкостей
+   (div v = 0 — частинки не збиваються в купи), інтегрування — RK2.
+   Температура частинки — лише колір. Датчики T₁/T₂ — плавна дидактична модель.
+   ===================================================================== */
+const conv={run:false,mode:'natural',med:'water',power:60,fan:50,fanT:60,t1:20,t2:20,parts:[],w:0,h:0};
+const VP=26, VB=40;   // відступи посудини: зверху/з боків і знизу (місце для нагрівача)
+const RP=14;          // відступ стін кімнати
+
+function convInit(w,h){
+  conv.w=w; conv.h=h; conv.parts=[];
+  const nat=conv.mode==='natural';
+  const xa=nat?VP:RP, xb=w-(nat?VP:RP), ya=nat?VP:RP, yb=h-(nat?VB:RP);
+  for(let i=0;i<220;i++) conv.parts.push({x:xa+Math.random()*(xb-xa),y:ya+Math.random()*(yb-ya),vx:0,vy:0,T:20});
+}
+function convReset(){conv.run=false;conv.t1=20;conv.t2=20;conv.w=0;syncButtons()}
+
+// Природна: два кільця, підйом по центру над нагрівачем, опускання біля стінок
+function fieldNat(px,py,w,h,p){
+  const iW=w-2*VP, iH=h-VP-VB, nx=clamp((px-VP)/iW,0,1), ny=clamp((py-VP)/iH,0,1), A=1.5*p;
+  return {vx:-A*Math.sin(2*Math.PI*nx)*Math.cos(Math.PI*ny)*1.4,
+          vy: 2*A*Math.cos(2*Math.PI*nx)*Math.sin(Math.PI*ny)*1.1};
+}
+// Примусова: одне кільце по кімнаті — вгору біля обігрівача (ліва стіна), вниз біля вікна
+function fieldFor(px,py,w,h,s){
+  const iW=w-2*RP, iH=h-2*RP, nx=clamp((px-RP)/iW,0,1), ny=clamp((py-RP)/iH,0,1), B=2.6*s;
+  return {vx: B*Math.sin(Math.PI*nx)*Math.cos(Math.PI*ny)*1.4,
+          vy:-B*Math.cos(Math.PI*nx)*Math.sin(Math.PI*ny)*1.1};
+}
+
+function convStep(w,h,k){   // k — скільки «кадрів по 1/60 с» минуло
+  const nat=conv.mode==='natural', water=conv.med==='water';
+  const p=conv.power/100, s=conv.fan/100;
+  const tHot=nat?20+p*(water?80:120):conv.fanT;
+  const spd=nat?(water?.55:.9):.9;
+  const xa=nat?VP:RP, xb=w-(nat?VP:RP), ya=nat?VP:RP, yb=h-(nat?VB:RP), iH=yb-ya;
+  const field=(x,y)=>nat?fieldNat(x,y,w,h,p):fieldFor(x,y,w,h,s);
+  for(const q of conv.parts){
+    // ── Нагрів / охолодження частинки ──
+    const dep=(q.y-ya)/iH;                        // 0 — верх, 1 — низ
+    if(nat){
+      const hr=water?.06:.04, cr=water?.03:.02, dc=Math.abs(q.x-w/2)/(w*.14);
+      if(dep>.72&&dc<1) q.T=lerp(q.T,tHot,clamp(hr*p*clamp(1-dc*.7,.3,1)*k,0,1));
+      else if(dep<.2) q.T=lerp(q.T,20,clamp(cr*k,0,1));
+      else{const wf=1-clamp(Math.min(q.x-xa,xb-q.x)/40,0,1); q.T=lerp(q.T,20,clamp(cr*.5*wf*k,0,1))}
+    }else{
+      const d=Math.hypot(q.x-(RP+34),q.y-(h-RP-50));
+      if(d<90) q.T=lerp(q.T,tHot,clamp(.1*(1-d/90)*(.4+.6*s)*k,0,1));
+      if((q.x-xa)/(xb-xa)>.85) q.T=lerp(q.T,20,clamp(.03*k,0,1));
+      q.T=lerp(q.T,20,clamp(.004*k,0,1));
+    }
+    // ── Рух: середня точка (RK2) + невеликий випадковий рух ──
+    const v1=field(q.x,q.y), m=spd*k;
+    const v2=field(q.x+v1.vx*m*.5,q.y+v1.vy*m*.5);
+    q.vx=v2.vx+(Math.random()-.5)*.3; q.vy=v2.vy+(Math.random()-.5)*.3;
+    q.x=clamp(q.x+q.vx*m,xa+4,xb-4); q.y=clamp(q.y+q.vy*m,ya+4,yb-4);
+  }
+  // ── Датчики: плавне наближення до цільових значень ──
+  if(nat){
+    const target1=20+(tHot-20)*.85, target2=20+(tHot-20)*.55, rate=(water?.004:.008)*k;
+    conv.t1+=(target1-conv.t1)*rate;
+    conv.t2+=(Math.max(Math.min(target2,conv.t1-6),20)-conv.t2)*rate*.55;
+  }else{
+    const mix=.35+.45*s, target2=20+(tHot-20)*.7, target1=20+(tHot-20)*.7*mix, rate=.005*(.4+s*1.2)*k;
+    conv.t2+=(target2-conv.t2)*rate;                                // стеля гріється першою
+    conv.t1+=(Math.max(Math.min(target1,conv.t2-3),20)-conv.t1)*rate*.7;
+  }
+}
+
+function probe(c,x,y,label,col){
+  c.save(); c.strokeStyle=col; c.lineWidth=2; c.setLineDash([4,4]);
+  c.beginPath(); c.arc(x,y,16,0,7); c.stroke(); c.setLineDash([]);
+  c.fillStyle=col; c.font=FONT(15,700); c.textAlign='left'; c.fillText(label,x+22,y+5); c.restore();
+}
+
+function drawConv(){
+  const [c,w,h]=fit($('#cvConv'));
+  if(conv.w!==w||conv.h!==h) convInit(w,h);
+  const nat=conv.mode==='natural', water=conv.med==='water';
+  const p=conv.power/100, s=conv.fan/100;
+  const tHot=nat?20+p*(water?80:120):conv.fanT;
+  const wall=C('--wall'), mut=C('--mut'), on=conv.run||conv.t1>20.5;
+
+  if(nat){
+    // Посудина (відкрита зверху)
+    c.fillStyle=water?'rgba(59,130,246,.10)':C('--scene');
+    c.fillRect(VP,VP,w-2*VP,h-VP-VB);
+    c.strokeStyle=wall; c.lineWidth=3;
+    c.beginPath(); c.moveTo(VP,VP-6); c.lineTo(VP,h-VB); c.lineTo(w-VP,h-VB); c.lineTo(w-VP,VP-6); c.stroke();
+    // Нагрівач — вузька смуга під центром дна
+    const hw=(w-2*VP)*.22;
+    rrect(c,w/2-hw/2,h-VB+4,hw,10,3); c.fillStyle=on?'#dc2626':C('--ln'); c.fill();
+    c.fillStyle='#dc2626'; c.font=FONT(15); c.textAlign='center';
+    c.fillText(Math.round(tHot)+'°C',w/2,h-8);
+    c.fillStyle=mut; c.font=FONT(13,500); c.textAlign='right';
+    c.fillText(tr(conv.med),w-VP-8,VP+18);
+  }else{
+    // Кімната: стіни, вікно справа (холодне), обігрівач з вентилятором зліва внизу
+    c.fillStyle=C('--scene'); c.fillRect(RP,RP,w-2*RP,h-2*RP);
+    c.strokeStyle=wall; c.lineWidth=3; c.strokeRect(RP,RP,w-2*RP,h-2*RP);
+    c.strokeStyle='#38bdf8'; c.lineWidth=6;
+    c.beginPath(); c.moveTo(w-RP,h*.25); c.lineTo(w-RP,h*.6); c.stroke();
+    const fx=RP+8, fy=h-RP-92, fw=50, fh=84;
+    rrect(c,fx,fy,fw,fh,6); c.fillStyle='#475569'; c.fill();
+    c.strokeStyle='#94a3b8'; c.lineWidth=1.5;
+    for(let i=0;i<5;i++){c.beginPath();c.moveTo(fx+5,fy+12+i*14);c.lineTo(fx+fw-5,fy+12+i*14);c.stroke()}
+    c.save(); c.translate(fx+fw/2,fy+fh/2);
+    if(conv.run) c.rotate(performance.now()/1000*12*s);
+    c.strokeStyle='#f59e0b'; c.lineWidth=4;
+    for(let b=0;b<4;b++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(0,0);c.lineTo(0,18);c.stroke()}
+    c.fillStyle='#f59e0b'; c.beginPath(); c.arc(0,0,4,0,7); c.fill(); c.restore();
+    c.fillStyle='#dc2626'; c.font=FONT(15); c.textAlign='left';
+    c.fillText(conv.fanT+'°C',fx+fw+8,fy+fh-4);
+    c.fillStyle=mut; c.font=FONT(13,500); c.textAlign='right';
+    c.fillText(tr('room'),w-RP-14,RP+20);
+  }
+
+  // Частинки
+  for(const q of conv.parts){
+    c.beginPath(); c.arc(q.x,q.y,3,0,7); c.fillStyle=tcol(q.T,20,tHot); c.fill();
+  }
+
+  // Стрілки потоку: теплий потік — червоні, холодний — сині
+  if(show.arrows&&conv.run){
+    const xa=nat?VP:RP, ya=nat?VP:RP, iW=w-2*xa, iH=h-ya-(nat?VB:RP), cols=nat?7:6, rows=5;
+    c.lineWidth=2;
+    for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
+      const px=xa+(k+.5)/cols*iW, py=ya+(r+.5)/rows*iH;
+      const v=nat?fieldNat(px,py,w,h,p):fieldFor(px,py,w,h,s), m=Math.hypot(v.vx,v.vy);
+      if(m<.15) continue;
+      const warm=nat?v.vy<0:(px-xa)/iW+(py-ya)/iH<1;
+      c.strokeStyle=warm?'rgba(220,38,38,.55)':'rgba(37,99,235,.55)';
+      arrow(c,px,py,px+v.vx/m*18,py+v.vy/m*18);
+    }
+  }
+
+  // Маркери датчиків
+  if(show.probes){
+    if(nat){const iH=h-VP-VB; probe(c,w/2,VP+iH*.8,'T₁','#dc2626'); probe(c,w/2,VP+iH*.15,'T₂','#2563eb')}
+    else{const iH=h-2*RP; probe(c,w/2,RP+iH*.85,'T₁','#2563eb'); probe(c,w/2,RP+iH*.12,'T₂','#dc2626')}
+  }
+}
+
+/* =====================================================================
+   4. ВИПРОМІНЮВАННЯ: лампа розжарювання і дві пластини (чорна, біла)
+   Потік ∝ (T/Tmax)⁴ (Стефан–Больцман), спадає з відстанню.
+   Поглинання: чорна 95 %, біла 25 % (решта променів відбивається).
+   ===================================================================== */
+const rad={run:false,lampT:500,dist:40,dark:20,light:20,rays:[]};
+function radReset(){rad.run=false;rad.dark=20;rad.light=20;rad.rays=[];syncButtons()}
+
+function radGeom(w,h){
+  const bR=38, bx=78, by=h*.44;
+  const minG=70, maxG=Math.max(minG+30,w-bx-bR-150);
+  const px=bx+bR+minG+(rad.dist/100)*(maxG-minG);
+  return {bR,bx,by,px,pw:18,ph:h*.24,dy:h*.14,ly:h*.56};
+}
+
+function radStep(w,h,k){
+  const g=radGeom(w,h), Tn=(rad.lampT-200)/600;
+  // Пластини: потік ∝ (T_K/T_Kmax)⁴, менше на більшій відстані
+  const flux=Math.pow((rad.lampT+273)/1073,4)*(1-rad.dist/100*.65);
+  const tD=20+180*flux*.95, tL=20+180*flux*.25, rate=clamp(.006*k,0,1);
+  rad.dark+=(tD-rad.dark)*rate; rad.light+=(tL-rad.light)*rate;
+  // Нові промені — віялом ±75° від поверхні колби
+  if(Math.random()<(.3+Tn*.6)*k){
+    const a=(Math.random()-.5)*Math.PI*.83, v=3+Tn*2.5;
+    rad.rays.push({x:g.bx+Math.cos(a)*(g.bR+3),y:g.by+Math.sin(a)*(g.bR+3),vx:Math.cos(a)*v,vy:Math.sin(a)*v,ref:false,life:0});
+  }
+  for(let i=rad.rays.length-1;i>=0;i--){
+    const r=rad.rays[i]; r.x+=r.vx*k; r.y+=r.vy*k;
+    const inX=r.x>g.px&&r.x<g.px+g.pw;
+    if(inX&&r.y>g.dy&&r.y<g.dy+g.ph){rad.rays.splice(i,1);continue}           // чорна — поглинає
+    if(inX&&!r.ref&&r.y>g.ly&&r.y<g.ly+g.ph){
+      if(Math.random()<.75){r.vx=-r.vx*.8;r.x=g.px-2;r.ref=true;r.life=0}       // біла — відбиває
+      else{rad.rays.splice(i,1);continue}
+    }
+    if(r.ref){r.life+=k; if(r.life>26){rad.rays.splice(i,1);continue}}       // відбиті швидко гаснуть
+    if(r.x<-10||r.x>w+10||r.y<-10||r.y>h+10) rad.rays.splice(i,1);
+  }
+  if(rad.rays.length>260) rad.rays.splice(0,rad.rays.length-260);
+}
+
+function drawRad(){
+  const [c,w,h]=fit($('#cvRad'));
+  const g=radGeom(w,h), Tn=(rad.lampT-200)/600, on=rad.run, mut=C('--mut'), wall=C('--wall');
+  const {bx,by,bR}=g;
+
+  // Світіння навколо лампи
+  if(on){
+    const gl=c.createRadialGradient(bx,by,bR*.4,bx,by,Math.max(bR*3.4,1));
+    gl.addColorStop(0,`rgba(251,191,36,${.18+Tn*.25})`); gl.addColorStop(1,'rgba(251,191,36,0)');
+    c.fillStyle=gl; c.fillRect(0,0,w,h);
+  }
+  // Дріт, цоколь, кругла колба, нитка розжарення
+  const sW=26, sH=22, sY=by-bR-sH-4;
+  c.strokeStyle=wall; c.lineWidth=3; c.beginPath(); c.moveTo(bx,0); c.lineTo(bx,sY); c.stroke();
+  c.beginPath(); c.arc(bx,by,bR,0,7);
+  c.fillStyle=on?`rgba(253,224,71,${.18+Tn*.3})`:'rgba(148,163,184,.12)'; c.fill();
+  c.strokeStyle=wall; c.lineWidth=2; c.stroke();
+  c.fillStyle='#64748b'; c.fillRect(bx-sW/2+4,sY+sH-2,sW-8,8);
+  c.fillStyle='#94a3b8'; c.fillRect(bx-sW/2,sY,sW,sH);
+  c.strokeStyle='#64748b'; c.lineWidth=2;
+  for(let i=1;i<=3;i++){c.beginPath();c.moveTo(bx-sW/2,sY+i*5.5);c.lineTo(bx+sW/2,sY+i*5.5);c.stroke()}
+  c.strokeStyle='#94a3b8'; c.lineWidth=1.5; c.beginPath();
+  c.moveTo(bx-11,by-bR+6); c.lineTo(bx-11,by); c.moveTo(bx+11,by-bR+6); c.lineTo(bx+11,by); c.stroke();
+  c.strokeStyle=!on?'#94a3b8':Tn>.65?'#fde047':Tn>.35?'#f59e0b':'#ea580c'; c.lineWidth=3; c.beginPath();
+  c.moveTo(bx-11,by); for(let i=0;i<=6;i++) c.lineTo(bx-11+i*22/6,by+(i%2?17:9)); c.lineTo(bx+11,by); c.stroke();
+  c.fillStyle='#ea580c'; c.font=FONT(15); c.textAlign='center';
+  c.fillText(rad.lampT+'°C',bx,by+bR+26);
+
+  // Промені: прямі — помаранчеві, відбиті — сині, згасають
+  if(show.rays){
+    c.lineWidth=2;
+    for(const r of rad.rays){
+      const m=Math.hypot(r.vx,r.vy)||1;
+      c.strokeStyle=r.ref?`rgba(37,99,235,${.7*clamp(1-r.life/26,0,1)})`:'rgba(234,88,12,.75)';
+      c.beginPath(); c.moveTo(r.x-r.vx/m*14,r.y-r.vy/m*14); c.lineTo(r.x,r.y); c.stroke();
+    }
+  }
+
+  // Пластини (чорна злегка червоніє при сильному нагріві)
+  const dh=clamp((rad.dark-20)/150,0,1);
+  c.fillStyle=`rgb(${Math.round(30+dh*120)},${30+Math.round(dh*10)},30)`;
+  c.fillRect(g.px,g.dy,g.pw,g.ph); c.strokeStyle=wall; c.lineWidth=1.5; c.strokeRect(g.px,g.dy,g.pw,g.ph);
+  c.fillStyle='#f8fafc'; c.fillRect(g.px,g.ly,g.pw,g.ph); c.strokeRect(g.px,g.ly,g.pw,g.ph);
+  c.textAlign='left';
+  [[g.dy,'blackL',rad.dark],[g.ly,'whiteL',rad.light]].forEach(([y,k,t])=>{
+    c.fillStyle=mut; c.font=FONT(13,500); c.fillText(tr(k),g.px+g.pw+10,y+g.ph/2-6);
+    c.fillStyle=tcol(t,20,120); c.font=FONT(17,700); c.fillText(Math.round(t)+'°C',g.px+g.pw+10,y+g.ph/2+14);
+  });
+
+  // Підказка про вакуум — внизу сцени
+  c.fillStyle=mut; c.font=FONT(13,500); c.textAlign='center';
+  c.fillText(tr('vacuum'),w/2,h-12,w-24);
+}
+
+/* =====================================================================
+   КЕРУВАННЯ: делегування подій через data-атрибути (без inline onclick)
+   ===================================================================== */
+const sims={cond:{st:cond,reset:condReset},conv:{st:conv,reset:convReset},rad:{st:rad,reset:radReset}};
+
+function syncButtons(){
+  document.querySelectorAll('[data-act="go"]').forEach(b=>b.textContent=tr(sims[b.dataset.sim].st.run?'pause':'start'));
+}
+function syncLabels(){
+  $('#vCondTh').textContent=cond.Th+' °C';
+  $('#vPow').textContent=conv.power+' %';
+  $('#vFan').textContent=conv.fan+' %';
+  $('#vFanT').textContent=conv.fanT+' °C';
+  $('#vLamp').textContent=rad.lampT+' °C';
+  $('#vDist').textContent=rad.dist+' %';
+  const nat=conv.mode==='natural';
+  $('#natCtl').style.display=nat?'':'none'; $('#forCtl').style.display=nat?'none':'';
+  $('#lT1').textContent=tr(nat?'pBot':'pFloor'); $('#lT2').textContent=tr(nat?'pTop':'pCeil');
+  $('#infoConv').innerHTML=tr(nat?'infoNat':'infoFor');
+}
+function syncReadouts(){
+  const u=' °C';
+  $('#rC0').textContent=Math.round(cond.T[2])+u;
+  $('#rC1').textContent=Math.round(cond.T[N/2])+u;
+  $('#rC2').textContent=Math.round(cond.T[N])+u;
+  $('#rCt').textContent=cond.t.toFixed(1)+' '+tr('u_s');
+  $('#rT1').textContent=Math.round(conv.t1)+u;
+  $('#rT2').textContent=Math.round(conv.t2)+u;
+  $('#rDark').textContent=Math.round(rad.dark)+u;
+  $('#rLight').textContent=Math.round(rad.light)+u;
+}
+// Позначити активну кнопку в групі-перемикачі
+const pick=b=>b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const d=b.dataset;
+  if(d.act==='go'){const s=sims[d.sim].st; s.run=!s.run; syncButtons()}
+  else if(d.act==='reset'){sims[d.sim].reset(); syncReadouts()}
+  else if(d.act==='lang'){lang=lang==='uk'?'en':'uk'; apply()}
+  else if(d.act==='theme'){const r=document.documentElement,
+    dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+    r.dataset.theme=dark?'light':'dark'}
+  else if(d.t){
+    pick(b);
+    document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.id===d.t));
+  }
+  else if(d.mat!==undefined){cond.mat=+d.mat; pick(b); condReset(); syncReadouts()}
+  else if(d.mode){conv.mode=d.mode; pick(b); convReset(); syncLabels(); syncReadouts()}
+  else if(d.med){conv.med=d.med; pick(b); convReset(); syncReadouts()}
+});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset.k; if(!k) return; const v=+e.target.value;
+  if(k==='condTh') cond.Th=v; else if(k==='natPower') conv.power=v; else if(k==='fanSpeed') conv.fan=v;
+  else if(k==='fanTemp') conv.fanT=v; else if(k==='lampT') rad.lampT=v; else if(k==='dist') rad.dist=v;
+  syncLabels();
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.c; if(k) show[k]=e.target.checked});
+
+function apply(){
+  document.documentElement.lang=lang; document.title=tr('title');
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));
+  document.querySelectorAll('[data-ih]').forEach(e=>e.innerHTML=tr(e.dataset.ih));
+  $('#lg').textContent=lang==='uk'?'EN':'UA';
+  syncButtons(); syncLabels(); syncReadouts();
+}
+
+/* =====================================================================
+   ГОЛОВНИЙ ЦИКЛ: малюється лише відкрита вкладка; час — реальний
+   ===================================================================== */
+let last=null, frameNo=0;
+function frame(now){
+  const dt=last==null?0:Math.min(.05,(now-last)/1000), k=dt*60; last=now;
+  const tab=document.querySelector('.pane.show').id;
+  if(tab==='p1'){ if(cond.run){cond.t+=dt; condStep(dt)} drawCond(); }
+  if(tab==='p2'){ if(conv.run&&conv.w) convStep(conv.w,conv.h,k); drawConv(); }
+  if(tab==='p3'){ const cv=$('#cvRad'); if(rad.run) radStep(cv.clientWidth,cv.clientHeight,k); drawRad(); }
+  if(++frameNo%15===0) syncReadouts();    // цифри — 4 рази на секунду, без мерехтіння
+  requestAnimationFrame(frame);
+}
+apply(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -134,6 +134,28 @@ window.SIMCRAFT = {
       mobile: true,
       added: "2026-11-22"
     },
+    {
+      id: "heat-transfer-8",
+      title: "Передача теплоти",
+      subject: "physics",
+      grades: [8],
+      topic: "Теплові явища",
+      type: "simulation",
+      summary: "Три способи теплопередачі в трьох дослідах: стрижні з різних матеріалів, потоки в посудині й кімнаті, чорна й біла пластини під лампою.",
+      features: [
+        "Мідь, алюміній, залізо й скло: хто швидше прогріється, видно на графіку T(x)",
+        "Природна й примусова конвекція з датчиками температури",
+        "Випромінювання: чорна пластина поглинає, біла відбиває",
+        "Картка «Що бачимо · Чому · Правило» до кожного досліду",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/HEAT-TRANSFER-8/HEAT-TRANSFER-8.html",
+      download: "archives/HEAT-TRANSFER-8.zip",
+      size: "20 КБ",
+      thumb: "assets/thumbs/heat-transfer-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
 
     /* ───── ПРИКЛАДИ (sample: true) — замініть справжніми матеріалами ───── */
     { id: "uniform-motion", sample: true, title: "Рівномірний рух", subject: "physics", grades: [7], topic: "Механічний рух", type: "simulation", motif: "motion", mobile: true, added: "2026-11-01",
