@@ -47,7 +47,7 @@ window.SIMCRAFT = {
     },
     informatics: {
       name: "Інформатика",
-      topics: ["Безпека в Інтернеті", "Алгоритми", "Кодування даних", "Комп'ютерні мережі"]
+      topics: ["Безпека в Інтернеті", "Комп'ютер і програми", "Алгоритми", "Кодування даних", "Комп'ютерна графіка", "Комп'ютерні мережі"]
     },
     logic: {
       name: "Логіка",
@@ -431,6 +431,172 @@ window.SIMCRAFT = {
       size: "19 КБ",
       thumb: "assets/thumbs/gas-laws-10.png",
       mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "clipboard-5",
+      title: "Буфер обміну",
+      subject: "informatics",
+      grades: [5, 6],
+      topic: "Комп'ютер і програми",
+      type: "simulation",
+      summary: "Що відбувається, коли натискаєте Копіювати, Вирізати й Вставити: два документи й «комірка пам'яті» між ними.",
+      features: [
+        "Простий режим: одна комірка буфера",
+        "Розширений режим: журнал скопійованого, як у Windows",
+        "Працюють Ctrl+C, Ctrl+X, Ctrl+V",
+        "Підказки до кожного кроку"
+      ],
+      open: "apps/informatics/CLIPBOARD-5/CLIPBOARD-5.html",
+      download: "archives/CLIPBOARD-5.zip",
+      size: "13 КБ",
+      thumb: "assets/thumbs/clipboard-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "two-roads-5",
+      title: "Дві дороги",
+      subject: "informatics",
+      grades: [5, 6, 7, 8],
+      topic: "Алгоритми",
+      type: "simulation",
+      summary: "Підручникова блок-схема проти того, як рішення приймають насправді: обираємо дорогу з урахуванням собаки, спеки, дощу й часу доби.",
+      features: [
+        "Блок-схема, що розростається з кожною новою умовою",
+        "Оцінка балами: кожна умова має свою вагу",
+        "Автоматичний сценарій для показу на уроці",
+        "Перша частина серії «Алгоритми прийняття рішень»"
+      ],
+      open: "apps/informatics/TWO-ROADS-5/TWO-ROADS-5.html",
+      download: "archives/TWO-ROADS-5.zip",
+      size: "13 КБ",
+      thumb: "assets/thumbs/two-roads-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "robot-road-5",
+      title: "Робот переходить дорогу",
+      subject: "informatics",
+      grades: [5, 6, 7, 8],
+      topic: "Алгоритми",
+      type: "simulation",
+      summary: "Друга частина серії: робот кілька разів на секунду вирішує, чи переходити дорогу, а його камера в туман бачить погано.",
+      features: [
+        "Дерево рішень росте від 2 до 32 гілок",
+        "Зважені бали замість «якщо–то»",
+        "Сенсори помиляються: туман, вантажівка закриває огляд",
+        "Автоматичний сценарій для показу на уроці"
+      ],
+      open: "apps/informatics/ROBOT-ROAD-5/ROBOT-ROAD-5.html",
+      download: "archives/ROBOT-ROAD-5.zip",
+      size: "21 КБ",
+      thumb: "assets/thumbs/robot-road-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "color-models-7",
+      title: "Кольорові моделі",
+      subject: "informatics",
+      grades: [7],
+      topic: "Комп'ютерна графіка",
+      type: "simulation",
+      summary: "RGB, HSL і CMYK на одному екрані: змішуйте кольори повзунками й порівнюйте, як колір утворюється на екрані й на папері.",
+      features: [
+        "Змішувач у моделях RGB, HSL і CMYK",
+        "Адитивне й субтрактивне змішування",
+        "Колірне коло й конвертер між моделями",
+        "Екран проти друку"
+      ],
+      open: "apps/informatics/COLOR-MODELS-7/COLOR-MODELS-7.html",
+      download: "archives/COLOR-MODELS-7.zip",
+      size: "18 КБ",
+      thumb: "assets/thumbs/color-models-7.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "color-on-screen-7",
+      title: "Колір на екрані",
+      subject: "informatics",
+      grades: [7],
+      topic: "Комп'ютерна графіка",
+      type: "simulation",
+      summary: "Скільки бітів потрібно на колір: від 1-бітного зображення до True Color, а також які кольори екран узагалі не може показати.",
+      features: [
+        "Глибина кольору: та сама картинка з різною кількістю бітів",
+        "Діаграма охвату CIE 1931",
+        "Палітри інтерфейсу на макеті застосунку"
+      ],
+      open: "apps/informatics/COLOR-ON-SCREEN-7/COLOR-ON-SCREEN-7.html",
+      download: "archives/COLOR-ON-SCREEN-7.zip",
+      size: "26 КБ",
+      thumb: "assets/thumbs/color-on-screen-7.png",
+      mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "rle-compression-8",
+      title: "Стиснення RLE",
+      subject: "informatics",
+      grades: [8],
+      topic: "Кодування даних",
+      type: "simulation",
+      summary: "Стиснення без втрат методом довжин серій: малюйте чорно-білу картинку й дивіться, на скільки зменшився її розмір.",
+      features: [
+        "Малювання по клітинках або пензлем",
+        "Ручне введення рядка й завантаження зображення",
+        "Розмір до й після, коефіцієнт стиснення",
+        "Порівняння з нестиснутим зображенням"
+      ],
+      open: "apps/informatics/RLE-COMPRESSION-8/RLE-COMPRESSION-8.html",
+      download: "archives/RLE-COMPRESSION-8.zip",
+      size: "16 КБ",
+      thumb: "assets/thumbs/rle-compression-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "lz77-compression-8",
+      title: "Словникове стиснення LZ77",
+      subject: "informatics",
+      grades: [8],
+      topic: "Кодування даних",
+      type: "simulation",
+      summary: "Як архіватори замінюють повтори в тексті посиланнями назад: текст перетворюється на кортежі (відстань, довжина, символ).",
+      features: [
+        "Готові приклади: abracadabra, banananabread, абракадабра",
+        "Покрокове стиснення",
+        "Розбір кожного кортежу",
+        "Декодування назад і перевірка з оригіналом"
+      ],
+      open: "apps/informatics/LZ77-COMPRESSION-8/LZ77-COMPRESSION-8.html",
+      download: "archives/LZ77-COMPRESSION-8.zip",
+      size: "9 КБ",
+      thumb: "assets/thumbs/lz77-compression-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "quadratic-algorithm-8",
+      title: "Алгоритм квадратного рівняння",
+      subject: "informatics",
+      grades: [8],
+      topic: "Алгоритми",
+      type: "simulation",
+      summary: "Чотири рівні одного алгоритму: від наївної формули до повного розв'язання з дискримінантом, лінійним випадком і комплексними коренями.",
+      features: [
+        "Блок-схема, псевдокод і пояснення для кожного рівня",
+        "Свої коефіцієнти a, b, c і покрокове виконання",
+        "Видно, як кожна умова додає гілки"
+      ],
+      open: "apps/informatics/QUADRATIC-ALGORITHM-8/QUADRATIC-ALGORITHM-8.html",
+      download: "archives/QUADRATIC-ALGORITHM-8.zip",
+      size: "19 КБ",
+      thumb: "assets/thumbs/quadratic-algorithm-8.png",
+      mobile: false,
       added: "2026-11-27"
     },
 

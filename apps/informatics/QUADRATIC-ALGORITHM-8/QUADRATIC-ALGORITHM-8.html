@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quadratic Equation Algorithm</title>
+<style>
+/* ---------- 1. Дизайн-токени ---------- */
+:root {
+  /* Палітра (темна тема) */
+  --bg:      #0f1117;   /* фон сторінки */
+  --panel:   #181c27;   /* фон панелей */
+  --card:    #1e2333;   /* фон карток і полів вводу */
+  --border:  #2a3045;   /* колір рамок */
+  --accent:  #4f7cff;   /* основний акцент (синій) */
+  --accent2: #7c4fff;   /* другий акцент (фіолетовий) */
+  --ok:      #3ecf8e;   /* успіх / коректний результат */
+  --warn:    #f59e0b;   /* попередження / умови */
+  --err:     #f56565;   /* помилка / немає розв'язків */
+  --text:    #e8eaf0;   /* основний текст */
+  --muted:   #7a8299;   /* другорядний текст */
+
+  /* Шрифти */
+  --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --sans: 'Inter', system-ui, sans-serif;
+}
+
+/* ---------- 2. База й розкладка ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Сторінка: шапка зверху + основна сітка */
+.app  { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+.main { display: grid; grid-template-columns: 290px 1fr; }
+
+header { padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.lang-switch { display: flex; gap: 4px; }
+.lang-switch button { background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 5px 11px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--sans); transition: .15s; }
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+header h1 { font-size: 16px; font-weight: 600; }
+header p  { font-size: 13px; color: var(--muted); }
+
+/* ---------- 3. Ліва панель ---------- */
+.sidebar {
+  border-right: 1px solid var(--border);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  height: calc(100vh - 49px);   /* 49px = висота шапки */
+}
+
+/* Заголовки секцій панелі */
+.slabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+/* Кнопки вибору рівня */
+.stage-btn {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  cursor: pointer;
+  color: var(--text);
+  font-family: var(--sans);
+  transition: .15s;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 5px;
+}
+.stage-btn:hover  { border-color: var(--accent); background: rgba(79,124,255,.06); }
+.stage-btn.active { border-color: var(--accent); background: rgba(79,124,255,.12); }
+
+.s-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.s-sub   { font-size: 12px; color: var(--muted); }
+
+/* Бейджі складності: низька / середня / висока / повна */
+.s-badge { font-size: 11px; padding: 2px 6px; border-radius: 20px; font-weight: 600; }
+.badge-low  { background: rgba(62,207,142,.15);  color: var(--ok);   }
+.badge-mid  { background: rgba(245,158,11,.15);  color: var(--warn); }
+.badge-high { background: rgba(245,101,101,.15); color: var(--err);  }
+.badge-full { background: rgba(124,79,255,.18);  color: #a78bfa;     }
+
+/* Введення коефіцієнтів */
+.eq-display {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.coef-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+.coef-row label {
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 14px;
+  font-family: var(--mono);
+  font-style: italic;
+}
+.coef-row input {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  outline: none;
+  transition: .15s;
+}
+.coef-row input:focus { border-color: var(--accent); }
+
+.run-btn {
+  width: 100%;
+  padding: 9px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--sans);
+}
+.run-btn:hover { background: #3a68e8; }
+
+/* Картки статистики (умови / гілки / операції / рядки) */
+.stats-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.stat-card  { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+.stat-value { font-size: 21px; font-weight: 700; font-family: var(--mono); line-height: 1; margin-bottom: 2px; }
+.stat-label { font-size: 11px; color: var(--muted); }
+
+/* Журнал трасування виконання */
+.log-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.9;
+  min-height: 56px;
+}
+/* Класи рядків логу за типом повідомлення */
+.log-info   { color: var(--muted);  }               /* ℹ проміжні обчислення   */
+.log-ok     { color: var(--ok);     }               /* ✓ пройдена перевірка    */
+.log-warn   { color: var(--warn);   }               /* ⚠ особливий випадок     */
+.log-err    { color: var(--err);    }               /* ✗ помилка / нема розв.  */
+.log-result { color: var(--accent); font-weight: 700; } /* → фінальний результат */
+
+/* ---------- 4. Права панель ---------- */
+.content { display: flex; flex-direction: column; height: calc(100vh - 49px); }
+
+.ctabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.ctab {
+  padding: 11px 18px;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-family: var(--sans);
+  transition: .15s;
+}
+.ctab:hover  { color: var(--text); }
+.ctab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.cbody { flex: 1; overflow: auto; padding: 18px 22px; }
+
+/* Пояснювальний текст рівня */
+.desc-text {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.8;
+  background: var(--card);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 13px 16px;
+}
+.desc-text strong { color: var(--text); font-weight: 600; }
+
+/* Контейнер блок-схеми (SVG прораховано заздалегідь) */
+#fc-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: auto;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+}
+#fc-wrap svg { display: block; max-width: 100%; height: auto; }
+
+/* Псевдокод з нумерацією рядків через CSS-лічильник */
+.pseudo {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.9;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 22px;
+  counter-reset: ln;
+}
+.pl { display: flex; }
+.pl::before {
+  counter-increment: ln;
+  content: counter(ln);
+  color: #3a4060;
+  min-width: 28px;
+  user-select: none;
+  font-size: 12px;
+  padding-top: 2px;
+}
+.pl .code { flex: 1; }
+/* Підсвітка синтаксису псевдокоду */
+.kw  { color: #7c4fff; }  /* ключові слова: ЯКЩО, ІНАКШЕ, ...   */
+.cmt { color: #3a4060; }  /* коментарі                          */
+.str { color: #f59e0b; }  /* рядкові літерали                   */
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div>
+      <h1 data-i18n="headerTitle">Quadratic Equation Algorithm</h1>
+      <p  data-i18n="headerSub">How each new condition complicates the algorithm</p>
+    </div>
+    <div class="lang-switch" id="lang-switch">
+      <button data-lang="en">EN</button>
+      <button data-lang="uk" class="active">UK</button>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- ЛІВА ПАНЕЛЬ -->
+    <aside class="sidebar">
+
+      <section>
+        <div class="slabel" data-i18n="lblLevel">Complexity level</div>
+        <div id="stage-list"></div>
+      </section>
+
+      <section>
+        <div class="slabel" data-i18n="lblCoef">Coefficients</div>
+        <div class="eq-display" id="eq-display">ax² + bx + c = 0</div>
+        <div class="coef-row"><label for="ia">a</label><input type="number" id="ia" value="1"  step="1"></div>
+        <div class="coef-row"><label for="ib">b</label><input type="number" id="ib" value="-5" step="1"></div>
+        <div class="coef-row"><label for="ic">c</label><input type="number" id="ic" value="6"  step="1"></div>
+        <button class="run-btn" id="run-btn" data-i18n="run">▶ Run algorithm</button>
+      </section>
+
+      <section>
+        <div class="slabel" data-i18n="lblStats">Statistics</div>
+        <div class="stats-row" id="stats"></div>
+      </section>
+
+      <section>
+        <div class="slabel" data-i18n="lblTrace">Trace</div>
+        <div class="log-box" id="log">Press "Run"</div>
+      </section>
+
+    </aside>
+
+    <!-- ПРАВА ПАНЕЛЬ -->
+    <main class="content">
+      <div class="ctabs" id="tabs">
+        <button class="ctab active" data-tab="fc"     data-i18n="tabFc">Flowchart</button>
+        <button class="ctab"        data-tab="pseudo" data-i18n="tabPseudo">Pseudocode</button>
+        <button class="ctab"        data-tab="desc"   data-i18n="tabDesc">Explanation</button>
+      </div>
+      <div class="cbody">
+        <div id="tab-fc"></div>
+        <div id="tab-pseudo" style="display:none"></div>
+        <div id="tab-desc"   style="display:none"></div>
+      </div>
+    </main>
+
+  </div>
+</div>
+<script>
+"use strict";
+const CHARTS = {"uk": ["<svg width=\"320\" height=\"554\" viewBox=\"0 0 320 554\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M160 60 L160 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 154 L160 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 248 L160 298\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 350 L160 400\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 444 L160 494\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><g><rect x=\"85\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"160\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">ПОЧАТОК</text></g><g><rect x=\"60\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"160\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Ввести a, b, c</text></g><g><rect x=\"50\" y=\"204\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"160\" y=\"226\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><rect x=\"20\" y=\"298\" width=\"280\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"160\" y=\"316\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b ± √D) / 2a</text><text x=\"160\" y=\"333\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">⚠ без перевірок</text></g><g><rect x=\"65\" y=\"400\" width=\"190\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"160\" y=\"422\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Вивести x₁, x₂</text></g><g><rect x=\"85\" y=\"494\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"160\" y=\"514\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">КІНЕЦЬ</text></g></svg>", "<svg width=\"638\" height=\"812\" viewBox=\"0 0 638 812\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M339 60 L339 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M339 154 L339 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M339 248 L339 298\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M339 362 L339 478\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"313\" y=\"411\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"326\" y=\"420\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M404 330 L533 330 L533 484\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"534\" y=\"411\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"547\" y=\"420\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M274 510 L95 510 L95 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"69\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"82\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M339 542 L339 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"313\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"326\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M533 536 L533 726 L339 726 L339 752\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M95 702 L95 726 L339 726 L339 752\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"339\" cy=\"726\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M339 702 L339 752\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><g><rect x=\"264\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"339\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">ПОЧАТОК</text></g><g><rect x=\"239\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"339\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Ввести a, b, c</text></g><g><rect x=\"229\" y=\"204\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"339\" y=\"226\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><polygon points=\"339,298 404,330 339,362 274,330\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"339\" y=\"330\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D &lt; 0 ?</text></g><g><polygon points=\"339,478 404,510 339,542 274,510\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"339\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D = 0 ?</text></g><g><rect x=\"448\" y=\"484\" width=\"170\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"533\" y=\"502\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">Немає</text><text x=\"533\" y=\"519\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">дійсних коренів</text></g><g><rect x=\"20\" y=\"658\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"95\" y=\"680\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −b / 2a</text></g><g><rect x=\"214\" y=\"658\" width=\"250\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"339\" y=\"680\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b±√D)/2a</text></g><g><rect x=\"264\" y=\"752\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"339\" y=\"772\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">КІНЕЦЬ</text></g></svg>", "<svg width=\"1070\" height=\"1000\" viewBox=\"0 0 1070 1000\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M145 60 L145 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 154 L145 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 268 L145 384\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M210 236 L687 236 L687 480\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"688\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"701\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M687 540 L687 660\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"661\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"674\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M747 510 L980 510 L980 668\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"954\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"967\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M687 720 L687 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"661\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"674\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M747 690 L881 690 L881 838\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"855\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"868\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M145 428 L145 478\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 542 L145 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M210 510 L498 510 L498 664\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"472\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"485\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M145 722 L145 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M210 690 L389 690 L389 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"363\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"376\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M687 886 L687 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"687\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M881 890 L881 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"881\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M980 712 L980 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M498 716 L498 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"498\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M389 886 L389 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"389\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M145 886 L145 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"592.5\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><g><rect x=\"70\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"145\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">ПОЧАТОК</text></g><g><rect x=\"45\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"145\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Ввести a, b, c</text></g><g><polygon points=\"145,204 210,236 145,268 80,236\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"236\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">a = 0 ?</text></g><g><polygon points=\"687,480 747,510 687,540 627,510\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"687\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">b = 0 ?</text></g><g><polygon points=\"687,660 747,690 687,720 627,690\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"687\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">c = 0 ?</text></g><g><rect x=\"612\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#160f2e\" stroke=\"#7c4fff\" stroke-width=\"1\"/><text x=\"687\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">∞ розв'язків</text></g><g><rect x=\"806\" y=\"838\" width=\"150\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"881\" y=\"856\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">Немає</text><text x=\"881\" y=\"873\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">розв'язків</text></g><g><rect x=\"910\" y=\"668\" width=\"140\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"980\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −c / b</text></g><g><rect x=\"35\" y=\"384\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"145\" y=\"406\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><polygon points=\"145,478 210,510 145,542 80,510\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D &lt; 0 ?</text></g><g><polygon points=\"145,658 210,690 145,722 80,690\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D = 0 ?</text></g><g><rect x=\"413\" y=\"664\" width=\"170\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"498\" y=\"682\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">Немає</text><text x=\"498\" y=\"699\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">дійсних коренів</text></g><g><rect x=\"314\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"389\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −b / 2a</text></g><g><rect x=\"20\" y=\"842\" width=\"250\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"145\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b±√D)/2a</text></g><g><rect x=\"517.5\" y=\"940\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"592.5\" y=\"960\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">КІНЕЦЬ</text></g></svg>", "<svg width=\"1130\" height=\"1000\" viewBox=\"0 0 1130 1000\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M145 60 L145 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 154 L145 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 268 L145 384\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M210 236 L747 236 L747 480\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"748\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"761\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M747 540 L747 660\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"721\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"734\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M807 510 L1040 510 L1040 668\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"1014\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"1027\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M747 720 L747 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"721\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"734\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M807 690 L941 690 L941 838\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"915\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"928\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M145 428 L145 478\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 542 L145 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M210 510 L528 510 L528 664\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"502\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"515\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M145 722 L145 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Ні</text><path d=\"M210 690 L389 690 L389 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"363\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"376\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Так</text><path d=\"M747 886 L747 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"747\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M941 890 L941 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"941\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M1040 712 L1040 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M528 716 L528 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"528\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M389 886 L389 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"389\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M145 886 L145 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"637.5\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><g><rect x=\"70\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"145\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">ПОЧАТОК</text></g><g><rect x=\"45\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"145\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Ввести a, b, c</text></g><g><polygon points=\"145,204 210,236 145,268 80,236\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"236\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">a = 0 ?</text></g><g><polygon points=\"747,480 807,510 747,540 687,510\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"747\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">b = 0 ?</text></g><g><polygon points=\"747,660 807,690 747,720 687,690\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"747\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">c = 0 ?</text></g><g><rect x=\"672\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#160f2e\" stroke=\"#7c4fff\" stroke-width=\"1\"/><text x=\"747\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">∞ розв'язків</text></g><g><rect x=\"866\" y=\"838\" width=\"150\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"941\" y=\"856\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">Немає</text><text x=\"941\" y=\"873\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">розв'язків</text></g><g><rect x=\"970\" y=\"668\" width=\"140\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"1040\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −c / b</text></g><g><rect x=\"35\" y=\"384\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"145\" y=\"406\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><polygon points=\"145,478 210,510 145,542 80,510\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D &lt; 0 ?</text></g><g><polygon points=\"145,658 210,690 145,722 80,690\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D = 0 ?</text></g><g><rect x=\"413\" y=\"664\" width=\"230\" height=\"52\" rx=\"8\" fill=\"#160f2e\" stroke=\"#7c4fff\" stroke-width=\"1\"/><text x=\"528\" y=\"682\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">x ← (−b ± i√|D|)/2a</text><text x=\"528\" y=\"699\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#8a7ac0\" font-family=\"Inter,system-ui,sans-serif\">Комплексні корені</text></g><g><rect x=\"314\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"389\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −b / 2a</text></g><g><rect x=\"20\" y=\"842\" width=\"250\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"145\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b±√D)/2a</text></g><g><rect x=\"562.5\" y=\"940\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"637.5\" y=\"960\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">КІНЕЦЬ</text></g></svg>"], "en": ["<svg width=\"320\" height=\"554\" viewBox=\"0 0 320 554\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M160 60 L160 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 154 L160 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 248 L160 298\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 350 L160 400\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M160 444 L160 494\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><g><rect x=\"85\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"160\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">START</text></g><g><rect x=\"60\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"160\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Input a, b, c</text></g><g><rect x=\"50\" y=\"204\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"160\" y=\"226\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><rect x=\"20\" y=\"298\" width=\"280\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"160\" y=\"316\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b ± √D) / 2a</text><text x=\"160\" y=\"333\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">⚠ no checks</text></g><g><rect x=\"65\" y=\"400\" width=\"190\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"160\" y=\"422\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Output x₁, x₂</text></g><g><rect x=\"85\" y=\"494\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"160\" y=\"514\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">END</text></g></svg>", "<svg width=\"638\" height=\"812\" viewBox=\"0 0 638 812\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M339 60 L339 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M339 154 L339 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M339 248 L339 298\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M339 362 L339 478\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"313\" y=\"411\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"326\" y=\"420\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M404 330 L533 330 L533 484\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"534\" y=\"411\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"547\" y=\"420\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M274 510 L95 510 L95 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"69\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"82\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M339 542 L339 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"313\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"326\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M533 536 L533 726 L339 726 L339 752\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M95 702 L95 726 L339 726 L339 752\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"339\" cy=\"726\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M339 702 L339 752\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><g><rect x=\"264\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"339\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">START</text></g><g><rect x=\"239\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"339\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Input a, b, c</text></g><g><rect x=\"229\" y=\"204\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"339\" y=\"226\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><polygon points=\"339,298 404,330 339,362 274,330\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"339\" y=\"330\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D &lt; 0 ?</text></g><g><polygon points=\"339,478 404,510 339,542 274,510\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"339\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D = 0 ?</text></g><g><rect x=\"448\" y=\"484\" width=\"170\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"533\" y=\"502\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">No</text><text x=\"533\" y=\"519\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">real roots</text></g><g><rect x=\"20\" y=\"658\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"95\" y=\"680\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −b / 2a</text></g><g><rect x=\"214\" y=\"658\" width=\"250\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"339\" y=\"680\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b±√D)/2a</text></g><g><rect x=\"264\" y=\"752\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"339\" y=\"772\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">END</text></g></svg>", "<svg width=\"1070\" height=\"1000\" viewBox=\"0 0 1070 1000\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M145 60 L145 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 154 L145 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 268 L145 384\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M210 236 L687 236 L687 480\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"688\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"701\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M687 540 L687 660\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"661\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"674\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M747 510 L980 510 L980 668\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"954\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"967\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M687 720 L687 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"661\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"674\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M747 690 L881 690 L881 838\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"855\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"868\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M145 428 L145 478\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 542 L145 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M210 510 L498 510 L498 664\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"472\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"485\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M145 722 L145 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M210 690 L389 690 L389 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"363\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"376\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M687 886 L687 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"687\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M881 890 L881 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"881\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M980 712 L980 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M498 716 L498 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"498\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M389 886 L389 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"389\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M145 886 L145 914 L592.5 914 L592.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"592.5\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><g><rect x=\"70\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"145\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">START</text></g><g><rect x=\"45\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"145\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Input a, b, c</text></g><g><polygon points=\"145,204 210,236 145,268 80,236\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"236\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">a = 0 ?</text></g><g><polygon points=\"687,480 747,510 687,540 627,510\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"687\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">b = 0 ?</text></g><g><polygon points=\"687,660 747,690 687,720 627,690\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"687\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">c = 0 ?</text></g><g><rect x=\"612\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#160f2e\" stroke=\"#7c4fff\" stroke-width=\"1\"/><text x=\"687\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">∞ solutions</text></g><g><rect x=\"806\" y=\"838\" width=\"150\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"881\" y=\"856\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">No</text><text x=\"881\" y=\"873\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">solutions</text></g><g><rect x=\"910\" y=\"668\" width=\"140\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"980\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −c / b</text></g><g><rect x=\"35\" y=\"384\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"145\" y=\"406\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><polygon points=\"145,478 210,510 145,542 80,510\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D &lt; 0 ?</text></g><g><polygon points=\"145,658 210,690 145,722 80,690\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D = 0 ?</text></g><g><rect x=\"413\" y=\"664\" width=\"170\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"498\" y=\"682\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">No</text><text x=\"498\" y=\"699\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">real roots</text></g><g><rect x=\"314\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"389\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −b / 2a</text></g><g><rect x=\"20\" y=\"842\" width=\"250\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"145\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b±√D)/2a</text></g><g><rect x=\"517.5\" y=\"940\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"592.5\" y=\"960\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">END</text></g></svg>", "<svg width=\"1130\" height=\"1000\" viewBox=\"0 0 1130 1000\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"arr\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M2 1L8 5L2 9\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></marker></defs><path d=\"M145 60 L145 110\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 154 L145 204\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 268 L145 384\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M210 236 L747 236 L747 480\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"748\" y=\"317\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"761\" y=\"326\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M747 540 L747 660\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"721\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"734\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M807 510 L1040 510 L1040 668\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"1014\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"1027\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M747 720 L747 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"721\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"734\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M807 690 L941 690 L941 838\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"915\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"928\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M145 428 L145 478\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M145 542 L145 658\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M210 510 L528 510 L528 664\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"502\" y=\"591\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"515\" y=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M145 722 L145 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"119\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"132\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">No</text><path d=\"M210 690 L389 690 L389 842\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><rect x=\"363\" y=\"771\" width=\"26\" height=\"18\" rx=\"3\" fill=\"#181c27\"/><text x=\"376\" y=\"780\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#9aa4c0\" font-family=\"Inter,system-ui,sans-serif\">Yes</text><path d=\"M747 886 L747 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"747\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M941 890 L941 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"941\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M1040 712 L1040 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><path d=\"M528 716 L528 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"528\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M389 886 L389 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"389\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><path d=\"M145 886 L145 914 L637.5 914 L637.5 940\" fill=\"none\" stroke=\"#4a5580\" stroke-width=\"1.5\" marker-end=\"url(#arr)\"/><circle cx=\"637.5\" cy=\"914\" r=\"3.5\" fill=\"#4a5580\"/><g><rect x=\"70\" y=\"20\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"145\" y=\"40\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">START</text></g><g><rect x=\"45\" y=\"110\" width=\"200\" height=\"44\" rx=\"8\" fill=\"#1e2333\" stroke=\"#3a4560\" stroke-width=\"1\"/><text x=\"145\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#e8eaf0\" font-family=\"Inter,system-ui,sans-serif\">Input a, b, c</text></g><g><polygon points=\"145,204 210,236 145,268 80,236\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"236\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">a = 0 ?</text></g><g><polygon points=\"747,480 807,510 747,540 687,510\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"747\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">b = 0 ?</text></g><g><polygon points=\"747,660 807,690 747,720 687,690\" fill=\"#130e24\" stroke=\"#7c4fff\" stroke-width=\"1.5\"/><text x=\"747\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">c = 0 ?</text></g><g><rect x=\"672\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#160f2e\" stroke=\"#7c4fff\" stroke-width=\"1\"/><text x=\"747\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">∞ solutions</text></g><g><rect x=\"866\" y=\"838\" width=\"150\" height=\"52\" rx=\"8\" fill=\"#1a0d0d\" stroke=\"#9b2c2c\" stroke-width=\"1\"/><text x=\"941\" y=\"856\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#fc8181\" font-family=\"Inter,system-ui,sans-serif\">No</text><text x=\"941\" y=\"873\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#a86060\" font-family=\"Inter,system-ui,sans-serif\">solutions</text></g><g><rect x=\"970\" y=\"668\" width=\"140\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"1040\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −c / b</text></g><g><rect x=\"35\" y=\"384\" width=\"220\" height=\"44\" rx=\"8\" fill=\"#0d1528\" stroke=\"#2a4080\" stroke-width=\"1\"/><text x=\"145\" y=\"406\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#93c5fd\" font-family=\"Inter,system-ui,sans-serif\">D ← b² − 4·a·c</text></g><g><polygon points=\"145,478 210,510 145,542 80,510\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"510\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D &lt; 0 ?</text></g><g><polygon points=\"145,658 210,690 145,722 80,690\" fill=\"#1a1500\" stroke=\"#f59e0b\" stroke-width=\"1.5\"/><text x=\"145\" y=\"690\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#f5b942\" font-family=\"Inter,system-ui,sans-serif\">D = 0 ?</text></g><g><rect x=\"413\" y=\"664\" width=\"230\" height=\"52\" rx=\"8\" fill=\"#160f2e\" stroke=\"#7c4fff\" stroke-width=\"1\"/><text x=\"528\" y=\"682\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#c4b5fd\" font-family=\"Inter,system-ui,sans-serif\">x ← (−b ± i√|D|)/2a</text><text x=\"528\" y=\"699\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"12\" fill=\"#8a7ac0\" font-family=\"Inter,system-ui,sans-serif\">Complex roots</text></g><g><rect x=\"314\" y=\"842\" width=\"150\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"389\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x ← −b / 2a</text></g><g><rect x=\"20\" y=\"842\" width=\"250\" height=\"44\" rx=\"8\" fill=\"#0a1f16\" stroke=\"#2f8f66\" stroke-width=\"1\"/><text x=\"145\" y=\"864\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#6ee7b7\" font-family=\"Inter,system-ui,sans-serif\">x₁,x₂ ← (−b±√D)/2a</text></g><g><rect x=\"562.5\" y=\"940\" width=\"150\" height=\"40\" rx=\"20\" fill=\"#1e2333\" stroke=\"#4f7cff\" stroke-width=\"1.5\"/><text x=\"637.5\" y=\"960\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"14\" font-weight=\"600\" fill=\"#8fb0ff\" font-family=\"Inter,system-ui,sans-serif\">END</text></g></svg>"]};
+</script>
+<script>
+"use strict";
+
+/* ============================================================
+   ЛОГІКА ЗАСТОСУНКУ (двомовна: EN / UK, англійська за замовчуванням)
+
+   Модулі:
+     1. helpers  — дрібні утиліти
+     2. STAGES_META — мовонезалежні метрики рівнів
+     3. I18N     — усі текстові рядки обома мовами
+                   (ui / badge / stat / stages / solver)
+     4. SOLVERS  — чисті функції-розв'язувачі (текст беруть із SL)
+     5. UI       — рендеринг, перемикач мов, обробники подій
+   ============================================================ */
+
+/* ---------- 1. Утиліти ---------- */
+
+/** Форматує число: цілі без крапки, дробові — до 4 знаків без хвостових нулів. */
+function fmt(n) {
+  return Number.isInteger(n) ? String(n) : parseFloat(n.toFixed(4)).toString();
+}
+
+/** Безпечно читає число з input за id (порожнє поле → 0). */
+function readNum(id) {
+  return parseFloat(document.getElementById(id).value) || 0;
+}
+
+/* ---------- 2. Метрики рівнів (спільні для обох мов) ----------
+ * badge — ключ у I18N[lang].badge; badgeClass — CSS-клас кольору. */
+const STAGES_META = [
+  { badge: 'low',  badgeClass: 'badge-low',  conds: 0, branches: 1, ops: 3,  lines: 5  },
+  { badge: 'mid',  badgeClass: 'badge-mid',  conds: 3, branches: 4, ops: 6,  lines: 12 },
+  { badge: 'high', badgeClass: 'badge-high', conds: 5, branches: 7, ops: 10, lines: 20 },
+  { badge: 'full', badgeClass: 'badge-full', conds: 7, branches: 9, ops: 14, lines: 26 },
+];
+
+/* ---------- 3. Словник рядків ----------
+ * Кожна мова містить:
+ *   ui     — статичні підписи інтерфейсу (застосовуються за data-i18n)
+ *   badge  — назви рівнів складності
+ *   stat   — підписи метрик
+ *   stages — контент рівнів (title, sub, desc, pseudo)
+ *   solver — рядки/шаблони для журналу трасування
+ */
+const I18N = {
+
+  /* ======================= ENGLISH ======================= */
+  en: {
+    ui: {
+      headerTitle: 'Quadratic Equation Algorithm',
+      headerSub:   'How each new condition complicates the algorithm',
+      lblLevel:    'Complexity level',
+      lblCoef:     'Coefficients',
+      lblStats:    'Statistics',
+      lblTrace:    'Trace',
+      run:         '\u25B6 Run algorithm',
+      logHint:     'Press \u201CRun\u201D',
+      tabFc:       'Flowchart',
+      tabPseudo:   'Pseudocode',
+      tabDesc:     'Explanation',
+    },
+    badge: { low: 'Low', mid: 'Medium', high: 'High', full: 'Full' },
+    stat:  { conds: 'conditions', branches: 'branches', ops: 'operations', lines: 'lines' },
+
+    stages: [
+      {
+        title: 'Level 1', sub: 'Na\u00EFve \u2014 no checks',
+        desc: `<strong>A single formula with no checks at all.</strong> Enter the
+          coefficients \u2014 plug them into x = (\u2212b \u00B1 \u221A(b\u00B2\u22124ac)) / 2a \u2014 output
+          the result. The algorithm doesn't know what can go wrong: a = 0
+          (division by zero), D &lt; 0 (square root of a negative).<br><br>
+          <em>This level shows:</em> \u201Cwriting a formula\u201D and \u201Cdesigning an
+          algorithm\u201D are different things.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">ALGORITHM</span> Na\u00EFve</div></div>
+<div class="pl"><div class="code">  Input a, b, c</div></div>
+<div class="pl"><div class="code">  D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">  x\u2081 \u2190 (\u2212b + \u221AD) / (2\u00B7a)  <span class="cmt">// may be NaN!</span></div></div>
+<div class="pl"><div class="code">  x\u2082 \u2190 (\u2212b \u2212 \u221AD) / (2\u00B7a)  <span class="cmt">// may be NaN!</span></div></div>
+<div class="pl"><div class="code">  Output x\u2081, x\u2082</div></div>
+<div class="pl"><div class="code"><span class="kw">END</span></div></div>`,
+      },
+      {
+        title: 'Level 2', sub: '+ Discriminant check',
+        desc: `<strong>We add a check on the sign of the discriminant D.</strong>
+          Three cases: D &lt; 0 \u2014 no roots, D = 0 \u2014 one root, D &gt; 0 \u2014 two roots.
+          Four execution branches.<br><br><em>But:</em> if a = 0 the denominator
+          2a = 0, so division by zero is still possible.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">ALGORITHM</span> With discriminant</div></div>
+<div class="pl"><div class="code">  Input a, b, c</div></div>
+<div class="pl"><div class="code">  D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">  <span class="kw">IF</span> D &lt; 0 <span class="kw">THEN</span></div></div>
+<div class="pl"><div class="code">    Output <span class="str">"No roots"</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">ELSE IF</span> D = 0 <span class="kw">THEN</span></div></div>
+<div class="pl"><div class="code">    x \u2190 \u2212b / (2\u00B7a)  <span class="cmt">// \u26A0 a=0!</span></div></div>
+<div class="pl"><div class="code">    Output x</div></div>
+<div class="pl"><div class="code">  <span class="kw">ELSE</span>  <span class="cmt">// D &gt; 0</span></div></div>
+<div class="pl"><div class="code">    x\u2081 \u2190 (\u2212b + \u221AD) / (2\u00B7a)</div></div>
+<div class="pl"><div class="code">    x\u2082 \u2190 (\u2212b \u2212 \u221AD) / (2\u00B7a)  <span class="cmt">// \u26A0 a=0!</span></div></div>
+<div class="pl"><div class="code">    Output x\u2081, x\u2082</div></div>
+<div class="pl"><div class="code">  <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code"><span class="kw">END</span></div></div>`,
+      },
+      {
+        title: 'Level 3', sub: '+ Check a = 0',
+        desc: `<strong>We add handling of the linear case.</strong> If a = 0 the
+          equation is linear: bx + c = 0. But there are sub-cases here too:
+          b = 0 and c = 0 \u2192 infinitely many solutions; b = 0 and c \u2260 0 \u2192 no
+          solutions. Five conditions, seven branches.<br><br>The algorithm is
+          correct for real numbers but ignores complex roots.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">ALGORITHM</span> With a=0 check</div></div>
+<div class="pl"><div class="code">  Input a, b, c</div></div>
+<div class="pl"><div class="code">  <span class="kw">IF</span> a = 0 <span class="kw">THEN</span>  <span class="cmt">// linear</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">IF</span> b = 0 <span class="kw">THEN</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">IF</span> c = 0 <span class="kw">THEN</span> Output <span class="str">"\u221E solutions"</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">ELSE</span>      Output <span class="str">"No solutions"</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">ELSE</span>      x \u2190 \u2212c / b;  Output x</div></div>
+<div class="pl"><div class="code">    <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">ELSE</span>  <span class="cmt">// quadratic</span></div></div>
+<div class="pl"><div class="code">    D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">    <span class="kw">IF</span> D &lt; 0 <span class="kw">THEN</span> Output <span class="str">"No roots"</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">ELSE IF</span> D = 0 <span class="kw">THEN</span>  x \u2190 \u2212b/(2\u00B7a);  Output x</div></div>
+<div class="pl"><div class="code">    <span class="kw">ELSE</span>  x\u2081,x\u2082 \u2190 (\u2212b\u00B1\u221AD)/(2\u00B7a);  Output x\u2081,x\u2082</div></div>
+<div class="pl"><div class="code">    <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code"><span class="kw">END</span></div></div>`,
+      },
+      {
+        title: 'Level 4', sub: '+ Complex roots',
+        desc: `<strong>The complete algorithm \u2014 complex roots.</strong> If D &lt; 0
+          the roots exist in the complex numbers: x = (\u2212b \u00B1 i\u00B7\u221A|D|) / 2a. Seven
+          conditional checks, nine execution branches.<br><br>Compare Level 1
+          (5 lines, 0 conditions) with Level 4 (26 lines, 7 conditions) \u2014 the
+          same task, but a full algorithm 5\u00D7 larger.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">ALGORITHM</span> Complete</div></div>
+<div class="pl"><div class="code">  Input a, b, c</div></div>
+<div class="pl"><div class="code">  <span class="kw">IF</span> a = 0 <span class="kw">THEN</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">IF</span> b = 0 <span class="kw">THEN</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">IF</span> c = 0 <span class="kw">THEN</span> Output <span class="str">"\u221E solutions"</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">ELSE</span>      Output <span class="str">"No solutions"</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">ELSE</span>      x \u2190 \u2212c / b;  Output x</div></div>
+<div class="pl"><div class="code">    <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">ELSE</span>  <span class="cmt">// a \u2260 0</span></div></div>
+<div class="pl"><div class="code">    D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">    <span class="kw">IF</span> D &lt; 0 <span class="kw">THEN</span></div></div>
+<div class="pl"><div class="code">      re \u2190 \u2212b/(2\u00B7a);  im \u2190 \u221A(\u2212D)/(2\u00B7a)</div></div>
+<div class="pl"><div class="code">      Output re \u00B1 im\u00B7i  <span class="cmt">// complex</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">ELSE IF</span> D = 0 <span class="kw">THEN</span>  x \u2190 \u2212b/(2\u00B7a);  Output x</div></div>
+<div class="pl"><div class="code">    <span class="kw">ELSE</span>  x\u2081,x\u2082 \u2190 (\u2212b\u00B1\u221AD)/(2\u00B7a);  Output x\u2081,x\u2082</div></div>
+<div class="pl"><div class="code">    <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">END IF</span></div></div>
+<div class="pl"><div class="code"><span class="kw">END</span></div></div>`,
+      },
+    ],
+
+    solver: {
+      discr:      (a, b, c, D) => `D = ${b}\u00B2\u22124\u00B7${a}\u00B7${c} = ${D}`,
+      twoRoots:   (x1, x2) => `x\u2081 = ${fmt(x1)},  x\u2082 = ${fmt(x2)}`,
+      twoRootsShort: (x1, x2) => `x\u2081=${fmt(x1)}, x\u2082=${fmt(x2)}`,
+      oneRoot:    (x) => `x = ${fmt(x)}`,
+      naiveErr:   'Result: NaN or Infinity \u2014 the algorithm handles neither a=0 nor D<0',
+      dNegNoReal: 'D < 0 \u2192 no real roots',
+      dZeroOne:   'D = 0 \u2192 one repeated root',
+      divZeroA:   'x = \u2212b/2a \u2192 division by zero! (a = 0)',
+      dPosTwo:    'D > 0 \u2192 two real roots',
+      divZero:    'Division by zero! (a = 0)',
+      aZeroLinear:'a = 0 \u2192 linear equation: bx + c = 0',
+      infinite:   '0 = 0 \u2192 infinitely many solutions',
+      noSolution: (c) => `${c} \u2260 0 \u2192 the equation has no solutions`,
+      linearRoot: (x) => `x = \u2212c/b = ${fmt(x)}`,
+      aNonZero:   (D) => `a \u2260 0. D = ${D}`,
+      dZero:      'D = 0',
+      dPos:       'D > 0',
+      aZeroLinearShort: 'a = 0 \u2192 linear',
+      infShort:   '\u221E solutions',
+      noSolShort: 'No solutions',
+      linShort:   (x) => `x = ${fmt(x)}`,
+      dVal:       (D) => `D = ${D}`,
+      dNegComplex:'D < 0 \u2192 complex roots',
+      cplx1:      (re, im) => `x\u2081 = ${re} + ${im}i`,
+      cplx2:      (re, im) => `x\u2082 = ${re} \u2212 ${im}i`,
+    },
+  },
+
+  /* ======================= УКРАЇНСЬКА ======================= */
+  uk: {
+    ui: {
+      headerTitle: '\u0410\u043B\u0433\u043E\u0440\u0438\u0442\u043C \u043A\u0432\u0430\u0434\u0440\u0430\u0442\u043D\u043E\u0433\u043E \u0440\u0456\u0432\u043D\u044F\u043D\u043D\u044F',
+      headerSub:   '\u042F\u043A \u043A\u043E\u0436\u043D\u0430 \u043D\u043E\u0432\u0430 \u0443\u043C\u043E\u0432\u0430 \u0443\u0441\u043A\u043B\u0430\u0434\u043D\u044E\u0454 \u0430\u043B\u0433\u043E\u0440\u0438\u0442\u043C',
+      lblLevel:    '\u0420\u0456\u0432\u0435\u043D\u044C \u0441\u043A\u043B\u0430\u0434\u043D\u043E\u0441\u0442\u0456',
+      lblCoef:     '\u041A\u043E\u0435\u0444\u0456\u0446\u0456\u0454\u043D\u0442\u0438',
+      lblStats:    '\u0421\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430',
+      lblTrace:    '\u0422\u0440\u0430\u0441\u0443\u0432\u0430\u043D\u043D\u044F',
+      run:         '\u25B6 \u0412\u0438\u043A\u043E\u043D\u0430\u0442\u0438 \u0430\u043B\u0433\u043E\u0440\u0438\u0442\u043C',
+      logHint:     '\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \u00AB\u0412\u0438\u043A\u043E\u043D\u0430\u0442\u0438\u00BB',
+      tabFc:       '\u0411\u043B\u043E\u043A-\u0441\u0445\u0435\u043C\u0430',
+      tabPseudo:   '\u041F\u0441\u0435\u0432\u0434\u043E\u043A\u043E\u0434',
+      tabDesc:     '\u041F\u043E\u044F\u0441\u043D\u0435\u043D\u043D\u044F',
+    },
+    badge: { low: '\u041D\u0438\u0437\u044C\u043A\u0430', mid: '\u0421\u0435\u0440\u0435\u0434\u043D\u044F', high: '\u0412\u0438\u0441\u043E\u043A\u0430', full: '\u041F\u043E\u0432\u043D\u0430' },
+    stat:  { conds: '\u0443\u043C\u043E\u0432', branches: '\u0433\u0456\u043B\u043E\u043A', ops: '\u043E\u043F\u0435\u0440\u0430\u0446\u0456\u0439', lines: '\u0440\u044F\u0434\u043A\u0456\u0432' },
+
+    stages: [
+      {
+        title: '\u0420\u0456\u0432\u0435\u043D\u044C 1', sub: '\u041D\u0430\u0457\u0432\u043D\u0438\u0439 \u2014 \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043E\u043A',
+        desc: `<strong>\u041E\u0434\u043D\u0430 \u0444\u043E\u0440\u043C\u0443\u043B\u0430 \u0431\u0435\u0437 \u0436\u043E\u0434\u043D\u0438\u0445 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043E\u043A.</strong> \u0412\u0432\u0435\u043B\u0438 \u043A\u043E\u0435\u0444\u0456\u0446\u0456\u0454\u043D\u0442\u0438 \u2014
+          \u043F\u0456\u0434\u0441\u0442\u0430\u0432\u0438\u043B\u0438 \u0443 \u0444\u043E\u0440\u043C\u0443\u043B\u0443 x = (\u2212b \u00B1 \u221A(b\u00B2\u22124ac)) / 2a \u2014 \u0432\u0438\u0432\u0435\u043B\u0438 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442.
+          \u0410\u043B\u0433\u043E\u0440\u0438\u0442\u043C \u043D\u0435 \u0437\u043D\u0430\u0454, \u0449\u043E \u0431\u0443\u0432\u0430\u0454: a = 0 (\u0434\u0456\u043B\u0435\u043D\u043D\u044F \u043D\u0430 \u043D\u0443\u043B\u044C), D &lt; 0 (\u221A \u0432\u0456\u0434
+          \u0432\u0456\u0434'\u0454\u043C\u043D\u043E\u0433\u043E \u0447\u0438\u0441\u043B\u0430).<br><br><em>\u0426\u0435\u0439 \u0440\u0456\u0432\u0435\u043D\u044C \u043F\u043E\u043A\u0430\u0437\u0443\u0454:</em> \u00AB\u0437\u0430\u043F\u0438\u0441\u0430\u0442\u0438 \u0444\u043E\u0440\u043C\u0443\u043B\u0443\u00BB
+          \u0456 \u00AB\u0441\u043A\u043B\u0430\u0441\u0442\u0438 \u0430\u043B\u0433\u043E\u0440\u0438\u0442\u043C\u00BB \u2014 \u0440\u0456\u0437\u043D\u0456 \u0440\u0435\u0447\u0456.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">\u0410\u041B\u0413\u041E\u0420\u0418\u0422\u041C</span> \u041D\u0430\u0457\u0432\u043D\u0438\u0439</div></div>
+<div class="pl"><div class="code">  \u0412\u0432\u0435\u0441\u0442\u0438 a, b, c</div></div>
+<div class="pl"><div class="code">  D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">  x\u2081 \u2190 (\u2212b + \u221AD) / (2\u00B7a)  <span class="cmt">// \u043C\u043E\u0436\u0435 \u0431\u0443\u0442\u0438 NaN!</span></div></div>
+<div class="pl"><div class="code">  x\u2082 \u2190 (\u2212b \u2212 \u221AD) / (2\u00B7a)  <span class="cmt">// \u043C\u043E\u0436\u0435 \u0431\u0443\u0442\u0438 NaN!</span></div></div>
+<div class="pl"><div class="code">  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x\u2081, x\u2082</div></div>
+<div class="pl"><div class="code"><span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C</span></div></div>`,
+      },
+      {
+        title: '\u0420\u0456\u0432\u0435\u043D\u044C 2', sub: '+ \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 \u0434\u0438\u0441\u043A\u0440\u0438\u043C\u0456\u043D\u0430\u043D\u0442\u0430',
+        desc: `<strong>\u0414\u043E\u0434\u0430\u0454\u043C\u043E \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0443 \u0437\u043D\u0430\u043A\u0443 \u0434\u0438\u0441\u043A\u0440\u0438\u043C\u0456\u043D\u0430\u043D\u0442\u0430 D.</strong> \u0422\u0440\u0438 \u0432\u0438\u043F\u0430\u0434\u043A\u0438:
+          D &lt; 0 \u2014 \u043A\u043E\u0440\u0435\u043D\u0456\u0432 \u043D\u0435\u043C\u0430\u0454, D = 0 \u2014 \u043E\u0434\u0438\u043D \u043A\u043E\u0440\u0456\u043D\u044C, D &gt; 0 \u2014 \u0434\u0432\u0430 \u043A\u043E\u0440\u0435\u043D\u0456.
+          \u0427\u043E\u0442\u0438\u0440\u0438 \u0433\u0456\u043B\u043A\u0438 \u0432\u0438\u043A\u043E\u043D\u0430\u043D\u043D\u044F.<br><br><em>\u0410\u043B\u0435:</em> \u044F\u043A\u0449\u043E a = 0 \u2014 \u0437\u043D\u0430\u043C\u0435\u043D\u043D\u0438\u043A
+          2a = 0, \u0434\u0456\u043B\u0435\u043D\u043D\u044F \u043D\u0430 \u043D\u0443\u043B\u044C \u0432\u0441\u0435 \u043E\u0434\u043D\u043E \u043C\u043E\u0436\u043B\u0438\u0432\u0435.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">\u0410\u041B\u0413\u041E\u0420\u0418\u0422\u041C</span> \u0417 \u0434\u0438\u0441\u043A\u0440\u0438\u043C\u0456\u043D\u0430\u043D\u0442\u043E\u043C</div></div>
+<div class="pl"><div class="code">  \u0412\u0432\u0435\u0441\u0442\u0438 a, b, c</div></div>
+<div class="pl"><div class="code">  D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">  <span class="kw">\u042F\u041A\u0429\u041E</span> D &lt; 0 <span class="kw">\u0422\u041E</span></div></div>
+<div class="pl"><div class="code">    \u0412\u0438\u0432\u0435\u0441\u0442\u0438 <span class="str">"\u041A\u043E\u0440\u0435\u043D\u0456\u0432 \u043D\u0435\u043C\u0430\u0454"</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415 \u042F\u041A\u0429\u041E</span> D = 0 <span class="kw">\u0422\u041E</span></div></div>
+<div class="pl"><div class="code">    x \u2190 \u2212b / (2\u00B7a)  <span class="cmt">// \u26A0 a=0!</span></div></div>
+<div class="pl"><div class="code">    \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x</div></div>
+<div class="pl"><div class="code">  <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>  <span class="cmt">// D &gt; 0</span></div></div>
+<div class="pl"><div class="code">    x\u2081 \u2190 (\u2212b + \u221AD) / (2\u00B7a)</div></div>
+<div class="pl"><div class="code">    x\u2082 \u2190 (\u2212b \u2212 \u221AD) / (2\u00B7a)  <span class="cmt">// \u26A0 a=0!</span></div></div>
+<div class="pl"><div class="code">    \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x\u2081, x\u2082</div></div>
+<div class="pl"><div class="code">  <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code"><span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C</span></div></div>`,
+      },
+      {
+        title: '\u0420\u0456\u0432\u0435\u043D\u044C 3', sub: '+ \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u0430 a = 0',
+        desc: `<strong>\u0414\u043E\u0434\u0430\u0454\u043C\u043E \u043E\u0431\u0440\u043E\u0431\u043A\u0443 \u043B\u0456\u043D\u0456\u0439\u043D\u043E\u0433\u043E \u0432\u0438\u043F\u0430\u0434\u043A\u0443.</strong> \u042F\u043A\u0449\u043E a = 0 \u2014
+          \u0440\u0456\u0432\u043D\u044F\u043D\u043D\u044F \u043B\u0456\u043D\u0456\u0439\u043D\u0435: bx + c = 0. \u0410\u043B\u0435 \u0439 \u0442\u0443\u0442 \u043F\u0456\u0434\u0440\u0456\u0432\u043D\u0456: b = 0 \u0442\u0430 c = 0 \u2192
+          \u043D\u0435\u0441\u043A\u0456\u043D\u0447\u0435\u043D\u043D\u043E \u0440\u043E\u0437\u0432'\u044F\u0437\u043A\u0456\u0432; b = 0 \u0442\u0430 c \u2260 0 \u2192 \u043D\u0435\u043C\u0430\u0454 \u0440\u043E\u0437\u0432'\u044F\u0437\u043A\u0456\u0432.
+          \u041F'\u044F\u0442\u044C \u0443\u043C\u043E\u0432, \u0441\u0456\u043C \u0433\u0456\u043B\u043E\u043A.<br><br>\u0410\u043B\u0433\u043E\u0440\u0438\u0442\u043C \u043A\u043E\u0440\u0435\u043A\u0442\u043D\u0438\u0439 \u0434\u043B\u044F \u0434\u0456\u0439\u0441\u043D\u0438\u0445 \u0447\u0438\u0441\u0435\u043B,
+          \u0430\u043B\u0435 \u0456\u0433\u043D\u043E\u0440\u0443\u0454 \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0441\u043D\u0456 \u043A\u043E\u0440\u0435\u043D\u0456.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">\u0410\u041B\u0413\u041E\u0420\u0418\u0422\u041C</span> \u0417 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043A\u043E\u044E a=0</div></div>
+<div class="pl"><div class="code">  \u0412\u0432\u0435\u0441\u0442\u0438 a, b, c</div></div>
+<div class="pl"><div class="code">  <span class="kw">\u042F\u041A\u0429\u041E</span> a = 0 <span class="kw">\u0422\u041E</span>  <span class="cmt">// \u043B\u0456\u043D\u0456\u0439\u043D\u0435</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">\u042F\u041A\u0429\u041E</span> b = 0 <span class="kw">\u0422\u041E</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">\u042F\u041A\u0429\u041E</span> c = 0 <span class="kw">\u0422\u041E</span> \u0412\u0438\u0432\u0435\u0441\u0442\u0438 <span class="str">"\u221E \u0440\u043E\u0437\u0432'\u044F\u0437\u043A\u0456\u0432"</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>      \u0412\u0438\u0432\u0435\u0441\u0442\u0438 <span class="str">"\u041D\u0435\u043C\u0430\u0454 \u0440\u043E\u0437\u0432'\u044F\u0437\u043A\u0456\u0432"</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>      x \u2190 \u2212c / b;  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>  <span class="cmt">// \u043A\u0432\u0430\u0434\u0440\u0430\u0442\u043D\u0435</span></div></div>
+<div class="pl"><div class="code">    D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u042F\u041A\u0429\u041E</span> D &lt; 0 <span class="kw">\u0422\u041E</span> \u0412\u0438\u0432\u0435\u0441\u0442\u0438 <span class="str">"\u041A\u043E\u0440\u0435\u043D\u0456\u0432 \u043D\u0435\u043C\u0430\u0454"</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415 \u042F\u041A\u0429\u041E</span> D = 0 <span class="kw">\u0422\u041E</span>  x \u2190 \u2212b/(2\u00B7a);  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>  x\u2081,x\u2082 \u2190 (\u2212b\u00B1\u221AD)/(2\u00B7a);  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x\u2081,x\u2082</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code"><span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C</span></div></div>`,
+      },
+      {
+        title: '\u0420\u0456\u0432\u0435\u043D\u044C 4', sub: '+ \u041A\u043E\u043C\u043F\u043B\u0435\u043A\u0441\u043D\u0456 \u043A\u043E\u0440\u0435\u043D\u0456',
+        desc: `<strong>\u041F\u043E\u0432\u043D\u0438\u0439 \u0430\u043B\u0433\u043E\u0440\u0438\u0442\u043C \u2014 \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0441\u043D\u0456 \u043A\u043E\u0440\u0435\u043D\u0456.</strong> \u042F\u043A\u0449\u043E D &lt; 0 \u2014
+          \u043A\u043E\u0440\u0435\u043D\u0456 \u0456\u0441\u043D\u0443\u044E\u0442\u044C \u0443 \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0441\u043D\u0438\u0445 \u0447\u0438\u0441\u043B\u0430\u0445: x = (\u2212b \u00B1 i\u00B7\u221A|D|) / 2a. \u0421\u0456\u043C
+          \u0443\u043C\u043E\u0432\u043D\u0438\u0445 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u043E\u043A, \u0434\u0435\u0432'\u044F\u0442\u044C \u0433\u0456\u043B\u043E\u043A \u0432\u0438\u043A\u043E\u043D\u0430\u043D\u043D\u044F.<br><br>\u041F\u043E\u0440\u0456\u0432\u043D\u044F\u0439\u0442\u0435 \u0420\u0456\u0432\u0435\u043D\u044C 1
+          (5 \u0440\u044F\u0434\u043A\u0456\u0432, 0 \u0443\u043C\u043E\u0432) \u0456 \u0420\u0456\u0432\u0435\u043D\u044C 4 (26 \u0440\u044F\u0434\u043A\u0456\u0432, 7 \u0443\u043C\u043E\u0432) \u2014 \u0442\u0430 \u0441\u0430\u043C\u0430 \u0437\u0430\u0434\u0430\u0447\u0430,
+          \u0430\u043B\u0435 \u043F\u043E\u0432\u043D\u043E\u0446\u0456\u043D\u043D\u0438\u0439 \u0430\u043B\u0433\u043E\u0440\u0438\u0442\u043C \u0443 5 \u0440\u0430\u0437\u0456\u0432 \u0431\u0456\u043B\u044C\u0448\u0438\u0439.`,
+        pseudo: `<div class="pl"><div class="code"><span class="kw">\u0410\u041B\u0413\u041E\u0420\u0418\u0422\u041C</span> \u041F\u043E\u0432\u043D\u0438\u0439</div></div>
+<div class="pl"><div class="code">  \u0412\u0432\u0435\u0441\u0442\u0438 a, b, c</div></div>
+<div class="pl"><div class="code">  <span class="kw">\u042F\u041A\u0429\u041E</span> a = 0 <span class="kw">\u0422\u041E</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">\u042F\u041A\u0429\u041E</span> b = 0 <span class="kw">\u0422\u041E</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">\u042F\u041A\u0429\u041E</span> c = 0 <span class="kw">\u0422\u041E</span> \u0412\u0438\u0432\u0435\u0441\u0442\u0438 <span class="str">"\u221E \u0440\u043E\u0437\u0432'\u044F\u0437\u043A\u0456\u0432"</span></div></div>
+<div class="pl"><div class="code">      <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>      \u0412\u0438\u0432\u0435\u0441\u0442\u0438 <span class="str">"\u041D\u0435\u043C\u0430\u0454 \u0440\u043E\u0437\u0432'\u044F\u0437\u043A\u0456\u0432"</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>      x \u2190 \u2212c / b;  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>  <span class="cmt">// a \u2260 0</span></div></div>
+<div class="pl"><div class="code">    D \u2190 b\u00B2 \u2212 4\u00B7a\u00B7c</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u042F\u041A\u0429\u041E</span> D &lt; 0 <span class="kw">\u0422\u041E</span></div></div>
+<div class="pl"><div class="code">      re \u2190 \u2212b/(2\u00B7a);  im \u2190 \u221A(\u2212D)/(2\u00B7a)</div></div>
+<div class="pl"><div class="code">      \u0412\u0438\u0432\u0435\u0441\u0442\u0438 re \u00B1 im\u00B7i  <span class="cmt">// \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0441\u043D\u0456</span></div></div>
+<div class="pl"><div class="code">    <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415 \u042F\u041A\u0429\u041E</span> D = 0 <span class="kw">\u0422\u041E</span>  x \u2190 \u2212b/(2\u00B7a);  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u0406\u041D\u0410\u041A\u0428\u0415</span>  x\u2081,x\u2082 \u2190 (\u2212b\u00B1\u221AD)/(2\u00B7a);  \u0412\u0438\u0432\u0435\u0441\u0442\u0438 x\u2081,x\u2082</div></div>
+<div class="pl"><div class="code">    <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code">  <span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C \u042F\u041A\u0429\u041E</span></div></div>
+<div class="pl"><div class="code"><span class="kw">\u041A\u0406\u041D\u0415\u0426\u042C</span></div></div>`,
+      },
+    ],
+
+    solver: {
+      discr:      (a, b, c, D) => `D = ${b}\u00B2\u22124\u00B7${a}\u00B7${c} = ${D}`,
+      twoRoots:   (x1, x2) => `x\u2081 = ${fmt(x1)},  x\u2082 = ${fmt(x2)}`,
+      twoRootsShort: (x1, x2) => `x\u2081=${fmt(x1)}, x\u2082=${fmt(x2)}`,
+      oneRoot:    (x) => `x = ${fmt(x)}`,
+      naiveErr:   '\u0420\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442: NaN \u0430\u0431\u043E Infinity \u2014 \u0430\u043B\u0433\u043E\u0440\u0438\u0442\u043C \u043D\u0435 \u043E\u0431\u0440\u043E\u0431\u043B\u044F\u0454 a=0 \u0456 D<0',
+      dNegNoReal: 'D < 0 \u2192 \u0434\u0456\u0439\u0441\u043D\u0438\u0445 \u043A\u043E\u0440\u0435\u043D\u0456\u0432 \u043D\u0435\u043C\u0430\u0454',
+      dZeroOne:   'D = 0 \u2192 \u043E\u0434\u0438\u043D \u043A\u0440\u0430\u0442\u043D\u0438\u0439 \u043A\u043E\u0440\u0456\u043D\u044C',
+      divZeroA:   'x = \u2212b/2a \u2192 \u0434\u0456\u043B\u0435\u043D\u043D\u044F \u043D\u0430 \u043D\u0443\u043B\u044C! (a = 0)',
+      dPosTwo:    'D > 0 \u2192 \u0434\u0432\u0430 \u0434\u0456\u0439\u0441\u043D\u0438\u0445 \u043A\u043E\u0440\u0435\u043D\u0456',
+      divZero:    '\u0414\u0456\u043B\u0435\u043D\u043D\u044F \u043D\u0430 \u043D\u0443\u043B\u044C! (a = 0)',
+      aZeroLinear:'a = 0 \u2192 \u043B\u0456\u043D\u0456\u0439\u043D\u0435 \u0440\u0456\u0432\u043D\u044F\u043D\u043D\u044F: bx + c = 0',
+      infinite:   '0 = 0 \u2192 \u043D\u0435\u0441\u043A\u0456\u043D\u0447\u0435\u043D\u043D\u043E \u0431\u0430\u0433\u0430\u0442\u043E \u0440\u043E\u0437\u0432\u2019\u044F\u0437\u043A\u0456\u0432',
+      noSolution: (c) => `${c} \u2260 0 \u2192 \u0440\u0456\u0432\u043D\u044F\u043D\u043D\u044F \u043D\u0435\u043C\u0430\u0454 \u0440\u043E\u0437\u0432\u2019\u044F\u0437\u043A\u0456\u0432`,
+      linearRoot: (x) => `x = \u2212c/b = ${fmt(x)}`,
+      aNonZero:   (D) => `a \u2260 0. D = ${D}`,
+      dZero:      'D = 0',
+      dPos:       'D > 0',
+      aZeroLinearShort: 'a = 0 \u2192 \u043B\u0456\u043D\u0456\u0439\u043D\u0435',
+      infShort:   '\u221E \u0440\u043E\u0437\u0432\u2019\u044F\u0437\u043A\u0456\u0432',
+      noSolShort: '\u041D\u0435\u043C\u0430\u0454 \u0440\u043E\u0437\u0432\u2019\u044F\u0437\u043A\u0456\u0432',
+      linShort:   (x) => `x = ${fmt(x)}`,
+      dVal:       (D) => `D = ${D}`,
+      dNegComplex:'D < 0 \u2192 \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0441\u043D\u0456 \u043A\u043E\u0440\u0435\u043D\u0456',
+      cplx1:      (re, im) => `x\u2081 = ${re} + ${im}i`,
+      cplx2:      (re, im) => `x\u2082 = ${re} \u2212 ${im}i`,
+    },
+  },
+};
+
+/* Поточна мова (за замовчуванням англійська) та активний словник солвера. */
+let lang = 'uk';
+let SL = I18N[lang].solver;   // оновлюється у setLang()
+
+/* ---------- 4. Розв'язувачі ----------
+ * Логіка ідентична для обох мов; увесь текст береться з SL,
+ * тому переклад не дублює жодного рядка коду. */
+const SOLVERS = [
+
+  /* Рівень 1. Наївний: формула без перевірок (навмисно ламається). */
+  function naive(a, b, c) {
+    const D  = b * b - 4 * a * c;
+    const x1 = (-b + Math.sqrt(D)) / (2 * a);
+    const x2 = (-b - Math.sqrt(D)) / (2 * a);
+    if (!isFinite(x1) || isNaN(x1)) return [['e', SL.naiveErr]];
+    return [['i', SL.discr(a, b, c, D)], ['r', SL.twoRoots(x1, x2)]];
+  },
+
+  /* Рівень 2. + перевірка дискримінанта (a=0 ще не оброблено). */
+  function withDiscriminant(a, b, c) {
+    const D = b * b - 4 * a * c;
+    const log = [['i', SL.discr(a, b, c, D)]];
+    if (D < 0) { log.push(['w', SL.dNegNoReal]); return log; }
+    if (D === 0) {
+      const x = -b / (2 * a);
+      log.push(['o', SL.dZeroOne]);
+      log.push(isFinite(x) ? ['r', SL.oneRoot(x)] : ['e', SL.divZeroA]);
+      return log;
+    }
+    log.push(['o', SL.dPosTwo]);
+    const x1 = (-b + Math.sqrt(D)) / (2 * a);
+    const x2 = (-b - Math.sqrt(D)) / (2 * a);
+    log.push(isFinite(x1) ? ['r', SL.twoRoots(x1, x2)] : ['e', SL.divZero]);
+    return log;
+  },
+
+  /* Рівень 3. + лінійний випадок (a=0) з підвипадками b=0, c=0. */
+  function withLinearCase(a, b, c) {
+    const log = [];
+    if (a === 0) {
+      log.push(['w', SL.aZeroLinear]);
+      if (b === 0) {
+        log.push(c === 0 ? ['r', SL.infinite] : ['e', SL.noSolution(c)]);
+      } else {
+        log.push(['r', SL.linearRoot(-c / b)]);
+      }
+      return log;
+    }
+    const D = b * b - 4 * a * c;
+    log.push(['i', SL.aNonZero(D)]);
+    if (D < 0)   { log.push(['w', SL.dNegNoReal]); return log; }
+    if (D === 0) { log.push(['o', SL.dZero]); log.push(['r', SL.oneRoot(-b / (2 * a))]); return log; }
+    log.push(['o', SL.dPos]);
+    log.push(['r', SL.twoRoots((-b + Math.sqrt(D)) / (2 * a), (-b - Math.sqrt(D)) / (2 * a))]);
+    return log;
+  },
+
+  /* Рівень 4. Повний: D<0 → комплексні корені. */
+  function complete(a, b, c) {
+    const log = [];
+    if (a === 0) {
+      log.push(['w', SL.aZeroLinearShort]);
+      if (b === 0) log.push(c === 0 ? ['r', SL.infShort] : ['e', SL.noSolShort]);
+      else         log.push(['r', SL.linShort(-c / b)]);
+      return log;
+    }
+    const D = b * b - 4 * a * c;
+    log.push(['i', SL.dVal(D)]);
+    if (D < 0) {
+      const re = fmt(-b / (2 * a));
+      const im = fmt(Math.sqrt(-D) / (2 * a));
+      log.push(['o', SL.dNegComplex]);
+      log.push(['r', SL.cplx1(re, im)]);
+      log.push(['r', SL.cplx2(re, im)]);
+      return log;
+    }
+    if (D === 0) { log.push(['o', SL.dZero]); log.push(['r', SL.oneRoot(-b / (2 * a))]); return log; }
+    log.push(['o', SL.dPos]);
+    log.push(['r', SL.twoRootsShort((-b + Math.sqrt(D)) / (2 * a), (-b - Math.sqrt(D)) / (2 * a))]);
+    return log;
+  },
+];
+
+/* ---------- 5. UI ---------- */
+
+let currentStage = 0;
+
+/** Застосовує статичні підписи інтерфейсу за атрибутом data-i18n. */
+function applyStaticI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = I18N[lang].ui[el.dataset.i18n];
+  });
+  document.documentElement.lang = lang;
+  document.title = I18N[lang].ui.headerTitle;
+}
+
+/** Оновлює рядок рівняння "ax² + bx + c = 0" за значеннями полів. */
+function updateEquation() {
+  const a = readNum('ia'), b = readNum('ib'), c = readNum('ic');
+  const bs = b >= 0 ? `+${b}` : `${b}`;
+  const cs = c >= 0 ? `+${c}` : `${c}`;
+  document.getElementById('eq-display').textContent = `${a}x\u00B2 ${bs}x ${cs} = 0`;
+}
+
+/** Кнопки вибору рівня. */
+function renderStageList() {
+  const S = I18N[lang];
+  document.getElementById('stage-list').innerHTML = STAGES_META.map((m, i) => `
+    <button class="stage-btn${i === currentStage ? ' active' : ''}" data-stage="${i}">
+      <div class="s-title">${S.stages[i].title}
+        <span class="s-badge ${m.badgeClass}">${S.badge[m.badge]}</span>
+      </div>
+      <div class="s-sub">${S.stages[i].sub}</div>
+    </button>`).join('');
+}
+
+/** Картки метрик поточного рівня. */
+function renderStats() {
+  const m = STAGES_META[currentStage], st = I18N[lang].stat;
+  const card = (val, color, label) =>
+    `<div class="stat-card"><div class="stat-value" style="color:${color}">${val}</div>` +
+    `<div class="stat-label">${label}</div></div>`;
+  document.getElementById('stats').innerHTML =
+    card(m.conds,    '#4f7cff', st.conds)    +
+    card(m.branches, '#7c4fff', st.branches) +
+    card(m.ops,      '#3ecf8e', st.ops)      +
+    card(m.lines,    '#f59e0b', st.lines);
+}
+
+/** Заповнює три вкладки контентом поточного рівня та мови. */
+function renderTabs() {
+  const s = I18N[lang].stages[currentStage];
+  document.getElementById('tab-fc').innerHTML     = `<div id="fc-wrap">${CHARTS[lang][currentStage]}</div>`;
+  document.getElementById('tab-pseudo').innerHTML = `<div class="pseudo">${s.pseudo}</div>`;
+  document.getElementById('tab-desc').innerHTML   = `<div class="desc-text">${s.desc}</div>`;
+}
+
+/** Повний перерендер контенту (після зміни рівня або мови). */
+function renderAll() {
+  renderStageList();
+  renderStats();
+  renderTabs();
+  document.getElementById('log').textContent = I18N[lang].ui.logHint;
+  updateEquation();
+}
+
+/** Запускає solver поточного рівня і показує трасування. */
+function runAlgorithm() {
+  updateEquation();
+  const steps = SOLVERS[currentStage](readNum('ia'), readNum('ib'), readNum('ic'));
+  const ICONS   = { i: '\u2139 ', o: '\u2713 ', w: '\u26A0 ', e: '\u2717 ', r: '\u2192 ' };
+  const CLASSES = { i: 'log-info', o: 'log-ok', w: 'log-warn', e: 'log-err', r: 'log-result' };
+  document.getElementById('log').innerHTML = steps
+    .map(([type, msg]) => `<div class="${CLASSES[type]}">${ICONS[type]}${msg}</div>`)
+    .join('');
+}
+
+/** Перемикає активну вкладку. */
+function switchTab(tabId) {
+  document.querySelectorAll('.ctab').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.tab === tabId));
+  ['fc', 'pseudo', 'desc'].forEach(t =>
+    document.getElementById('tab-' + t).style.display = (t === tabId ? 'block' : 'none'));
+}
+
+/** Перемикає мову інтерфейсу (en / uk). */
+function setLang(newLang) {
+  if (newLang === lang || !I18N[newLang]) return;
+  lang = newLang;
+  SL = I18N[lang].solver;
+  document.querySelectorAll('#lang-switch button').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === lang));
+  applyStaticI18n();
+  renderAll();
+}
+
+/* ---------- Прив'язка подій ---------- */
+document.getElementById('stage-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('.stage-btn');
+  if (!btn) return;
+  currentStage = Number(btn.dataset.stage);
+  renderAll();
+});
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.ctab');
+  if (btn) switchTab(btn.dataset.tab);
+});
+document.getElementById('lang-switch').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn) setLang(btn.dataset.lang);
+});
+document.getElementById('run-btn').addEventListener('click', runAlgorithm);
+['ia', 'ib', 'ic'].forEach(id =>
+  document.getElementById(id).addEventListener('input', updateEquation));
+
+/* ---------- Старт (українська за замовчуванням) ---------- */
+applyStaticI18n();
+renderAll();
+
+</script>
+</body>
+</html>

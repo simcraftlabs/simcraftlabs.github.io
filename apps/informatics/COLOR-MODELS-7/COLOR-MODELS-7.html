@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Models</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── TOKENS ── */
+:root{
+  --bg:   #0c0c1a;
+  --surf: #131325;
+  --card: #1a1a2e;
+  --card2:#20203a;
+  --brd:  rgba(255,255,255,0.07);
+  --txt:  #e4e4f0;
+  --sub:  #9090a8;
+  --muted:#58587a;
+  --acc:  #ff8c42;
+  --accD: rgba(255,140,66,0.13);
+  --accB: rgba(255,140,66,0.3);
+  --sh:   0 4px 28px rgba(0,0,0,.45);
+  --shsm: 0 2px 10px rgba(0,0,0,.3);
+  --r:16px; --rsm:10px; --rxs:6px;
+}
+[data-theme=light]{
+  --bg:   #f1f1f8;
+  --surf: #e8e8f2;
+  --card: #ffffff;
+  --card2:#f5f5fb;
+  --brd:  rgba(0,0,0,0.07);
+  --txt:  #1a1a30;
+  --sub:  #4a4a6a;
+  --muted:#9090b0;
+  --acc:  #d97030;
+  --accD: rgba(217,112,48,0.1);
+  --accB: rgba(217,112,48,0.28);
+  --sh:   0 4px 28px rgba(0,0,0,.07);
+  --shsm: 0 2px 10px rgba(0,0,0,.05);
+}
+
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+  min-height:100vh;
+  transition:background .25s,color .25s;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── HEADER ── */
+.hdr{
+  background:var(--surf);border-bottom:1px solid var(--brd);
+  padding:12px 20px;display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;z-index:200;
+}
+.hdr__title{
+  font-family:'Space Grotesk',sans-serif;font-size:18px;
+  font-weight:700;color:var(--acc);letter-spacing:-.3px;
+}
+.hdr__ctrl{display:flex;gap:8px;}
+.pill{
+  background:var(--card);border:1px solid var(--brd);color:var(--sub);
+  padding:5px 13px;border-radius:20px;cursor:pointer;
+  font:500 13px 'Inter',sans-serif;transition:all .2s;
+}
+.pill:hover{border-color:var(--acc);color:var(--acc);}
+
+/* ── TABS NAV ── */
+.tabs-nav{
+  background:var(--surf);border-bottom:1px solid var(--brd);
+  display:flex;overflow-x:auto;scrollbar-width:none;padding:0 16px;
+}
+.tabs-nav::-webkit-scrollbar{display:none}
+.tab-btn{
+  background:none;border:none;border-bottom:3px solid transparent;
+  color:var(--muted);padding:13px 15px;cursor:pointer;
+  font:500 13px 'Inter',sans-serif;white-space:nowrap;
+  display:flex;align-items:center;gap:5px;
+  transition:color .2s,border-color .2s;
+}
+.tab-btn:hover{color:var(--txt);}
+.tab-btn.active{color:var(--acc);border-bottom-color:var(--acc);}
+
+/* ── MAIN ── */
+.app-main{padding:22px 18px;max-width:900px;margin:0 auto;}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+
+/* ── CARD ── */
+.card{
+  background:var(--card);border:1px solid var(--brd);
+  border-radius:var(--r);padding:22px;box-shadow:var(--shsm);
+  margin-bottom:18px;
+}
+.card-title{
+  font-family:'Space Grotesk',sans-serif;font-size:17px;
+  font-weight:600;margin-bottom:18px;
+}
+
+/* ── CHIPS ── */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+.chip{
+  background:var(--surf);border:1.5px solid var(--brd);color:var(--sub);
+  padding:6px 15px;border-radius:20px;cursor:pointer;
+  font:500 13px 'Inter',sans-serif;transition:all .2s;
+}
+.chip:hover{border-color:var(--acc);color:var(--acc);}
+.chip.active{background:var(--accD);border-color:var(--acc);color:var(--acc);}
+
+/* ── COLOR PREVIEW ── */
+.c-prev{
+  height:88px;border-radius:var(--rsm);border:1px solid var(--brd);
+  margin-bottom:18px;transition:background .06s;
+}
+
+/* ── SLIDERS ── */
+.sldr-row{
+  display:grid;grid-template-columns:24px 1fr 52px;
+  align-items:center;gap:10px;margin-bottom:13px;
+}
+.sldr-lbl{font:700 13px 'Space Grotesk',sans-serif;color:var(--sub);text-align:right;}
+input[type=range]{
+  width:100%;height:7px;-webkit-appearance:none;appearance:none;
+  border-radius:4px;outline:none;cursor:pointer;background:var(--brd);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:19px;height:19px;border-radius:50%;
+  background:var(--acc);border:3px solid var(--card);
+  box-shadow:0 1px 6px rgba(0,0,0,.4);cursor:pointer;
+}
+input[type=range]::-moz-range-thumb{
+  width:19px;height:19px;border-radius:50%;
+  background:var(--acc);border:3px solid var(--card);cursor:pointer;
+}
+.sldr-val{font:600 13px 'Space Grotesk',sans-serif;color:var(--txt);}
+
+/* ── VALUE GRID ── */
+.val-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));
+  gap:9px;margin-top:14px;
+}
+.val-item{
+  background:var(--surf);border:1px solid var(--brd);
+  border-radius:var(--rsm);padding:10px 12px;
+}
+.val-lbl{
+  font:700 10px 'Space Grotesk',sans-serif;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--muted);margin-bottom:4px;
+}
+.val-txt{
+  font:600 14px 'Space Grotesk',sans-serif;
+  color:var(--acc);word-break:break-all;
+}
+
+/* ── INFO BOX ── */
+.info-box{
+  background:var(--accD);border:1px solid var(--accB);border-radius:var(--rsm);
+  padding:11px 14px;font-size:13px;color:var(--sub);line-height:1.6;
+  margin-bottom:16px;
+}
+.info-box strong{color:var(--acc);}
+
+/* ══ TAB 2 ══ */
+.mix-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.mix-panel{border-radius:var(--r);padding:16px;text-align:center;}
+.mix-panel--add{background:#040410;border:1px solid #1a1a38;}
+.mix-panel--sub{background:#fafafa;border:1px solid #ddd;}
+.mix-panel__title{font:600 13px 'Space Grotesk',sans-serif;margin-bottom:11px;}
+.mix-panel--add .mix-panel__title{color:#c8c8e8;}
+.mix-panel--sub .mix-panel__title{color:#222;}
+.mix-panel__desc{font-size:12px;line-height:1.5;margin-top:11px;}
+.mix-panel--add .mix-panel__desc{color:#7070a0;}
+.mix-panel--sub .mix-panel__desc{color:#555;}
+.mix-panel canvas{display:block;margin:0 auto;}
+
+/* ══ TAB 3 ══ */
+.wheel-wrap{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;}
+#whlCanvas{display:block;cursor:crosshair;}
+.whl-swatch{
+  height:54px;border-radius:var(--rsm);border:1px solid var(--brd);margin-bottom:13px;
+}
+.harm-desc{
+  font-size:12px;color:var(--sub);line-height:1.55;
+  background:var(--accD);border:1px solid var(--accB);
+  border-radius:var(--rsm);padding:10px 13px;margin-bottom:12px;
+}
+.harm-swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+.harm-chip-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.harm-chip-wrap.harm-main .harm-sw{
+  border:2px solid var(--acc)!important;
+  box-shadow:0 0 0 3px rgba(255,140,66,.25);
+}
+.harm-sw{
+  width:48px;height:48px;border-radius:var(--rsm);
+  border:2px solid var(--brd);cursor:default;transition:transform .15s;
+}
+.harm-sw:hover{transform:scale(1.08);}
+.harm-sw-lbl{
+  font:500 9px 'Space Grotesk',sans-serif;color:var(--muted);
+  text-align:center;letter-spacing:.3px;
+}
+
+/* ══ TAB 4 ══ */
+.conv-in{
+  width:100%;background:var(--surf);border:2px solid var(--brd);
+  color:var(--txt);padding:12px 14px;border-radius:var(--rsm);
+  font:500 15px 'Space Grotesk',sans-serif;outline:none;
+  transition:border-color .2s;margin-bottom:8px;
+}
+.conv-in:focus{border-color:var(--acc);}
+.conv-hint{font-size:12px;color:var(--muted);margin-bottom:8px;min-height:16px;}
+.conv-hint.err{color:#ff5a5a;}
+.conv-prev{
+  height:70px;border-radius:var(--rsm);border:1px solid var(--brd);
+  margin-bottom:14px;display:flex;align-items:center;justify-content:center;
+  background:var(--surf);transition:background .1s;
+}
+.conv-prev__lbl{font-size:13px;color:var(--muted);}
+.fmt-row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surf);border:1px solid var(--brd);
+  border-radius:var(--rsm);padding:11px 13px;margin-bottom:8px;
+}
+.fmt-badge{
+  font:700 10px 'Space Grotesk',sans-serif;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--muted);width:42px;flex-shrink:0;
+}
+.fmt-val{font:600 14px 'Space Grotesk',sans-serif;color:var(--txt);flex:1;word-break:break-all;}
+.copy-btn{
+  background:var(--card);border:1px solid var(--brd);color:var(--muted);
+  padding:4px 10px;border-radius:var(--rxs);cursor:pointer;
+  font:500 12px 'Inter',sans-serif;transition:all .2s;flex-shrink:0;
+}
+.copy-btn:hover{border-color:var(--acc);color:var(--acc);}
+.copy-btn.ok{background:var(--accD);border-color:var(--acc);color:var(--acc);}
+
+/* ══ TAB 5 ══ */
+.princ-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:18px;}
+.princ-card{
+  background:var(--surf);border:1px solid var(--brd);
+  border-radius:var(--rsm);padding:16px;text-align:center;
+}
+.princ-card__icon{font-size:34px;margin-bottom:10px;}
+.princ-card__label{font:600 13px 'Space Grotesk',sans-serif;margin-bottom:6px;}
+.princ-card__desc{font-size:12px;color:var(--sub);line-height:1.6;}
+.cmp-row{
+  display:grid;grid-template-columns:66px 66px 1fr;gap:12px;
+  align-items:center;background:var(--surf);border:1px solid var(--brd);
+  border-radius:var(--rsm);padding:13px;margin-bottom:10px;
+}
+.cmp-col{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.cmp-sw{width:52px;height:38px;border-radius:var(--rxs);border:1px solid var(--brd);}
+.cmp-lbl{font-size:10px;color:var(--muted);text-align:center;}
+.cmp-note{font-size:12px;color:var(--sub);line-height:1.55;}
+.cmp-name{font:600 12px 'Space Grotesk',sans-serif;color:var(--acc);margin-bottom:3px;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .mix-grid{grid-template-columns:1fr;}
+  .wheel-wrap{grid-template-columns:1fr;}
+  .princ-grid{grid-template-columns:1fr;}
+  .cmp-row{grid-template-columns:1fr 1fr;}
+  .cmp-note{grid-column:1/-1;}
+  #whlCanvas{width:240px!important;height:240px!important;}
+  #addCvs,#subCvs{width:230px!important;height:230px!important;}
+}
+@media(max-width:400px){
+  .app-main{padding:14px;}
+  .hdr{padding:10px 14px;}
+  .card{padding:16px;}
+  .val-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr__title" id="appTitle">🎨 Color Models</div>
+  <div class="hdr__ctrl">
+    <button class="pill" id="langBtn" data-action="toggle-lang">EN</button>
+    <button class="pill" id="themeBtn" data-action="toggle-theme">☀️</button>
+  </div>
+</header>
+
+<!-- TAB NAV -->
+<nav class="tabs-nav" role="tablist">
+  <button class="tab-btn active" data-tab="mixer">🎨 <span data-i18n="tab_mixer">Mixer</span></button>
+  <button class="tab-btn"        data-tab="additive">🔵 <span data-i18n="tab_add">Additive vs Sub</span></button>
+  <button class="tab-btn"        data-tab="wheel">🌈 <span data-i18n="tab_wheel">Color Wheel</span></button>
+  <button class="tab-btn"        data-tab="converter">⚡ <span data-i18n="tab_conv">Converter</span></button>
+  <button class="tab-btn"        data-tab="print">🖨️ <span data-i18n="tab_print">Screen vs Print</span></button>
+</nav>
+
+<main class="app-main">
+
+  <!-- ══ TAB 1: MIXER ══ -->
+  <div class="tab-pane active" id="pane-mixer">
+    <div class="card">
+      <div class="card-title" data-i18n="mixer_title">Color Mixer</div>
+      <div class="chips" id="modeChips">
+        <button class="chip active" data-mode="rgb">RGB</button>
+        <button class="chip"        data-mode="hsl">HSL</button>
+        <button class="chip"        data-mode="cmyk">CMYK</button>
+      </div>
+      <div id="modeInfo" class="info-box"></div>
+
+      <!-- RGB -->
+      <div id="pane-rgb">
+        <div class="c-prev" id="prev-rgb"></div>
+        <div class="sldr-row">
+          <span class="sldr-lbl" style="color:#f87171">R</span>
+          <input type="range" id="sr" min="0" max="255" value="255" data-group="rgb">
+          <span class="sldr-val" id="vr">255</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl" style="color:#4ade80">G</span>
+          <input type="range" id="sg" min="0" max="255" value="60"  data-group="rgb">
+          <span class="sldr-val" id="vg">60</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl" style="color:#60a5fa">B</span>
+          <input type="range" id="sb" min="0" max="255" value="30"  data-group="rgb">
+          <span class="sldr-val" id="vb">30</span>
+        </div>
+        <div class="val-grid" id="out-rgb"></div>
+      </div>
+
+      <!-- HSL -->
+      <div id="pane-hsl" style="display:none">
+        <div class="c-prev" id="prev-hsl"></div>
+        <div class="sldr-row">
+          <span class="sldr-lbl">H</span>
+          <input type="range" id="sh" min="0" max="360" value="24"  data-group="hsl">
+          <span class="sldr-val" id="vh">24°</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl">S</span>
+          <input type="range" id="ss" min="0" max="100" value="100" data-group="hsl">
+          <span class="sldr-val" id="vs">100%</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl">L</span>
+          <input type="range" id="sl" min="0" max="100" value="58"  data-group="hsl">
+          <span class="sldr-val" id="vl">58%</span>
+        </div>
+        <div class="val-grid" id="out-hsl"></div>
+      </div>
+
+      <!-- CMYK -->
+      <div id="pane-cmyk" style="display:none">
+        <div class="c-prev" id="prev-cmyk"></div>
+        <div class="sldr-row">
+          <span class="sldr-lbl" style="color:#22d3ee">C</span>
+          <input type="range" id="sc" min="0" max="100" value="0"   data-group="cmyk">
+          <span class="sldr-val" id="vc">0%</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl" style="color:#e879f9">M</span>
+          <input type="range" id="sm" min="0" max="100" value="80"  data-group="cmyk">
+          <span class="sldr-val" id="vm">80%</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl" style="color:#facc15">Y</span>
+          <input type="range" id="sy" min="0" max="100" value="88"  data-group="cmyk">
+          <span class="sldr-val" id="vy">88%</span>
+        </div>
+        <div class="sldr-row">
+          <span class="sldr-lbl">K</span>
+          <input type="range" id="sk" min="0" max="100" value="0"   data-group="cmyk">
+          <span class="sldr-val" id="vk">0%</span>
+        </div>
+        <div class="info-box" data-i18n-html="cmyk_note"></div>
+        <div class="val-grid" id="out-cmyk"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 2: ADDITIVE vs SUBTRACTIVE ══ -->
+  <div class="tab-pane" id="pane-additive">
+    <div class="card">
+      <div class="card-title" data-i18n="t2_title">Additive vs Subtractive Color</div>
+      <div class="mix-grid">
+        <div class="mix-panel mix-panel--add">
+          <div class="mix-panel__title" data-i18n="t2_add_title">Additive (RGB — Light)</div>
+          <canvas id="addCvs" width="300" height="300"></canvas>
+          <div class="mix-panel__desc" data-i18n="t2_add_desc">Monitors, TVs, and phones — adding light colors produces white.</div>
+        </div>
+        <div class="mix-panel mix-panel--sub">
+          <div class="mix-panel__title" data-i18n="t2_sub_title">Subtractive (CMYK — Ink)</div>
+          <canvas id="subCvs" width="300" height="300"></canvas>
+          <div class="mix-panel__desc" data-i18n="t2_sub_desc">Printers, paints, and pencils — mixing pigments produces black.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 3: COLOR WHEEL ══ -->
+  <div class="tab-pane" id="pane-wheel">
+    <div class="card">
+      <div class="card-title" data-i18n="t3_title">Color Wheel</div>
+      <div class="chips" id="harmChips">
+        <button class="chip active" data-harm="complementary" data-i18n="h_comp">Complementary</button>
+        <button class="chip"        data-harm="triad"         data-i18n="h_triad">Triad</button>
+        <button class="chip"        data-harm="analogous"     data-i18n="h_analog">Analogous</button>
+      </div>
+      <div id="harmDesc" class="harm-desc"></div>
+      <div class="wheel-wrap">
+        <canvas id="whlCanvas" width="280" height="280"></canvas>
+        <div id="whlInfo">
+          <div id="whlSwatch" class="whl-swatch"></div>
+          <div class="val-grid" id="whlVals"></div>
+          <div id="harmSwatches" class="harm-swatches"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 4: CONVERTER ══ -->
+  <div class="tab-pane" id="pane-converter">
+    <div class="card">
+      <div class="card-title" data-i18n="t4_title">Color Converter</div>
+      <div class="info-box" data-i18n-html="t4_hint"></div>
+      <input type="text" class="conv-in" id="convIn"
+        placeholder="rgb(255,0,0)  /  #FF0000  /  hsl(0,100%,50%)  /  0,100,100,0"
+        data-input="conv">
+      <div id="convHint" class="conv-hint"></div>
+      <div class="conv-prev" id="convPrev">
+        <span class="conv-prev__lbl" data-i18n="t4_ph">Enter a color above</span>
+      </div>
+      <div id="convOuts"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB 5: SCREEN vs PRINT ══ -->
+  <div class="tab-pane" id="pane-print">
+    <div class="card">
+      <div class="card-title" data-i18n="t5_title">Screen vs Print</div>
+      <div class="princ-grid">
+        <div class="princ-card">
+          <div class="princ-card__icon">🖥️</div>
+          <div class="princ-card__label" data-i18n="t5_scr_lbl">Screen (RGB)</div>
+          <div class="princ-card__desc"  data-i18n="t5_scr_desc">The monitor emits light. R+G+B = white. More color = brighter. This is additive mixing.</div>
+        </div>
+        <div class="princ-card">
+          <div class="princ-card__icon">🖨️</div>
+          <div class="princ-card__label" data-i18n="t5_prt_lbl">Printer (CMYK)</div>
+          <div class="princ-card__desc"  data-i18n="t5_prt_desc">Paper reflects light. Ink absorbs colors. C+M+Y ≈ black. More ink = darker. This is subtractive mixing.</div>
+        </div>
+      </div>
+      <div class="info-box" data-i18n-html="t5_gap"></div>
+      <div class="card-title" style="font-size:14px;margin-bottom:13px" data-i18n="t5_demo">Color Shift Examples</div>
+      <div id="cmpGrid"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ════════════════════════════════════════
+   TRANSLATIONS
+════════════════════════════════════════ */
+const T={
+en:{
+  appTitle:'🎨 Color Models',
+  tab_mixer:'Mixer', tab_add:'Additive vs Sub', tab_wheel:'Color Wheel',
+  tab_conv:'Converter', tab_print:'Screen vs Print',
+  mixer_title:'Color Mixer',
+  mode_rgb_info:'<strong>RGB</strong> — <em>Red + Green + Blue</em>. Additive model: colors mix like light. Used in <strong>monitors, TVs, cameras, and web design</strong>. Each channel: 0 (off) to 255 (max brightness). R+G+B = 255 gives white.',
+  mode_hsl_info:'<strong>HSL</strong> — <em>Hue + Saturation + Lightness</em>. Color-wheel model. <strong>Hue</strong>: the actual color (0-360°, like a wheel). <strong>Saturation</strong>: how vivid or gray (0 = gray, 100% = pure color). <strong>Lightness</strong>: brightness (0% = black, 50% = normal, 100% = white). Easier for picking harmonious color schemes.',
+  mode_cmyk_info:'<strong>CMYK</strong> — <em>Cyan + Magenta + Yellow + Black (Key)</em>. Subtractive model: pigments absorb light. Used in <strong>printers and offset printing</strong>. The more ink, the darker the result. C+M+Y alone gives dark brown, so Black (K) ink is added for true black.',
+  cmyk_note:'<strong>Note:</strong> Mathematical conversion — not ICC-profile accurate. May differ from professional print software.',
+  t2_title:'Additive vs Subtractive',
+  t2_add_title:'Additive (RGB — Light)', t2_add_desc:'Monitors, TVs, and phones — adding light colors produces white.',
+  t2_sub_title:'Subtractive (CMYK — Ink)', t2_sub_desc:'Printers, paints, and pencils — mixing pigments produces black.',
+  t3_title:'Color Wheel', h_comp:'Complementary', h_triad:'Triad', h_analog:'Analogous',
+  h_complementary_desc:'🔵🟠 Two colors directly opposite on the wheel (180° apart). Creates maximum contrast — great for logos and eye-catching posters. Example: orange + blue, red + green.',
+  h_triad_desc:'🔴🟡🔵 Three colors equally spaced (120° apart). Vibrant and balanced — popular in cartoons and children\'s illustration. Example: red + yellow + blue.',
+  h_analogous_desc:'🌈 Colors that sit next to each other on the wheel (±30° and ±60°). Soft, natural, harmonious — common in landscapes and calm graphic design. Example: yellow → yellow-green → green.',
+  t4_title:'Color Converter',
+  t4_hint:'Accepts: <strong>#FF0000</strong> · <strong>rgb(255,0,0)</strong> · <strong>hsl(0,100%,50%)</strong> · CMYK as <strong>0,100,100,0</strong>',
+  t4_ph:'Enter a color above',
+  t4_err:'Format not recognized. Try: #FF0000 or rgb(255,0,0)',
+  t5_title:'Screen vs Print',
+  t5_scr_lbl:'Screen (RGB)', t5_prt_lbl:'Printer (CMYK)',
+  t5_scr_desc:'The monitor emits light. R+G+B = white. More color = brighter. This is additive mixing.',
+  t5_prt_desc:'Paper reflects light. Ink absorbs colors. C+M+Y ≈ black. More ink = darker. This is subtractive mixing.',
+  t5_gap:'Why does <strong>rgb(255,0,0)</strong> look different in print? The sRGB gamut is wider than CMYK. Vivid screen colors often cannot be reproduced exactly on paper.',
+  t5_demo:'Color Shift Examples',
+  lbl_scr:'Screen', lbl_prt:'Print', copy:'Copy', copied:'✓ Copied',
+  // canvas labels (additive)
+  c_Red:'Red', c_Green:'Green', c_Blue:'Blue',
+  c_Yellow:'Yellow', c_Cyan:'Cyan', c_Magenta:'Magenta',
+  c_White:'White', c_Black:'Black',
+  // canvas labels (subtractive intersections)
+  c_Blue2:'Blue', c_Green2:'Green', c_Red2:'Red',
+},
+uk:{
+  appTitle:'🎨 Кольорові моделі',
+  tab_mixer:'Змішувач', tab_add:'Адитивне vs Субтрактивне', tab_wheel:'Колірне коло',
+  tab_conv:'Конвертер', tab_print:'Екран vs Друк',
+  mixer_title:'Кольоровий змішувач',
+  mode_rgb_info:'<strong>RGB</strong> — <em>Red + Green + Blue</em> (Червоний + Зелений + Синій). Адитивна модель: кольори змішуються як світло. Застосовується у <strong>моніторах, телевізорах, камерах і веб-дизайні</strong>. Кожен канал: 0 (вимкнено) до 255 (максимум). R+G+B = 255 дає білий.',
+  mode_hsl_info:'<strong>HSL</strong> — <em>Hue + Saturation + Lightness</em> (Відтінок + Насиченість + Яскравість). Модель колірного кола. <strong>Відтінок</strong>: сам колір (0-360°). <strong>Насиченість</strong>: наскільки яскравий або сірий (0% = сірий, 100% = чистий колір). <strong>Яскравість</strong>: 0% = чорний, 50% = звичайний, 100% = білий. Зручніша для підбору гармонійних палітр.',
+  mode_cmyk_info:'<strong>CMYK</strong> — <em>Cyan + Magenta + Yellow + Black</em> (Блакитний + Пурпурний + Жовтий + Чорний). Субтрактивна модель: пігменти поглинають світло. Застосовується у <strong>принтерах і офсетному друці</strong>. Чим більше фарби — тим темніше. C+M+Y разом дають темно-коричневий, тому додається чорна фарба (K).',
+  cmyk_note:'<strong>Примітка:</strong> Математична конвертація — без ICC-профілів. Може відрізнятись від professional print software.',
+  t2_title:'Адитивне vs Субтрактивне',
+  t2_add_title:'Адитивне (RGB — світло)', t2_add_desc:'Монітори, телевізори, телефони — додавання кольорів світла дає білий.',
+  t2_sub_title:'Субтрактивне (CMYK — фарба)', t2_sub_desc:'Принтери, фарби, олівці — змішування пігментів дає чорний.',
+  t3_title:'Колірне коло', h_comp:'Комплементарні', h_triad:'Тріада', h_analog:'Аналогічні',
+  h_complementary_desc:'🔵🟠 Два кольори навпроти один одного (через 180°). Дають максимальний контраст — підходять для логотипів і яскравих плакатів. Приклад: оранжевий + синій, червоний + зелений.',
+  h_triad_desc:'🔴🟡🔵 Три кольори на рівних відстанях (по 120°). Яскраво й збалансовано — популярно в мультфільмах і дитячих ілюстраціях. Приклад: червоний + жовтий + синій.',
+  h_analogous_desc:'🌈 Кольори-сусіди на колі (±30° і ±60°). М\'які, природні, гармонійні — поширено в пейзажах і спокійному дизайні. Приклад: жовтий → жовто-зелений → зелений.',
+  t4_title:'Конвертер кольорів',
+  t4_hint:'Приймає: <strong>#FF0000</strong> · <strong>rgb(255,0,0)</strong> · <strong>hsl(0,100%,50%)</strong> · CMYK як <strong>0,100,100,0</strong>',
+  t4_ph:'Введіть колір вище',
+  t4_err:'Формат не розпізнано. Спробуйте: #FF0000 або rgb(255,0,0)',
+  t5_title:'Екран vs Друк',
+  t5_scr_lbl:'Екран (RGB)', t5_prt_lbl:'Принтер (CMYK)',
+  t5_scr_desc:'Монітор випромінює світло. R+G+B = білий. Більше кольору = яскравіше. Адитивне змішування.',
+  t5_prt_desc:'Папір відбиває світло. Фарба поглинає кольори. C+M+Y ≈ чорний. Більше фарби = темніше. Субтрактивне змішування.',
+  t5_gap:'Чому <strong>rgb(255,0,0)</strong> виглядає інакше в друці? Gamut sRGB ширший за CMYK. Яскраві насичені кольори екрана часто неможливо точно відтворити на папері.',
+  t5_demo:'Приклади відмінностей',
+  lbl_scr:'Екран', lbl_prt:'Друк', copy:'Копіювати', copied:'✓ Скопійовано',
+  c_Red:'Червоний', c_Green:'Зелений', c_Blue:'Синій',
+  c_Yellow:'Жовтий', c_Cyan:'Блакитний', c_Magenta:'Пурпур',
+  c_White:'Білий', c_Black:'Чорний',
+  c_Blue2:'Синій', c_Green2:'Зелений', c_Red2:'Червоний',
+}};
+
+let lang='uk', theme='dark';
+const G=id=>document.getElementById(id);
+const t=k=>T[lang][k]??T.en[k]??k;
+
+function applyTr(){
+  document.title=t('appTitle');
+  G('appTitle').textContent=t('appTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(el=>el.innerHTML=t(el.dataset.i18nHtml));
+  onRGB(); onHSL(); onCMYK(); onConv(); renderCmp();
+  G('modeInfo').innerHTML=t('mode_'+mixMode+'_info');
+  if(whlReady){redrawWheel();updateWheelInfo();}
+  drawAdd(); drawSub();
+}
+function toggleLang(){
+  lang=lang==='en'?'uk':'en';
+  G('langBtn').textContent=lang==='en'?'UK':'EN';
+  applyTr();
+}
+function toggleTheme(){
+  theme=theme==='dark'?'light':'dark';
+  document.body.dataset.theme=theme;
+  G('themeBtn').textContent=theme==='dark'?'☀️':'🌙';
+}
+function switchTab(id){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  G('pane-'+id).classList.add('active');
+  document.querySelector('[data-tab="'+id+'"]').classList.add('active');
+  if(id==='additive'){drawAdd();drawSub();}
+  if(id==='wheel'){if(!whlReady)initWheel();else{redrawWheel();updateWheelInfo();}}
+}
+
+/* ════════════════════════════════════════
+   COLOR CONVERSIONS
+════════════════════════════════════════ */
+const rgbToHex=(r,g,b)=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0').toUpperCase()).join('');
+
+function hexToRgb(hex){
+  hex=hex.replace(/^#/,'');
+  if(hex.length===3)hex=hex.split('').map(x=>x+x).join('');
+  const n=parseInt(hex,16);
+  return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};
+}
+
+function rgbToHsl(r,g,b){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  let h,s,l=(mx+mn)/2;
+  if(mx===mn){h=s=0;}
+  else{
+    const d=mx-mn;
+    s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    h=mx===r?((g-b)/d+(g<b?6:0))/6:mx===g?((b-r)/d+2)/6:((r-g)/d+4)/6;
+  }
+  return{h:Math.round(h*360),s:Math.round(s*100),l:Math.round(l*100)};
+}
+
+function hslToRgb(h,s,l){
+  s/=100;l/=100;
+  const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  return{r:Math.round(f(0)*255),g:Math.round(f(8)*255),b:Math.round(f(4)*255)};
+}
+
+function rgbToCmyk(r,g,b){
+  r/=255;g/=255;b/=255;
+  const k=1-Math.max(r,g,b);
+  if(k===1)return{c:0,m:0,y:0,k:100};
+  return{
+    c:Math.round((1-r-k)/(1-k)*100),
+    m:Math.round((1-g-k)/(1-k)*100),
+    y:Math.round((1-b-k)/(1-k)*100),
+    k:Math.round(k*100)
+  };
+}
+
+function cmykToRgb(c,m,y,k){
+  c/=100;m/=100;y/=100;k/=100;
+  return{r:Math.round(255*(1-c)*(1-k)),g:Math.round(255*(1-m)*(1-k)),b:Math.round(255*(1-y)*(1-k))};
+}
+
+function allFmts(r,g,b){
+  const hex=rgbToHex(r,g,b),hsl=rgbToHsl(r,g,b),cmyk=rgbToCmyk(r,g,b);
+  return{
+    rgb:`rgb(${r}, ${g}, ${b})`,hex,
+    hsl:`hsl(${hsl.h}°, ${hsl.s}%, ${hsl.l}%)`,
+    cmyk:`${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%`
+  };
+}
+
+function valGrid(r,g,b){
+  const f=allFmts(r,g,b);
+  return[['RGB',f.rgb],['HEX',f.hex],['HSL',f.hsl],['CMYK',f.cmyk]]
+    .map(([l,v])=>`<div class="val-item"><div class="val-lbl">${l}</div><div class="val-txt">${v}</div></div>`)
+    .join('');
+}
+
+/* ════════════════════════════════════════
+   TAB 1 — MIXER
+════════════════════════════════════════ */
+let mixMode='rgb';
+
+function setMode(m){
+  mixMode=m;
+  ['rgb','hsl','cmyk'].forEach(x=>G('pane-'+x).style.display=x===m?'':'none');
+  document.querySelectorAll('#modeChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.mode===m));
+  G('modeInfo').innerHTML=t('mode_'+m+'_info');
+}
+
+function setBg(id,bg){const el=G(id);if(el)el.style.background=bg;}
+
+function updateRGBGrads(){
+  const r=+G('sr').value,g=+G('sg').value,b=+G('sb').value;
+  setBg('sr',`linear-gradient(to right,rgb(0,${g},${b}),rgb(255,${g},${b}))`);
+  setBg('sg',`linear-gradient(to right,rgb(${r},0,${b}),rgb(${r},255,${b}))`);
+  setBg('sb',`linear-gradient(to right,rgb(${r},${g},0),rgb(${r},${g},255))`);
+}
+function updateHSLGrads(){
+  const h=+G('sh').value,s=+G('ss').value,l=+G('sl').value;
+  const hw='hsl(0,100%,50%),hsl(60,100%,50%),hsl(120,100%,50%),hsl(180,100%,50%),hsl(240,100%,50%),hsl(300,100%,50%),hsl(360,100%,50%)';
+  setBg('sh',`linear-gradient(to right,${hw})`);
+  setBg('ss',`linear-gradient(to right,hsl(${h},0%,${l}%),hsl(${h},100%,${l}%))`);
+  setBg('sl',`linear-gradient(to right,hsl(${h},${s}%,0%),hsl(${h},${s}%,50%),hsl(${h},${s}%,100%))`);
+}
+function updateCMYKGrads(){
+  const c=+G('sc').value,m=+G('sm').value,y=+G('sy').value,k=+G('sk').value;
+  const cs=(c2,m2,y2,k2)=>{const v=cmykToRgb(c2,m2,y2,k2);return`rgb(${v.r},${v.g},${v.b})`;};
+  setBg('sc',`linear-gradient(to right,${cs(0,m,y,k)},${cs(100,m,y,k)})`);
+  setBg('sm',`linear-gradient(to right,${cs(c,0,y,k)},${cs(c,100,y,k)})`);
+  setBg('sy',`linear-gradient(to right,${cs(c,m,0,k)},${cs(c,m,100,k)})`);
+  setBg('sk',`linear-gradient(to right,${cs(c,m,y,0)},${cs(c,m,y,100)})`);
+}
+
+function onRGB(){
+  const r=+G('sr').value,g=+G('sg').value,b=+G('sb').value;
+  G('vr').textContent=r;G('vg').textContent=g;G('vb').textContent=b;
+  G('prev-rgb').style.background=`rgb(${r},${g},${b})`;
+  G('out-rgb').innerHTML=valGrid(r,g,b);
+  updateRGBGrads();
+}
+function onHSL(){
+  const h=+G('sh').value,s=+G('ss').value,l=+G('sl').value;
+  G('vh').textContent=h+'°';G('vs').textContent=s+'%';G('vl').textContent=l+'%';
+  G('prev-hsl').style.background=`hsl(${h},${s}%,${l}%)`;
+  const{r,g,b}=hslToRgb(h,s,l);
+  G('out-hsl').innerHTML=valGrid(r,g,b);
+  updateHSLGrads();
+}
+function onCMYK(){
+  const c=+G('sc').value,m=+G('sm').value,y=+G('sy').value,k=+G('sk').value;
+  G('vc').textContent=c+'%';G('vm').textContent=m+'%';G('vy').textContent=y+'%';G('vk').textContent=k+'%';
+  const{r,g,b}=cmykToRgb(c,m,y,k);
+  G('prev-cmyk').style.background=`rgb(${r},${g},${b})`;
+  G('out-cmyk').innerHTML=valGrid(r,g,b);
+  updateCMYKGrads();
+}
+
+/* ════════════════════════════════════════
+   TAB 2 — ADDITIVE / SUBTRACTIVE CIRCLES
+════════════════════════════════════════ */
+
+// Pill badge helper (no external context state leaks)
+function badge(ctx,x,y,text,bg,fg){
+  fg=fg||'#fff';
+  ctx.save();
+  ctx.font='bold 11px Arial,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const tw=ctx.measureText(text).width;
+  const pw=tw+18,ph=22,rx=6;
+  const lx=x-pw/2,ly=y-ph/2;
+  ctx.beginPath();
+  ctx.moveTo(lx+rx,ly);ctx.lineTo(lx+pw-rx,ly);
+  ctx.arcTo(lx+pw,ly,lx+pw,ly+rx,rx);
+  ctx.lineTo(lx+pw,ly+ph-rx);
+  ctx.arcTo(lx+pw,ly+ph,lx+pw-rx,ly+ph,rx);
+  ctx.lineTo(lx+rx,ly+ph);
+  ctx.arcTo(lx,ly+ph,lx,ly+ph-rx,rx);
+  ctx.lineTo(lx,ly+rx);
+  ctx.arcTo(lx,ly,lx+rx,ly,rx);
+  ctx.closePath();
+  ctx.fillStyle=bg;ctx.fill();
+  ctx.fillStyle=fg;ctx.fillText(text,x,y);
+  ctx.restore();
+}
+
+function drawAdd(){
+  const cvs=G('addCvs'),ctx=cvs.getContext('2d');
+  const W=cvs.width,H=cvs.height,cx=W/2,cy=H/2;
+  // R=74, off=62 → apex=150-62-74=14px ✓ No clipping
+  const R=74,off=62;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+
+  // Circle centres
+  const tx=cx,   ty=cy-off;                // Red   top
+  const lx=cx-off*.866, ly=cy+off*.5;      // Green bottom-left
+  const rx=cx+off*.866, ry=cy+off*.5;      // Blue  bottom-right
+
+  const cir=(x,y,col)=>{
+    ctx.globalCompositeOperation='screen';
+    ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+  };
+  cir(tx,ty,'rgb(255,0,0)');
+  cir(lx,ly,'rgb(0,255,0)');
+  cir(rx,ry,'rgb(0,0,255)');
+
+  ctx.globalCompositeOperation='source-over';
+  // ── Primary (outer, non-overlapping zones) ──
+  badge(ctx,tx,     ty-R*.54,      t('c_Red'),    'rgba(180,0,0,.88)');
+  badge(ctx,lx-R*.36,ly+R*.40,    t('c_Green'),  'rgba(0,135,0,.88)');
+  badge(ctx,rx+R*.36,ry+R*.40,    t('c_Blue'),   'rgba(0,50,190,.88)');
+  // ── Pairwise intersections — pushed AWAY from centroid ──
+  // R∩G (Yellow): upper-left lens, verified outside B circle
+  badge(ctx, 97, 120, t('c_Yellow'), 'rgba(175,155,0,.88)','#222');
+  // R∩B (Magenta): upper-right lens, verified outside G circle
+  badge(ctx,203, 120, t('c_Magenta'),'rgba(155,0,155,.88)');
+  // G∩B (Cyan): bottom lens, verified outside R circle
+  badge(ctx, cx, 197, t('c_Cyan'),   'rgba(0,145,165,.88)');
+  // ── Triple overlap centre ──
+  badge(ctx, cx, 150, t('c_White'),  'rgba(215,215,215,.82)','#222');
+}
+
+function drawSub(){
+  const cvs=G('subCvs'),ctx=cvs.getContext('2d');
+  const W=cvs.width,H=cvs.height,cx=W/2,cy=H/2;
+  const R=82,off=54;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+
+  const cir=(x,y,col)=>{
+    ctx.globalCompositeOperation='multiply';
+    ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+  };
+  const tx=cx,   ty=cy-off;
+  const lx=cx-off*.866, ly=cy+off*.5;
+  const rx=cx+off*.866, ry=cy+off*.5;
+  cir(tx,ty,'rgb(0,188,212)');   // Cyan
+  cir(lx,ly,'rgb(220,38,127)'); // Magenta
+  cir(rx,ry,'rgb(252,211,38)'); // Yellow
+
+  ctx.globalCompositeOperation='source-over';
+  // ── Primary ──
+  badge(ctx,tx,      ty-R*.54,     t('c_Cyan'),   'rgba(0,148,178,.9)');
+  badge(ctx,lx-R*.36,ly+R*.40,    t('c_Magenta'),'rgba(180,18,95,.9)');
+  badge(ctx,rx+R*.36,ry+R*.40,    t('c_Yellow'), 'rgba(185,148,0,.9)','#222');
+  // ── Pairwise — same verified positions as additive ──
+  // C∩M = Blue: upper-left
+  badge(ctx, 97, 120, t('c_Blue2'),  'rgba(8,35,175,.88)');
+  // C∩Y = Green: upper-right
+  badge(ctx,203, 120, t('c_Green2'), 'rgba(0,110,0,.88)');
+  // M∩Y = Red: bottom
+  badge(ctx, cx, 197, t('c_Red2'),   'rgba(178,18,18,.88)');
+  // ── Triple overlap ──
+  badge(ctx, cx, 150, t('c_Black'),  'rgba(18,18,18,.85)');
+}
+
+/* ════════════════════════════════════════
+   TAB 3 — COLOR WHEEL
+════════════════════════════════════════ */
+let whlHue=24, whlHarm='complementary', whlReady=false, whlBase=null;
+
+function initWheel(){
+  const cvs=G('whlCanvas'),ctx=cvs.getContext('2d');
+  const W=cvs.width,H=cvs.height,cx=W/2,cy=H/2;
+  const outerR=Math.min(W,H)/2-2;
+
+  // Build HSL wheel pixel-by-pixel
+  const img=ctx.createImageData(W,H);
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const dx=x-cx,dy=y-cy,dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<=outerR){
+        const hue=((Math.atan2(dy,dx)*180/Math.PI)+180+360)%360;
+        const{r,g,b}=hslToRgb(hue,100,50);
+        const i=(y*W+x)*4;
+        img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;
+      }
+    }
+  }
+  whlBase=img;
+  whlReady=true;
+
+  cvs.onclick=e=>{
+    const rect=cvs.getBoundingClientRect();
+    const scX=cvs.width/rect.width,scY=cvs.height/rect.height;
+    const dx=(e.clientX-rect.left)*scX-cx,dy=(e.clientY-rect.top)*scY-cy;
+    if(Math.sqrt(dx*dx+dy*dy)<=outerR){
+      whlHue=((Math.atan2(dy,dx)*180/Math.PI)+180+360)%360;
+      redrawWheel();updateWheelInfo();
+    }
+  };
+  redrawWheel();updateWheelInfo();
+}
+
+function harmHues(hue){
+  switch(whlHarm){
+    case'complementary':return[(hue+180)%360];
+    case'triad':        return[(hue+120)%360,(hue+240)%360];
+    case'analogous':    return[(hue+30)%360,(hue+60)%360,(hue-30+360)%360,(hue-60+360)%360];
+  }
+  return[];
+}
+
+function setHarm(m){
+  whlHarm=m;
+  document.querySelectorAll('#harmChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.harm===m));
+  if(whlReady){redrawWheel();updateWheelInfo();}
+}
+
+function redrawWheel(){
+  const cvs=G('whlCanvas'),ctx=cvs.getContext('2d');
+  const W=cvs.width,H=cvs.height,cx=W/2,cy=H/2;
+  const outerR=Math.min(W,H)/2-2;
+  const innerR=outerR*.36;
+  const ringR=outerR*.78;
+
+  // Restore base gradient
+  ctx.putImageData(whlBase,0,0);
+
+  // White ring separator
+  ctx.beginPath();ctx.arc(cx,cy,innerR+5,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fill();
+
+  // Inner circle — selected color
+  ctx.beginPath();ctx.arc(cx,cy,innerR,0,Math.PI*2);
+  ctx.fillStyle=`hsl(${whlHue},100%,50%)`;ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=2;ctx.stroke();
+
+  // Lines from center to markers
+  const hh=harmHues(whlHue);
+  [...hh,whlHue].forEach(h=>{
+    const ang=(h-180)*Math.PI/180;
+    const mx=cx+ringR*Math.cos(ang),my=cy+ringR*Math.sin(ang);
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(mx,my);
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1;ctx.stroke();
+  });
+
+  // Marker dots
+  const dot=(h,r2,isMain)=>{
+    const ang=(h-180)*Math.PI/180;
+    const x=cx+ringR*Math.cos(ang),y=cy+ringR*Math.sin(ang);
+    ctx.beginPath();ctx.arc(x,y,r2,0,Math.PI*2);
+    ctx.fillStyle=`hsl(${h},100%,50%)`;ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=isMain?3:2;ctx.stroke();
+  };
+  dot(whlHue,12,true);
+  hh.forEach(h=>dot(h,9,false));
+}
+
+function updateWheelInfo(){
+  const{r,g,b}=hslToRgb(whlHue,100,50);
+  G('whlSwatch').style.background=`hsl(${whlHue},100%,50%)`;
+  G('whlVals').innerHTML=valGrid(r,g,b);
+
+  // Harmony description for students
+  const descKey='h_'+whlHarm+'_desc';
+  G('harmDesc').textContent=t(descKey);
+
+  // Show ALL hues in the chord (selected + harmonics)
+  const hh=harmHues(whlHue);
+  const allH=[whlHue,...hh];
+  G('harmSwatches').innerHTML=allH.map((h,i)=>{
+    const{r:hr,g:hg,b:hb}=hslToRgb(h,100,50);
+    const hex=rgbToHex(hr,hg,hb);
+    return`<div class="harm-chip-wrap${i===0?' harm-main':''}">
+      <div class="harm-sw" style="background:hsl(${h},100%,50%)" title="${hex}  hsl(${Math.round(h)}°,100%,50%)"></div>
+      <div class="harm-sw-lbl">${hex}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════════
+   TAB 4 — CONVERTER
+════════════════════════════════════════ */
+let convVals=[];
+
+function parseCol(s){
+  s=s.trim();if(!s)return null;
+  // HEX
+  const hx=s.match(/^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/);
+  if(hx)return hexToRgb('#'+hx[1]);
+  // rgb(...)
+  const rgb=s.match(/rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/i);
+  if(rgb)return{r:+rgb[1],g:+rgb[2],b:+rgb[3]};
+  // hsl(...)
+  const hsl=s.match(/hsl\s*\(\s*(\d+\.?\d*)°?\s*,\s*(\d+\.?\d*)%?\s*,\s*(\d+\.?\d*)%?\s*\)/i);
+  if(hsl)return hslToRgb(+hsl[1],+hsl[2],+hsl[3]);
+  // CMYK 4 numbers
+  const cm=s.match(/^(\d+\.?\d*)\s*,\s*(\d+\.?\d*)\s*,\s*(\d+\.?\d*)\s*,\s*(\d+\.?\d*)$/);
+  if(cm)return cmykToRgb(+cm[1],+cm[2],+cm[3],+cm[4]);
+  return null;
+}
+
+function onConv(){
+  const inp=G('convIn').value;
+  const hint=G('convHint'),prev=G('convPrev'),outs=G('convOuts');
+  convVals=[];
+  if(!inp.trim()){
+    hint.textContent='';hint.className='conv-hint';
+    prev.style.background='';prev.innerHTML=`<span class="conv-prev__lbl">${t('t4_ph')}</span>`;
+    outs.innerHTML='';return;
+  }
+  const col=parseCol(inp);
+  if(!col){
+    hint.textContent=t('t4_err');hint.className='conv-hint err';
+    prev.style.background='var(--surf)';prev.innerHTML='<span class="conv-prev__lbl">?</span>';
+    outs.innerHTML='';return;
+  }
+  const{r,g,b}=col;
+  hint.textContent='';hint.className='conv-hint';
+  prev.style.background=`rgb(${r},${g},${b})`;prev.innerHTML='';
+  const f=allFmts(r,g,b);
+  const rows=[['RGB',f.rgb],['HEX',f.hex],['HSL',f.hsl],['CMYK',f.cmyk]];
+  convVals=rows.map(([,v])=>v);
+  outs.innerHTML=rows.map(([l,v],i)=>`
+    <div class="fmt-row">
+      <span class="fmt-badge">${l}</span>
+      <span class="fmt-val">${v}</span>
+      <button class="copy-btn" data-cidx="${i}">${t('copy')}</button>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   GLOBAL EVENT DELEGATION
+   One click listener + one input listener
+   handle ALL interactive elements via data-*
+════════════════════════════════════════ */
+const SLIDER_HANDLERS={rgb:onRGB,hsl:onHSL,cmyk:onCMYK};
+
+document.addEventListener('click',e=>{
+  // Header actions
+  const act=e.target.closest('[data-action]');
+  if(act){
+    if(act.dataset.action==='toggle-lang') toggleLang();
+    if(act.dataset.action==='toggle-theme')toggleTheme();
+    return;
+  }
+  // Tab navigation
+  const tab=e.target.closest('.tab-btn[data-tab]');
+  if(tab){switchTab(tab.dataset.tab);return;}
+  // Mixer mode chips
+  const mode=e.target.closest('#modeChips .chip[data-mode]');
+  if(mode){setMode(mode.dataset.mode);return;}
+  // Harmony chips
+  const harm=e.target.closest('#harmChips .chip[data-harm]');
+  if(harm){setHarm(harm.dataset.harm);return;}
+  // Copy buttons (converter)
+  const btn=e.target.closest('.copy-btn[data-cidx]');
+  if(btn){
+    const val=convVals[+btn.dataset.cidx];
+    if(val==null)return;
+    navigator.clipboard.writeText(val).catch(()=>{}).then(()=>{
+      btn.textContent=t('copied');btn.classList.add('ok');
+      setTimeout(()=>{btn.textContent=t('copy');btn.classList.remove('ok');},1500);
+    });
+  }
+});
+
+document.addEventListener('input',e=>{
+  const grp=e.target.dataset.group;
+  if(grp&&SLIDER_HANDLERS[grp]){SLIDER_HANDLERS[grp]();return;}
+  if(e.target.dataset.input==='conv')onConv();
+});
+
+/* ════════════════════════════════════════
+   TAB 5 — SCREEN vs PRINT
+════════════════════════════════════════ */
+const CMP=[
+  {en:'Bright Red',       uk:'Яскравий червоний',
+   screen:'#FF0000',print:'#C8102E',
+   en_n:'Intense sRGB red loses saturation in CMYK — printers cannot reproduce pure screen red.',
+   uk_n:'Насичений sRGB-червоний втрачає яскравість в CMYK — принтер не може відтворити чистий екранний червоний.'},
+  {en:'Electric Blue',    uk:'Електрик-синій',
+   screen:'#0055FF',print:'#1A4FA0',
+   en_n:'Vivid blue shifts noticeably darker and duller when printed with CMYK inks.',
+   uk_n:'Яскраво-синій стає значно темнішим і тьмянішим у CMYK-друці.'},
+  {en:'Neon Green',       uk:'Неоновий зелений',
+   screen:'#39FF14',print:'#4CAF50',
+   en_n:'Neon greens exceed the CMYK gamut — the closest printable color is far less vivid.',
+   uk_n:'Неонові зелені виходять за межі CMYK-gamut — найближчий колір для друку значно тьмяніший.'},
+  {en:'Vivid Orange',     uk:'Насичений помаранчевий',
+   screen:'#FF6600',print:'#E05A00',
+   en_n:'Orange prints reasonably well but loses the luminous glow it has on screen.',
+   uk_n:'Помаранчевий відносно добре друкується, але втрачає ту "свічення", яке є на екрані.'},
+  {en:'Deep Purple',      uk:'Глибокий фіолетовий',
+   screen:'#7B00FF',print:'#5A2A8C',
+   en_n:'Saturated sRGB purples compress significantly in CMYK, becoming darker and more muted.',
+   uk_n:'Насичені sRGB-фіолетові стискаються в CMYK, стають темнішими та приглушеними.'},
+  {en:'Fluorescent Yellow',uk:'Флуоресцентний жовтий',
+   screen:'#FFFF00',print:'#F0E030',
+   en_n:'RGB yellow looks fluorescent on screen; in print it becomes warm but much less intense.',
+   uk_n:'RGB-жовтий виглядає флуоресцентним на екрані; у друці це теплий але набагато менш яскравий жовтий.'},
+  {en:'Hot Pink',         uk:'Яскравий рожевий',
+   screen:'#FF1493',print:'#C0306C',
+   en_n:'Hot pink can be approximated but the intense magenta channel loses its brilliance in print.',
+   uk_n:'Яскравий рожевий можна наблизити, але насичений пурпуровий канал втрачає блиск у друці.'},
+  {en:'Sky Blue',         uk:'Блакитний',
+   screen:'#00BFFF',print:'#2A9DC8',
+   en_n:'Bright sky blue shifts to a noticeably darker, cooler tone when converted to CMYK.',
+   uk_n:'Яскравий блакитний перетворюється на помітно темніший та холодніший тон у CMYK.'},
+];
+
+function renderCmp(){
+  G('cmpGrid').innerHTML=CMP.map(c=>`
+    <div class="cmp-row">
+      <div class="cmp-col">
+        <div class="cmp-sw" style="background:${c.screen}"></div>
+        <div class="cmp-lbl">${t('lbl_scr')}</div>
+      </div>
+      <div class="cmp-col">
+        <div class="cmp-sw" style="background:${c.print}"></div>
+        <div class="cmp-lbl">${t('lbl_prt')}</div>
+      </div>
+      <div class="cmp-note">
+        <div class="cmp-name">${lang==='uk'?c.uk:c.en}</div>
+        ${lang==='uk'?c.uk_n:c.en_n}
+      </div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded',()=>{
+  onRGB(); onHSL(); onCMYK();
+  renderCmp(); applyTr();
+  setMode('rgb');   // populate modeInfo on first load
+  // Pre-draw mixing circles
+  drawAdd(); drawSub();
+});
+</script>
+</body>
+</html>

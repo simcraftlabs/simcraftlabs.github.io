@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Crosses the Road</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E6EAEC;
+    --panel:#FAFBFB;
+    --panel-2:#F1F4F5;
+    --ink:#16242B;
+    --muted:#47606C;
+    --line:#C6D0D5;
+    --line-strong:#A9B7BE;
+    --go:#2563A8;
+    --wait:#C9772A;
+    --bad:#BE4334;
+    --good:#3E8E5A;
+    --display:'Space Grotesk',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+    --mono:'Space Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.5;-webkit-font-smoothing:antialiased;padding:28px 18px 64px}
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .header-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,5.4vw,52px);letter-spacing:-.015em;line-height:1.02;margin:0 0 10px}
+  .lede{max-width:64ch;color:var(--muted);font-size:17px;margin:0}
+
+  .lang-sw{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;padding:3px;background:var(--panel);gap:3px;flex:none;margin-top:4px}
+  .lang-sw button{font-family:var(--mono);font-weight:700;font-size:12px;border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer;letter-spacing:.06em}
+  .lang-sw button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .lang-sw button:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:26px 0 18px}
+  .modes{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;padding:4px;background:var(--panel);gap:4px}
+  .modes button{font-family:var(--display);font-weight:500;font-size:15px;border:0;background:transparent;color:var(--muted);padding:9px 20px;border-radius:999px;cursor:pointer}
+  .modes button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .modes button:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+  .btn{font-family:var(--display);font-weight:500;font-size:15px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);padding:9px 16px;border-radius:10px;cursor:pointer}
+  .btn:hover{background:var(--panel-2)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+
+  .map-card{background:#10151B;border:1px solid #2B333B;border-radius:16px;padding:0;overflow:hidden}
+  .map-card svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
+  .pin{font-family:var(--mono);font-size:12px;letter-spacing:.04em;fill:#F4F1E3;opacity:.95}
+  .vlabel{font-family:var(--mono);font-weight:700;font-size:12px}
+  .robot-say{font-family:var(--mono);font-weight:700;font-size:14px}
+
+  .story{display:flex;gap:14px;align-items:baseline;background:var(--ink);color:#F2EFE3;border-radius:12px;padding:12px 16px;margin-top:12px}
+  .story[hidden]{display:none}
+  .story-tag{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.65;flex:none}
+  #storyCap{font-family:var(--display);font-weight:500;font-size:17px;line-height:1.35}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 20px 22px}
+  .panel h2{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 18px}
+
+  .ctrl-group{border:1px solid var(--line);border-radius:12px;padding:14px 14px 16px;margin-bottom:14px;background:var(--panel-2)}
+  .ctrl-group:last-child{margin-bottom:0}
+  .ctrl-group h3{font-family:var(--display);font-weight:600;font-size:15.5px;margin:0 0 4px}
+  .ctrl-group .group-note{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+  .ctrl{margin-bottom:16px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .ctrl-label{font-weight:500;font-size:15.5px}
+  .ctrl-val{font-family:var(--mono);font-size:14.5px;background:var(--panel);border:1px solid var(--line);padding:1px 8px;border-radius:6px;white-space:nowrap}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:var(--line-strong);outline:none;margin:4px 0 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);cursor:pointer}
+  input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--go);outline-offset:2px}
+  .check{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15.5px;cursor:pointer;margin:2px 0 0}
+  .check input{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+  .check input:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+  .hint{font-size:13.5px;color:var(--muted);margin:5px 0 0}
+  .formula{font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--panel);border:1px dashed var(--line-strong);border-radius:8px;padding:7px 10px;margin:12px 0 0}
+
+  .score-row{margin-bottom:22px}
+  .score-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .score-name{font-family:var(--display);font-weight:600;font-size:17px}
+  .score-name .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
+  .swGo{background:var(--go)}.swWait{background:var(--wait)}
+  .score-num{font-family:var(--mono);font-weight:700;font-size:24px}
+  .bar{height:12px;border-radius:7px;background:var(--panel-2);overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:7px;transition:width .4s cubic-bezier(.2,.7,.2,1)}
+  .barGo{background:var(--go)}.barWait{background:var(--wait)}
+  .breakdown{list-style:none;margin:10px 0 0;padding:0;font-family:var(--mono);font-size:13.5px;color:var(--muted)}
+  .breakdown li{display:flex;justify-content:space-between;padding:2px 0;gap:12px}
+  .breakdown .pos{color:var(--good)}
+  .breakdown .neg{color:var(--bad)}
+  .verdict{margin-top:6px;border-top:1px solid var(--line);padding-top:18px}
+  .verdict-tag{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .verdict-line{font-family:var(--display);font-weight:600;font-size:21px;margin:4px 0 0;line-height:1.25}
+  .verdict-why{font-size:15px;color:var(--muted);margin:8px 0 0}
+
+  .score-wrap{display:none}
+  body[data-mode="score"] .score-wrap{display:block}
+  body[data-mode="score"] .flow-wrap{display:none}
+  .flow-wrap{display:block}
+
+  .flow-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+  .flow-top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .counters{display:flex;gap:26px;flex-wrap:wrap}
+  .counter .k{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .counter .v{font-family:var(--mono);font-weight:700;font-size:30px;line-height:1}
+  .v.alarm{color:var(--bad)}
+  .flow-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .flow-cap{font-family:var(--display);font-weight:500;font-size:18px;margin:14px 0 4px;min-height:1.4em}
+  .tree-scroll{overflow-x:auto;margin-top:8px;border-top:1px solid var(--line);padding-top:14px}
+  .tree-scroll svg{display:block;height:auto}
+  .edge{stroke:var(--line-strong);stroke-width:1.5;fill:none}
+  .tnode{fill:var(--panel-2);stroke:var(--line-strong);stroke-width:1.5}
+  .qlabel{font-family:var(--body);font-weight:500;font-size:14px;fill:var(--ink)}
+  .elabel{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+  .leaf-1{fill:var(--go)}.leaf-2{fill:var(--wait)}
+  .leaf-txt{font-family:var(--mono);font-weight:700;font-size:13px;fill:#fff}
+  .legend{font-family:var(--mono);font-size:13.5px;color:var(--muted);margin-top:14px}
+  .legend b{color:var(--ink);font-weight:700}
+  .pivot{margin-top:18px;border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .pivot p{margin:0;max-width:46ch;font-size:15.5px;color:var(--muted)}
+
+  .footnote{margin-top:22px;font-size:14.5px;color:var(--muted);max-width:70ch}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body data-mode="flow">
+<div class="wrap">
+
+  <div class="header-row">
+    <div>
+      <p class="eyebrow" data-t="eyebrow"></p>
+      <h1 data-t="title"></h1>
+    </div>
+    <div class="lang-sw" role="radiogroup" aria-label="Language">
+      <button id="lEN" aria-pressed="true">EN</button>
+      <button id="lUK" aria-pressed="false">UK</button>
+    </div>
+  </div>
+  <p class="lede" data-t="lede"></p>
+
+  <div class="topbar">
+    <div class="modes" role="tablist" aria-label="View mode">
+      <button id="mFlow"  aria-pressed="true" data-t="mFlow"></button>
+      <button id="mScore" aria-pressed="false" data-t="mScore"></button>
+    </div>
+    <button class="btn primary" id="playStory" data-t="playStory"></button>
+  </div>
+
+  <div class="map-card">
+    <svg id="scene" viewBox="0 0 720 280" role="img" aria-label="Pixel scene: robot at a two-lane road crossing"></svg>
+  </div>
+
+  <div class="story" id="storyBar" hidden>
+    <span class="story-tag" data-t="storyTag"></span>
+    <span id="storyCap"></span>
+  </div>
+
+  <!-- ============ FLOW ============ -->
+  <div class="flow-wrap">
+    <div class="flow-card">
+      <div class="flow-top">
+        <div class="counters">
+          <div class="counter"><div class="k" data-t="cNlabel"></div><div class="v" id="cN">1</div></div>
+          <div class="counter"><div class="k" data-t="cBrlabel"></div><div class="v" id="cBranches">2</div></div>
+        </div>
+        <div class="flow-btns">
+          <button class="btn" id="flowLess" data-t="flowLess"></button>
+          <button class="btn primary" id="flowMore" data-t="flowMore"></button>
+          <button class="btn" id="flowReset" data-t="flowReset"></button>
+        </div>
+      </div>
+      <p class="flow-cap" id="flowCap"></p>
+      <div class="tree-scroll"><svg id="tree" role="img" aria-label="Decision tree"></svg></div>
+      <p class="legend" id="treeLegend"></p>
+      <div class="pivot">
+        <p data-t="pivotText"></p>
+        <button class="btn primary" id="toScore" data-t="toScore"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCORE ============ -->
+  <div class="score-wrap">
+    <div class="grid">
+      <div class="panel">
+        <h2 data-t="panelCond"></h2>
+
+        <div class="ctrl-group">
+          <h3 data-t="lane1title"></h3>
+          <p class="group-note" data-t="lane1note"></p>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="distLabel"></span><span class="ctrl-val" id="d1Val"></span></div>
+            <input id="d1" type="range" min="10" max="150" step="5" value="150">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="speedLabel"></span><span class="ctrl-val" id="s1Val"></span></div>
+            <input id="s1" type="range" min="20" max="90" step="5" value="50">
+          </div>
+          <p class="formula" id="lane1Formula"></p>
+        </div>
+
+        <div class="ctrl-group">
+          <h3 data-t="lane2title"></h3>
+          <p class="group-note" data-t="lane2note"></p>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="distLabel2"></span><span class="ctrl-val" id="d2Val"></span></div>
+            <input id="d2" type="range" min="10" max="150" step="5" value="150">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="speedLabel2"></span><span class="ctrl-val" id="s2Val"></span></div>
+            <input id="s2" type="range" min="20" max="90" step="5" value="50">
+          </div>
+          <div class="ctrl">
+            <label class="check"><input type="checkbox" id="truck"> <span data-t="truckLabel"></span></label>
+            <p class="hint" data-t="truckHint"></p>
+          </div>
+          <p class="formula" id="lane2Formula"></p>
+        </div>
+
+        <div class="ctrl-group">
+          <h3 data-t="sensorTitle"></h3>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="visLabel"></span><span class="ctrl-val" id="visVal"></span></div>
+            <input id="vis" type="range" min="20" max="100" step="5" value="100">
+            <p class="hint" data-t="visHint"></p>
+          </div>
+          <p class="formula" id="sensFormula"></p>
+        </div>
+
+        <div class="ctrl-group">
+          <h3 data-t="robotTitle"></h3>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="hurryLabel"></span><span class="ctrl-val" id="hurryVal"></span></div>
+            <input id="hurry" type="range" min="0" max="10" step="1" value="3">
+            <p class="hint" data-t="hurryHint"></p>
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="thrLabel"></span><span class="ctrl-val" id="thrVal"></span></div>
+            <input id="thr" type="range" min="50" max="99" step="1" value="85">
+            <p class="hint" data-t="thrHint"></p>
+          </div>
+          <p class="formula" id="robotFormula"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 data-t="panelDecision"></h2>
+
+        <div class="score-row">
+          <div class="score-head">
+            <span class="score-name"><span class="swatch swGo"></span><span data-t="goNow"></span></span>
+            <span class="score-num" id="numGo">—</span>
+          </div>
+          <div class="bar"><i class="barGo" id="fillGo" style="width:50%"></i></div>
+          <ul class="breakdown" id="bdGo"></ul>
+        </div>
+
+        <div class="score-row">
+          <div class="score-head">
+            <span class="score-name"><span class="swatch swWait"></span><span data-t="waitNow"></span></span>
+            <span class="score-num" id="numWait">—</span>
+          </div>
+          <div class="bar"><i class="barWait" id="fillWait" style="width:50%"></i></div>
+          <ul class="breakdown" id="bdWait"></ul>
+        </div>
+
+        <p class="formula" id="mainFormula">—</p>
+
+        <div class="verdict">
+          <span class="verdict-tag" data-t="verdictTag"></span>
+          <p class="verdict-line" id="verdict">—</p>
+          <p class="verdict-why" id="why">—</p>
+        </div>
+      </div>
+    </div>
+    <p class="footnote" data-t="footnote"></p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+  const SVG = "http://www.w3.org/2000/svg";
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ================= I18N =================
+  let lang = "uk";
+  const T = {
+    en:{
+      eyebrow:"Decision-making algorithms · part 2",
+      title:"Robot Crosses the Road",
+      lede:"On a walk you can think for a minute. Here the robot re-evaluates the situation several times per second, its camera sees poorly in fog, and a mistake costs not four extra minutes but everything. First we'll try a flowchart again — then the way real autonomous systems do it.",
+      mFlow:"1 · Flowchart", mScore:"2 · Scoring",
+      playStory:"▶ Play scenario", storyTag:"Scenario",
+      cNlabel:"Conditions", cBrlabel:"Possible branches",
+      flowLess:"Simplify", flowMore:"Add condition", flowReset:"Reset",
+      pivotText:"Each condition doubles the tree, and you need to re-evaluate it several times per second. By the time you honestly check all 32 branches, the car you asked about in the first one has already passed. The tree can't keep up.",
+      toScore:"Try another way — scoring →",
+      panelCond:"Conditions", panelDecision:"Decision right now",
+      lane1title:"Lane 1 · car from the left", lane1note:"Near lane: the robot needs ≈ 4 s to cross it.",
+      lane2title:"Lane 2 · car from the right", lane2note:"Far lane: the robot needs ≈ 7 s to reach the end — it's riskier.",
+      distLabel:"Distance to car", distLabel2:"Distance to car",
+      speedLabel:"Car speed", speedLabel2:"Car speed",
+      truckLabel:"Car hidden behind a truck", truckHint:"The robot sees the truck — but NOT what's behind it. What it can't see, it counts as dangerous.",
+      sensorTitle:"Sensor", visLabel:"Visibility", visHint:"The worse the visibility, the less the robot trusts its own eyes — even an 'empty road' becomes mere assumption.",
+      robotTitle:"Robot", hurryLabel:"How much of a hurry", hurryHint:"Urgency adds a few points to 'go' — but it won't outweigh fog.",
+      thrLabel:"Caution threshold", thrHint:"Low threshold — reckless robot. High — an over-cautious one that waits even on an empty road.",
+      goNow:"Go now", waitNow:"Wait", verdictTag:"Decision now",
+      footnote:"The robot decides not by what IS on the road, but by what it THINKS is there. An extra second of waiting costs a second; an extra bit of boldness can cost everything — so the threshold is shifted: to go, you must be nearly certain; to wait, a slight doubt is enough. Safe systems are deliberately 'cowardly'.",
+      // dynamic
+      clear:"clear", m:"m", kph:"km/h",
+      lane:"lane", sensor:"sensor",
+      laneClear:"lane clear · time-to-car = ∞",
+      ttaFmt:(d,v,tta,need)=>`time-to-car = ${d} m ÷ ${v} m/s ≈ ${tta} s · need ≥ ${need} s`,
+      truckFmt:(pct)=>`truck visible, behind it — unknown: confidence drops to ${pct}%`,
+      sensFmt:(c,u)=>`belief = physics × ${c} + ${u} × 0.35 (unseen ≈ dangerous)`,
+      robotFmt:(pGo,h,thr)=>`go if ${pGo} + urgency ${h} ≥ threshold ${thr}`,
+      mainFmt:(b1,b2,pPct,go,op,thr)=>`P(safe) = lane1 × lane2 = ${b1} × ${b2} = ${pPct}%  →  ${go} ${op} ${thr}`,
+      laneLabel:(i,dist,conf,clear,truck)=>{
+        if(truck&&i===2) return "lane 2: can't see behind truck";
+        if(clear) return conf>=0.8?`lane ${i}: clear`:`lane ${i}: "seems clear" (sensor ${Math.round(conf*100)}%)`;
+        let s=`lane ${i}: car at ${Math.round(dist)} m`;
+        if(conf<0.8) s+=` · sensor ${Math.round(conf*100)}%`;
+        return s;
+      },
+      bdBase:"if clear and sunny", bdHurry:(h)=>`urgency ${h}/10`,
+      bdThr:"caution threshold", bdCost:"cost of error: seconds vs catastrophe",
+      vis_clear:"clear", vis_haze:"haze", vis_fog:"fog", vis_storm:"downpour",
+      goWord:"GO", waitWord:"WAIT", goLeaf:"G", waitLeaf:"W",
+      yes:"yes",no:"no",
+      sceneL1:"lane 1 →", sceneL2:"← lane 2",
+      sensPinFmt:(pct,w)=>`SENSOR · confidence ${pct}% (${w})`,
+      blindLabel:"can't see",
+      verdGo:"Go now", verdWait:"Wait",
+      whyAllClear:"Both lanes free, sensor is confident. No reason to stand.",
+      whyCar:(tta,need)=>`Car present but robot has time: ≈ ${tta} s to arrival, needs ${need} s to cross. Margin enough.`,
+      whyConfOk:"Confidence is high enough to cross the threshold — go.",
+      whyTruck:"A car may be hiding behind the truck. The robot waits not because it sees danger, but because it DOESN'T see that it's safe.",
+      whyFog:"Sensor sees poorly. Maybe the road is free — but 'maybe' is not an argument when the mistake is irreversible.",
+      whyClose:(w)=>`Car in lane ${w} is too close or too fast — not enough time to cross.`,
+      whyBorder:"Right on the edge: almost confident, but 'almost' doesn't count here. Wait a few seconds — and go for sure.",
+      whyGeneral:"Overall confidence too low. Waiting costs seconds; a mistake costs incomparably more.",
+      conds:["Is there a car in lane 1?","Is there a car in lane 2?","Is it foggy?","Is the car far?","Is it fast?"],
+      caps:{
+        1:"One condition — two branches. Easy to draw so far.",
+        2:"Two conditions — four branches. Still manageable.",
+        3:"Eight branches. And the situation on the road has already changed.",
+        4:"Sixteen. Each new condition doubles the tree.",
+        5:"32 branches — and that's without night, rain, children, and a hundred other 'what-ifs'. And you need to re-check several times per second."
+      },
+      legendFmt:'Leaf outcomes: <b style="color:var(--go)">G</b> — go · <b style="color:var(--wait)">W</b> — wait. And every branch needs re-checking several times per second.',
+      story:[
+        "Clear sky. Both lanes free, sensor is confident — the robot crosses immediately.",
+        "A car 90 m away in lane 1. The robot calculates: ≈ 6.5 s until it arrives, crossing takes 4 s. Enough margin — go.",
+        "Fog. Same car, physically the SAME situation — but the sensor is only 35% confident. The robot waits.",
+        "Clear, but a truck blocks the view of lane 2. What's behind it is unknown. The robot waits until it can see for itself.",
+        "The robot waited not because the road was busy, but because it couldn't be SURE it was free. Safe algorithms are deliberately cautious: the cost of error is greater than the cost of waiting."
+      ]
+    },
+    uk:{
+      eyebrow:"Алгоритми прийняття рішень · частина 2",
+      title:"Робот переходить дорогу",
+      lede:"У прогулянці рішення можна було обдумувати хвилину. Тут робот переоцінює ситуацію кілька разів на секунду, його камера в туман бачить погано, а помилка коштує не зайвих чотирьох хвилин, а всього. Спершу знову спробуємо блок-схемою — потім так, як роблять справжні безпілотні системи.",
+      mFlow:"1 · Блок-схема", mScore:"2 · Оцінка балами",
+      playStory:"▶ Програти сценарій", storyTag:"Сценарій",
+      cNlabel:"Умов враховуємо", cBrlabel:"Можливих гілок",
+      flowLess:"Спростити", flowMore:"Додати умову", flowReset:"Скинути",
+      pivotText:"Кожна умова подвоює дерево, а переоцінювати його треба кілька разів на секунду. Поки ми чесно пройшли всі 32 гілки — машина, про яку питали в першій, уже проїхала. Дерево не встигає за дорогою.",
+      toScore:"Спробувати інакше — балами →",
+      panelCond:"Умови", panelDecision:"Рішення цієї миті",
+      lane1title:"Смуга 1 · авто їде зліва", lane1note:"Ближня смуга: роботу треба ≈ 4 с, щоб її пройти.",
+      lane2title:"Смуга 2 · авто їде справа", lane2note:"Дальня смуга: до її кінця роботу треба ≈ 7 с — вона небезпечніша.",
+      distLabel:"Відстань до авто", distLabel2:"Відстань до авто",
+      speedLabel:"Швидкість авто", speedLabel2:"Швидкість авто",
+      truckLabel:"Авто ховається за вантажівкою", truckHint:"Робот бачить вантажівку — і НЕ бачить, що за нею. Невидиме він рахує як небезпечне.",
+      sensorTitle:"Сенсор", visLabel:"Видимість", visHint:"Що гірша видимість, то менше робот довіряє власним очам — навіть «порожня дорога» стає лише припущенням.",
+      robotTitle:"Робот", hurryLabel:"Наскільки поспішає", hurryHint:"Поспіх додає трохи балів «йти» — але туману він не перекриє.",
+      thrLabel:"Поріг обережності", thrHint:"Низький поріг — робот-лихач. Високий — перестрахувальник, що чекає навіть на порожній дорозі.",
+      goNow:"Йти зараз", waitNow:"Чекати", verdictTag:"Рішення зараз",
+      footnote:"Робот вирішує не за тим, що Є на дорозі, а за тим, що він ДУМАЄ, що є. Зайва секунда очікування коштує секунду; зайва сміливість може коштувати всього — тому поріг зміщений: щоб іти, треба бути майже впевненим, а щоб чекати, досить легкого сумніву. Безпечні системи навмисно «боягузливі».",
+      clear:"чисто", m:"м", kph:"км/год",
+      lane:"смуга", sensor:"сенсор",
+      laneClear:"смуга чиста · час до авто = ∞",
+      ttaFmt:(d,v,tta,need)=>`час до авто = ${d} м ÷ ${v} м/с ≈ ${tta} с · треба ≥ ${need} с`,
+      truckFmt:(pct)=>`вантажівку видно, за нею — ні: впевненість падає до ${pct}%`,
+      sensFmt:(c,u)=>`віра = фізика × ${c} + ${u} × 0.35 (невидиме ≈ небезпечне)`,
+      robotFmt:(pGo,h,thr)=>`йти, якщо ${pGo} + поспіх ${h} ≥ поріг ${thr}`,
+      mainFmt:(b1,b2,pPct,go,op,thr)=>`P(безпечно) = смуга1 × смуга2 = ${b1} × ${b2} = ${pPct}%  →  ${go} ${op} ${thr}`,
+      laneLabel:(i,dist,conf,clear,truck)=>{
+        if(truck&&i===2) return "смуга 2: не видно, що за вантажівкою";
+        if(clear) return conf>=0.8?`смуга ${i}: чисто`:`смуга ${i}: «наче чисто» (сенсор ${Math.round(conf*100)}%)`;
+        let s=`смуга ${i}: авто за ${Math.round(dist)} м`;
+        if(conf<0.8) s+=` · сенсор ${Math.round(conf*100)}%`;
+        return s;
+      },
+      bdBase:"якби ясно і порожньо", bdHurry:(h)=>`поспіх ${h}/10`,
+      bdThr:"поріг обережності", bdCost:"ціна помилки: секунди проти катастрофи",
+      vis_clear:"ясно", vis_haze:"серпанок", vis_fog:"туман", vis_storm:"злива",
+      goWord:"ЙДУ", waitWord:"ЧЕКАЮ", goLeaf:"Й", waitLeaf:"Ч",
+      yes:"так",no:"ні",
+      sceneL1:"смуга 1 →", sceneL2:"← смуга 2",
+      sensPinFmt:(pct,w)=>`СЕНСОР · впевненість ${pct}% (${w})`,
+      blindLabel:"не видно",
+      verdGo:"Йти зараз", verdWait:"Чекати",
+      whyAllClear:"Обидві смуги вільні, і сенсор у цьому впевнений. Немає причин стояти.",
+      whyCar:(tta,need)=>`Авто є, але робот встигає: до нього ≈ ${tta} с їзди, а на перехід треба ${need} с. Запас достатній.`,
+      whyConfOk:"Впевненості вистачає, щоб перетнути поріг — ідемо.",
+      whyTruck:"За вантажівкою може ховатися авто. Робот чекає не тому, що бачить небезпеку, а тому, що НЕ бачить, що там безпечно.",
+      whyFog:"Сенсор бачить погано. Можливо, дорога й вільна — але «можливо» не аргумент, коли помилка непоправна.",
+      whyClose:(w)=>`Авто на смузі ${w} занадто близько або занадто швидке — часу перейти не вистачить.`,
+      whyBorder:"На межі: майже впевнений, але «майже» тут не рахується. Зачекає кілька секунд — і піде напевно.",
+      whyGeneral:"Сумарної впевненості замало. Очікування коштує секунди, помилка — незрівнянно більше.",
+      conds:["Чи є авто на смузі 1?","Чи є авто на смузі 2?","Чи туман?","Чи авто далеко?","Чи воно швидке?"],
+      caps:{
+        1:"Одна умова — дві гілки. Поки що можна намалювати.",
+        2:"Дві умови — чотири гілки. Ще тримаємось.",
+        3:"Вісім гілок. А ситуація на дорозі тим часом уже змінилася.",
+        4:"Шістнадцять. Кожна нова умова подвоює дерево.",
+        5:"32 гілки — і це без ночі, дощу, дітей та сотні інших «а якщо». А перераховувати треба кілька разів на секунду."
+      },
+      legendFmt:'Кінцеві відповіді: <b style="color:var(--go)">Й</b> — йти зараз · <b style="color:var(--wait)">Ч</b> — чекати. І кожну гілку доведеться перевіряти заново кілька разів на секунду.',
+      story:[
+        "Ясно. Обидві смуги вільні, сенсор у цьому впевнений — робот переходить одразу.",
+        "На смузі 1 авто за 90 м. Робот рахує: до нього ≈ 6,5 с, на смугу треба 4 с. Запас є — йде.",
+        "Туман. Авто ті самі, фізично ситуація ТА САМА — але сенсор упевнений лише на 35%. Робот чекає.",
+        "Ясно, але смугу 2 закриває вантажівка. Що за нею — невідомо. Робот чекає, поки не побачить сам.",
+        "Робот чекав не тому, що дорога зайнята, а тому, що не міг бути ВПЕВНЕНИЙ, що вона вільна. Безпечні алгоритми навмисно обережні: ціна помилки більша за ціну очікування."
+      ]
+    }
+  };
+  const t = k => T[lang][k];
+
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t("title");
+    $("lEN").setAttribute("aria-pressed", lang==="en");
+    $("lUK").setAttribute("aria-pressed", lang==="uk");
+    document.querySelectorAll("[data-t]").forEach(el=>{
+      const k = el.dataset.t;
+      if(T[lang][k]) el.textContent = T[lang][k];
+    });
+    // scene SVG labels
+    if(sceneRefs.l1Pin) sceneRefs.l1Pin.textContent = t("sceneL1");
+    if(sceneRefs.l2Pin) sceneRefs.l2Pin.textContent = t("sceneL2");
+    if(sceneRefs.blindTxt2) sceneRefs.blindTxt2.textContent = t("blindLabel");
+    // re-render
+    updaters.d1(); updaters.s1(); updaters.d2(); updaters.s2();
+    updaters.vis(); updaters.hurry(); updaters.thr();
+    renderScore();
+    if(document.body.dataset.mode==="flow") renderTree();
+  }
+
+  $("lEN").addEventListener("click",()=>{ lang="en"; applyLang(); });
+  $("lUK").addEventListener("click",()=>{ lang="uk"; applyLang(); });
+
+  // refs filled by scene builder
+  const sceneRefs = {};
+
+  // ================= STATE =================
+  const st = { d1:150, s1:50, d2:150, s2:50, truck:0, vis:100, hurry:3, thr:85, steps:1 };
+
+  // ================= MODEL =================
+  const NEED1=4.0, NEED2=7.0, RAMP=0.7, PRIOR=0.35, CLEAR=150;
+
+  function laneCalc(dist, speed, need, conf){
+    const clear = dist>=CLEAR;
+    const v = speed/3.6;
+    const tta = clear ? Infinity : dist/v;
+    const phys = clear ? 1 : clamp((tta-need)/(need*RAMP),0,1);
+    const belief = phys*conf + (1-conf)*PRIOR;
+    return {clear, v, tta, phys, belief, conf};
+  }
+
+  function model(){
+    const conf  = st.vis/100;
+    const conf2 = st.truck ? Math.min(conf, 0.30) : conf;
+    const L1 = laneCalc(st.d1, st.s1, NEED1, conf);
+    const L2 = laneCalc(st.d2, st.s2, NEED2, conf2);
+    const pGo  = L1.belief * L2.belief;
+    const go   = pGo*100 + st.hurry;
+    const wait = st.thr;
+    const loss1 = (1-L1.belief)*100;
+    const loss2 = L1.belief*(1-L2.belief)*100;
+    return {L1, L2, pGo, go, wait, decision: go>=wait, loss1, loss2, conf, conf2};
+  }
+
+  const fmt = v => { const r=Math.round(v); return (r>0?"+":"")+r; };
+  const f1  = v => (Math.round(v*10)/10).toLocaleString(lang==="uk"?"uk-UA":"en-US");
+
+  // ================= RENDER SCORE =================
+  function renderScore(){
+    const m = model();
+
+    $("numGo").textContent   = Math.round(m.go);
+    $("numWait").textContent = Math.round(m.wait);
+    $("fillGo").style.width   = clamp(m.go/110*100, 2, 100)+"%";
+    $("fillWait").style.width = clamp(m.wait/110*100, 2, 100)+"%";
+
+    const li = a => a.map(x=>`<li><span>${x.t}</span><span class="${x.cls||""}">${x.v===null?"—":fmt(x.v)}</span></li>`).join("");
+    $("bdGo").innerHTML = li([
+      {t:t("bdBase"), v:100},
+      {t:t("laneLabel")(1,st.d1,m.conf,m.L1.clear,false), v:-m.loss1, cls:m.loss1>1?"neg":""},
+      {t:t("laneLabel")(2,st.d2,m.conf2,m.L2.clear,st.truck), v:-m.loss2, cls:m.loss2>1?"neg":""},
+      {t:t("bdHurry")(st.hurry), v:st.hurry, cls:st.hurry>0?"pos":""}
+    ]);
+    $("bdWait").innerHTML = li([
+      {t:t("bdThr"), v:st.thr},
+      {t:t("bdCost"), v:null}
+    ]);
+
+    const lf = (L, need) => L.clear
+      ? t("laneClear")
+      : t("ttaFmt")(Math.round(L===m.L1?st.d1:st.d2), f1(L.v), f1(L.tta), need);
+    $("lane1Formula").textContent = lf(m.L1, NEED1);
+    $("lane2Formula").textContent = st.truck
+      ? t("truckFmt")(Math.round(m.conf2*100))
+      : lf(m.L2, NEED2);
+    $("sensFormula").textContent = t("sensFmt")((m.conf).toFixed(2), (1-m.conf).toFixed(2));
+    $("robotFormula").textContent = t("robotFmt")(Math.round(m.pGo*100), st.hurry, st.thr);
+    $("mainFormula").textContent = t("mainFmt")(m.L1.belief.toFixed(2), m.L2.belief.toFixed(2), Math.round(m.pGo*100), Math.round(m.go), m.decision?"≥":"<", st.thr);
+
+    const worst = m.L1.belief <= m.L2.belief ? 1 : 2;
+    let why;
+    if (m.decision){
+      if (m.L1.clear && m.L2.clear && m.conf>=0.85 && !st.truck) why = t("whyAllClear");
+      else if (!m.L1.clear || !m.L2.clear){
+        const L = !m.L1.clear ? m.L1 : m.L2;
+        const need = !m.L1.clear ? NEED1 : NEED2;
+        why = t("whyCar")(f1(L.tta), need);
+      } else why = t("whyConfOk");
+    } else {
+      if (st.truck && m.conf2 <= 0.35 && m.L2.belief < 0.8) why = t("whyTruck");
+      else if (m.conf < 0.6) why = t("whyFog");
+      else if ((worst===1 ? m.L1.phys : m.L2.phys) < 0.4) why = t("whyClose")(worst);
+      else if (m.go > st.thr - 8) why = t("whyBorder");
+      else why = t("whyGeneral");
+    }
+    $("verdict").textContent = m.decision ? t("verdGo") : t("verdWait");
+    $("verdict").style.color = m.decision ? "var(--go)" : "var(--wait)";
+    $("why").textContent = why;
+
+    scene.onModel(m);
+  }
+
+  // ================= PIXEL SCENE =================
+  const PAL = {
+    'k':'#14110D',
+    's':'#7E8890','S':'#6B747C','c':'#39424B','C':'#2F3740',
+    'z':'#D8DEE3',
+    'r':'#C75A38','R':'#86351E',
+    'b':'#33567E','B':'#223B58',
+    'w':'#BDD7E8',
+    't':'#E6EBEF','T':'#C9CFD4','o':'#2D3E4C',
+    'm':'#9FB4C4','M':'#5A7184','e':'#7FD1F0',
+    'y':'#FFD84D'
+  };
+
+  const SPR = {
+    carR:[" kk     kk  ","rrrrrrrrrrr ","rRrrrrrwwrrr","rRrrrrrwwrrr","rrrrrrrrrrr "," kk     kk  "],
+    carB:[" kk     kk  ","bbbbbbbbbbb ","bBbbbbbwwbbb","bBbbbbbwwbbb","bbbbbbbbbbb "," kk     kk  "],
+    truck:["  kk       kk    kk "," ottttttttttttttttt ","wottttTttttttTtttttt","wottttTttttttTtttttt"," ottttttttttttttttt ","  kk       kk    kk "],
+    robot:["  e  "," mmm "," MeM "," mmm ","Mmmmm"," mmm "," M M "," M M "]
+  };
+
+  function drawSprite(parent, name, x, y, s, withOutline){
+    const g=document.createElementNS(SVG,"g");
+    g.setAttribute("transform",`translate(${x},${y})`);
+    const rows=SPR[name];
+    if(withOutline){for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+      if(rows[r][c]===' ')continue;
+      const rc=document.createElementNS(SVG,"rect");
+      rc.setAttribute("x",c*s-1.5);rc.setAttribute("y",r*s-1.5);
+      rc.setAttribute("width",s+3);rc.setAttribute("height",s+3);
+      rc.setAttribute("fill","#14110D");g.appendChild(rc);
+    }}
+    for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+      const ch=rows[r][c]; if(ch===' ')continue;
+      const rc=document.createElementNS(SVG,"rect");
+      rc.setAttribute("x",c*s);rc.setAttribute("y",r*s);
+      rc.setAttribute("width",s);rc.setAttribute("height",s);
+      rc.setAttribute("fill",PAL[ch]||'#000');g.appendChild(rc);
+    }
+    parent.appendChild(g); return g;
+  }
+
+  const scene = (function(){
+    const svg=$("scene");
+    const CROSS_X=360, PXM=3, LANE2_Y=96, LANE1_Y=160, ROAD_TOP=64, ROAD_BOT=192;
+
+    function tileBand(y0,y1,c1,c2){
+      for(let y=y0;y<y1;y+=8)for(let x=0;x<720;x+=8){
+        const r=document.createElementNS(SVG,"rect");
+        r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",8);r.setAttribute("height",8);
+        r.setAttribute("fill",Math.random()<.85?c1:c2);svg.appendChild(r);
+      }
+    }
+    tileBand(0,52,PAL.s,PAL.S);
+    tileBand(204,280,PAL.s,PAL.S);
+    rect(0,52,720,12,"#20262C"); rect(0,192,720,12,"#20262C");
+    tileBand(ROAD_TOP,ROAD_BOT,PAL.c,PAL.C);
+
+    function rect(x,y,w,h,fill,rxg){
+      const r=document.createElementNS(SVG,"rect");
+      r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",w);r.setAttribute("height",h);
+      r.setAttribute("fill",fill);(rxg||svg).appendChild(r);return r;
+    }
+    for(let x=0;x<720;x+=32) rect(x,126,18,4,"#B8A24C");
+    for(let y=ROAD_TOP+6;y<ROAD_BOT-6;y+=16) rect(336,y,48,8,PAL.z);
+
+    function pin(x,y,txt,anchor){
+      const el=document.createElementNS(SVG,"text");
+      el.setAttribute("class","pin");el.setAttribute("x",x);el.setAttribute("y",y);
+      if(anchor)el.setAttribute("text-anchor",anchor);
+      el.textContent=txt;svg.appendChild(el);return el;
+    }
+    sceneRefs.l1Pin = pin(14,186,t("sceneL1"));
+    sceneRefs.l2Pin = pin(706,90,t("sceneL2"),"end");
+    const sensPin = pin(14,20,"");
+
+    const hiddenCar=document.createElementNS(SVG,"g");
+    drawSprite(hiddenCar,"carB",0,0,3,true);hiddenCar.setAttribute("opacity","0");svg.appendChild(hiddenCar);
+    const truckG=document.createElementNS(SVG,"g");
+    drawSprite(truckG,"truck",0,0,3,true);truckG.setAttribute("opacity","0");svg.appendChild(truckG);
+    const car1G=document.createElementNS(SVG,"g");drawSprite(car1G,"carR",0,0,3,true);svg.appendChild(car1G);
+    const car2G=document.createElementNS(SVG,"g");drawSprite(car2G,"carB",0,0,3,true);svg.appendChild(car2G);
+
+    const ROBOT_X=348, ROBOT_START=212, ROBOT_END=26;
+    const robotG=document.createElementNS(SVG,"g");drawSprite(robotG,"robot",0,0,3,true);svg.appendChild(robotG);
+    const say=document.createElementNS(SVG,"text");say.setAttribute("class","robot-say");say.setAttribute("text-anchor","middle");svg.appendChild(say);
+
+    function visBox(color){
+      const g=document.createElementNS(SVG,"g");
+      const r=document.createElementNS(SVG,"rect");
+      r.setAttribute("fill","none");r.setAttribute("stroke",color);r.setAttribute("stroke-width","1.5");r.setAttribute("stroke-dasharray","5 3");
+      g.appendChild(r);
+      const el=document.createElementNS(SVG,"text");el.setAttribute("class","vlabel");el.setAttribute("fill",color);g.appendChild(el);
+      svg.appendChild(g);return {g,r,t:el};
+    }
+    const box1=visBox("#7FD1F0"),box2=visBox("#7FD1F0"),boxT=visBox("#7FD1F0");
+    const blind=visBox("#E86A55");
+    const blindTxt2=document.createElementNS(SVG,"text");
+    blindTxt2.setAttribute("class","vlabel");blindTxt2.setAttribute("fill","#E86A55");
+    blindTxt2.textContent=t("blindLabel");svg.appendChild(blindTxt2);
+    sceneRefs.blindTxt2=blindTxt2;
+
+    const rainG=document.createElementNS(SVG,"g");const drops=[];
+    for(let i=0;i<26;i++){
+      const d=rect(Math.random()*720,Math.random()*280,2,10,"#74AEE3",rainG);
+      drops.push({el:d,x:Math.random()*720,y:Math.random()*280});
+    }
+    rainG.setAttribute("opacity","0");svg.appendChild(rainG);
+    const fog=rect(0,0,720,280,"#AEBAC3");fog.setAttribute("opacity","0");
+
+    let m=null, run1=st.d1, run2=st.d2, runT=st.d2, phase1=Math.random()*7, phase2=Math.random()*7;
+    let robotPhase="stand", robotT=0, last=performance.now();
+
+    function visWord(v){
+      return v>=85?t("vis_clear"):v>=60?t("vis_haze"):v>=35?t("vis_fog"):t("vis_storm");
+    }
+
+    function onModel(mm){
+      m=mm;
+      sensPin.textContent=t("sensPinFmt")(Math.round(m.conf*100),visWord(st.vis));
+      fog.setAttribute("opacity",((1-st.vis/100)*0.62).toFixed(2));
+      rainG.setAttribute("opacity",st.vis<35?"0.75":"0");
+      run1=Math.min(run1,st.d1);run2=Math.min(run2,st.d2);runT=Math.min(runT,st.d2);
+      if(reduced) staticPaint();
+    }
+
+    function placeCar1(dist){
+      const front=CROSS_X-dist*PXM;
+      car1G.setAttribute("transform",`translate(${Math.round(front-36)},${LANE1_Y-9})`);
+      return{x:front-38,y:LANE1_Y-12,w:42,h:24};
+    }
+    function placeCar2(g,dist){
+      const front=CROSS_X+dist*PXM;
+      g.setAttribute("transform",`translate(${Math.round(front+36)},${LANE2_Y-9}) scale(-1,1)`);
+      return{x:front-4,y:LANE2_Y-12,w:42,h:24};
+    }
+    function placeTruck(dist){
+      const front=CROSS_X+dist*PXM;
+      truckG.setAttribute("transform",`translate(${Math.round(front)},${LANE2_Y-9})`);
+      return{front,x:front-4,y:LANE2_Y-12,w:66,h:24};
+    }
+    function setBox(box,bb,conf,on,tSec,phase){
+      if(!on||bb.x>760||bb.x+bb.w<-40){box.g.setAttribute("opacity","0");return;}
+      box.r.setAttribute("x",bb.x);box.r.setAttribute("y",bb.y);
+      box.r.setAttribute("width",bb.w);box.r.setAttribute("height",bb.h);
+      box.t.setAttribute("x",bb.x);box.t.setAttribute("y",bb.y-4);
+      box.t.textContent=Math.round(conf*100)+"%";
+      let op=0.95;
+      if(conf<0.75&&!reduced) op=clamp(0.55+0.45*Math.sin(tSec*7+phase),0.12,0.95);
+      else if(conf<0.75) op=conf;
+      box.g.setAttribute("opacity",op.toFixed(2));
+    }
+    function paintRobot(){
+      let y=ROBOT_START;
+      if(robotPhase==="cross") y=ROBOT_START+(ROBOT_END-ROBOT_START)*clamp(robotT/3.4,0,1);
+      if(robotPhase==="done") y=ROBOT_END;
+      robotG.setAttribute("transform",`translate(${ROBOT_X},${Math.round(y)})`);
+      const goNow=m&&m.decision;
+      say.setAttribute("x",ROBOT_X+8);say.setAttribute("y",Math.round(y)-8);
+      say.textContent=goNow?t("goWord"):t("waitWord");
+      say.setAttribute("fill",goNow?"#6FA8E8":"#E8A15C");
+    }
+    function staticPaint(){
+      const ti=0;
+      const bb1=placeCar1(st.d1);setBox(box1,bb1,m.conf,st.d1<CLEAR,ti,phase1);
+      car1G.setAttribute("visibility",st.d1<CLEAR?"visible":"hidden");
+      if(st.truck){
+        car2G.setAttribute("visibility","hidden");box2.g.setAttribute("opacity","0");
+        truckG.setAttribute("opacity","1");
+        const bt=placeTruck(st.d2);setBox(boxT,bt,m.conf,st.d2<CLEAR,ti,0);
+        hiddenCar.setAttribute("opacity","0.25");placeCar2(hiddenCar,st.d2+16);
+        const bz={x:bt.x+bt.w+4,y:LANE2_Y-14,w:96,h:28};
+        setBox(blind,bz,0,true,ti,0);blind.g.setAttribute("opacity","0.9");blind.t.textContent="?";
+        blindTxt2.setAttribute("x",bz.x);blindTxt2.setAttribute("y",bz.y+bz.h+11);blindTxt2.setAttribute("opacity","0.9");
+      } else {
+        truckG.setAttribute("opacity","0");hiddenCar.setAttribute("opacity","0");
+        blind.g.setAttribute("opacity","0");blindTxt2.setAttribute("opacity","0");boxT.g.setAttribute("opacity","0");
+        car2G.setAttribute("visibility",st.d2<CLEAR?"visible":"hidden");
+        const bb2=placeCar2(car2G,st.d2);setBox(box2,bb2,m.conf,st.d2<CLEAR,ti,phase2);
+      }
+      robotPhase="stand";paintRobot();
+    }
+    function frame(now){
+      const dt=Math.min(0.05,(now-last)/1000);last=now;const ti=now/1000;
+      if(!m){requestAnimationFrame(frame);return;}
+      if(st.d1<CLEAR){
+        run1-=(st.s1/3.6)*dt;if(run1<-45)run1=st.d1;
+        car1G.setAttribute("visibility","visible");setBox(box1,placeCar1(run1),m.conf,true,ti,phase1);
+      } else {car1G.setAttribute("visibility","hidden");box1.g.setAttribute("opacity","0");}
+      if(st.truck){
+        car2G.setAttribute("visibility","hidden");box2.g.setAttribute("opacity","0");
+        truckG.setAttribute("opacity","1");
+        if(st.d2<CLEAR){runT-=(st.s2/3.6)*dt;if(runT<-70)runT=st.d2;} else runT=118;
+        const bt=placeTruck(Math.max(runT,-70));setBox(boxT,bt,m.conf,true,ti,0);
+        hiddenCar.setAttribute("opacity","0.25");placeCar2(hiddenCar,Math.max(runT,-70)+16);
+        const bz={x:bt.x+bt.w+4,y:LANE2_Y-14,w:96,h:28};
+        blind.r.setAttribute("x",bz.x);blind.r.setAttribute("y",bz.y);blind.r.setAttribute("width",bz.w);blind.r.setAttribute("height",bz.h);
+        blind.t.setAttribute("x",bz.x);blind.t.setAttribute("y",bz.y-4);blind.t.textContent="?";
+        blind.g.setAttribute("opacity","0.9");
+        blindTxt2.setAttribute("x",bz.x);blindTxt2.setAttribute("y",bz.y+bz.h+11);blindTxt2.setAttribute("opacity","0.9");
+      } else {
+        truckG.setAttribute("opacity","0");hiddenCar.setAttribute("opacity","0");
+        blind.g.setAttribute("opacity","0");blindTxt2.setAttribute("opacity","0");boxT.g.setAttribute("opacity","0");
+        if(st.d2<CLEAR){
+          run2-=(st.s2/3.6)*dt;if(run2<-45)run2=st.d2;
+          car2G.setAttribute("visibility","visible");setBox(box2,placeCar2(car2G,run2),m.conf,true,ti,phase2);
+        } else {car2G.setAttribute("visibility","hidden");box2.g.setAttribute("opacity","0");}
+      }
+      if(st.vis<35) drops.forEach(d=>{
+        d.y+=200*dt;if(d.y>280){d.y=-12;d.x=Math.random()*720;}
+        d.el.setAttribute("x",Math.round(d.x));d.el.setAttribute("y",Math.round(d.y));
+      });
+      robotT+=dt;
+      if(robotPhase==="stand"){if(m.decision&&robotT>0.7){robotPhase="cross";robotT=0;}}
+      else if(robotPhase==="cross"){if(robotT>=3.4){robotPhase="done";robotT=0;}}
+      else if(robotPhase==="done"){if(robotT>1.1){robotPhase="stand";robotT=0;}}
+      if(!m.decision&&robotPhase==="stand") robotT=Math.min(robotT,10);
+      paintRobot();
+      requestAnimationFrame(frame);
+    }
+    if(!reduced) requestAnimationFrame(frame);
+    return {onModel};
+  })();
+
+  // ================= CONTROLS =================
+  const updaters = {
+    d1(){ $("d1Val").textContent = st.d1>=CLEAR ? t("clear") : Math.round(st.d1)+" "+t("m"); },
+    s1(){ $("s1Val").textContent = Math.round(st.s1)+" "+t("kph"); },
+    d2(){ $("d2Val").textContent = st.d2>=CLEAR ? t("clear") : Math.round(st.d2)+" "+t("m"); },
+    s2(){ $("s2Val").textContent = Math.round(st.s2)+" "+t("kph"); },
+    vis(){
+      const v=st.vis;
+      const w = v>=85?t("vis_clear"):v>=60?t("vis_haze"):v>=35?t("vis_fog"):t("vis_storm");
+      $("visVal").textContent = Math.round(v)+"% · "+w;
+    },
+    hurry(){ $("hurryVal").textContent = Math.round(st.hurry)+" / 10"; },
+    thr(){ $("thrVal").textContent = Math.round(st.thr)+"%"; }
+  };
+
+  function bindRange(id){
+    const el=$(id);
+    el.addEventListener("input",()=>{st[id]=parseFloat(el.value);updaters[id]();renderScore();});
+  }
+  ["d1","s1","d2","s2","vis","hurry","thr"].forEach(bindRange);
+  $("truck").addEventListener("change",()=>{st.truck=$("truck").checked?1:0;renderScore();});
+
+  // ================= MODES =================
+  function setMode(mo){
+    document.body.dataset.mode=mo;
+    $("mScore").setAttribute("aria-pressed",mo==="score");
+    $("mFlow").setAttribute("aria-pressed",mo==="flow");
+    if(mo==="flow") renderTree();
+  }
+  $("mScore").addEventListener("click",()=>setMode("score"));
+  $("mFlow").addEventListener("click",()=>setMode("flow"));
+  $("toScore").addEventListener("click",()=>setMode("score"));
+
+  // ================= SCENARIO =================
+  const STORY_SETS = [
+    {d1:150,d2:150,vis:100,truck:0,s1:50,s2:50},
+    {d1:90},
+    {vis:35},
+    {vis:100,d1:150,truck:1,d2:110,s2:30},
+    {}
+  ];
+
+  function applyInstant(target){
+    if("truck" in target){st.truck=target.truck;$("truck").checked=!!target.truck;}
+  }
+  function tweenState(target,ms,done){
+    applyInstant(target);
+    const keys=Object.keys(target).filter(k=>k!=="truck");
+    if(keys.length===0){renderScore();done&&done();return;}
+    if(reduced){keys.forEach(k=>{st[k]=target[k];$(k).value=target[k];updaters[k]();});renderScore();done&&done();return;}
+    const start={};keys.forEach(k=>start[k]=st[k]);
+    const t0=performance.now();
+    function frame(now){
+      const tp=clamp((now-t0)/ms,0,1);
+      const e=tp<.5?2*tp*tp:1-Math.pow(-2*tp+2,2)/2;
+      keys.forEach(k=>{st[k]=start[k]+(target[k]-start[k])*e;$(k).value=st[k];updaters[k]();});
+      renderScore();
+      if(tp<1) requestAnimationFrame(frame);
+      else {keys.forEach(k=>{st[k]=target[k];$(k).value=target[k];updaters[k]();});renderScore();done&&done();}
+    }
+    requestAnimationFrame(frame);
+  }
+
+  let storyRunning=false;
+  function playStory(){
+    if(storyRunning)return;
+    storyRunning=true;$("playStory").disabled=true;
+    setMode("score");$("storyBar").hidden=false;
+    let i=0;
+    function step(){
+      if(i>=STORY_SETS.length){storyRunning=false;$("playStory").disabled=false;return;}
+      $("storyCap").textContent=t("story")[i];
+      tweenState(STORY_SETS[i],900,()=>setTimeout(step,i>=STORY_SETS.length?0:5200));
+      i++;
+    }
+    step();
+  }
+  $("playStory").addEventListener("click",playStory);
+
+  // ================= FLOWCHART =================
+  function binaryChoice(ans){
+    const c1=ans[0],c2=ans[1],fog=ans[2],far=ans[3],fast=ans[4];
+    if(fog) return 2;
+    const threat=x=>x&&(!far||fast);
+    if(threat(c1)||threat(c2)) return 2;
+    return 1;
+  }
+
+  function renderTree(){
+    const n=st.steps, branches=Math.pow(2,n);
+    $("cN").textContent=n;
+    const cb=$("cBranches");cb.textContent=branches;cb.classList.toggle("alarm",n>=4);
+    $("flowCap").textContent = t("caps")[n] || t("caps")[5];
+    $("flowMore").disabled=n>=5;$("flowLess").disabled=n<=1;
+
+    const leaves=branches, leafGap=46;
+    const W=Math.max(640,leaves*leafGap);
+    const levelH=78, H=40+n*levelH+36;
+    const svg=$("tree");
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("width",W);svg.style.maxWidth="none";
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const xAt=(level,j)=>(j+0.5)*(W/Math.pow(2,level));
+    const yAt=level=>40+level*levelH;
+
+    for(let lvl=0;lvl<n;lvl++){
+      for(let j=0;j<Math.pow(2,lvl);j++){
+        const x0=xAt(lvl,j),y0=yAt(lvl);
+        for(let c=0;c<2;c++){
+          const cj=j*2+c,x1=xAt(lvl+1,cj),y1=yAt(lvl+1);
+          const e=document.createElementNS(SVG,"path");
+          e.setAttribute("class","edge");e.setAttribute("d",`M${x0},${y0+12} C${x0},${y0+44} ${x1},${y1-44} ${x1},${y1-12}`);
+          svg.appendChild(e);
+          {
+            const lbl=c?t("yes"):t("no");
+            const mx=(x0+x1)/2+(c?8:-8), my=(y0+y1)/2;
+            const g=document.createElementNS(SVG,"g");
+            const pw=lbl.length*7+14, ph=20;
+            const pr=document.createElementNS(SVG,"rect");
+            pr.setAttribute("x",mx-pw/2);pr.setAttribute("y",my-ph/2);
+            pr.setAttribute("width",pw);pr.setAttribute("height",ph);pr.setAttribute("rx",10);
+            pr.setAttribute("fill","var(--panel)");pr.setAttribute("stroke","var(--line-strong)");pr.setAttribute("stroke-width","1.2");
+            g.appendChild(pr);
+            const pt=document.createElementNS(SVG,"text");
+            pt.setAttribute("class","elabel");pt.setAttribute("x",mx);pt.setAttribute("y",my+4);pt.setAttribute("text-anchor","middle");
+            pt.textContent=lbl;g.appendChild(pt);
+            svg.appendChild(g);
+          }
+        }
+      }
+    }
+    for(let lvl=0;lvl<n;lvl++){
+      for(let j=0;j<Math.pow(2,lvl);j++){
+        const x=xAt(lvl,j),y=yAt(lvl);
+        const c=document.createElementNS(SVG,"circle");
+        c.setAttribute("class","tnode");c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",10);svg.appendChild(c);
+      }
+      const q=document.createElementNS(SVG,"text");
+      q.setAttribute("class","qlabel");q.setAttribute("x",6);q.setAttribute("y",yAt(lvl)-16);
+      q.textContent=(lvl+1)+". "+t("conds")[lvl];svg.appendChild(q);
+    }
+    for(let j=0;j<leaves;j++){
+      const x=xAt(n,j),y=yAt(n);
+      const ans=[false,false,false,false,false];
+      for(let i=0;i<n;i++) ans[i]=!!((j>>(n-1-i))&1);
+      const choice=binaryChoice(ans);
+      const g=document.createElementNS(SVG,"g");
+      const r=document.createElementNS(SVG,"rect");
+      const rw=Math.min(30,leafGap-12);
+      r.setAttribute("class","leaf-"+choice);r.setAttribute("x",x-rw/2);r.setAttribute("y",y-13);
+      r.setAttribute("width",rw);r.setAttribute("height",26);r.setAttribute("rx",7);g.appendChild(r);
+      const el=document.createElementNS(SVG,"text");
+      el.setAttribute("class","leaf-txt");el.setAttribute("x",x);el.setAttribute("y",y+4);el.setAttribute("text-anchor","middle");
+      el.textContent=choice===1?t("goLeaf"):t("waitLeaf");g.appendChild(el);svg.appendChild(g);
+    }
+    $("treeLegend").innerHTML=t("legendFmt");
+  }
+
+  $("flowMore").addEventListener("click",()=>{st.steps=Math.min(5,st.steps+1);renderTree();});
+  $("flowLess").addEventListener("click",()=>{st.steps=Math.max(1,st.steps-1);renderTree();});
+  $("flowReset").addEventListener("click",()=>{st.steps=1;renderTree();});
+
+  // init
+  applyLang();
+  renderTree();
+  renderScore();
+})();
+</script>
+</body>
+</html>

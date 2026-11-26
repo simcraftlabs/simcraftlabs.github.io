@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Словникове стиснення LZ77</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            font-size: 2.5em;
+            margin: 10px 0 20px;
+        }
+        h2, h3 { color: #4a5568; margin-top: 25px; }
+        .lang-switch {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0;
+        }
+        .lang-switch button {
+            width: auto;
+            min-width: 48px;
+            flex: none;
+            padding: 8px 16px;
+            margin: 0;
+            font-size: 14px;
+            background: #edf2f7;
+            color: #4a5568;
+            box-shadow: none;
+            border-radius: 0;
+        }
+        .lang-switch button:first-child { border-radius: 10px 0 0 10px; }
+        .lang-switch button:last-child { border-radius: 0 10px 10px 0; }
+        .lang-switch button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .lang-switch button:hover { transform: none; box-shadow: none; }
+        .info-panel {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+        }
+        .info-panel p { margin: 10px 0; font-size: 16px; }
+        code {
+            background: #2d3748; color: #e2e8f0;
+            padding: 2px 6px; border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace; font-size: 0.9em;
+        }
+        textarea {
+            width: 100%; height: 120px; padding: 15px;
+            box-sizing: border-box; border: 2px solid #e2e8f0;
+            border-radius: 12px; margin-top: 10px; resize: vertical;
+            font-family: 'Consolas', 'Monaco', monospace; font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        textarea:focus {
+            outline: none; border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .button-group { display: flex; gap: 15px; margin: 20px 0; flex-wrap: wrap; }
+        button {
+            flex: 1; min-width: 200px; padding: 15px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none; border-radius: 12px;
+            cursor: pointer; font-size: 16px; font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6); }
+        button:active { transform: translateY(0); }
+        .example-btn {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.4); min-width: 160px;
+        }
+        .example-btn:hover { box-shadow: 0 8px 25px rgba(72, 187, 120, 0.6); }
+        .results { margin-top: 30px; padding-top: 30px; border-top: 3px solid #e2e8f0; }
+        .section-box {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 20px; border-radius: 15px; margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+        .section-box h3 { margin-top: 0; color: #2d3748; }
+        .code-block {
+            background: #2d3748; color: #e2e8f0; padding: 15px;
+            border-radius: 10px; white-space: pre-wrap; word-wrap: break-word;
+            font-family: 'Consolas', 'Monaco', monospace; font-size: 14px;
+            line-height: 1.5; overflow-x: auto;
+        }
+        .tuple-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px; margin-top: 15px;
+        }
+        .tuple-item {
+            background: linear-gradient(135deg, #ffffff, #f8f9fa);
+            border: 2px solid #e9ecef; padding: 15px; border-radius: 12px;
+            text-align: center; font-family: 'Consolas', 'Monaco', monospace;
+            font-weight: bold; transition: all 0.3s ease; cursor: pointer;
+        }
+        .tuple-item:hover {
+            transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+        .bold-char { color: #e53e3e; background: rgba(229, 62, 62, 0.1); padding: 2px 4px; border-radius: 4px; }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; margin-top: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            padding: 15px; border-radius: 12px; text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        .stat-card.warn { background: linear-gradient(135deg, #ed8936, #dd6b20); }
+        .stat-card.good { background: linear-gradient(135deg, #48bb78, #38a169); }
+        .stat-card .number { font-size: 24px; font-weight: bold; display: block; }
+        .stat-card .label { font-size: 12px; opacity: 0.9; margin-top: 5px; }
+        .note {
+            margin-top: 15px; font-size: 14px; color: #555;
+            background: #fffbea; border-left: 4px solid #ed8936;
+            padding: 10px 14px; border-radius: 6px;
+        }
+        .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 18px; font-size: 13px; }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .swatch { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid rgba(0,0,0,0.1); }
+        .step {
+            background: #ffffff; margin: 12px 0; padding: 16px; border-radius: 12px;
+            border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+        }
+        .step-header { font-weight: bold; color: #2d3748; margin-bottom: 10px; }
+        .step-text {
+            font-family: 'Consolas', 'Monaco', monospace; font-size: 18px;
+            letter-spacing: 1px; background: #f7fafc; padding: 10px;
+            border-radius: 8px; margin-bottom: 10px; word-break: break-all;
+        }
+        .step-text span { padding: 2px 1px; border-radius: 3px; }
+        .char-future   { color: #cbd5e0; }
+        .char-encoded  { color: #718096; }
+        .char-match    { background: #c6f6d5; color: #22543d; font-weight: bold; }
+        .char-copy     { background: #bee3f8; color: #2a4365; font-weight: bold; }
+        .char-next     { background: #fed7d7; color: #822727; font-weight: bold; }
+        .step-explain { font-size: 14px; color: #4a5568; }
+        .step-tuple { font-family: 'Consolas', 'Monaco', monospace; font-weight: bold; color: #553c9a; }
+        .modal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0;
+            width: 100%; height: 100%; overflow: auto;
+            background-color: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: white; margin: 5% auto; padding: 30px; width: 90%;
+            max-width: 800px; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3); animation: modalSlideIn 0.3s ease;
+        }
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: #667eea; }
+        @media (max-width: 768px) {
+            .container { margin: 10px; padding: 20px; }
+            .button-group { flex-direction: column; }
+            button { min-width: auto; }
+            .lang-switch button { min-width: 48px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="lang-switch">
+            <button id="langUk" class="active" onclick="setLanguage('uk')">УКР</button>
+            <button id="langEn" onclick="setLanguage('en')">ENG</button>
+        </div>
+
+        <h1 data-i18n="title">🗜️ Словникове стиснення LZ77</h1>
+
+        <div class="info-panel">
+            <p><strong data-i18n="whatTitle">Що таке LZ77?</strong> <span data-i18n="whatBody">Це алгоритм стиснення без втрат, який замінює повторювані послідовності символів на короткі посилання до їхніх попередніх входжень у тексті.</span></p>
+            <p><strong data-i18n="tupleTitle">Структура кортежу:</strong> <code>(відстань, довжина, наступний_символ)</code> <span data-i18n="tupleBody">— «поверніться на відстань символів назад, скопіюйте довжину символів, потім додайте наступний_символ».</span></p>
+        </div>
+
+        <label for="inputText"><strong data-i18n="inputLabel">Введіть текст для стиснення:</strong></label>
+        <textarea id="inputText"></textarea>
+
+        <div class="button-group">
+            <button class="example-btn" onclick="loadExample('abracadabra')">📝 abracadabra</button>
+            <button class="example-btn" onclick="loadExample('banananabread')">🍌 banananabread</button>
+            <button class="example-btn" onclick="loadExample('aaaabaaaba')">🔄 aaaabaaaba</button>
+            <button class="example-btn" id="cyrExample" onclick="loadExample('абракадабра')">🔤 абракадабра</button>
+        </div>
+
+        <div class="button-group">
+            <button onclick="processText()" data-i18n="runBtn">🚀 Стиснути та Аналізувати</button>
+            <button onclick="showHelp()" data-i18n="helpBtn">❓ Як це працює?</button>
+        </div>
+
+        <div id="results" class="results" style="display: none;">
+            <h2 data-i18n="resultsTitle">📊 Результати аналізу</h2>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="number" id="originalSize">0</span>
+                    <span class="label" data-i18n="statOriginal">Байт оригіналу</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number" id="compressedSize">0</span>
+                    <span class="label" data-i18n="statCompressed">Байт після стиснення (оцінка)</span>
+                </div>
+                <div class="stat-card" id="ratioCard">
+                    <span class="number" id="compressionRatio">0%</span>
+                    <span class="label" id="ratioLabel">Коефіцієнт стиснення</span>
+                </div>
+                <div class="stat-card">
+                    <span class="number" id="tupleCount">0</span>
+                    <span class="label" data-i18n="statTuples">Кортежів створено</span>
+                </div>
+            </div>
+            <div class="note" id="sizeNote"></div>
+
+            <div class="section-box">
+                <h3 data-i18n="encodedTitle">🎯 Стиснутий вигляд (кортежі LZ77)</h3>
+                <div class="code-block" id="encodedText"></div>
+            </div>
+
+            <div class="section-box">
+                <h3 data-i18n="tuplesTitle">🧩 Деталізація кортежів</h3>
+                <div class="tuple-grid" id="tupleGrid"></div>
+                <p style="margin-top: 15px; font-style: italic; color: #666;" data-i18n="tuplesHint">💡 Клацніть на кортеж для детального пояснення</p>
+            </div>
+
+            <div class="section-box">
+                <h3 data-i18n="verifyTitle">📝 Оригінал та ✅ результат декодування</h3>
+                <div class="code-block" id="originalText"></div>
+                <div class="code-block" id="decodedText" style="margin-top:10px;"></div>
+                <div id="verificationResult"></div>
+            </div>
+
+            <div class="section-box">
+                <h3 data-i18n="stepsTitle">🔍 Покрокове стиснення</h3>
+                <div class="legend" id="legend"></div>
+                <div id="stepByStep"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===================== ПЕРЕКЛАДИ =====================
+        const I18N = {
+            uk: {
+                htmlLang: 'uk',
+                title: '🗜️ Словникове стиснення LZ77',
+                whatTitle: 'Що таке LZ77?',
+                whatBody: 'Це алгоритм стиснення без втрат, який замінює повторювані послідовності символів на короткі посилання до їхніх попередніх входжень у тексті.',
+                tupleTitle: 'Структура кортежу:',
+                tupleBody: '— «поверніться на відстань символів назад, скопіюйте довжину символів, потім додайте наступний_символ».',
+                inputLabel: 'Введіть текст для стиснення:',
+                placeholder: "Спробуйте: 'abracadabra', 'banananabread' або власний текст із повтореннями...",
+                runBtn: '🚀 Стиснути та Аналізувати',
+                helpBtn: '❓ Як це працює?',
+                resultsTitle: '📊 Результати аналізу',
+                statOriginal: 'Байт оригіналу',
+                statCompressed: 'Байт після стиснення (оцінка)',
+                statTuples: 'Кортежів створено',
+                ratioGood: 'Економія розміру',
+                ratioWarn: 'Розмір ЗБІЛЬШИВСЯ',
+                noteGood: 'Оцінка умовна: тут ми рахуємо ~4 байти на кортеж. У реальних реалізаціях кортежі пакуються в біти, тож виграш зазвичай більший.',
+                noteWarn: 'Для коротких текстів без достатньої кількості повторів LZ77 збільшує розмір: кожен символ перетворюється на цілий кортеж. Це нормально — алгоритм виграє лише на даних із багатьма повтореннями.',
+                encodedTitle: '🎯 Стиснутий вигляд (кортежі LZ77)',
+                tuplesTitle: '🧩 Деталізація кортежів',
+                tuplesHint: '💡 Клацніть на кортеж для детального пояснення',
+                verifyTitle: '📝 Оригінал та ✅ результат декодування',
+                stepsTitle: '🔍 Покрокове стиснення',
+                originalLabel: 'Оригінал:   ',
+                decodedLabel: 'Декодовано: ',
+                verifyOk: '✅ Декодування успішне — тексти ідентичні (стиснення без втрат).',
+                verifyFail: '❌ Помилка: декодований текст не збігається з оригіналом.',
+                emptyAlert: 'Будь ласка, введіть текст для стиснення.',
+                legend: [
+                    ['#718096', 'вже закодовано (словник)'],
+                    ['#c6f6d5', 'знайдений збіг (звідки копіюємо)'],
+                    ['#bee3f8', 'що копіюється'],
+                    ['#fed7d7', 'наступний символ'],
+                    ['#cbd5e0', 'ще не оброблено']
+                ],
+                stepHeader: (n, pos) => `Крок ${n} · позиція ${pos}`,
+                stepMatch: (src, dist, len) => `Знайдено збіг «<b>${src}</b>» на відстані ${dist} назад (довжина ${len}). `,
+                stepNext: (ch) => `Далі додаємо символ «<b>${ch}</b>».`,
+                stepEnd: 'Це кінець тексту, наступного символу немає.',
+                stepNoMatch: (ch) => `Збігів немає — просто записуємо символ «<b>${ch}</b>».`,
+                tupleArrow: '→ кортеж',
+                tupleHeader: (n) => `Кортеж #${n}`,
+                tupleNoMatch: (ch) => `Збігів у словнику не знайдено, тому ми просто записуємо новий символ <strong>'${ch}'</strong>.`,
+                tupleDist: (d) => `<strong>Відстань ${d}:</strong> повертаємося на ${d} символів назад від поточної позиції.`,
+                tupleLen: (l) => `<strong>Довжина ${l}:</strong> копіюємо звідти ${l} символів.`,
+                tupleNextChar: (ch) => `<strong>Наступний символ '${ch}':</strong> додаємо його одразу після скопійованого фрагмента.`,
+                tupleNoNext: '<strong>Наступного символу немає:</strong> текст закінчився рівно на скопійованому фрагменті.',
+                help: `
+                    <h2>📚 Як працює алгоритм LZ77</h2>
+                    <p><strong>Ідея:</strong> замість того щоб зберігати повторювані частини тексту, ми зберігаємо короткі посилання на їхні попередні входження.</p>
+                    <h3>Структура кортежу</h3>
+                    <div class="code-block">(відстань, довжина, наступний_символ)</div>
+                    <ul>
+                        <li><strong>Відстань</strong> — на скільки символів назад треба повернутися;</li>
+                        <li><strong>Довжина</strong> — скільки символів скопіювати з тієї позиції;</li>
+                        <li><strong>Наступний символ</strong> — символ одразу після скопійованого фрагмента.</li>
+                    </ul>
+                    <h3>Приклади</h3>
+                    <p><code>(0, 0, 'a')</code> — збігів немає, додаємо символ 'a'.</p>
+                    <p><code>(3, 2, 'x')</code> — повертаємось на 3 назад, копіюємо 2 символи, додаємо 'x'.</p>
+                    <h3>Цікавий момент: перекриття</h3>
+                    <p>Посилання може «перекривати» себе. Наприклад, у тексті <code>aaaa</code> кортеж може скопіювати символи, які щойно самі ж і додаються. Декодер копіює <em>по одному</em> символу, тож це працює коректно.</p>
+                    <h3>Важливо</h3>
+                    <p>Це <strong>класичний</strong> LZ77 — кожен кортеж містить наступний символ. Він стискає дані лише тоді, коли в тексті багато повторів; на коротких випадкових рядках розмір навпаки зростає.</p>
+                `
+            },
+            en: {
+                htmlLang: 'en',
+                title: '🗜️ Dictionary Compression LZ77',
+                whatTitle: 'What is LZ77?',
+                whatBody: 'A lossless compression algorithm that replaces repeated sequences of characters with short references to their earlier occurrences in the text.',
+                tupleTitle: 'Tuple structure:',
+                tupleBody: '— "go back distance characters, copy length characters, then append the next_character".',
+                inputLabel: 'Enter text to compress:',
+                placeholder: "Try: 'abracadabra', 'banananabread', or your own text with repetitions...",
+                runBtn: '🚀 Compress & Analyze',
+                helpBtn: '❓ How does it work?',
+                resultsTitle: '📊 Analysis Results',
+                statOriginal: 'Original bytes',
+                statCompressed: 'Compressed bytes (estimate)',
+                statTuples: 'Tuples created',
+                ratioGood: 'Size saved',
+                ratioWarn: 'Size INCREASED',
+                noteGood: 'Estimate is approximate: we count ~4 bytes per tuple. Real implementations pack tuples into bits, so the gain is usually larger.',
+                noteWarn: 'For short texts without enough repetition, LZ77 increases the size: each character becomes a full tuple. That is expected — the algorithm only wins on data with many repetitions.',
+                encodedTitle: '🎯 Compressed form (LZ77 tuples)',
+                tuplesTitle: '🧩 Tuple breakdown',
+                tuplesHint: '💡 Click a tuple for a detailed explanation',
+                verifyTitle: '📝 Original & ✅ decoding result',
+                stepsTitle: '🔍 Step-by-step compression',
+                originalLabel: 'Original: ',
+                decodedLabel: 'Decoded:  ',
+                verifyOk: '✅ Decoding successful — texts are identical (lossless compression).',
+                verifyFail: '❌ Error: the decoded text does not match the original.',
+                emptyAlert: 'Please enter text to compress.',
+                legend: [
+                    ['#718096', 'already encoded (dictionary)'],
+                    ['#c6f6d5', 'found match (copy source)'],
+                    ['#bee3f8', 'being copied'],
+                    ['#fed7d7', 'next character'],
+                    ['#cbd5e0', 'not processed yet']
+                ],
+                stepHeader: (n, pos) => `Step ${n} · position ${pos}`,
+                stepMatch: (src, dist, len) => `Found match "<b>${src}</b>" at distance ${dist} back (length ${len}). `,
+                stepNext: (ch) => `Then append the character "<b>${ch}</b>".`,
+                stepEnd: 'This is the end of the text, no next character.',
+                stepNoMatch: (ch) => `No match — simply write the character "<b>${ch}</b>".`,
+                tupleArrow: '→ tuple',
+                tupleHeader: (n) => `Tuple #${n}`,
+                tupleNoMatch: (ch) => `No match found in the dictionary, so we just write the new character <strong>'${ch}'</strong>.`,
+                tupleDist: (d) => `<strong>Distance ${d}:</strong> go back ${d} characters from the current position.`,
+                tupleLen: (l) => `<strong>Length ${l}:</strong> copy ${l} characters from there.`,
+                tupleNextChar: (ch) => `<strong>Next character '${ch}':</strong> append it right after the copied fragment.`,
+                tupleNoNext: '<strong>No next character:</strong> the text ended exactly on the copied fragment.',
+                help: `
+                    <h2>📚 How the LZ77 algorithm works</h2>
+                    <p><strong>Idea:</strong> instead of storing repeated parts of the text, we store short references to their earlier occurrences.</p>
+                    <h3>Tuple structure</h3>
+                    <div class="code-block">(distance, length, next_character)</div>
+                    <ul>
+                        <li><strong>Distance</strong> — how many characters to go back;</li>
+                        <li><strong>Length</strong> — how many characters to copy from that position;</li>
+                        <li><strong>Next character</strong> — the character right after the copied fragment.</li>
+                    </ul>
+                    <h3>Examples</h3>
+                    <p><code>(0, 0, 'a')</code> — no match, append character 'a'.</p>
+                    <p><code>(3, 2, 'x')</code> — go back 3, copy 2 characters, append 'x'.</p>
+                    <h3>Interesting case: overlap</h3>
+                    <p>A reference can "overlap" itself. For example, in the text <code>aaaa</code> a tuple may copy characters that are being added at the same time. The decoder copies <em>one character at a time</em>, so this works correctly.</p>
+                    <h3>Important</h3>
+                    <p>This is the <strong>classic</strong> LZ77 — every tuple contains a next character. It compresses data only when the text has many repetitions; on short random strings the size grows instead.</p>
+                `
+            }
+        };
+
+        let currentLang = 'uk';
+        // Зберігаємо останній результат, щоб перемалювати при зміні мови
+        let lastResult = null;
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const t = I18N[lang];
+            document.documentElement.lang = t.htmlLang;
+
+            document.getElementById('langUk').classList.toggle('active', lang === 'uk');
+            document.getElementById('langEn').classList.toggle('active', lang === 'en');
+
+            // Статичні елементи з data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key] !== undefined) el.textContent = t[key];
+            });
+
+            document.getElementById('inputText').placeholder = t.placeholder;
+            renderLegend();
+
+            // Перемальовуємо результати, якщо вони вже є
+            if (lastResult) {
+                displayResults(lastResult.original, lastResult.tuples, lastResult.decoded, lastResult.steps);
+            }
+        }
+
+        function renderLegend() {
+            const t = I18N[currentLang];
+            document.getElementById('legend').innerHTML = t.legend
+                .map(([color, label]) => `<span><i class="swatch" style="background:${color}"></i> ${label}</span>`)
+                .join('');
+        }
+
+        // ===================== АЛГОРИТМ =====================
+        function encodeLZ77(text, searchBufferSize = 255, lookAheadBufferSize = 15) {
+            const result = [];
+            const steps = [];
+            let position = 0;
+
+            while (position < text.length) {
+                let bestMatch = { distance: 0, length: 0 };
+                let matchPosition = -1;
+
+                const searchStart = Math.max(0, position - searchBufferSize);
+                const maxLength = Math.min(lookAheadBufferSize, text.length - position);
+
+                for (let i = searchStart; i < position; i++) {
+                    let length = 0;
+                    while (length < maxLength &&
+                           text[i + length] === text[position + length]) {
+                        length++;
+                    }
+                    if (length > bestMatch.length) {
+                        bestMatch.length = length;
+                        bestMatch.distance = position - i;
+                        matchPosition = i;
+                    }
+                }
+
+                const nextCharIndex = position + bestMatch.length;
+                const nextChar = (nextCharIndex < text.length) ? text[nextCharIndex] : '';
+                const tuple = [bestMatch.distance, bestMatch.length, nextChar];
+                result.push(tuple);
+
+                steps.push({
+                    position: position,
+                    matchPosition: matchPosition,
+                    matchLength: bestMatch.length,
+                    distance: bestMatch.distance,
+                    nextChar: nextChar,
+                    hasNextChar: nextChar !== '',
+                    tuple: tuple
+                });
+
+                position += bestMatch.length + (nextChar ? 1 : 0);
+            }
+            return { tuples: result, steps: steps };
+        }
+
+        function decodeLZ77(tuples) {
+            let result = '';
+            for (const [distance, length, nextChar] of tuples) {
+                if (length > 0) {
+                    const startPos = result.length - distance;
+                    for (let i = 0; i < length; i++) {
+                        result += result[startPos + i];
+                    }
+                }
+                if (nextChar) result += nextChar;
+            }
+            return result;
+        }
+
+        function escapeHtml(ch) {
+            return ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function loadExample(text) {
+            document.getElementById('inputText').value = text;
+            processText();
+        }
+
+        function processText() {
+            const input = document.getElementById('inputText').value;
+            if (!input) {
+                alert(I18N[currentLang].emptyAlert);
+                return;
+            }
+            const { tuples, steps } = encodeLZ77(input);
+            const decoded = decodeLZ77(tuples);
+            lastResult = { original: input, tuples, decoded, steps };
+
+            displayResults(input, tuples, decoded, steps);
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function displayResults(original, tuples, decoded, steps) {
+            const t = I18N[currentLang];
+
+            const originalBytes = new TextEncoder().encode(original).length;
+            const compressedBytes = tuples.length * 4;
+            const ratio = (originalBytes - compressedBytes) / originalBytes * 100;
+
+            document.getElementById('originalSize').textContent = originalBytes;
+            document.getElementById('compressedSize').textContent = compressedBytes;
+            document.getElementById('tupleCount').textContent = tuples.length;
+
+            const ratioCard = document.getElementById('ratioCard');
+            const ratioLabel = document.getElementById('ratioLabel');
+            const sizeNote = document.getElementById('sizeNote');
+            ratioCard.classList.remove('good', 'warn');
+
+            if (ratio >= 0) {
+                document.getElementById('compressionRatio').textContent = ratio.toFixed(1) + '%';
+                ratioLabel.textContent = t.ratioGood;
+                ratioCard.classList.add('good');
+                sizeNote.textContent = t.noteGood;
+            } else {
+                document.getElementById('compressionRatio').textContent = '+' + Math.abs(ratio).toFixed(1) + '%';
+                ratioLabel.textContent = t.ratioWarn;
+                ratioCard.classList.add('warn');
+                sizeNote.textContent = t.noteWarn;
+            }
+
+            const tuplesText = tuples
+                .map(([d, l, c]) => `(${d}, ${l}, ${c ? `'${c}'` : "''"})`)
+                .join(' ');
+            document.getElementById('encodedText').textContent = tuplesText;
+
+            const tupleGrid = document.getElementById('tupleGrid');
+            tupleGrid.innerHTML = '';
+            tuples.forEach(([distance, length, nextChar], index) => {
+                const div = document.createElement('div');
+                div.className = 'tuple-item';
+                div.innerHTML = `(${distance}, ${length}, ${nextChar ? `<span class="bold-char">'${escapeHtml(nextChar)}'</span>` : "''"})`;
+                div.onclick = () => showTupleExplanation(index, distance, length, nextChar);
+                tupleGrid.appendChild(div);
+            });
+
+            document.getElementById('originalText').textContent = t.originalLabel + original;
+            document.getElementById('decodedText').textContent = t.decodedLabel + decoded;
+
+            const verificationDiv = document.getElementById('verificationResult');
+            if (original === decoded) {
+                verificationDiv.innerHTML = `<div style="color:#2f855a;font-weight:bold;margin-top:12px;">${t.verifyOk}</div>`;
+            } else {
+                verificationDiv.innerHTML = `<div style="color:#c53030;font-weight:bold;margin-top:12px;">${t.verifyFail}</div>`;
+            }
+
+            displayStepByStep(original, steps);
+        }
+
+        function renderStepText(text, position, matchPos, length, hasNextChar) {
+            const nextIdx = position + length;
+            let html = '';
+            for (let k = 0; k < text.length; k++) {
+                let cls = 'char-future';
+                if (k < position) {
+                    cls = 'char-encoded';
+                    if (length > 0 && k >= matchPos && k < matchPos + length) cls = 'char-match';
+                } else if (length > 0 && k >= position && k < position + length) {
+                    cls = 'char-copy';
+                } else if (hasNextChar && k === nextIdx) {
+                    cls = 'char-next';
+                }
+                const display = text[k] === ' ' ? '␣' : escapeHtml(text[k]);
+                html += `<span class="${cls}">${display}</span>`;
+            }
+            return html;
+        }
+
+        function displayStepByStep(text, steps) {
+            const t = I18N[currentLang];
+            const container = document.getElementById('stepByStep');
+            container.innerHTML = '';
+
+            steps.forEach((step, index) => {
+                const div = document.createElement('div');
+                div.className = 'step';
+
+                let explain;
+                if (step.matchLength > 0) {
+                    const src = escapeHtml(text.substr(step.matchPosition, step.matchLength));
+                    explain = t.stepMatch(src, step.distance, step.matchLength) +
+                              (step.hasNextChar ? t.stepNext(escapeHtml(step.nextChar)) : t.stepEnd);
+                } else {
+                    explain = t.stepNoMatch(escapeHtml(step.nextChar));
+                }
+
+                div.innerHTML = `
+                    <div class="step-header">${t.stepHeader(index + 1, step.position)}</div>
+                    <div class="step-text">${renderStepText(text, step.position, step.matchPosition, step.matchLength, step.hasNextChar)}</div>
+                    <div class="step-explain">${explain}<br>
+                        <span class="step-tuple">${t.tupleArrow} (${step.tuple[0]}, ${step.tuple[1]}, ${step.nextChar ? `'${escapeHtml(step.nextChar)}'` : "''"})</span>
+                    </div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function showTupleExplanation(index, distance, length, nextChar) {
+            const t = I18N[currentLang];
+            const safeChar = escapeHtml(nextChar);
+            let html = `<h2>${t.tupleHeader(index + 1)}: (${distance}, ${length}, ${nextChar ? `'${safeChar}'` : "''"})</h2>`;
+            if (distance === 0 && length === 0) {
+                html += `<p>${t.tupleNoMatch(safeChar)}</p>`;
+            } else {
+                html += `<p>${t.tupleDist(distance)}</p>`;
+                html += `<p>${t.tupleLen(length)}</p>`;
+                html += `<p>${nextChar ? t.tupleNextChar(safeChar) : t.tupleNoNext}</p>`;
+            }
+            document.getElementById('modalContent').innerHTML = html;
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function showHelp() {
+            document.getElementById('modalContent').innerHTML = I18N[currentLang].help;
+            document.getElementById('helpModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target === document.getElementById('helpModal')) closeModal();
+        };
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') closeModal();
+            if (event.ctrlKey && event.key === 'Enter') processText();
+        });
+
+        // Ініціалізація
+        setLanguage('uk');
+    </script>
+</body>
+</html>

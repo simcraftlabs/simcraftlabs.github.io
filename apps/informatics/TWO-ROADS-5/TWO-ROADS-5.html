@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дві дороги</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E6EAEC;--panel:#FAFBFB;--panel-2:#F1F4F5;--ink:#16242B;--muted:#5E727C;
+    --line:#C6D0D5;--line-strong:#A9B7BE;--routeA:#2563A8;--routeB:#C9772A;--bad:#BE4334;--good:#3E8E5A;
+    --display:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'Space Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.5;-webkit-font-smoothing:antialiased;padding:28px 18px 64px}
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,5.4vw,52px);letter-spacing:-.015em;line-height:1.02;margin:0 0 10px}
+  .lede{max-width:62ch;color:var(--muted);font-size:16px;margin:0}
+
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:26px 0 18px}
+  .spacer{flex:1 1 auto}
+  .modes{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;padding:4px;background:var(--panel);gap:4px}
+  .modes button{font-family:var(--display);font-weight:500;font-size:14px;border:0;background:transparent;color:var(--muted);padding:9px 20px;border-radius:999px;cursor:pointer}
+  .modes button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .modes button:focus-visible{outline:2px solid var(--routeA);outline-offset:2px}
+  .lang{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;padding:3px;background:var(--panel);gap:3px}
+  .lang button{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.05em;border:0;background:transparent;color:var(--muted);padding:7px 11px;border-radius:999px;cursor:pointer}
+  .lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .lang button:focus-visible{outline:2px solid var(--routeA);outline-offset:2px}
+  .btn{font-family:var(--display);font-weight:500;font-size:14px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);padding:9px 16px;border-radius:10px;cursor:pointer}
+  .btn:hover{background:var(--panel-2)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn:focus-visible{outline:2px solid var(--routeA);outline-offset:2px}
+
+  .map-card{background:#10151B;border:1px solid #2B333B;border-radius:16px;padding:0;overflow:hidden}
+  .map-card svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
+  .pin{font-family:var(--mono);font-size:11px;letter-spacing:.04em;fill:#F4F1E3;opacity:.95}
+  .node-label{font-family:var(--mono);font-weight:700;font-size:16px;fill:#FFFFFF}
+  .roadgrp{transition:opacity .4s}
+  .roadgrp.lose{opacity:.22}
+
+  .story{display:flex;gap:14px;align-items:baseline;background:var(--ink);color:#F2EFE3;border-radius:12px;padding:12px 16px;margin-top:12px}
+  .story[hidden]{display:none}
+  .story-tag{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.65;flex:none}
+  #storyCap{font-family:var(--display);font-weight:500;font-size:16px;line-height:1.35}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 20px 22px}
+  .panel h2{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 18px}
+
+  .ctrl-group{border:1px solid var(--line);border-radius:12px;padding:14px 14px 16px;margin-bottom:14px;background:var(--panel-2)}
+  .ctrl-group:last-child{margin-bottom:0}
+  .ctrl-group h3{font-family:var(--display);font-weight:600;font-size:14px;margin:0 0 4px}
+  .ctrl-group .group-note{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+  .ctrl{margin-bottom:16px}
+  .ctrl:last-child{margin-bottom:0}
+  .ctrl-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .ctrl-label{font-weight:500;font-size:14.5px}
+  .ctrl-val{font-family:var(--mono);font-size:13.5px;background:var(--panel);border:1px solid var(--line);padding:1px 8px;border-radius:6px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:var(--line-strong);outline:none;margin:4px 0 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);cursor:pointer}
+  input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--routeA);outline-offset:2px}
+  .hint{font-size:12.5px;color:var(--muted);margin:5px 0 0}
+  .formula{font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--panel);border:1px dashed var(--line-strong);border-radius:8px;padding:7px 10px;margin:12px 0 0}
+
+  .score-row{margin-bottom:22px}
+  .score-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .score-name{font-family:var(--display);font-weight:600;font-size:16px}
+  .score-name .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
+  .swA{background:var(--routeA)}.swB{background:var(--routeB)}
+  .score-num{font-family:var(--mono);font-weight:700;font-size:22px}
+  .bar{height:12px;border-radius:7px;background:var(--panel-2);overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:7px;transition:width .4s cubic-bezier(.2,.7,.2,1)}
+  .barA{background:var(--routeA)}.barB{background:var(--routeB)}
+  .breakdown{list-style:none;margin:10px 0 0;padding:0;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .breakdown li{display:flex;justify-content:space-between;padding:2px 0;gap:12px}
+  .breakdown .pos{color:var(--good)}
+  .breakdown .neg{color:var(--bad)}
+  .verdict{margin-top:6px;border-top:1px solid var(--line);padding-top:18px}
+  .verdict-tag{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .verdict-line{font-family:var(--display);font-weight:600;font-size:19px;margin:4px 0 0;line-height:1.25}
+  .verdict-why{font-size:14px;color:var(--muted);margin:8px 0 0}
+
+  .score-wrap{display:none}
+  body[data-mode="score"] .score-wrap{display:block}
+  body[data-mode="score"] .flow-wrap{display:none}
+  .flow-wrap{display:block}
+
+  .flow-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+  .flow-top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .counters{display:flex;gap:26px;flex-wrap:wrap}
+  .counter .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .counter .v{font-family:var(--mono);font-weight:700;font-size:30px;line-height:1}
+  .v.alarm{color:var(--bad)}
+  .flow-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .flow-cap{font-family:var(--display);font-weight:500;font-size:17px;margin:14px 0 4px;min-height:1.4em}
+  .tree-scroll{overflow-x:auto;margin-top:8px;border-top:1px solid var(--line);padding-top:14px}
+  .tree-scroll svg{display:block;height:auto}
+  .edge{stroke:var(--line-strong);stroke-width:1.5;fill:none}
+  .tnode{fill:var(--panel-2);stroke:var(--line-strong);stroke-width:1.5}
+  .qlabel{font-family:var(--body);font-weight:500;font-size:13px;fill:var(--ink)}
+  .elabel{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.02em}
+  .elabel.yes{fill:var(--good)}
+  .elabel.no{fill:var(--bad)}
+  .epill{fill:#FFFFFF;stroke:var(--line-strong);stroke-width:1.25}
+  .leaf-1{fill:var(--routeA)}.leaf-2{fill:var(--routeB)}
+  .leaf-txt{font-family:var(--mono);font-weight:700;font-size:12px;fill:#fff}
+  .legend{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:14px}
+  .legend b{color:var(--ink);font-weight:700}
+  .pivot{margin-top:18px;border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .pivot p{margin:0;max-width:46ch;font-size:14.5px;color:var(--muted)}
+
+  .footnote{margin-top:22px;font-size:13px;color:var(--muted);max-width:70ch}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body data-mode="flow">
+<div class="wrap">
+
+  <p class="eyebrow" data-t="eyebrow"></p>
+  <h1 data-t="h1"></h1>
+  <p class="lede" data-t="lede"></p>
+
+  <div class="topbar">
+    <div class="modes" role="tablist" aria-label="Mode">
+      <button id="mFlow"  aria-pressed="true"  data-t="modeFlow"></button>
+      <button id="mScore" aria-pressed="false" data-t="modeScore"></button>
+    </div>
+    <button class="btn primary" id="playStory" data-t="playStory"></button>
+    <div class="spacer"></div>
+    <div class="lang" aria-label="Language">
+      <button id="langUk" aria-pressed="true">УКР</button>
+      <button id="langEn" aria-pressed="false">ENG</button>
+    </div>
+  </div>
+
+  <div class="map-card">
+    <svg id="map" viewBox="0 0 720 252" role="img" aria-label="map"></svg>
+  </div>
+
+  <div class="story" id="storyBar" hidden>
+    <span class="story-tag" data-t="storyTag"></span>
+    <span id="storyCap"></span>
+  </div>
+
+  <div class="flow-wrap">
+    <div class="flow-card">
+      <div class="flow-top">
+        <div class="counters">
+          <div class="counter"><div class="k" data-t="cntCond"></div><div class="v" id="cN">1</div></div>
+          <div class="counter"><div class="k" data-t="cntBranch"></div><div class="v" id="cBranches">2</div></div>
+        </div>
+        <div class="flow-btns">
+          <button class="btn" id="flowLess" data-t="flowLess"></button>
+          <button class="btn primary" id="flowMore" data-t="flowMore"></button>
+          <button class="btn" id="flowReset" data-t="flowReset"></button>
+        </div>
+      </div>
+      <p class="flow-cap" id="flowCap"></p>
+      <div class="tree-scroll"><svg id="tree" role="img" aria-label="decision tree"></svg></div>
+      <p class="legend" id="treeLegend"></p>
+      <div class="pivot">
+        <p data-thtml="pivotP"></p>
+        <button class="btn primary" id="toScore" data-t="toScore"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="score-wrap">
+    <div class="grid">
+      <div class="panel">
+        <h2 data-t="h2cond"></h2>
+
+        <div class="ctrl-group">
+          <h3 data-t="grpDog"></h3>
+          <p class="group-note" data-thtml="grpDogNote"></p>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="lblHour"></span><span class="ctrl-val" id="hourVal">07:00</span></div>
+            <input id="hour" type="range" min="6" max="12" step="0.5" value="7">
+            <p class="hint" id="dogHint"></p>
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="lblFear"></span><span class="ctrl-val" id="fearVal">7 / 10</span></div>
+            <input id="fear" type="range" min="0" max="10" step="1" value="7">
+            <p class="hint" data-t="hintFear"></p>
+          </div>
+          <p class="formula" id="dogFormula"></p>
+        </div>
+
+        <div class="ctrl-group">
+          <h3 data-t="grpRoad2"></h3>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="lblShade"></span><span class="ctrl-val" id="shadeVal">80%</span></div>
+            <input id="shade" type="range" min="0" max="100" step="5" value="80">
+            <p class="hint" data-t="hintShade"></p>
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="lblRain"></span><span class="ctrl-val" id="rainVal"></span></div>
+            <input id="rain" type="range" min="0" max="10" step="1" value="0">
+            <p class="hint" data-t="hintRain"></p>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <h3 data-t="grpWeather"></h3>
+          <div class="ctrl">
+            <div class="ctrl-top"><span class="ctrl-label" data-t="lblTemp"></span><span class="ctrl-val" id="tempVal">24°</span></div>
+            <input id="temp" type="range" min="15" max="36" step="1" value="24">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 data-t="h2score"></h2>
+
+        <div class="score-row">
+          <div class="score-head">
+            <span class="score-name"><span class="swatch swA"></span><span data-t="nameA"></span></span>
+            <span class="score-num" id="numA">—</span>
+          </div>
+          <div class="bar"><i class="barA" id="fillA" style="width:50%"></i></div>
+          <ul class="breakdown" id="bdA"></ul>
+        </div>
+
+        <div class="score-row">
+          <div class="score-head">
+            <span class="score-name"><span class="swatch swB"></span><span data-t="nameB"></span></span>
+            <span class="score-num" id="numB">—</span>
+          </div>
+          <div class="bar"><i class="barB" id="fillB" style="width:50%"></i></div>
+          <ul class="breakdown" id="bdB"></ul>
+        </div>
+
+        <div class="verdict">
+          <span class="verdict-tag" data-t="verdictTag"></span>
+          <p class="verdict-line" id="verdict">—</p>
+          <p class="verdict-why" id="why">—</p>
+        </div>
+      </div>
+    </div>
+    <p class="footnote" data-t="footnote"></p>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+  const SVG = "http://www.w3.org/2000/svg";
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ================= I18N =================
+  const L = {
+    uk:{
+      docTitle:"Дві дороги",
+      eyebrow:"Алгоритми прийняття рішень",
+      h1:"Дві дороги",
+      lede:"У підручнику відповідь одна: коротша дорога виграє. У житті — собака, спека, вчорашній дощ і час доби тягнуть рішення то в один бік, то в інший. Спершу спробуємо намалювати все блок-схемою — а потім подивимось, як це роблять насправді.",
+      modeFlow:"1 · Блок-схема",
+      modeScore:"2 · Оцінка балами",
+      playStory:"▶ Програти сценарій",
+      storyTag:"Сценарій",
+      cntCond:"Умов враховуємо",
+      cntBranch:"Можливих гілок",
+      flowLess:"Спростити",
+      flowMore:"Додати умову",
+      flowReset:"Скинути",
+      pivotP:"Кожна нова умова подвоює кількість гілок. П'ять умов — уже 32 шляхи, і це ще без погоди, настрою та десятка дрібниць. Намалювати все чесно неможливо.",
+      toScore:"Спробувати інакше — балами →",
+      h2cond:"Умови",
+      grpDog:"Собака на дорозі 1",
+      grpDogNote:"Це різні питання: <b>чи вона там є</b> — і <b>наскільки це важливо тобі</b>.",
+      lblHour:"Котра година",
+      lblFear:"Наскільки боїшся собак",
+      hintFear:"Та сама собака: для одного −0 балів, для іншого −30.",
+      grpRoad2:"Дорога 2 · під деревами",
+      lblShade:"Скільки шляху в тіні",
+      hintShade:"Тінь дає бали лише коли спекотно — у прохолоду вона нічого не варта.",
+      lblRain:"Дощ учора",
+      hintRain:"Частина дороги 2 — ґрунтовка. Що сильніший був дощ, то більша багнюка.",
+      grpWeather:"Погода",
+      lblTemp:"Температура",
+      h2score:"Скільки балів у кожної дороги",
+      nameA:"Дорога 1 · коротша",
+      nameB:"Дорога 2 · під деревами",
+      verdictTag:"Рішення зараз",
+      footnote:"Жодна умова не «вмикає» відповідь сама по собі. Кожна лише додає або віднімає балів зі своєю вагою, а виграє та дорога, де сума більша. Саме так працюють навігатори, ігровий ШІ й роботи — не деревом «якщо–то», а зваженою оцінкою.",
+      mapCap1:"дорога 1 · коротша",
+      mapCap2:"дорога 2 · під деревами",
+      mapDog:"собака",
+      mapCloud:"учора",
+      mapA:"А", mapB:"Б",
+      fearSuffix:" / 10",
+      hourHint:(p)=> p>50 ? `Собака майже напевно тут (≈${p}%).` : p>15 ? `Собака ще може бути (≈${p}%).` : `Собаки вже навряд чи (≈${p}%).`,
+      rainWord:(r)=> r===0?"сухо": r<=3?"мрячило": r<=6?"дощило": r<=8?"сильний дощ":"злива",
+      dogFormula:(p,fear,pen)=> `штраф = ${p}% × (${fear} × 4) = −${pen} балів дорозі 1`,
+      bdBase:"основа",
+      bdShort:"коротша на ~4 хв",
+      bdDog:(p,fear)=> `собака: ${p}% × страх ${fear}`,
+      bdShadeHot:(s)=> `тінь ${s}% у спеку`,
+      bdShadeCool:(s)=> `тінь ${s}% (не спекотно)`,
+      bdMud:(r)=> `багнюка (дощ ${r}/10)`,
+      bdDry:"ґрунтовка суха",
+      verdictA:"Дорога 1 — коротша",
+      verdictB:"Дорога 2 — під деревами",
+      why:{
+        dog:"Собака на дорозі 1 цілком імовірний — обходимо.",
+        heat:"Спека робить тінь дороги 2 вартою кількох зайвих хвилин.",
+        mud:"Після дощу ґрунтовка дороги 2 розкисла — вертаємось на коротшу.",
+        nodog:"Собаки вже навряд чи там, тож виграє просто коротша.",
+        aWin:"Сумарно коротша дорога переважує свої мінуси.",
+        bWin:"Сумарно дорога під деревами зараз приємніша.",
+        tie:"Майже порівну — рішення на межі. Достатньо дрібниці, щоб усе перевернути."
+      },
+      conds:["Собака на дорозі 1?","Спекотно?","Учора був дощ?","Ти сильно боїшся собак?","Ти поспішаєш?"],
+      caps:{1:"Поки що просто: одна умова — дві відповіді.",2:"Додали умову — і відповідь уже починає стрибати.",3:"Стає плутано: треба тримати в голові всі поєднання.",4:"За кожну нову умову — удвічі більше гілок.",5:"Намалювати все чесно вже майже неможливо. А в житті таких умов — десятки."},
+      yes:"так", no:"ні",
+      treeLegend:`Кінцеві відповіді: <b style="color:var(--routeA)">1</b> — коротша · <b style="color:var(--routeB)">2</b> — під деревами. Одне й те саме питання доводиться ставити заново в кожній гілці.`,
+      story:[
+        "07:00, прохолодно. Собака майже напевно сидить на дорозі 1 — тож ідемо дорогою 2, хай і довшою.",
+        "09:00. Собака зазвичай уже пішла — повертаємось на коротшу дорогу 1.",
+        "Спека 33°. Тепер тінь дерев на дорозі 2 варта зайвих чотирьох хвилин — знову дорога 2.",
+        "…але вчора пройшов дощ. Ґрунтовка на дорозі 2 розкисла — і ми знову на дорозі 1.",
+        "Чотири факти — чотири перемикання. Жодна відповідь не «правильна назавжди»: рішення живе разом з умовами."
+      ]
+    },
+    en:{
+      docTitle:"Two Roads",
+      eyebrow:"Decision-making algorithms",
+      h1:"Two Roads",
+      lede:"In a textbook the answer is simple: the shorter road wins. In real life — a dog, the heat, yesterday's rain and the time of day pull the decision back and forth. First we'll try to draw it all as a flowchart — then we'll see how it's really done.",
+      modeFlow:"1 · Flowchart",
+      modeScore:"2 · Scoring",
+      playStory:"▶ Play scenario",
+      storyTag:"Scenario",
+      cntCond:"Conditions in play",
+      cntBranch:"Possible branches",
+      flowLess:"Simplify",
+      flowMore:"Add condition",
+      flowReset:"Reset",
+      pivotP:"Each new condition doubles the number of branches. Five conditions is already 32 paths — and that's without weather, mood and a dozen small things. Drawing it all honestly is impossible.",
+      toScore:"Try it differently — scoring →",
+      h2cond:"Conditions",
+      grpDog:"Dog on road 1",
+      grpDogNote:"Two different questions: <b>is it there</b> — and <b>how much it matters to you</b>.",
+      lblHour:"Time of day",
+      lblFear:"How much you fear dogs",
+      hintFear:"Same dog: −0 points for one person, −30 for another.",
+      grpRoad2:"Road 2 · under trees",
+      lblShade:"How much of the path is shaded",
+      hintShade:"Shade earns points only when it's hot — in cool weather it's worth nothing.",
+      lblRain:"Rain yesterday",
+      hintRain:"Part of road 2 is an unpaved track. The heavier the rain, the more mud.",
+      grpWeather:"Weather",
+      lblTemp:"Temperature",
+      h2score:"How many points each road scores",
+      nameA:"Road 1 · shorter",
+      nameB:"Road 2 · under trees",
+      verdictTag:"Decision now",
+      footnote:"No single condition \"switches on\" the answer by itself. Each one only adds or subtracts points with its own weight, and the road with the higher total wins. That's exactly how navigators, game AI and robots work — not a tree of \"if–then\", but a weighted score.",
+      mapCap1:"road 1 · shorter",
+      mapCap2:"road 2 · under trees",
+      mapDog:"dog",
+      mapCloud:"yesterday",
+      mapA:"A", mapB:"B",
+      fearSuffix:" / 10",
+      hourHint:(p)=> p>50 ? `The dog is almost certainly here (≈${p}%).` : p>15 ? `The dog might still be there (≈${p}%).` : `The dog is unlikely to be there now (≈${p}%).`,
+      rainWord:(r)=> r===0?"dry": r<=3?"drizzle": r<=6?"rainy": r<=8?"heavy rain":"downpour",
+      dogFormula:(p,fear,pen)=> `penalty = ${p}% × (${fear} × 4) = −${pen} points to road 1`,
+      bdBase:"base",
+      bdShort:"shorter by ~4 min",
+      bdDog:(p,fear)=> `dog: ${p}% × fear ${fear}`,
+      bdShadeHot:(s)=> `shade ${s}% in heat`,
+      bdShadeCool:(s)=> `shade ${s}% (not hot)`,
+      bdMud:(r)=> `mud (rain ${r}/10)`,
+      bdDry:"dirt track is dry",
+      verdictA:"Road 1 — shorter",
+      verdictB:"Road 2 — under trees",
+      why:{
+        dog:"A dog on road 1 is quite likely — we go around.",
+        heat:"The heat makes road 2's shade worth a few extra minutes.",
+        mud:"After the rain road 2's track is a mess — back to the shorter one.",
+        nodog:"The dog is unlikely to be there now, so the shorter road simply wins.",
+        aWin:"On balance the shorter road outweighs its downsides.",
+        bWin:"On balance the shaded road is nicer right now.",
+        tie:"Almost even — the decision is on a knife's edge. The smallest thing could flip it."
+      },
+      conds:["Is there a dog on road 1?","Is it hot?","Did it rain yesterday?","Do you really fear dogs?","Are you in a hurry?"],
+      caps:{1:"Simple so far: one condition, two answers.",2:"We added a condition — and the answer already starts to jump.",3:"It's getting tangled: you have to hold every combination in your head.",4:"Each new condition means twice as many branches.",5:"Drawing it all honestly is nearly impossible now. And real life has dozens of such conditions."},
+      yes:"yes", no:"no",
+      treeLegend:`Final answers: <b style="color:var(--routeA)">1</b> — shorter · <b style="color:var(--routeB)">2</b> — under trees. The very same question has to be asked again in every branch.`,
+      story:[
+        "07:00, cool. The dog is almost certainly sitting on road 1 — so we take road 2, even if it's longer.",
+        "09:00. The dog has usually left by now — back to the shorter road 1.",
+        "33° heat. Now the trees' shade on road 2 is worth the extra four minutes — road 2 again.",
+        "…but it rained yesterday. Road 2's dirt track is a mess — and we're back on road 1.",
+        "Four facts — four switches. No answer is \"right forever\": the decision lives together with the conditions."
+      ]
+    }
+  };
+
+  // ================= STATE =================
+  const st = { lang:"uk", hour:7, temp:24, fear:7, shade:80, rain:0, steps:1 };
+  const T = () => L[st.lang];
+
+  function dogProb(hour){ return clamp(1.0 - (hour - 6.5) * 0.30, 0.03, 0.95); }
+
+  // ================= SCORING =================
+  function score(){
+    const t = T();
+    const p   = dogProb(st.hour);
+    const dogPen = st.fear * 4 * p;
+    const hot = Math.max(0, st.temp - 26);
+    const shadeBonus = (st.shade/100) * hot * 1.8;
+    const mudPen = st.rain * 2.4;
+    const A = 50 + 10 - dogPen;
+    const B = 50 + shadeBonus - mudPen;
+    return {
+      A, B, p, dogPen, shadeBonus, mudPen,
+      bdA:[
+        {t:t.bdBase, v:50, cls:""},
+        {t:t.bdShort, v:10, cls:"pos"},
+        {t:t.bdDog(Math.round(p*100), st.fear), v:-dogPen, cls: dogPen>1?"neg":""}
+      ],
+      bdB:[
+        {t:t.bdBase, v:50, cls:""},
+        {t: hot>0 ? t.bdShadeHot(st.shade) : t.bdShadeCool(st.shade), v:shadeBonus, cls: shadeBonus>1?"pos":""},
+        {t: st.rain>0 ? t.bdMud(st.rain) : t.bdDry, v:-mudPen, cls: mudPen>0?"neg":""}
+      ]
+    };
+  }
+
+  const fmt = v => { const r=Math.round(v); return (r>0?"+":"")+r; };
+
+  function renderScore(){
+    const t = T();
+    const s = score();
+    $("numA").textContent = Math.round(s.A);
+    $("numB").textContent = Math.round(s.B);
+    const lo=20, hi=80;
+    $("fillA").style.width = clamp((s.A-lo)/(hi-lo)*100,2,100)+"%";
+    $("fillB").style.width = clamp((s.B-lo)/(hi-lo)*100,2,100)+"%";
+    const li = a => a.map(x=>`<li><span>${x.t}</span><span class="${x.cls}">${fmt(x.v)}</span></li>`).join("");
+    $("bdA").innerHTML = li(s.bdA);
+    $("bdB").innerHTML = li(s.bdB);
+    $("dogFormula").textContent = t.dogFormula(Math.round(s.p*100), st.fear, Math.round(s.dogPen));
+
+    const aWins = s.A >= s.B;
+    const diff = Math.abs(s.A - s.B);
+    let why;
+    if (!aWins && s.dogPen > 14 && s.mudPen < 6) why = t.why.dog;
+    else if (!aWins && s.shadeBonus > 8) why = t.why.heat;
+    else if (aWins && s.mudPen > 10) why = t.why.mud;
+    else if (aWins && s.dogPen < 8) why = t.why.nodog;
+    else if (aWins) why = t.why.aWin;
+    else why = t.why.bWin;
+    if (diff < 4) why = t.why.tie;
+
+    $("verdict").textContent = aWins ? t.verdictA : t.verdictB;
+    $("verdict").style.color = aWins ? "var(--routeA)" : "var(--routeB)";
+    $("why").textContent = why;
+
+    paintMap(aWins, s);
+  }
+
+  // ================= PIXEL MAP =================
+  const PAL = {
+    'k':'#14110D','d':'#A2622C','D':'#5C3413','g':'#4C8B43','G':'#2C5B2E','t':'#5E3D1E',
+    'r':'#C75A38','R':'#86351E','w':'#F2E7CC','o':'#2D3E4C','h':'#E8B27A','b':'#33567E','l':'#23232E',
+    'y':'#FFD84D','Y':'#F0AE2B','c':'#E6EBEF','u':'#74AEE3','m':'#4A3013'
+  };
+  const SPR = {
+    dog:["  dd       D"," dddd     DD"," dkdd    DD "," dDd dddddd ","  dddddddDd ","  dDddddddd ","  dD     Dd ","  dd     dd "],
+    tree:["  ggg  "," ggGgg ","gGggggg","gggGGgg"," gGggg ","  ttt  ","  ttt  "],
+    house:["   rr   ","  rRrr  "," rrrRrr ","RrrrrrrR"," wwwwww "," wowwow "," wwwoow "],
+    person:[" hh "," hh ","bbbb","bbbb"," bb "," ll "," ll "],
+    sun:["  yy  "," yYYy ","yYYYYy","yYYYYy"," yYYy ","  yy  "],
+    cloud:["   ccccc   "," ccccccccc ","ccccccccccc"]
+  };
+  function drawSprite(parent, name, x, y, s, withOutline){
+    const g = document.createElementNS(SVG,"g");
+    g.setAttribute("transform", `translate(${x},${y})`);
+    const rows = SPR[name];
+    if(withOutline){
+      for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+        if(rows[r][c]===' ') continue;
+        const rc=document.createElementNS(SVG,"rect");
+        rc.setAttribute("x",c*s-1.5);rc.setAttribute("y",r*s-1.5);
+        rc.setAttribute("width",s+3);rc.setAttribute("height",s+3);
+        rc.setAttribute("fill","#14110D");g.appendChild(rc);
+      }
+    }
+    for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+      const ch=rows[r][c]; if(ch===' ') continue;
+      const rc=document.createElementNS(SVG,"rect");
+      rc.setAttribute("x",c*s);rc.setAttribute("y",r*s);
+      rc.setAttribute("width",s);rc.setAttribute("height",s);
+      rc.setAttribute("fill",PAL[ch]||'#000');g.appendChild(rc);
+    }
+    parent.appendChild(g); return g;
+  }
+  function bez(p0,p1,p2,p3,t){const u=1-t;return{x:u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,y:u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y};}
+  const N=42, ptsA=[], ptsB=[];
+  for(let i=0;i<=N;i++){const t=i/N;
+    ptsA.push(bez({x:60,y:118},{x:220,y:54},{x:500,y:54},{x:660,y:118},t));
+    ptsB.push(bez({x:60,y:118},{x:240,y:200},{x:480,y:200},{x:660,y:118},t));
+  }
+  const map=$("map");
+  const bg=document.createElementNS(SVG,"rect");
+  bg.setAttribute("x",0);bg.setAttribute("y",0);bg.setAttribute("width",720);bg.setAttribute("height",252);bg.setAttribute("fill","#79994F");map.appendChild(bg);
+  for(let i=0;i<110;i++){const r=document.createElementNS(SVG,"rect");
+    r.setAttribute("x",Math.floor(Math.random()*178)*4);r.setAttribute("y",Math.floor(Math.random()*61)*4);
+    r.setAttribute("width",4);r.setAttribute("height",4);r.setAttribute("fill",Math.random()<.5?"#6A8A42":"#8AAB5E");map.appendChild(r);}
+  const TILE=13, BACK=17;
+  function roadTiles(pts,dirtRange,asphalt,dirtColor){
+    const g=document.createElementNS(SVG,"g");g.setAttribute("class","roadgrp");
+    pts.forEach(p=>{const rc=document.createElementNS(SVG,"rect");
+      rc.setAttribute("x",Math.round(p.x-BACK/2));rc.setAttribute("y",Math.round(p.y-BACK/2));
+      rc.setAttribute("width",BACK);rc.setAttribute("height",BACK);rc.setAttribute("fill","#23282E");g.appendChild(rc);});
+    const dirtTiles=[];
+    pts.forEach((p,i)=>{const t=i/(pts.length-1);const isDirt=dirtRange&&t>=dirtRange[0]&&t<=dirtRange[1];
+      const rc=document.createElementNS(SVG,"rect");
+      rc.setAttribute("x",Math.round(p.x-TILE/2));rc.setAttribute("y",Math.round(p.y-TILE/2));
+      rc.setAttribute("width",TILE);rc.setAttribute("height",TILE);rc.setAttribute("fill",isDirt?dirtColor:asphalt);
+      g.appendChild(rc); if(isDirt) dirtTiles.push(rc);});
+    map.appendChild(g); return {g,dirtTiles};
+  }
+  const roadA=roadTiles(ptsA,null,"#C2CAD1");
+  const roadB=roadTiles(ptsB,[0.36,0.64],"#C2CAD1","#C29257");
+  const mudG=document.createElementNS(SVG,"g");
+  ptsB.forEach((p,i)=>{const t=i/(ptsB.length-1);if(t<0.36||t>0.64)return;
+    for(let k=0;k<3;k++){const r=document.createElementNS(SVG,"rect");
+      r.setAttribute("x",Math.round(p.x-6+Math.random()*10));r.setAttribute("y",Math.round(p.y-6+Math.random()*10));
+      r.setAttribute("width",4);r.setAttribute("height",4);r.setAttribute("fill",PAL.m);mudG.appendChild(r);}});
+  mudG.setAttribute("opacity","0");map.appendChild(mudG);
+  const treeSlots=[drawSprite(map,"tree",170,140,4,true),drawSprite(map,"tree",300,166,4,true),drawSprite(map,"tree",420,166,4,true),drawSprite(map,"tree",540,140,4,true)];
+  drawSprite(map,"house",22,84,4,true); drawSprite(map,"house",648,84,4,true);
+  const lblA=document.createElementNS(SVG,"text");lblA.setAttribute("class","node-label");lblA.setAttribute("x",38);lblA.setAttribute("y",134);map.appendChild(lblA);
+  const lblB=document.createElementNS(SVG,"text");lblB.setAttribute("class","node-label");lblB.setAttribute("x",664);lblB.setAttribute("y",134);map.appendChild(lblB);
+  const cap1=document.createElementNS(SVG,"text");cap1.setAttribute("class","pin");cap1.setAttribute("x",118);cap1.setAttribute("y",58);map.appendChild(cap1);
+  const cap2=document.createElementNS(SVG,"text");cap2.setAttribute("class","pin");cap2.setAttribute("x",118);cap2.setAttribute("y",238);map.appendChild(cap2);
+  const sun=drawSprite(map,"sun",662,14,4,true);
+  const cloud=drawSprite(map,"cloud",556,16,4,true);
+  const rainG=document.createElementNS(SVG,"g");
+  for(let i=0;i<10;i++){const r=document.createElementNS(SVG,"rect");
+    r.setAttribute("x",562+(i%5)*9+(i>4?4:0));r.setAttribute("y",34+(i>4?10:0));
+    r.setAttribute("width",3);r.setAttribute("height",8);r.setAttribute("fill",PAL.u);rainG.appendChild(r);}
+  map.appendChild(rainG);
+  const cloudCap=document.createElementNS(SVG,"text");cloudCap.setAttribute("class","pin");cloudCap.setAttribute("x",556);cloudCap.setAttribute("y",64);map.appendChild(cloudCap);
+  const dog=drawSprite(map,"dog",336,42,3,true);
+  const dogCap=document.createElementNS(SVG,"text");dogCap.setAttribute("class","pin");dogCap.setAttribute("x",338);dogCap.setAttribute("y",36);map.appendChild(dogCap);
+  const person=drawSprite(map,"person",0,0,3,true); person.setAttribute("visibility","hidden");
+
+  let lastWinnerA=null, walkTimer=null;
+  function paintMap(aWins,s){
+    roadA.g.classList.toggle("lose",!aWins);
+    roadB.g.classList.toggle("lose",aWins);
+    const dop=(0.10+s.p*0.90);
+    dog.setAttribute("opacity",dop.toFixed(2)); dogCap.setAttribute("opacity",dop.toFixed(2));
+    const nTrees=Math.round(st.shade/100*4);
+    treeSlots.forEach((tr,i)=>tr.setAttribute("opacity",i<nTrees?"1":"0.12"));
+    mudG.setAttribute("opacity",(st.rain/10*0.95).toFixed(2));
+    const dirtFill=st.rain>0?mix("#C29257","#4A3013",st.rain/10):"#C29257";
+    roadB.dirtTiles.forEach(rc=>rc.setAttribute("fill",dirtFill));
+    sun.setAttribute("opacity",(0.22+clamp((st.temp-15)/21,0,1)*0.78).toFixed(2));
+    const rv=st.rain>0;
+    cloud.setAttribute("opacity",rv?"1":"0.12");
+    rainG.setAttribute("opacity",rv?(0.3+st.rain/10*0.7).toFixed(2):"0");
+    cloudCap.setAttribute("opacity",rv?"0.95":"0");
+    if(aWins!==lastWinnerA){lastWinnerA=aWins; walk(aWins?ptsA:ptsB);}
+  }
+  function mix(c1,c2,t){const p=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+    const a=p(c1),b=p(c2);return "#"+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,"0")).join("");}
+  function walk(pts){
+    if(reduced){person.setAttribute("visibility","hidden");return;}
+    if(walkTimer)clearInterval(walkTimer);
+    person.setAttribute("visibility","visible");
+    let i=0;
+    walkTimer=setInterval(()=>{const p=pts[i];person.setAttribute("transform",`translate(${Math.round(p.x-6)},${Math.round(p.y-26)})`);
+      i++; if(i>=pts.length){clearInterval(walkTimer);walkTimer=null;}},62);
+  }
+
+  // ================= CONTROLS =================
+  const updaters = {
+    hour(){const h=st.hour,hh=Math.floor(h),mm=(h%1)?"30":"00";
+      $("hourVal").textContent=String(hh).padStart(2,"0")+":"+mm;
+      $("dogHint").textContent=T().hourHint(Math.round(dogProb(h)*100));},
+    temp(){$("tempVal").textContent=st.temp+"°";},
+    fear(){$("fearVal").textContent=st.fear+T().fearSuffix;},
+    shade(){$("shadeVal").textContent=st.shade+"%";},
+    rain(){$("rainVal").textContent=T().rainWord(st.rain);}
+  };
+  function bindRange(id,key){const el=$(id);
+    el.addEventListener("input",()=>{st[key]=parseFloat(el.value);updaters[key]();renderScore();});}
+  ["hour","temp","fear","shade","rain"].forEach(k=>bindRange(k,k));
+
+  // ================= MODES =================
+  function setMode(m){
+    document.body.dataset.mode=m;
+    $("mScore").setAttribute("aria-pressed",m==="score");
+    $("mFlow").setAttribute("aria-pressed",m==="flow");
+    if(m==="flow") renderTree();
+  }
+  $("mScore").addEventListener("click",()=>setMode("score"));
+  $("mFlow").addEventListener("click",()=>setMode("flow"));
+  $("toScore").addEventListener("click",()=>setMode("score"));
+
+  // ================= SCENARIO =================
+  const STORY=[{set:{hour:7,temp:24,fear:7,shade:80,rain:0}},{set:{hour:9}},{set:{temp:33}},{set:{rain:7}},{set:{}}];
+  function tweenState(target,ms,done){
+    const keys=Object.keys(target);
+    if(keys.length===0){done&&done();return;}
+    if(reduced){keys.forEach(k=>{st[k]=target[k];$(k).value=target[k];updaters[k]();});renderScore();done&&done();return;}
+    const start={};keys.forEach(k=>start[k]=st[k]);
+    const t0=performance.now();
+    function frame(now){const t=clamp((now-t0)/ms,0,1);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      keys.forEach(k=>{st[k]=start[k]+(target[k]-start[k])*e;$(k).value=st[k];updaters[k]();});
+      renderScore();
+      if(t<1)requestAnimationFrame(frame);
+      else{keys.forEach(k=>{st[k]=target[k];$(k).value=target[k];updaters[k]();});renderScore();done&&done();}}
+    requestAnimationFrame(frame);
+  }
+  let storyRunning=false;
+  function playStory(){
+    if(storyRunning)return; storyRunning=true; $("playStory").disabled=true;
+    setMode("score"); $("storyBar").hidden=false;
+    let i=0;
+    function step(){
+      if(i>=STORY.length){storyRunning=false;$("playStory").disabled=false;return;}
+      const s=STORY[i]; currentStoryIdx=i; $("storyCap").textContent=T().story[i]; i++;
+      tweenState(s.set,900,()=>setTimeout(step,i>=STORY.length?0:3400));
+    }
+    step();
+  }
+  $("playStory").addEventListener("click",playStory);
+
+  // ================= FLOWCHART =================
+  function binaryChoice(ans){
+    const dog=ans[0],hot=ans[1],rain=ans[2],scared=ans[3],hurry=ans[4];
+    const dogPen=dog?(scared?30:9):0;
+    const shade=hot?16:0; const mud=rain?18:0; const shortBonus=hurry?16:8;
+    const A=50+shortBonus-dogPen, B=50+shade-mud; return A>=B?1:2;
+  }
+  function renderTree(){
+    const t=T();
+    const n=st.steps, branches=Math.pow(2,n);
+    $("cN").textContent=n;
+    const cb=$("cBranches"); cb.textContent=branches; cb.classList.toggle("alarm",n>=4);
+    $("flowCap").textContent=t.caps[n]||t.caps[5];
+    $("flowMore").disabled=n>=5; $("flowLess").disabled=n<=1;
+    const leaves=branches, leafGap=46;
+    const W=Math.max(640,leaves*leafGap), levelH=78, H=40+n*levelH+36;
+    const svg=$("tree");
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("width",W); svg.style.maxWidth="none";
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    const xAt=(lvl,j)=>(j+0.5)*(W/Math.pow(2,lvl)), yAt=lvl=>40+lvl*levelH;
+    for(let lvl=0;lvl<n;lvl++)for(let j=0;j<Math.pow(2,lvl);j++){
+      const x0=xAt(lvl,j),y0=yAt(lvl);
+      for(let c=0;c<2;c++){const cj=j*2+c,x1=xAt(lvl+1,cj),y1=yAt(lvl+1);
+        const e=document.createElementNS(SVG,"path");e.setAttribute("class","edge");
+        e.setAttribute("d",`M${x0},${y0+12} C${x0},${y0+44} ${x1},${y1-44} ${x1},${y1-12}`);svg.appendChild(e);
+        if(lvl===0){
+          const mx=(x0+x1)/2+(c?10:-10), my=(y0+y1)/2;
+          const pill=document.createElementNS(SVG,"rect");pill.setAttribute("class","epill");
+          pill.setAttribute("x",mx-19);pill.setAttribute("y",my-10);
+          pill.setAttribute("width",38);pill.setAttribute("height",20);pill.setAttribute("rx",10);
+          svg.appendChild(pill);
+          const tx=document.createElementNS(SVG,"text");
+          tx.setAttribute("class","elabel "+(c?"yes":"no"));
+          tx.setAttribute("x",mx);tx.setAttribute("y",my);
+          tx.setAttribute("text-anchor","middle");tx.setAttribute("dominant-baseline","central");
+          tx.textContent=c?t.yes:t.no;svg.appendChild(tx);}}
+    }
+    for(let lvl=0;lvl<n;lvl++){
+      for(let j=0;j<Math.pow(2,lvl);j++){const x=xAt(lvl,j),y=yAt(lvl);
+        const c=document.createElementNS(SVG,"circle");c.setAttribute("class","tnode");
+        c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",10);svg.appendChild(c);}
+      const q=document.createElementNS(SVG,"text");q.setAttribute("class","qlabel");
+      q.setAttribute("x",6);q.setAttribute("y",yAt(lvl)-16);q.textContent=(lvl+1)+". "+t.conds[lvl];svg.appendChild(q);
+    }
+    for(let j=0;j<leaves;j++){const x=xAt(n,j),y=yAt(n);
+      const ans=[false,false,false,false,false];
+      for(let i=0;i<n;i++) ans[i]=!!((j>>(n-1-i))&1);
+      const choice=binaryChoice(ans);
+      const g=document.createElementNS(SVG,"g");
+      const r=document.createElementNS(SVG,"rect");const rw=Math.min(30,leafGap-12);
+      r.setAttribute("class","leaf-"+choice);r.setAttribute("x",x-rw/2);r.setAttribute("y",y-13);
+      r.setAttribute("width",rw);r.setAttribute("height",26);r.setAttribute("rx",7);g.appendChild(r);
+      const tx=document.createElementNS(SVG,"text");tx.setAttribute("class","leaf-txt");
+      tx.setAttribute("x",x);tx.setAttribute("y",y+4);tx.setAttribute("text-anchor","middle");tx.textContent=choice;g.appendChild(tx);
+      svg.appendChild(g);}
+    $("treeLegend").innerHTML=t.treeLegend;
+  }
+  $("flowMore").addEventListener("click",()=>{st.steps=Math.min(5,st.steps+1);renderTree();});
+  $("flowLess").addEventListener("click",()=>{st.steps=Math.max(1,st.steps-1);renderTree();});
+  $("flowReset").addEventListener("click",()=>{st.steps=1;renderTree();});
+
+  // ================= APPLY LANGUAGE =================
+  function applyI18n(){
+    const t=T();
+    document.documentElement.lang=st.lang;
+    document.title=t.docTitle;
+    document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent=t[el.dataset.t]; });
+    document.querySelectorAll("[data-thtml]").forEach(el=>{ el.innerHTML=t[el.dataset.thtml]; });
+    // map captions
+    cap1.textContent=t.mapCap1; cap2.textContent=t.mapCap2;
+    dogCap.textContent=t.mapDog; cloudCap.textContent=t.mapCloud;
+    lblA.textContent=t.mapA; lblB.textContent=t.mapB;
+    // dynamic readouts
+    updaters.hour(); updaters.temp(); updaters.fear(); updaters.shade(); updaters.rain();
+  }
+  function setLang(lang){
+    st.lang=lang;
+    $("langUk").setAttribute("aria-pressed",lang==="uk");
+    $("langEn").setAttribute("aria-pressed",lang==="en");
+    applyI18n();
+    renderTree();
+    renderScore();
+    if(storyRunning){ $("storyCap").textContent=T().story[Math.min(STORY.length-1, currentStoryIdx)]; }
+  }
+  let currentStoryIdx=0;
+  $("langUk").addEventListener("click",()=>setLang("uk"));
+  $("langEn").addEventListener("click",()=>setLang("en"));
+
+  // ================= INIT =================
+  applyI18n();
+  renderTree();
+  renderScore();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Колір на екрані</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--surface2:#23273a;--border:#2e3248;
+    --text:#e8eaf0;--text-muted:#7b82a0;--accent:#ff8c42;
+    --chip-active-bg:#ff8c42;--chip-active-text:#0f1117;
+    --chip-bg:#23273a;--chip-text:#9da5c0;--chip-border:#3a4060;
+    --shadow:0 8px 40px rgba(0,0,0,0.55);--radius:16px;
+  }
+  [data-theme="light"] {
+    --bg:#f5f3ee;--surface:#ffffff;--surface2:#ede9e0;--border:#d8d2c4;
+    --text:#1a1a2e;--text-muted:#7a7060;--accent:#d4610a;
+    --chip-active-bg:#d4610a;--chip-active-text:#fff;
+    --chip-bg:#ede9e0;--chip-text:#6b6050;--chip-border:#c8c0b0;
+    --shadow:0 8px 40px rgba(0,0,0,0.13);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;transition:background .3s,color .3s;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);background:var(--surface);gap:12px;flex-wrap:wrap;}
+  .header-left h1{font-family:'Space Grotesk',sans-serif;font-size:1.25rem;font-weight:700;letter-spacing:-.02em;}
+  .header-left .subtitle{font-size:.75rem;color:var(--text-muted);margin-top:2px;}
+  .header-controls{display:flex;gap:8px;align-items:center;}
+  .toggle-btn{background:var(--chip-bg);border:1px solid var(--chip-border);color:var(--chip-text);border-radius:20px;padding:5px 14px;font-size:.78rem;font-family:'Inter',sans-serif;cursor:pointer;transition:all .2s;font-weight:500;}
+  .toggle-btn:hover{border-color:var(--accent);color:var(--accent);}
+  main{max-width:900px;margin:0 auto;padding:24px 20px 48px;display:flex;flex-direction:column;gap:18px;}
+  .canvas-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);position:relative;}
+  .canvas-wrap{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated;}
+  .badge-overlay{position:absolute;top:12px;right:12px;background:rgba(15,17,23,.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 14px;text-align:right;}
+  [data-theme="light"] .badge-overlay{background:rgba(255,255,255,.85);border-color:rgba(0,0,0,.10);}
+  .badge-depth{font-family:'Space Grotesk',sans-serif;font-size:1.4rem;font-weight:700;color:var(--accent);line-height:1;}
+  .badge-label{font-size:.65rem;color:var(--text-muted);margin-top:2px;letter-spacing:.04em;text-transform:uppercase;}
+  .badge-colors{font-size:.8rem;font-weight:600;color:var(--text);margin-top:3px;}
+  /* Mode switcher */
+  .mode-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:5px;display:flex;gap:4px;box-shadow:var(--shadow);}
+  .mode-btn{flex:1;padding:9px 12px;border-radius:11px;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:.82rem;font-weight:600;background:transparent;color:var(--chip-text);transition:all .18s;white-space:nowrap;}
+  .mode-btn.active{background:var(--chip-active-bg);color:var(--chip-active-text);}
+  .mode-btn:not(.active):hover{color:var(--accent);}
+  .controls-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);}
+  .ctrl-label{font-family:'Space Grotesk',sans-serif;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:12px;}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{background:var(--chip-bg);border:1px solid var(--chip-border);color:var(--chip-text);border-radius:10px;padding:7px 14px;font-family:'Space Grotesk',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;transition:all .18s;user-select:none;display:flex;align-items:center;gap:5px;}
+  .chip:hover{border-color:var(--accent);color:var(--accent);}
+  .chip.active{background:var(--chip-active-bg);border-color:var(--chip-active-bg);color:var(--chip-active-text);}
+  .info-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;box-shadow:var(--shadow);}
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px;}
+  .info-cell{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;}
+  .info-cell-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:3px;}
+  .info-cell-value{font-family:'Space Grotesk',sans-serif;font-size:1.05rem;font-weight:700;color:var(--text);}
+  .info-cell-value.accent{color:var(--accent);}
+  .info-desc{font-size:.81rem;color:var(--text-muted);line-height:1.6;}
+  .palette-strip{margin-top:14px;}
+  .palette-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:7px;}
+  .palette-row{display:flex;gap:3px;flex-wrap:wrap;}
+  .palette-swatch{width:26px;height:26px;border-radius:5px;border:1px solid rgba(255,255,255,.07);flex-shrink:0;}
+  [data-theme="light"] .palette-swatch{border-color:rgba(0,0,0,.08);}
+  .palette-note{margin-top:9px;font-size:.76rem;color:var(--text-muted);line-height:1.55;font-style:italic;}
+  footer{text-align:center;font-size:.7rem;color:var(--text-muted);padding-bottom:20px;}
+  @media(max-width:480px){header{padding:14px 16px;}main{padding:14px 12px 32px;}.controls-card,.info-card{padding:14px 15px;}.mode-btn{font-size:.72rem;padding:8px 8px;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <h1 id="h-title">Color on Screen</h1>
+    <div class="subtitle" id="h-sub">Depth, gamut, palettes</div>
+  </div>
+  <div class="header-controls">
+    <button class="toggle-btn" id="lang-btn" onclick="toggleLang()">EN</button>
+    <button class="toggle-btn" id="theme-btn" onclick="toggleTheme()">☀ Light</button>
+  </div>
+</header>
+
+<main>
+  <div class="canvas-card">
+    <div class="canvas-wrap">
+      <canvas id="src-canvas"></canvas>
+      <canvas id="out-canvas" style="position:absolute;top:0;left:0;"></canvas>
+      <div class="badge-overlay">
+        <div class="badge-depth" id="badge-depth">24</div>
+        <div class="badge-label" id="badge-unit">bit</div>
+        <div class="badge-colors" id="badge-colors">16,777,216 colors</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mode-card">
+    <button class="mode-btn active" id="mode-bits-btn" onclick="setMode('bits')"><span id="lbl-bits">⬛ Bit depth</span></button>
+    <button class="mode-btn" id="mode-cie-btn"  onclick="setMode('cie')"><span id="lbl-cie">🔬 Gamut diagram</span></button>
+    <button class="mode-btn" id="mode-ui-btn"   onclick="setMode('ui')"><span id="lbl-ui">🖥 UI palettes</span></button>
+  </div>
+
+  <div class="controls-card">
+    <div class="ctrl-label" id="ctrl-label">Color depth</div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="info-card">
+    <div class="info-grid">
+      <div class="info-cell"><div class="info-cell-label" id="lbl-bpp">Bits per pixel</div><div class="info-cell-value accent" id="info-bits">24</div></div>
+      <div class="info-cell"><div class="info-cell-label" id="lbl-bpc">Bits per channel</div><div class="info-cell-value" id="info-ch">8</div></div>
+      <div class="info-cell"><div class="info-cell-label" id="lbl-total">Total colors</div><div class="info-cell-value" id="info-col">16,777,216</div></div>
+      <div class="info-cell"><div class="info-cell-label" id="lbl-used">Used in image</div><div class="info-cell-value" id="info-use">—</div></div>
+    </div>
+    <div class="info-desc" id="info-desc"></div>
+    <div class="palette-strip" id="palette-strip" style="display:none">
+      <div class="palette-label" id="lbl-pal">Palette colors</div>
+      <div class="palette-row" id="palette-row"></div>
+      <div class="palette-note" id="palette-note"></div>
+    </div>
+  </div>
+</main>
+<footer id="footer">Educational demo · How digital displays handle color</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// i18n
+// ═══════════════════════════════════════════════════════
+const T = {
+  en: {
+    title:"Color on Screen", sub:"Depth, gamut, palettes",
+    lBits:"⬛ Color depth", lCie:"🔬 Gamut diagram", lUi:"🖥 UI palettes",
+    cBits:"Color depth", cCie:"Color gamut", cUi:"UI theme palette",
+    lBpp:"Bits per pixel", lBpc:"Bits per channel", lTotal:"Total colors", lUsed:"Used in image",
+    lPal:"Palette colors", unit:"bit", colors:"colors",
+    thLight:"☀ Light", thDark:"☾ Dark",
+    footer:"Educational demo · How digital displays handle color",
+    bitDescs:{
+      24:"True Color — the modern standard since the mid-1990s. Each channel (R, G, B) uses 8 bits = 256 levels, giving 16.7 million colors. Used by: all modern displays, JPEG/PNG photos, web browsers. Zero visible banding.",
+      16:"High Color. RGB565 — R and B get 5 bits, G gets 6 bits. Used by: Windows 95/98 '16-bit color' mode, early Nokia and Sony Ericsson phones, Nintendo DS, PlayStation Portable (PSP).",
+      15:"High Color (15-bit). RGB555 — 5 bits per channel. Used by: Super Nintendo (SNES), PlayStation 1, early SGI workstations, some DOS VESA modes.",
+      12:"12-bit — 4 bits per channel, 16 levels each. Used by: some early color LCD panels, certain embedded displays, and older digital cameras in preview mode.",
+       8:"8-bit. R×3 + G×3 + B×2 = 256 combinations. Used by: Windows 3.1 / early Windows 95 '256 colors' mode, GIF images, VGA standard (Mode 13h), older web graphics.",
+       4:"4-bit — 16 combinations. Used by: IBM CGA (1981) and EGA (1984) adapters, Windows 3.0 default mode, early Hercules color cards.",
+       2:"2-bit — just 4 combinations. Used by: original Game Boy (1989), some early LCD calculators, certain e-ink displays.",
+       1:"1-bit — two colors only. Used by: original Macintosh 128K (1984), thermal receipt printers, fax machines, early laser printers.",
+    },
+    imgDescs:{
+      cga:     "CGA (1981) — IBM Color Graphics Adapter. The original 16-color PC palette. Bright, harsh colors for CRT monitors of the DOS era.",
+      ega:     "EGA (1984) — IBM Enhanced Graphics Adapter. 64 colors available, most games used 16. Richer than CGA, still unmistakably retro.",
+      gameboy: "Game Boy (1989) — Nintendo's handheld used 4 shades of green-gray on a reflective LCD. No backlight, no color — 4 levels of darkness.",
+      amber:   "Amber monitor (1980s) — Monochrome phosphor displays glowed amber. A single warm hue across 8 brightness levels.",
+      nes:     "NES (1983) — Nintendo Entertainment System. A 54-color master palette; only ~25 colors visible per scanline. Warm, saturated tones.",
+      pico8:   "PICO-8 (2015) — Fantasy console by Lexaloffle. A carefully designed 16-color palette, iconic in indie game development.",
+      teletext:"Teletext (1976) — 8 solid colors (3-bit RGB, no mixing) broadcast alongside TV signals. Bold and blocky by design.",
+      win16:   "Windows 3.1 (1990) — The 16-color system palette. Half overlaps with CGA; the rest adds grays and olives.",
+    },
+    uiDescs:{
+      solarized:  "Solarized (2011) — Designed by Ethan Schoonover with precise perceptual relationships. Excellent readability in both light and dark modes.",
+      dracula:    "Dracula (2013) — By Zeno Rocha. One of the most popular developer themes ever. Soft purples and pinks on a near-black background.",
+      nord:       "Nord (2016) — By Arctic Ice Studio. Cool arctic blues and grays. Widely used in code editors and terminals worldwide.",
+      tailwind:   "Tailwind CSS (2019) — The utility-first CSS framework's curated color system. These swatches are key tones from the most-used hues.",
+      catppuccin: "Catppuccin (2021) — Community-driven pastel theme with four flavors (Latte, Frappé, Macchiato, Mocha). Warm and soft with great contrast.",
+      materialyou:"Material You (Google, 2021) — Android 12's dynamic color system. Soft, harmonious tones built around a tonal palette derived from wallpaper.",
+      applehig:   "Apple HIG (2023) — iOS and macOS system colors from Apple's Human Interface Guidelines. Semantic, adaptive, accessible.",
+      fluentui:   "Fluent UI (Microsoft, 2021) — Windows 11 and Microsoft 365 design language. Clean, calm colors optimized for productivity interfaces.",
+      amber:      "Amber terminal (1979) — Monochrome phosphor monitors glowed warm amber on pitch-black screens. Used in early Unix workstations and word processors. No color, no gradients — just the glow of tungsten-warm light in darkness.",
+      grayscale:  "Grayscale (1981) — 16 shades of pure gray, as seen on early Macintosh displays and laser printers. Everything from near-black to white. Clean, timeless, and surprisingly readable without any color.",
+    },
+    cieDesc:"The CIE 1931 chromaticity diagram maps all colors visible to the human eye. The colored 'tongue' shape represents the full gamut of human vision. The triangles show how much of that space each color standard can reproduce — sRGB covers ~35%, DCI-P3 ~45%, Adobe RGB ~52%. The D65 white point is the standard daylight reference used by most displays.",
+  },
+  uk: {
+    title:"Колір на екрані", sub:"Глибина, охват, палітри",
+    lBits:"⬛ Глибина кольорів", lCie:"🔬 Діаграма охвату", lUi:"🖥 Палітри інтерфейсу",
+    cBits:"Глибина кольорів", cCie:"Кольоровий охват", cUi:"Палітра теми інтерфейсу",
+    lBpp:"Біт на піксель", lBpc:"Біт на канал", lTotal:"Всього кольорів", lUsed:"Використано в зображенні",
+    lPal:"Кольори палітри", unit:"біт", colors:"кольорів",
+    thLight:"☀ Світла", thDark:"☾ Темна",
+    footer:"Навчальна демонстрація · Як цифрові екрани працюють з кольором",
+    bitDescs:{
+      24:"True Color — сучасний стандарт з середини 1990-х. Кожен канал (R, G, B) — 8 біт = 256 рівнів, 16,7 млн кольорів. Використовується: всі сучасні дисплеї, фото JPEG/PNG, веб-браузери. Жодних смуг.",
+      16:"High Color. RGB565 — R і B по 5 біт, G — 6 біт. Використовувалося: режим '16-bit color' у Windows 95/98, ранні телефони Nokia і Sony Ericsson, Nintendo DS, PlayStation Portable (PSP).",
+      15:"High Color (15-біт). RGB555 — по 5 біт на канал. Використовувалося: Super Nintendo (SNES), PlayStation 1, робочі станції SGI, деякі DOS VESA-режими.",
+      12:"12-біт — по 4 біти на канал, 16 рівнів. Використовувалося: деякі ранні кольорові LCD-панелі, вбудовані дисплеї, режим попереднього перегляду в ранніх цифрових камерах.",
+       8:"8-біт. R×3 + G×3 + B×2 = 256 комбінацій. Використовувалося: Windows 3.1 і ранній Windows 95 '256 кольорів', GIF-зображення, стандарт VGA (Mode 13h), рання веб-графіка.",
+       4:"4-біт — 16 комбінацій. Використовувалося: адаптери IBM CGA (1981) і EGA (1984), Windows 3.0 за замовчуванням, ранні кольорові карти Hercules.",
+       2:"2-біт — лише 4 комбінації. Використовувалося: оригінальний Game Boy (1989), деякі ранні LCD-калькулятори, певні e-ink дисплеї.",
+       1:"1-біт — лише два кольори. Використовувалося: оригінальний Macintosh 128K (1984), термопринтери чеків, факсимільні апарати, ранні лазерні принтери.",
+    },
+    imgDescs:{
+      cga:     "CGA (1981) — IBM Color Graphics Adapter. Оригінальна 16-кольорова палітра ПК. Яскраві, різкі кольори для CRT-моніторів епохи DOS.",
+      ega:     "EGA (1984) — IBM Enhanced Graphics Adapter. 64 кольори, більшість ігор використовували 16. Багатший за CGA, але все одно ретро.",
+      gameboy: "Game Boy (1989) — 4 відтінки зелено-сірого на рефлективному LCD. Без підсвітки, без кольору — лише 4 рівні темності.",
+      amber:   "Бурштиновий монітор (1980-ті) — Монохромний фосфорний дисплей. Один теплий відтінок у 8 рівнях яскравості.",
+      nes:     "NES (1983) — Nintendo Entertainment System. 54 кольори в майстер-палітрі; ~25 одночасно на рядок. Теплі, насичені тони.",
+      pico8:   "PICO-8 (2015) — Фантастична консоль від Lexaloffle. Ретельно підібрана 16-кольорова палітра, іконічна в інді-розробці.",
+      teletext:"Телетекст (1976) — 8 суцільних кольорів (3-біт RGB) разом із ТВ-сигналом. Жирно і блочно за задумом.",
+      win16:   "Windows 3.1 (1990) — 16-кольорова системна палітра. Половина збігається з CGA; решта — сірі та оливкові.",
+    },
+    uiDescs:{
+      solarized:  "Solarized (2011) — Розроблена Ітаном Шуновером з точними перцептуальними співвідношеннями. Чудова читабельність у світлому та темному режимах.",
+      dracula:    "Dracula (2013) — Від Зено Роши. Одна з найпопулярніших тем розробників. М'які фіолетові та рожеві на майже чорному фоні.",
+      nord:       "Nord (2016) — Від Arctic Ice Studio. Холодні арктичні сині та сірі. Широко використовується в редакторах коду та терміналах.",
+      tailwind:   "Tailwind CSS (2019) — Кольорова система CSS-фреймворку. Ключові відтінки з найбільш використовуваних кольорів.",
+      catppuccin: "Catppuccin (2021) — Пастельна тема від спільноти: Latte, Frappé, Macchiato, Mocha. Тепла, м'яка, з чудовим контрастом.",
+      materialyou:"Material You (Google, 2021) — Динамічна кольорова система Android 12. М'які, гармонійні відтінки тональної палітри.",
+      applehig:   "Apple HIG (2023) — Системні кольори iOS і macOS від Apple. Семантичні, адаптивні, доступні.",
+      fluentui:   "Fluent UI (Microsoft, 2021) — Мова дизайну Windows 11 і Microsoft 365. Чисті, спокійні кольори для продуктивних інтерфейсів.",
+      amber:      "Бурштиновий термінал (1979) — Монохромні фосфорні монітори світилися теплим бурштиновим на абсолютно чорному екрані. Використовувалися в ранніх Unix-робочих станціях і текстових процесорах. Жодного кольору — лише тепле свічення у темряві.",
+      grayscale:  "Відтінки сірого (1981) — 16 рівнів чистого сірого, як на ранніх дисплеях Macintosh і лазерних принтерах. Від майже чорного до білого. Чисто, позачасово і напрочуд читабельно навіть без жодного кольору.",
+    },
+    cieDesc:"Діаграма кольоровості CIE 1931 відображає всі кольори, видимі людському оку. Кольорова 'підкова' — це повний охват людського зору. Трикутники показують яку частину цього простору відтворює кожен стандарт: sRGB ~35%, DCI-P3 ~45%, Adobe RGB ~52%. Біла точка D65 — стандартне денне освітлення, що використовується більшістю дисплеїв.",
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// Palette data
+// ═══════════════════════════════════════════════════════
+// UI palettes — each has fixed semantic roles for identical mockup structure:
+// bg, sidebar, surface, muted, text, keyword, fn, string, number, comment, accent, error
+const UI_PALETTES = {
+  solarized: { label:'Solarized', year:2011,
+    s: { bg:[0,43,54], sidebar:[7,54,66], surface:[7,54,66], muted:[88,110,117], text:[253,246,227], kw:[38,139,210], fn:[42,161,152], str:[133,153,0], num:[203,75,22], comment:[101,123,131], accent:[181,137,0], err:[220,50,47] },
+    colors:[[0,43,54],[7,54,66],[88,110,117],[101,123,131],[131,148,150],[253,246,227],[181,137,0],[203,75,22],[220,50,47],[211,54,130],[108,113,196],[38,139,210],[42,161,152],[133,153,0],[147,161,161],[238,232,213]]
+  },
+  dracula: { label:'Dracula', year:2013,
+    s: { bg:[40,42,54], sidebar:[30,31,41], surface:[68,71,90], muted:[98,114,164], text:[248,248,242], kw:[255,121,198], fn:[80,250,123], str:[241,250,140], num:[255,184,108], comment:[98,114,164], accent:[189,147,249], err:[255,85,85] },
+    colors:[[40,42,54],[30,31,41],[68,71,90],[98,114,164],[189,147,249],[255,121,198],[139,233,253],[80,250,123],[241,250,140],[255,184,108],[255,85,85],[248,248,242]]
+  },
+  nord: { label:'Nord', year:2016,
+    s: { bg:[46,52,64], sidebar:[36,41,51], surface:[59,66,82], muted:[76,86,106], text:[236,239,244], kw:[129,161,193], fn:[136,192,208], str:[163,190,140], num:[208,135,112], comment:[76,86,106], accent:[94,129,172], err:[191,97,106] },
+    colors:[[46,52,64],[36,41,51],[59,66,82],[76,86,106],[216,222,233],[236,239,244],[94,129,172],[129,161,193],[136,192,208],[163,190,140],[208,135,112],[191,97,106],[235,203,139],[180,142,173],[143,188,187],[229,233,240]]
+  },
+  tailwind: { label:'Tailwind CSS', year:2019,
+    s: { bg:[15,23,42], sidebar:[8,15,30], surface:[30,41,59], muted:[71,85,105], text:[226,232,240], kw:[96,165,250], fn:[52,211,153], str:[74,222,128], num:[251,191,36], comment:[71,85,105], accent:[139,92,246], err:[248,113,113] },
+    colors:[[15,23,42],[8,15,30],[30,41,59],[71,85,105],[148,163,184],[226,232,240],[96,165,250],[52,211,153],[74,222,128],[251,191,36],[139,92,246],[248,113,113]]
+  },
+  catppuccin: { label:'Catppuccin', year:2021,
+    s: { bg:[30,30,46], sidebar:[24,24,37], surface:[49,50,68], muted:[108,112,134], text:[205,214,244], kw:[137,180,250], fn:[166,227,161], str:[166,218,149], num:[250,179,135], comment:[108,112,134], accent:[203,166,247], err:[243,139,168] },
+    colors:[[30,30,46],[24,24,37],[49,50,68],[88,91,112],[108,112,134],[205,214,244],[137,180,250],[166,227,161],[166,218,149],[250,179,135],[203,166,247],[243,139,168],[249,226,175],[148,226,213],[116,199,236],[245,194,231]]
+  },
+  materialyou: { label:'Material You', year:2021,
+    s: { bg:[28,27,31], sidebar:[18,18,22], surface:[49,44,56], muted:[147,143,153], text:[231,224,236], kw:[208,188,255], fn:[100,212,174], str:[165,214,167], num:[255,184,77], comment:[147,143,153], accent:[208,188,255], err:[242,184,181] },
+    colors:[[28,27,31],[18,18,22],[49,44,56],[147,143,153],[231,224,236],[208,188,255],[100,212,174],[165,214,167],[255,184,77],[242,184,181],[103,80,164],[79,55,139],[56,30,114],[149,117,205],[179,157,219],[234,221,255]]
+  },
+  applehig: { label:'Apple HIG', year:2023,
+    s: { bg:[28,28,30], sidebar:[18,18,20], surface:[44,44,46], muted:[99,99,102], text:[255,255,255], kw:[100,210,255], fn:[50,215,75], str:[255,159,10], num:[255,69,58], comment:[99,99,102], accent:[10,132,255], err:[255,69,58] },
+    colors:[[28,28,30],[18,18,20],[44,44,46],[58,58,60],[99,99,102],[255,255,255],[10,132,255],[100,210,255],[50,215,75],[255,159,10],[255,69,58],[255,55,95],[191,90,242],[48,209,88],[100,210,255],[172,142,104]]
+  },
+  fluentui: { label:'Fluent UI', year:2021,
+    s: { bg:[32,32,32], sidebar:[20,20,20], surface:[44,44,44], muted:[110,110,110], text:[255,255,255], kw:[79,195,247], fn:[129,199,132], str:[255,204,128], num:[255,138,101], comment:[117,117,117], accent:[0,120,212], err:[245,135,135] },
+    colors:[[32,32,32],[20,20,20],[44,44,44],[68,68,68],[110,110,110],[255,255,255],[0,120,212],[79,195,247],[129,199,132],[255,204,128],[255,138,101],[245,135,135]]
+  },
+  amber: { label:'Amber terminal', year:1979,
+    s: { bg:[12,6,0], sidebar:[6,3,0], surface:[20,10,0], muted:[90,45,0], text:[255,176,0], kw:[255,210,80], fn:[255,200,50], str:[210,130,0], num:[255,230,120], comment:[140,70,0], accent:[255,200,50], err:[255,100,0] },
+    colors:[[12,6,0],[6,3,0],[20,10,0],[40,20,0],[90,45,0],[140,70,0],[180,100,0],[210,130,0],[255,140,0],[255,176,0],[255,200,50],[255,210,80],[255,220,110],[255,230,140],[255,240,180],[255,248,220]]
+  },
+  grayscale: { label:'Grayscale', year:1981,
+    s: { bg:[10,10,10], sidebar:[5,5,5], surface:[22,22,22], muted:[90,90,90], text:[220,220,220], kw:[200,200,200], fn:[180,180,180], str:[160,160,160], num:[230,230,230], comment:[80,80,80], accent:[200,200,200], err:[255,255,255] },
+    colors:[[5,5,5],[10,10,10],[22,22,22],[36,36,36],[55,55,55],[80,80,80],[105,105,105],[130,130,130],[155,155,155],[180,180,180],[200,200,200],[215,215,215],[228,228,228],[238,238,238],[246,246,246],[255,255,255]]
+  },
+};
+const UI_ORDER = ['amber','grayscale','solarized','dracula','nord','tailwind','catppuccin','materialyou','applehig','fluentui'];
+
+// ═══════════════════════════════════════════════════════
+// Bit-depth definitions
+// ═══════════════════════════════════════════════════════
+const DEPTHS = [
+  {bits:24,bitsPerCh:8,      total:16777216},
+  {bits:16,bitsPerCh:'5/6/5',total:65536},
+  {bits:15,bitsPerCh:5,      total:32768},
+  {bits:12,bitsPerCh:4,      total:4096},
+  {bits: 8,bitsPerCh:'3/3/2',total:256},
+  {bits: 4,bitsPerCh:'2/1/1',total:16},
+  {bits: 2,bitsPerCh:'1/1/0',total:4},
+  {bits: 1,bitsPerCh:1,      total:2},
+];
+
+// ═══════════════════════════════════════════════════════
+// State
+// ═══════════════════════════════════════════════════════
+let lang='uk', theme='dark', mode='bits';
+let currentDepth=24, currentUiPal='dracula';
+
+// ═══════════════════════════════════════════════════════
+// Canvas setup
+// ═══════════════════════════════════════════════════════
+const srcCanvas=document.getElementById('src-canvas');
+const outCanvas=document.getElementById('out-canvas');
+const srcCtx=srcCanvas.getContext('2d');
+const outCtx=outCanvas.getContext('2d');
+const W=800,H=450;
+srcCanvas.width=outCanvas.width=W;
+srcCanvas.height=outCanvas.height=H;
+
+// ── Draw sunset ───────────────────────────────────────
+function drawSunset(ctx){
+  const skyG=ctx.createLinearGradient(0,0,0,H*.62);
+  skyG.addColorStop(0,'#0a0a2e');skyG.addColorStop(.18,'#1a1060');
+  skyG.addColorStop(.38,'#4a1070');skyG.addColorStop(.55,'#c0362a');
+  skyG.addColorStop(.72,'#e86020');skyG.addColorStop(.85,'#f5a030');skyG.addColorStop(1,'#ffd060');
+  ctx.fillStyle=skyG;ctx.fillRect(0,0,W,H*.62);
+  const glowG=ctx.createRadialGradient(W/2,H*.62,0,W/2,H*.62,W*.55);
+  glowG.addColorStop(0,'rgba(255,200,80,.55)');glowG.addColorStop(.3,'rgba(255,120,30,.22)');glowG.addColorStop(1,'rgba(255,120,30,0)');
+  ctx.fillStyle=glowG;ctx.fillRect(0,0,W,H*.62);
+  const sY=H*.59;
+  const sunG=ctx.createRadialGradient(W/2,sY,0,W/2,sY,44);
+  sunG.addColorStop(0,'#fff8d0');sunG.addColorStop(.25,'#ffe080');sunG.addColorStop(.6,'#ffa030');sunG.addColorStop(1,'rgba(255,120,0,0)');
+  ctx.fillStyle=sunG;ctx.beginPath();ctx.arc(W/2,sY,44,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff8e0';ctx.beginPath();ctx.arc(W/2,sY,20,0,Math.PI*2);ctx.fill();
+  const seaG=ctx.createLinearGradient(0,H*.62,0,H);
+  seaG.addColorStop(0,'#7a3010');seaG.addColorStop(.12,'#5a1e40');seaG.addColorStop(.3,'#1e1060');seaG.addColorStop(.6,'#0a0838');seaG.addColorStop(1,'#050520');
+  ctx.fillStyle=seaG;ctx.fillRect(0,H*.62,W,H*.38);
+  const rG=ctx.createLinearGradient(0,H*.62,0,H);
+  rG.addColorStop(0,'rgba(255,200,60,.45)');rG.addColorStop(.25,'rgba(255,150,40,.22)');rG.addColorStop(1,'rgba(255,100,20,0)');
+  ctx.fillStyle=rG;ctx.beginPath();ctx.moveTo(W/2-18,H*.62);ctx.lineTo(W/2+18,H*.62);ctx.lineTo(W/2+70,H);ctx.lineTo(W/2-70,H);ctx.closePath();ctx.fill();
+  ctx.save();
+  for(let i=0;i<18;i++){const y=H*.63+i*(H*.37/18),sp=30+i*14,a=.06+i*.016;ctx.strokeStyle=`rgba(255,180,60,${a})`;ctx.lineWidth=.8+i*.08;ctx.beginPath();ctx.moveTo(W/2-sp,y);ctx.lineTo(W/2+sp,y);ctx.stroke();}
+  ctx.restore();
+  function cloud(cx,cy,r,a){const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(255,170,80,${a})`);g.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,cy,r*2.2,r*.55,0,0,Math.PI*2);ctx.fill();}
+  cloud(W*.2,H*.14,55,.18);cloud(W*.75,H*.10,70,.16);cloud(W*.5,H*.22,60,.12);cloud(W*.15,H*.32,40,.14);cloud(W*.85,H*.28,50,.12);
+  ctx.save();
+  [[60,30],[120,18],[200,42],[310,12],[380,55],[430,22],[510,38],[580,14],[650,44],[720,28],[760,50],[80,65],[250,28],[460,60]].forEach(([sx,sy])=>{ctx.fillStyle=`rgba(255,240,220,${Math.random()*.3+.5})`;ctx.beginPath();ctx.arc(sx,sy,1+Math.random()*.8,0,Math.PI*2);ctx.fill();});
+  ctx.restore();
+  // Rock
+  const rx=W*.13,ry=H*.628;
+  ctx.fillStyle='#0d0520';
+  ctx.beginPath();ctx.moveTo(rx-72,ry+4);ctx.lineTo(rx-68,ry-2);ctx.lineTo(rx-58,ry-18);ctx.lineTo(rx-46,ry-28);ctx.lineTo(rx-38,ry-52);ctx.lineTo(rx-30,ry-44);ctx.lineTo(rx-22,ry-62);ctx.lineTo(rx-10,ry-74);ctx.lineTo(rx,ry-68);ctx.lineTo(rx+8,ry-80);ctx.lineTo(rx+16,ry-70);ctx.lineTo(rx+24,ry-58);ctx.lineTo(rx+34,ry-65);ctx.lineTo(rx+44,ry-50);ctx.lineTo(rx+52,ry-38);ctx.lineTo(rx+60,ry-28);ctx.lineTo(rx+68,ry-14);ctx.lineTo(rx+74,ry+4);ctx.closePath();ctx.fill();
+  // Sailboat
+  const bx=W*.81,by=H*.628;
+  ctx.fillStyle='#0d0520';
+  ctx.beginPath();ctx.moveTo(bx-24,by-4);ctx.lineTo(bx-20,by+8);ctx.quadraticCurveTo(bx,by+13,bx+20,by+8);ctx.lineTo(bx+24,by-4);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(bx-8,by-4);ctx.lineTo(bx-6,by-10);ctx.lineTo(bx+8,by-10);ctx.lineTo(bx+10,by-4);ctx.closePath();ctx.fill();
+  ctx.fillRect(bx-1.5,by-48,3,44);
+  ctx.fillStyle='#1a0d38';ctx.beginPath();ctx.moveTo(bx,by-46);ctx.lineTo(bx+28,by-8);ctx.lineTo(bx,by-8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#130a2e';ctx.beginPath();ctx.moveTo(bx,by-38);ctx.lineTo(bx-18,by-6);ctx.lineTo(bx,by-6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,120,30,.7)';ctx.beginPath();ctx.moveTo(bx+1,by-48);ctx.lineTo(bx+9,by-44);ctx.lineTo(bx+1,by-40);ctx.closePath();ctx.fill();
+}
+
+// ── Draw UI mockup ────────────────────────────────────
+function r(c){ return `rgb(${c[0]},${c[1]},${c[2]})`; }
+function ra(c,a){ return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+
+function drawUI(ctx, palette){
+  const s = palette.s;
+  const SB=160, tabH=36, mmW=60;
+
+  // Main background
+  ctx.fillStyle=r(s.bg); ctx.fillRect(0,0,W,H);
+
+  // Sidebar
+  ctx.fillStyle=r(s.sidebar); ctx.fillRect(0,0,SB,H);
+
+  // Sidebar header bar (accent colour)
+  ctx.fillStyle=r(s.accent); ctx.fillRect(0,0,SB,44);
+  ctx.fillStyle=r(s.text); ctx.font='bold 13px monospace';
+  ctx.fillText('◈ CodeStudio',10,27);
+
+  // Sidebar file tree
+  // Sidebar file tree — drawn icons, no emoji
+  function drawFolder(x, y, col) {
+    ctx.fillStyle = r(col);
+    ctx.beginPath();
+    ctx.roundRect(x, y+3, 14, 10, 1);
+    ctx.fill();
+    ctx.fillRect(x, y+5, 7, 2); // tab on top
+    ctx.fillRect(x, y+3, 7, 4);
+  }
+  function drawFile(x, y, col) {
+    ctx.fillStyle = r(col);
+    ctx.fillRect(x+1, y+2, 10, 12);
+    ctx.fillStyle = r(s.bg);
+    ctx.fillRect(x+7, y+2, 4, 4); // folded corner
+    ctx.fillStyle = r(col);
+    ctx.beginPath();
+    ctx.moveTo(x+7, y+2); ctx.lineTo(x+11, y+6); ctx.lineTo(x+7, y+6);
+    ctx.fill();
+  }
+
+  const treeItems = [
+    { label:'src',         indent:0, type:'folder' },
+    { label:'main.js',     indent:1, type:'file',   active:true },
+    { label:'utils.js',    indent:1, type:'file' },
+    { label:'styles.css',  indent:1, type:'file' },
+    { label:'public',      indent:0, type:'folder' },
+    { label:'tests',       indent:0, type:'folder' },
+  ];
+
+  treeItems.forEach((item, i) => {
+    const ty = 54 + i*26;
+    const tx = 10 + item.indent * 14;
+    if(item.active) {
+      ctx.fillStyle = ra(s.accent, .18);
+      ctx.fillRect(0, ty, SB, 24);
+    }
+    // Icon colored by theme — folders use accent, files use muted
+    const iconCol = item.type==='folder' ? s.accent : s.muted;
+    if(item.type==='folder') drawFolder(tx, ty+5, iconCol);
+    else drawFile(tx, ty+5, iconCol);
+
+    ctx.fillStyle = item.active ? r(s.text) : r(s.muted);
+    ctx.font = item.active ? 'bold 11px monospace' : '11px monospace';
+    ctx.fillText(item.label, tx + 18, ty + 16);
+  });
+
+  // Tab bar
+  ctx.fillStyle=r(s.surface); ctx.fillRect(SB,0,W-SB,tabH);
+  // Active tab
+  ctx.fillStyle=r(s.bg); ctx.fillRect(SB,0,140,tabH);
+  ctx.fillStyle=r(s.accent); ctx.fillRect(SB,tabH-2,140,2);
+  ctx.fillStyle=r(s.text);  ctx.font='11px monospace'; ctx.fillText('main.js',SB+12,22);
+  ctx.fillStyle=r(s.muted); ctx.fillText('utils.js',SB+158,22);
+  ctx.fillStyle=r(s.muted); ctx.fillText('styles.css',SB+260,22);
+
+  // Code area — thin left border
+  ctx.fillStyle=ra(s.muted,.3); ctx.fillRect(SB,tabH,1,H-tabH-24);
+
+  // Code lines
+  const codeX=SB+46, codeY=tabH+6, lineH=20;
+  const lines=[
+    [['kw','function '],['fn','greet'],['text','('],['text','name'],['text',') {']],
+    [['comment','  // Returns a greeting message']],
+    [['kw','  return '],['str',"'Hello, '"],['text',' + '],['fn','name'],['text',' + '],['str',"'!'"],['text',';']],
+    [['text','}']],
+    [],
+    [['kw','const '],['text','msg'],['text',' = '],['fn','greet'],['text','('],['str',"'World'"],['text',');']],
+    [['fn','console'],['text','.'],['fn','log'],['text','('],['text','msg'],['text',');']],
+    [],
+    [['comment','// Output: Hello, World!']],
+  ];
+
+  const synCol = { kw:s.kw, fn:s.fn, str:s.str, num:s.num, comment:s.comment, text:s.text };
+
+  lines.forEach((tokens,i)=>{
+    // Line number
+    ctx.fillStyle=r(s.muted); ctx.font='11px monospace';
+    ctx.fillText(String(i+1).padStart(2,' '), SB+8, codeY+i*lineH+14);
+    // Active line highlight
+    if(i===0){ ctx.fillStyle=ra(s.accent,.07); ctx.fillRect(SB+1,codeY+i*lineH,W-SB-mmW-7,lineH); }
+    let x=codeX;
+    tokens.forEach(([type,text])=>{
+      ctx.fillStyle = r(synCol[type]||s.text);
+      ctx.font='11px monospace';
+      ctx.fillText(text,x,codeY+i*lineH+14);
+      x+=ctx.measureText(text).width;
+    });
+  });
+
+  // Status bar
+  ctx.fillStyle=r(s.accent); ctx.fillRect(0,H-24,W,24);
+  ctx.fillStyle=r(s.text); ctx.font='10px monospace';
+  ctx.fillText(`◈ ${palette.label} · ${palette.year}`, 8, H-8);
+  ctx.fillText('✓ JavaScript   UTF-8   Ln 1, Col 1', SB+12, H-8);
+
+  // Minimap
+  ctx.fillStyle=r(s.surface); ctx.fillRect(W-mmW,tabH,mmW,H-tabH-24);
+  const synCols=[s.kw,s.fn,s.str,s.num,s.comment,s.accent];
+  for(let i=0;i<18;i++){
+    const c=synCols[i%synCols.length];
+    ctx.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},.55)`;
+    const w=15+Math.random()*35, lx=W-mmW+4+Math.random()*8;
+    ctx.fillRect(lx,tabH+5+i*12,w,4);
+  }
+  ctx.fillStyle=r(s.text); ctx.globalAlpha=.08; ctx.fillRect(W-mmW,tabH,mmW,52); ctx.globalAlpha=1;
+
+  // Scrollbar
+  ctx.fillStyle=ra(s.muted,.3); ctx.fillRect(W-mmW-5,tabH,3,H-tabH-24);
+  ctx.fillStyle=r(s.muted);     ctx.fillRect(W-mmW-5,tabH+8,3,42);
+}
+
+// ═══════════════════════════════════════════════════════
+// Quantization
+// ═══════════════════════════════════════════════════════
+function truncateBits(v,bits){ if(!bits)return 0; const lv=1<<bits,st=255/(lv-1); return Math.round(Math.round(v/st)*st); }
+const CH_BITS={2:[1,1,0],4:[2,1,1],8:[3,3,2],12:[4,4,4],15:[5,5,5],16:[5,6,5]};
+
+function quantizeBits(imageData,bits){
+  const d=imageData.data;
+  if(bits>=24)return;
+  if(bits===1){const dk=[10,5,40],lt=[255,200,50];for(let i=0;i<d.length;i+=4){const l=d[i]*.299+d[i+1]*.587+d[i+2]*.114,[r,g,b]=l>128?lt:dk;d[i]=r;d[i+1]=g;d[i+2]=b;}return;}
+  const[rb,gb,bb]=CH_BITS[bits];
+  for(let i=0;i<d.length;i+=4){d[i]=truncateBits(d[i],rb);d[i+1]=truncateBits(d[i+1],gb);d[i+2]=truncateBits(d[i+2],bb);}
+}
+
+function countUnique(imageData,max){
+  const d=imageData.data,s=new Set();
+  for(let i=0;i<d.length;i+=4)s.add((d[i]<<16)|(d[i+1]<<8)|d[i+2]);
+  return Math.min(s.size,max||Infinity);
+}
+
+function extractSwatches(imageData,max){
+  const d=imageData.data,m=new Map(),step=Math.max(1,Math.floor(d.length/4/800));
+  for(let i=0;i<d.length;i+=4*step){const k=`${d[i]},${d[i+1]},${d[i+2]}`;m.set(k,(m.get(k)||0)+1);}
+  return[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,max).map(([k])=>{const[r,g,b]=k.split(',').map(Number);return`rgb(${r},${g},${b})`;});
+}
+
+function fmt(n){return n.toLocaleString('en-US');}
+
+// ═══════════════════════════════════════════════════════
+// Source images
+// ═══════════════════════════════════════════════════════
+let sunsetData=null;
+
+function getSunsetData(){
+  if(!sunsetData){drawSunset(srcCtx);sunsetData=srcCtx.getImageData(0,0,W,H);}
+  return sunsetData;
+}
+
+// ═══════════════════════════════════════════════════════
+// Apply & update UI
+// ═══════════════════════════════════════════════════════
+function updateBadge(depth,unit,colorsStr){
+  document.getElementById('badge-depth').textContent=depth;
+  document.getElementById('badge-unit').textContent=unit;
+  document.getElementById('badge-colors').textContent=colorsStr;
+}
+function updateInfo(bits,ch,total,used,desc){
+  document.getElementById('info-bits').textContent=bits;
+  document.getElementById('info-ch').textContent=ch;
+  document.getElementById('info-col').textContent=total;
+  document.getElementById('info-use').textContent=used;
+  document.getElementById('info-desc').textContent=desc;
+}
+function showPaletteStrip(colors,noteText){
+  const strip=document.getElementById('palette-strip');
+  strip.style.display='';
+  document.getElementById('palette-row').innerHTML=
+    colors.map(c=>`<div class="palette-swatch" style="background:${c}" title="${c}"></div>`).join('');
+  document.getElementById('palette-note').textContent=noteText;
+}
+function hidePaletteStrip(){document.getElementById('palette-strip').style.display='none';}
+
+function applyBitDepth(bits){
+  currentDepth=bits;
+  const src=getSunsetData();
+  const img=new ImageData(new Uint8ClampedArray(src.data),W,H);
+  quantizeBits(img,bits);
+  outCtx.putImageData(img,0,0);
+  const dep=DEPTHS.find(d=>d.bits===bits);
+  const t=T[lang];
+  updateBadge(bits,t.unit,fmt(dep.total)+' '+t.colors);
+  const unique=countUnique(img,dep.total);
+  updateInfo(bits,dep.bitsPerCh,fmt(dep.total),fmt(unique),t.bitDescs[bits]||'');
+  if(bits<=12){
+    const sw=extractSwatches(img,Math.min(dep.total,32));
+    showPaletteStrip(sw, lang==='en'
+      ?`These are the ${sw.length} most common colors in the image after quantization.`
+      :`Це ${sw.length} найпоширеніших кольорів на малюнку після квантизації.`);
+  } else hidePaletteStrip();
+  markChip(bits);
+}
+
+// ═══════════════════════════════════════════════════════
+// CIE 1931 chromaticity diagram
+// ═══════════════════════════════════════════════════════
+
+// ── CIE 1931 colour matching functions ──
+// Multi-lobe Gaussian fit (Wyman, Sloan & Shirley, JCGT 2013) — accurate to ~1%
+function gp(x, mu, s1, s2){
+  const s = x < mu ? s1 : s2;
+  const t = (x - mu) / s;
+  return Math.exp(-0.5 * t * t);
+}
+function cmfX(l){ return 1.056*gp(l,599.8,37.9,31.0) + 0.362*gp(l,442.0,16.0,26.7) - 0.065*gp(l,501.1,20.4,26.2); }
+function cmfY(l){ return 0.821*gp(l,568.8,46.9,40.5) + 0.286*gp(l,530.9,16.3,31.1); }
+function cmfZ(l){ return 1.217*gp(l,437.0,11.8,36.0) + 0.681*gp(l,459.0,26.0,13.8); }
+
+// Spectral locus: wavelength → xy chromaticity
+function locusXY(l){
+  const X=cmfX(l), Y=cmfY(l), Z=cmfZ(l);
+  const s=X+Y+Z;
+  return [X/s, Y/s];
+}
+
+// Build the locus. The Gaussian fit is accurate for ~405–650nm; outside that range
+// the CMF values are tiny and the x/(x+y+z) ratio destabilises, so the two terminal
+// points are pinned to their CIE reference values.
+const CIE_LOCUS = [], CIE_WL = [];
+CIE_LOCUS.push([0.1741,0.0050]); CIE_WL.push(380);          // violet terminal
+for(let l=405; l<=650; l+=5){ CIE_LOCUS.push(locusXY(l)); CIE_WL.push(l); }
+CIE_LOCUS.push([0.7347,0.2653]); CIE_WL.push(700);          // red terminal
+
+// Colour gamuts in xy chromaticity
+const GAMUTS = {
+  srgb:     { label:'sRGB',      year:1996, color:'#4af', points:[[0.64,0.33],[0.30,0.60],[0.15,0.06]], coverage:35 },
+  adobergb: { label:'Adobe RGB', year:1998, color:'#f80', points:[[0.64,0.33],[0.21,0.71],[0.15,0.06]], coverage:52 },
+  dcip3:    { label:'DCI-P3',    year:2007, color:'#f4f', points:[[0.680,0.320],[0.265,0.690],[0.150,0.060]], coverage:45 },
+};
+const GAMUT_ORDER = ['srgb','dcip3','adobergb'];
+
+let currentGamut = 'srgb';
+
+// XYZ → linear RGB (sRGB matrix)
+function xyzToRgb(X,Y,Z){
+  let r =  3.2406*X - 1.5372*Y - 0.4986*Z;
+  let g = -0.9689*X + 1.8758*Y + 0.0415*Z;
+  let b =  0.0557*X - 0.2040*Y + 1.0570*Z;
+  const gamma = v => v <= 0.0031308 ? 12.92*v : 1.055*Math.pow(v,1/2.4)-0.055;
+  return [
+    Math.max(0,Math.min(1,gamma(r))),
+    Math.max(0,Math.min(1,gamma(g))),
+    Math.max(0,Math.min(1,gamma(b)))
+  ];
+}
+
+// Spectral xy → XYZ (Y=1 on locus)
+function xyToXYZ(x,y){ return [x/y, 1, (1-x-y)/y]; }
+
+// Map CIE xy → canvas pixel
+function cieToCanvas(x,y,margin,cW,cH){
+  // x: 0–0.8, y: 0–0.9
+  const px = margin + (x/0.8)*(cW-2*margin);
+  const py = (cH-margin) - (y/0.9)*(cH-2*margin);
+  return [px,py];
+}
+
+function drawCieDiagram(ctx){
+  const cW=W, cH=H;
+  const margin=48;
+
+  // Background
+  const isDark = document.documentElement.getAttribute('data-theme')!=='light';
+  const bgRGB = isDark ? [15,17,23] : [245,243,238];
+  ctx.fillStyle = isDark ? '#0f1117' : '#f5f3ee';
+  ctx.fillRect(0,0,cW,cH);
+
+  // ── Draw chromaticity "tongue" pixel by pixel ──
+  const imgData = ctx.createImageData(cW,cH);
+  const data = imgData.data;
+  // Pre-fill with opaque background so nothing shows through
+  for(let i=0;i<data.length;i+=4){
+    data[i]=bgRGB[0]; data[i+1]=bgRGB[1]; data[i+2]=bgRGB[2]; data[i+3]=255;
+  }
+
+  // Build locus polygon for point-in-polygon test
+  const locusPixels = CIE_LOCUS.map(([x,y])=>cieToCanvas(x,y,margin,cW,cH));
+  // Close with purple line (380→700nm straight)
+  const poly = locusPixels;
+
+  function pointInPoly(px,py,poly){
+    let inside=false;
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [xi,yi]=poly[i],[xj,yj]=poly[j];
+      if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi) inside=!inside;
+    }
+    return inside;
+  }
+
+  for(let py=0;py<cH;py++){
+    for(let px=0;px<cW;px++){
+      if(!pointInPoly(px,py,poly)) continue;
+      // Reverse map pixel → xy
+      const x = (px-margin)/(cW-2*margin)*0.8;
+      const y = ((cH-margin)-py)/(cH-2*margin)*0.9;
+      if(x<0||y<0||x+y>1) continue;
+      const [X,Y,Z]=xyToXYZ(x,y);
+      const [r,g,b]=xyzToRgb(X,Y,Z);
+      // Normalize to max channel = 1 to keep hue but show as bright as possible
+      const mx=Math.max(r,g,b,0.001);
+      const idx=(py*cW+px)*4;
+      data[idx]   = Math.round(r/mx*255);
+      data[idx+1] = Math.round(g/mx*255);
+      data[idx+2] = Math.round(b/mx*255);
+      data[idx+3] = 255;
+    }
+  }
+  ctx.putImageData(imgData,0,0);
+
+  // ── Locus outline (dark halo + white line for contrast) ──
+  ctx.beginPath();
+  locusPixels.forEach(([px,py],i)=>i===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+  ctx.closePath();
+  ctx.strokeStyle='rgba(0,0,0,0.55)';
+  ctx.lineWidth=3.5;
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.85)';
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+
+  // Label with a solid background chip — reads cleanly over any colour
+  function chipLabel(text,x,y,fill,font,align){
+    ctx.font=font;
+    const m=ctx.measureText(text);
+    const pad=4, h=15, w=m.width+pad*2;
+    let bx = align==='right' ? x-w : align==='center' ? x-w/2 : x;
+    ctx.fillStyle = isDark ? 'rgba(15,17,23,0.88)' : 'rgba(255,255,255,0.92)';
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.15)';
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.roundRect(bx, y-h/2, w, h, 3);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle=fill;
+    ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(text, bx+pad, y);
+  }
+
+  // ── Wavelength labels on locus ──
+  // Wavelengths come straight from CIE_WL so index and label can never disagree.
+  const wantWl=[380,450,470,480,490,500,510,520,540,560,580,600,620,700];
+  const cx0=locusPixels.reduce((a,[px])=>a+px,0)/locusPixels.length;
+  const cy0=locusPixels.reduce((a,[,py])=>a+py,0)/locusPixels.length;
+  const placed=[];
+  CIE_WL.forEach((wl,idx)=>{
+    if(!wantWl.includes(wl)) return;
+    const [px,py]=locusPixels[idx];
+    // Outward direction from the centroid of the tongue
+    let dx=px-cx0, dy=py-cy0;
+    const len=Math.hypot(dx,dy)||1;
+    dx/=len; dy/=len;
+    const lx=px+dx*16, ly=py+dy*16;
+    // Skip if it would collide with a label already drawn
+    if(placed.some(([qx,qy])=>Math.hypot(lx-qx,ly-qy)<26)) return;
+    placed.push([lx,ly]);
+    // Tick dot on the locus itself
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.strokeStyle='rgba(0,0,0,0.7)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(px,py,2.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    chipLabel(wl+'nm', lx, ly, isDark?'#e8eaf0':'#1a1a2e',
+              '10px Inter,sans-serif', dx<-0.2?'right':dx>0.2?'left':'center');
+  });
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // ── Gamut triangle (single selected) ──
+  const gSel=GAMUTS[currentGamut];
+  if(gSel){
+    const pts=gSel.points.map(([x,y])=>cieToCanvas(x,y,margin,cW,cH));
+    ctx.beginPath();
+    pts.forEach(([px,py],i)=>i===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+    ctx.closePath();
+    // Dark halo underneath so the colored line reads on any background
+    ctx.strokeStyle='rgba(0,0,0,0.6)';
+    ctx.lineWidth=5;
+    ctx.stroke();
+    ctx.strokeStyle=gSel.color;
+    ctx.lineWidth=2.5;
+    ctx.stroke();
+    // Corner dots at each primary
+    pts.forEach(([px,py])=>{
+      ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);
+      ctx.fillStyle=gSel.color;ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=1.5;ctx.stroke();
+    });
+    // Label near R primary
+    const [lx,ly]=pts[0];
+    chipLabel(gSel.label, lx+10, ly-10, gSel.color, 'bold 12px Space Grotesk,sans-serif', 'left');
+  }
+
+  // ── White point D65 ──
+  const [wpx,wpy]=cieToCanvas(0.3127,0.3290,margin,cW,cH);
+  ctx.beginPath();ctx.arc(wpx,wpy,5,0,Math.PI*2);
+  ctx.fillStyle='#fff';ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.lineWidth=1.5;ctx.stroke();
+  chipLabel('D65', wpx+9, wpy, isDark?'#e8eaf0':'#1a1a2e', 'bold 10px Inter,sans-serif', 'left');
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // ── Axes ──
+  const axCol=isDark?'rgba(255,255,255,0.2)':'rgba(0,0,0,0.2)';
+  ctx.strokeStyle=axCol; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(margin,cH-margin);ctx.lineTo(cW-12,cH-margin);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(margin,cH-margin);ctx.lineTo(margin,12);ctx.stroke();
+  ctx.fillStyle=isDark?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.5)';
+  ctx.font='11px Inter,sans-serif';
+  // X axis ticks
+  [0,0.2,0.4,0.6,0.8].forEach(v=>{
+    const [px]=cieToCanvas(v,0,margin,cW,cH);
+    ctx.fillText(v.toFixed(1),px-8,cH-margin+14);
+  });
+  // Y axis ticks
+  [0.2,0.4,0.6,0.8].forEach(v=>{
+    const [,py]=cieToCanvas(0,v,margin,cW,cH);
+    ctx.fillText(v.toFixed(1),4,py+4);
+  });
+  ctx.font='italic 11px Inter,sans-serif';
+  ctx.fillText('x',cW-20,cH-margin+4);
+  ctx.fillText('y',margin-18,20);
+}
+
+// Gamut toggle chips
+function buildCieChips(){
+  const t=T[lang];
+  document.getElementById('ctrl-label').textContent=t.cCie;
+  const c=document.getElementById('chips');
+  c.innerHTML='';
+  GAMUT_ORDER.forEach(id=>{
+    const g=GAMUTS[id];
+    const btn=document.createElement('button');
+    btn.className='chip'+(id===currentGamut?' active':'');
+    btn.dataset.key=id;
+    btn.innerHTML=`<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${g.color};margin-right:4px"></span>${g.label} <span style="font-weight:400;font-size:.78em;opacity:.7">${g.coverage}%</span>`;
+    btn.onclick=()=>{
+      currentGamut=id;
+      document.querySelectorAll('.chip').forEach(ch=>ch.classList.toggle('active',ch.dataset.key===id));
+      drawCieDiagram(outCtx);
+    };
+    c.appendChild(btn);
+  });
+}
+
+function applyCie(){
+  const t=T[lang];
+  updateBadge('CIE','1931','Chromaticity diagram');
+  updateInfo('—','—','—','—', t.cieDesc||'');
+  hidePaletteStrip();
+  buildCieChips();
+  drawCieDiagram(outCtx);
+}
+
+function toggleTheme(){
+  theme=theme==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',theme);
+  updateTexts();
+  if(mode==='cie') drawCieDiagram(outCtx);
+}
+
+function applyUiPalette(palId){
+  currentUiPal=palId;
+  const pal={...UI_PALETTES[palId], id:palId};
+  drawUI(outCtx,pal);
+  const t=T[lang];
+  const n=pal.colors.length;
+  updateBadge(n,t.colors,pal.label+' · '+pal.year);
+  updateInfo('—','—',n,n,t.uiDescs[palId]||'');
+  const sw=pal.colors.map(([r,g,b])=>`rgb(${r},${g},${b})`);
+  showPaletteStrip(sw, lang==='en'
+    ?`All ${n} colors of the ${pal.label} theme (${pal.year}).`
+    :`Усі ${n} кольорів теми ${pal.label} (${pal.year}).`);
+  markChip(palId);
+}
+
+function markChip(key){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c.dataset.key==key));
+}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('mode-bits-btn').classList.toggle('active',m==='bits');
+  document.getElementById('mode-cie-btn').classList.toggle('active',m==='cie');
+  document.getElementById('mode-ui-btn').classList.toggle('active',m==='ui');
+  if(m==='bits'){ buildChips(); applyBitDepth(currentDepth); }
+  else if(m==='cie'){ applyCie(); }
+  else { buildChips(); applyUiPalette(currentUiPal); }
+}
+
+// ═══════════════════════════════════════════════════════
+// Build chips
+// ═══════════════════════════════════════════════════════
+function buildChips(){
+  const t=T[lang];
+  document.getElementById('ctrl-label').textContent=mode==='bits'?t.cBits:mode==='cie'?t.cCie:t.cUi;
+  const c=document.getElementById('chips');
+  c.innerHTML='';
+  if(mode==='bits'){
+    DEPTHS.forEach(d=>{
+      const b=document.createElement('button');
+      b.className='chip'+(d.bits===currentDepth?' active':'');
+      b.dataset.key=d.bits; b.textContent=`${d.bits}-bit`;
+      b.onclick=()=>applyBitDepth(d.bits); c.appendChild(b);
+    });
+  } else if(mode==='cie'){
+    buildCieChips();
+  } else {
+    const cur=currentUiPal;
+    UI_ORDER.forEach(id=>{
+      const pal=UI_PALETTES[id];
+      const b=document.createElement('button');
+      b.className='chip'+(id===cur?' active':'');
+      b.dataset.key=id;
+      const dots=pal.colors.slice(0,6).map(([r,g,b])=>`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:rgb(${r},${g},${b})"></span>`).join('');
+      b.innerHTML=`<span style="display:flex;gap:2px;align-items:center">${dots}</span><span>${pal.label}</span>`;
+      b.onclick=()=>applyUiPalette(id);
+      c.appendChild(b);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// Text & theme
+// ═══════════════════════════════════════════════════════
+function updateTexts(){
+  const t=T[lang];
+  document.getElementById('h-title').textContent=t.title;
+  document.getElementById('h-sub').textContent=t.sub;
+  document.getElementById('lbl-bits').textContent=t.lBits;
+  document.getElementById('lbl-cie').textContent=t.lCie;
+  document.getElementById('lbl-ui').textContent=t.lUi;
+  document.getElementById('lbl-bpp').textContent=t.lBpp;
+  document.getElementById('lbl-bpc').textContent=t.lBpc;
+  document.getElementById('lbl-total').textContent=t.lTotal;
+  document.getElementById('lbl-used').textContent=t.lUsed;
+  document.getElementById('lbl-pal').textContent=t.lPal;
+  document.getElementById('footer').textContent=t.footer;
+  document.getElementById('lang-btn').textContent=lang==='en'?'UA':'EN';
+  document.getElementById('theme-btn').textContent=theme==='dark'?t.thLight:t.thDark;
+}
+function toggleLang(){
+  lang=lang==='en'?'uk':'en';
+  document.documentElement.setAttribute('lang',lang);
+  updateTexts(); buildChips();
+  if(mode==='bits') applyBitDepth(currentDepth);
+  else if(mode==='cie') applyCie();
+  else applyUiPalette(currentUiPal);
+}
+
+// ═══════════════════════════════════════════════════════
+// Init
+// ═══════════════════════════════════════════════════════
+buildChips();
+applyBitDepth(24);
+updateTexts();
+</script>
+</body>
+</html>

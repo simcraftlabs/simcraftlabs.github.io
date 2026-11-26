@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Стиснення зображень методом RLE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --accent: #667eea;
+            --accent2: #764ba2;
+            --accent-hover: #5568d3;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --container-bg: #ffffff;
+            --section-bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --canvas-bg: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-muted: #999999;
+            --border: #e0e0e0;
+            --border-light: #dddddd;
+            --info-bg: #e3f2fd;
+            --rle-black-bg: #333333;
+            --rle-white-bg: #e0e0e0;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        [data-theme="dark"] {
+            --accent: #8b9aff;
+            --accent2: #a987d6;
+            --accent-hover: #7a8aff;
+            --bg-gradient: linear-gradient(135deg, #2d3561 0%, #3d2a52 100%);
+            --container-bg: #1a1d2e;
+            --section-bg: #252838;
+            --card-bg: #2d3142;
+            --canvas-bg: #ffffff;
+            --text-primary: #e8e9ed;
+            --text-secondary: #b0b3c0;
+            --text-muted: #7c7f8e;
+            --border: #3a3e52;
+            --border-light: #3a3e52;
+            --info-bg: #1e2a3a;
+            --rle-black-bg: #555a70;
+            --rle-white-bg: #4a4e63;
+            --shadow: rgba(0, 0, 0, 0.6);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.3s;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--container-bg);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px var(--shadow);
+            overflow: hidden;
+            transition: background 0.3s;
+        }
+
+        .header {
+            background: var(--bg-gradient);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .top-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            backdrop-filter: blur(4px);
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .control-btn .icon {
+            font-size: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .top-controls {
+                position: static;
+                justify-content: center;
+                margin-top: 20px;
+            }
+            .header {
+                padding: 30px 20px;
+            }
+        }
+
+        .content {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1200px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            color: var(--accent);
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            background: var(--section-bg);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            transition: background 0.3s;
+        }
+
+        .section h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section h3::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .canvas-container {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            margin-bottom: 15px;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--canvas-bg);
+        }
+
+        .canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #inputCanvas {
+            width: auto;
+            max-width: none;
+            height: auto;
+            cursor: default;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: 2px solid var(--accent);
+            background: var(--card-bg);
+            color: var(--accent);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        button.primary:hover {
+            background: var(--accent-hover);
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 10px;
+            transition: border-color 0.3s;
+            background: var(--card-bg);
+            color: var(--text-primary);
+        }
+
+        input[type="text"]:focus,
+        input[type="file"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .compression-bar {
+            width: 100%;
+            height: 30px;
+            background: var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .compression-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .data-display {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            word-break: break-all;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        .data-display.empty {
+            color: var(--text-muted);
+        }
+
+        .rle-item {
+            display: inline-block;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .rle-black {
+            background: var(--rle-black-bg);
+            color: white;
+        }
+
+        .rle-white {
+            background: var(--rle-white-bg);
+            color: var(--text-primary);
+        }
+
+        .info-box {
+            background: var(--info-bg);
+            border-left: 4px solid var(--accent);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .info-box h4 {
+            color: var(--accent);
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-box p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .comparison-table th {
+            background: var(--accent);
+            color: white;
+            font-weight: bold;
+        }
+
+        .comparison-table tr:hover {
+            background: var(--section-bg);
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .histogram {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+        }
+
+        .histogram h4 {
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 150px;
+            gap: 10px;
+        }
+
+        .bar {
+            flex: 1;
+            background: linear-gradient(180deg, var(--accent), var(--accent2));
+            border-radius: 4px 4px 0 0;
+            min-height: 10px;
+            position: relative;
+        }
+
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .emoji {
+            font-size: 20px;
+        }
+
+        label {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <div class="header">
+            <div class="top-controls">
+                <button class="control-btn" id="langToggle">
+                    <span class="icon">🌐</span><span id="langLabel">УКР</span>
+                </button>
+                <button class="control-btn" id="themeToggle">
+                    <span class="icon" id="themeIcon">🌙</span><span id="themeLabel" data-i18n="themeDark">Dark</span>
+                </button>
+            </div>
+            <h1>📊 <span data-i18n="title">RLE Compression Demo</span></h1>
+            <p data-i18n="subtitle">Learn how Run-Length Encoding compression works with examples</p>
+        </div>
+
+        <div class="content">
+            <!-- Ліва сторона -->
+            <div>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="grid">📊 <span data-i18n="tabGrid">Cells</span></button>
+                    <button class="tab-btn" data-tab="input">⌨️ <span data-i18n="tabInput">Manual Input</span></button>
+                    <button class="tab-btn" data-tab="draw">🎨 <span data-i18n="tabDraw">Draw</span></button>
+                    <button class="tab-btn" data-tab="upload">📤 <span data-i18n="tabUpload">Upload</span></button>
+                </div>
+
+                <!-- TAB: КЛІТИНКИ -->
+                <div id="grid" class="tab-content active">
+                    <div class="section">
+                        <h3 data-i18n="gridTitle">Cell drawing</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px;" data-i18n="gridHint">Click on cells to fill them. This represents pixels most accurately!</p>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label style="font-size: 12px; display: block; margin-bottom: 8px;"><span data-i18n="cellSize">Cell size</span>: <strong id="gridSizeValue">20</strong>px</label>
+                            <input type="range" id="gridSizeSlider" min="5" max="50" value="20" style="width: 100%; cursor: pointer;">
+                        </div>
+
+                        <div class="canvas-container" style="border: 1px solid var(--text-muted);">
+                            <canvas id="gridCanvas"></canvas>
+                        </div>
+                        <div class="button-group">
+                            <button id="gridClearBtn" class="primary">🗑️ <span data-i18n="clear">Clear</span></button>
+                            <button id="gridRandomBtn">🎲 <span data-i18n="random">Random</span></button>
+                            <button id="gridInvertBtn">🔄 <span data-i18n="invert">Invert</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: РУЧНИЙ ВВІД -->
+                <div id="input" class="tab-content">
+                    <div class="section">
+                        <h3 data-i18n="inputTitle">Manual sequence input</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;" data-i18n="inputFormat">Format: 10B,5W,3B (10 black, 5 white, 3 black)</p>
+                        <p style="font-size: 13px; color: var(--accent); margin-bottom: 15px;">💡 <span data-i18n="inputNewline">Use <strong>;</strong> (semicolon) to start a new row!</span></p>
+                        <input type="text" id="inputSequence" placeholder="3B,2W,3B;2W,3B,2W;3B,2W,3B" value="5B;1B,3W,1B;1B,3W,1B;1B,3W,1B;5B">
+                        <button id="processBtn" class="primary">✓ <span data-i18n="process">Process</span></button>
+                    </div>
+
+                    <div class="section">
+                        <h3 data-i18n="vizTitle">Sequence visualization</h3>
+                        <div style="margin-bottom: 15px;">
+                            <label style="font-size: 12px; display: block; margin-bottom: 8px;"><span data-i18n="cellSize">Cell size</span>: <strong id="inputGridSizeValue">30</strong>px</label>
+                            <input type="range" id="inputGridSizeSlider" min="10" max="50" value="30" style="width: 100%; cursor: pointer;">
+                        </div>
+                        <div style="border: 1px solid var(--text-muted); border-radius: 8px; overflow-x: auto; overflow-y: hidden; background: white; padding: 10px;">
+                            <canvas id="inputCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: МАЛЮВАТИ -->
+                <div id="draw" class="tab-content">
+                    <div class="section">
+                        <h3 data-i18n="drawTitle">Drawing canvas</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px;" data-i18n="drawHint">Click or drag the mouse to draw with black pixels</p>
+                        <div class="canvas-container">
+                            <canvas id="drawCanvas"></canvas>
+                        </div>
+                        <div class="button-group">
+                            <button id="clearBtn" class="primary">🗑️ <span data-i18n="clear">Clear</span></button>
+                            <button id="randomBtn">🎲 <span data-i18n="random">Random</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: ЗАВАНТАЖИТИ -->
+                <div id="upload" class="tab-content">
+                    <div class="section">
+                        <h3 data-i18n="uploadTitle">Upload image</h3>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 15px;" data-i18n="uploadHint">Upload an image to analyze compression (will be converted to black & white)</p>
+                        <input type="file" id="fileInput" accept="image/*">
+                        <canvas id="uploadCanvas" style="display: none;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Права сторона -->
+            <div class="right-panel">
+                <!-- СТАТИСТИКА -->
+                <div class="section">
+                    <h3 data-i18n="statsTitle">Compression statistics</h3>
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-label" data-i18n="uncompressedSize">Uncompressed size</div>
+                            <div class="stat-value" id="statUncompressed">0</div>
+                            <div style="font-size: 12px; color: var(--text-muted);" data-i18n="bits">bits</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label" data-i18n="rleSize">RLE size</div>
+                            <div class="stat-value" id="statCompressed">0</div>
+                            <div style="font-size: 12px; color: var(--text-muted);" data-i18n="bits">bits</div>
+                        </div>
+                    </div>
+
+                    <h4 style="font-size: 14px; margin: 20px 0 10px 0; color: var(--text-primary);" data-i18n="compressionRatio">Compression ratio</h4>
+                    <div class="compression-bar">
+                        <div class="compression-fill" id="compressionFill" style="width: 0%;">
+                            <span id="compressionPercent">0%</span>
+                        </div>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-secondary); text-align: right;">
+                        <span data-i18n="savings">Savings</span>: <strong id="savingsBits">0</strong> (<strong id="savingsPercent">0%</strong>)
+                    </p>
+                </div>
+
+                <!-- ТАБЛИЦЯ ПОРІВНЯННЯ -->
+                <div class="section">
+                    <h3 data-i18n="comparisonTitle">Method comparison</h3>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="method">Method</th>
+                                <th data-i18n="size">Size</th>
+                                <th data-i18n="efficiency">Efficiency</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-i18n="uncompressed">Uncompressed</td>
+                                <td id="method-uncompressed">0 b</td>
+                                <td>100%</td>
+                            </tr>
+                            <tr>
+                                <td>RLE</td>
+                                <td id="method-rle">0 b</td>
+                                <td id="method-rle-eff">0%</td>
+                            </tr>
+                            <tr>
+                                <td data-i18n="savingsRow">Savings</td>
+                                <td id="method-savings">0 b</td>
+                                <td id="method-savings-pct">0%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ГІСТОГРАМА -->
+                <div class="histogram">
+                    <h4>📈 <span data-i18n="colorDist">Color distribution</span></h4>
+                    <div style="margin-top: 30px;">
+                        <div class="bar-chart">
+                            <div style="position: relative; flex: 1;">
+                                <div class="bar" id="barBlack" style="height: 0%;"></div>
+                                <div class="bar-value" id="blackCount">0</div>
+                                <div class="bar-label" data-i18n="black">Black</div>
+                            </div>
+                            <div style="position: relative; flex: 1;">
+                                <div class="bar" id="barWhite" style="background: var(--rle-white-bg); height: 0%;"></div>
+                                <div class="bar-value" id="whiteCount">0</div>
+                                <div class="bar-label" data-i18n="white">White</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-box" style="background: var(--accent);"></div>
+                            <span data-i18n="blackPixels">Black pixels</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-box" style="background: var(--rle-white-bg);"></div>
+                            <span data-i18n="whitePixels">White pixels</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ПРЕДСТАВЛЕННЯ ДАНИХ -->
+                <div class="section" style="margin-top: auto;">
+                    <h3 data-i18n="dataRepr">Data representation</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;" data-i18n="originalPixels">ORIGINAL PIXELS</p>
+                    <div id="pixelsOriginal" class="data-display empty" data-i18n="noData">No data</div>
+                    
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;" data-i18n="rleEncoding">RLE ENCODING</p>
+                    <div id="pixelsRLE" class="data-display empty" data-i18n="noData">No data</div>
+                </div>
+
+                <!-- ІНФОРМАЦІЙНА СКРИНЬКА -->
+                <div class="info-box">
+                    <h4>💡 <span data-i18n="howRleTitle">How does RLE work?</span></h4>
+                    <p data-i18n="howRleText">Instead of writing each pixel separately, Run-Length Encoding records the count of consecutive pixels of the same color. Example: instead of BBBBB WWW BB it writes 5B → 3W → 2B. This is especially effective for simple images with large uniform areas!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== ПЕРЕКЛАДИ (i18n) =====
+        const translations = {
+            en: {
+                title: 'RLE Compression Demo',
+                subtitle: 'Learn how Run-Length Encoding compression works with examples',
+                tabGrid: 'Cells', tabInput: 'Manual Input', tabDraw: 'Draw', tabUpload: 'Upload',
+                gridTitle: 'Cell drawing',
+                gridHint: 'Click on cells to fill them. This represents pixels most accurately!',
+                cellSize: 'Cell size',
+                clear: 'Clear', random: 'Random', invert: 'Invert', process: 'Process',
+                inputTitle: 'Manual sequence input',
+                inputFormat: 'Format: 10B,5W,3B (10 black, 5 white, 3 black)',
+                inputNewline: 'Use <strong>;</strong> (semicolon) to start a new row!',
+                vizTitle: 'Sequence visualization',
+                drawTitle: 'Drawing canvas',
+                drawHint: 'Click or drag the mouse to draw with black pixels',
+                uploadTitle: 'Upload image',
+                uploadHint: 'Upload an image to analyze compression (will be converted to black & white)',
+                statsTitle: 'Compression statistics',
+                uncompressedSize: 'Uncompressed size', rleSize: 'RLE size', bits: 'bits', bitsShort: 'b',
+                compressionRatio: 'Compression ratio', savings: 'Savings',
+                comparisonTitle: 'Method comparison',
+                method: 'Method', size: 'Size', efficiency: 'Efficiency',
+                uncompressed: 'Uncompressed', savingsRow: 'Savings',
+                colorDist: 'Color distribution', black: 'Black', white: 'White',
+                blackPixels: 'Black pixels', whitePixels: 'White pixels',
+                dataRepr: 'Data representation',
+                originalPixels: 'ORIGINAL PIXELS', rleEncoding: 'RLE ENCODING', noData: 'No data',
+                howRleTitle: 'How does RLE work?',
+                howRleText: 'Instead of writing each pixel separately, Run-Length Encoding records the count of consecutive pixels of the same color. Example: instead of BBBBB WWW BB it writes 5B → 3W → 2B. This is especially effective for simple images with large uniform areas!',
+                legend: 'Legend:', blackLegend: 'Black (B)', whiteLegend: 'White (W)',
+                themeDark: 'Dark', themeLight: 'Light', langLabel: 'УКР'
+            },
+            uk: {
+                title: 'Демонстрація RLE Стиснення',
+                subtitle: 'Вивчайте, як працює стиснення Run-Length Encoding на прикладах',
+                tabGrid: 'Клітинки', tabInput: 'Ручний ввід', tabDraw: 'Малювати', tabUpload: 'Завантажити',
+                gridTitle: 'Малювання по клітинкам',
+                gridHint: 'Клікайте на клітинки, щоб їх заповнювати. Це найточніше представляє пікселі!',
+                cellSize: 'Розмір клітинки',
+                clear: 'Очистити', random: 'Випадково', invert: 'Інвертувати', process: 'Обробити',
+                inputTitle: 'Ручний ввід послідовності',
+                inputFormat: 'Формат: 10B,5W,3B (10 чорних, 5 білих, 3 чорних)',
+                inputNewline: 'Використовуйте <strong>;</strong> (крапку з комою) для переходу на новий рядок!',
+                vizTitle: 'Візуалізація послідовності',
+                drawTitle: 'Канвас для малювання',
+                drawHint: 'Клікайте або перетягніть миш, щоб малювати чорними пікселями',
+                uploadTitle: 'Завантажити зображення',
+                uploadHint: 'Завантажте зображення для аналізу стиснення (буде перетворено в чорно-біле)',
+                statsTitle: 'Статистика стиснення',
+                uncompressedSize: 'Несжатий розмір', rleSize: 'RLE розмір', bits: 'бітів', bitsShort: 'б',
+                compressionRatio: 'Коефіцієнт стиснення', savings: 'Економія',
+                comparisonTitle: 'Порівняння методів',
+                method: 'Метод', size: 'Розмір', efficiency: 'Ефективність',
+                uncompressed: 'Несжатий', savingsRow: 'Економія',
+                colorDist: 'Розподіл кольорів', black: 'Чорні', white: 'Білі',
+                blackPixels: 'Чорні пікселі', whitePixels: 'Білі пікселі',
+                dataRepr: 'Представлення даних',
+                originalPixels: 'ОРИГІНАЛЬНІ ПІКСЕЛІ', rleEncoding: 'RLE КОДУВАННЯ', noData: 'Немає даних',
+                howRleTitle: 'Як працює RLE?',
+                howRleText: 'Run-Length Encoding замість запису кожного пікселя окремо записує кількість послідовних пікселів одного кольору. Приклад: замість БББББ ВВВ ББ записуємо 5Б → 3В → 2Б. Це особливо ефективно для простих зображень з великими однорідними ділянками!',
+                legend: 'Легенда:', blackLegend: 'Чорні (B)', whiteLegend: 'Білі (W)',
+                themeDark: 'Темна', themeLight: 'Світла', langLabel: 'ENG'
+            }
+        };
+
+        let currentLang = 'uk'; // українська за замовчуванням
+        let currentTheme = 'light';
+
+        function applyLanguage(lang) {
+            currentLang = lang;
+            const t = translations[lang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key] !== undefined) {
+                    el.innerHTML = t[key];
+                }
+            });
+            document.getElementById('langLabel').textContent = t.langLabel;
+            document.getElementById('themeLabel').textContent =
+                currentTheme === 'dark' ? t.themeLight : t.themeDark;
+            document.documentElement.lang = lang;
+            refreshActiveTab();
+        }
+
+        function applyTheme(theme) {
+            currentTheme = theme;
+            document.body.setAttribute('data-theme', theme);
+            const t = translations[currentLang];
+            document.getElementById('themeIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
+            document.getElementById('themeLabel').textContent =
+                theme === 'dark' ? t.themeLight : t.themeDark;
+        }
+
+        function refreshActiveTab() {
+            const activeTab = document.querySelector('.tab-content.active');
+            if (!activeTab) return;
+            const id = activeTab.id;
+            if (id === 'draw') updateCompression();
+            else if (id === 'grid') updateGridCompression();
+            else if (id === 'input') processInputSequence();
+        }
+
+        const canvas = document.getElementById('drawCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Налаштування лінії
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 8;
+
+        // Ініціалізація канвасу
+        function initCanvas() {
+            const dpi = window.devicePixelRatio || 1;
+            const displayWidth = canvas.clientWidth;
+            const displayHeight = canvas.clientHeight;
+            
+            // Захист: не ініціалізувати прихований canvas
+            if (displayWidth === 0 || displayHeight === 0) {
+                return;
+            }
+            
+            canvas.width = displayWidth * dpi;
+            canvas.height = displayHeight * dpi;
+            ctx.scale(dpi, dpi);
+            
+            // Налаштування лінії
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 8;
+            
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, displayWidth, displayHeight);
+        }
+
+        window.addEventListener('resize', () => {
+            // Переініціалізувати лише видиму вкладку
+            const activeTab = document.querySelector('.tab-content.active');
+            if (!activeTab) return;
+            const id = activeTab.id;
+            if (id === 'draw') initCanvas();
+            else if (id === 'grid') { initGridCanvas(); updateGridCompression(); }
+        });
+
+        // Малювання
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            // Координати в логічних (CSS) пікселях - контекст вже масштабований через ctx.scale(dpi,dpi)
+            lastX = e.clientX - rect.left;
+            lastY = e.clientY - rect.top;
+            
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            ctx.strokeStyle = 'black';
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            
+            lastX = x;
+            lastY = y;
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+            updateCompression();
+        });
+
+        // Кнопки
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, w, h);
+            updateCompression();
+        });
+
+        document.getElementById('randomBtn').addEventListener('click', () => {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = 'black';
+            for (let i = 0; i < 100; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const size = Math.random() * 15 + 3;
+                ctx.fillRect(x, y, size, size);
+            }
+            updateCompression();
+        });
+
+        // ===== РЕЖИМ КЛІТИНОК =====
+        const gridCanvas = document.getElementById('gridCanvas');
+        const gridCtx = gridCanvas.getContext('2d');
+        let gridSize = 20;
+        let gridCells = []; // масив з булевими значеннями для кожної клітинки
+
+        function initGridCanvas() {
+            const dpi = window.devicePixelRatio || 1;
+            const displayWidth = gridCanvas.clientWidth;
+            const displayHeight = gridCanvas.clientHeight;
+            
+            // Захист: не ініціалізувати прихований canvas
+            if (displayWidth === 0 || displayHeight === 0) {
+                return;
+            }
+            
+            gridCanvas.width = displayWidth * dpi;
+            gridCanvas.height = displayHeight * dpi;
+            gridCtx.scale(dpi, dpi);
+            
+            const cols = Math.floor(displayWidth / gridSize);
+            const rows = Math.floor(displayHeight / gridSize);
+            
+            gridCells = Array(cols * rows).fill(false);
+            redrawGrid();
+        }
+
+        function redrawGrid() {
+            const displayWidth = gridCanvas.clientWidth;
+            const displayHeight = gridCanvas.clientHeight;
+            const cols = Math.floor(displayWidth / gridSize);
+            const rows = Math.floor(displayHeight / gridSize);
+            
+            // Чистий фон
+            gridCtx.fillStyle = 'white';
+            gridCtx.fillRect(0, 0, displayWidth, displayHeight);
+            
+            // Малювання клітинок
+            gridCtx.strokeStyle = '#ddd';
+            gridCtx.lineWidth = 0.5;
+            
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    const x = i * gridSize;
+                    const y = j * gridSize;
+                    
+                    // Клітинка
+                    gridCtx.strokeRect(x, y, gridSize, gridSize);
+                    
+                    // Заповнення
+                    if (gridCells[j * cols + i]) {
+                        gridCtx.fillStyle = 'black';
+                        gridCtx.fillRect(x, y, gridSize, gridSize);
+                    }
+                }
+            }
+        }
+
+        gridCanvas.addEventListener('click', (e) => {
+            const rect = gridCanvas.getBoundingClientRect();
+            const displayWidth = gridCanvas.clientWidth;
+            const displayHeight = gridCanvas.clientHeight;
+            const cols = Math.floor(displayWidth / gridSize);
+            
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const col = Math.floor(x / gridSize);
+            const row = Math.floor(y / gridSize);
+            
+            if (col >= 0 && col < cols && row >= 0) {
+                const index = row * cols + col;
+                if (index < gridCells.length) {
+                    gridCells[index] = !gridCells[index];
+                    redrawGrid();
+                    updateGridCompression();
+                }
+            }
+        });
+
+        document.getElementById('gridSizeSlider').addEventListener('input', (e) => {
+            gridSize = parseInt(e.target.value);
+            document.getElementById('gridSizeValue').textContent = gridSize;
+            initGridCanvas();
+            updateGridCompression();
+        });
+
+        document.getElementById('gridClearBtn').addEventListener('click', () => {
+            gridCells.fill(false);
+            redrawGrid();
+            updateGridCompression();
+        });
+
+        document.getElementById('gridRandomBtn').addEventListener('click', () => {
+            gridCells = gridCells.map(() => Math.random() > 0.7);
+            redrawGrid();
+            updateGridCompression();
+        });
+
+        document.getElementById('gridInvertBtn').addEventListener('click', () => {
+            gridCells = gridCells.map(v => !v);
+            redrawGrid();
+            updateGridCompression();
+        });
+
+        function updateGridCompression() {
+            const pixels = gridCells.map(v => v ? 'B' : 'W');
+            updateStats(pixels);
+        }
+
+        // ===== РЕЖИМ РУЧНОГО ВВОДУ =====
+        const inputCanvas = document.getElementById('inputCanvas');
+        const inputCtx = inputCanvas.getContext('2d');
+        let inputGridSize = 30;
+
+        // Розбір багаторядкового вводу: ";" розділяє рядки
+        function parseInputRows(input) {
+            const rows = input.split(';');
+            return rows
+                .map(row => parseInput(row))
+                .filter(row => row.length > 0);
+        }
+
+        function drawInputSequence(rows) {
+            const dpi = window.devicePixelRatio || 1;
+            const cellSize = inputGridSize;
+            
+            // Максимальна кількість стовпців серед усіх рядків
+            const maxCols = Math.max(...rows.map(r => r.length), 1);
+            const numRows = rows.length;
+            
+            const gridWidth = maxCols * cellSize;
+            const gridHeight = numRows * cellSize;
+            const width = Math.max(gridWidth, 200);
+            const legendHeight = 50;
+            const logicalHeight = gridHeight + legendHeight;
+            
+            // Встановлення фізичних розмірів (для чіткості)
+            inputCanvas.width = width * dpi;
+            inputCanvas.height = logicalHeight * dpi;
+            
+            // Встановлення CSS-розмірів (щоб клітинки мали реальний заданий розмір)
+            inputCanvas.style.width = width + 'px';
+            inputCanvas.style.height = logicalHeight + 'px';
+            
+            // Скидання та масштабування контексту
+            inputCtx.setTransform(1, 0, 0, 1, 0, 0);
+            inputCtx.scale(dpi, dpi);
+            
+            // Чистий фон
+            inputCtx.fillStyle = 'white';
+            inputCtx.fillRect(0, 0, width, logicalHeight);
+            
+            // Малювання пікселів по рядках
+            rows.forEach((row, rowIndex) => {
+                row.forEach((pixel, colIndex) => {
+                    const x = colIndex * cellSize;
+                    const y = rowIndex * cellSize;
+                    
+                    // Заповнення клітинки
+                    inputCtx.fillStyle = pixel === 'B' ? 'black' : 'white';
+                    inputCtx.fillRect(x, y, cellSize, cellSize);
+                    
+                    // Обведення
+                    inputCtx.strokeStyle = '#ccc';
+                    inputCtx.lineWidth = 1;
+                    inputCtx.strokeRect(x, y, cellSize, cellSize);
+                });
+            });
+            
+            // Легенда - горизонтальна (фіксований розмір незалежно від клітинок)
+            const t = translations[currentLang];
+            const legendY = gridHeight + 12;
+            inputCtx.fillStyle = '#333';
+            inputCtx.font = 'bold 13px Arial';
+            inputCtx.fillText(t.legend, 5, legendY);
+            
+            // Чорна легенда
+            inputCtx.fillStyle = 'black';
+            inputCtx.fillRect(5, legendY + 8, 14, 14);
+            inputCtx.strokeStyle = '#999';
+            inputCtx.lineWidth = 1;
+            inputCtx.strokeRect(5, legendY + 8, 14, 14);
+            inputCtx.fillStyle = '#333';
+            inputCtx.font = '12px Arial';
+            inputCtx.fillText(t.blackLegend, 24, legendY + 19);
+            
+            // Біла легенда
+            const whiteX = 24 + inputCtx.measureText(t.blackLegend).width + 25;
+            inputCtx.fillStyle = 'white';
+            inputCtx.fillRect(whiteX - 19, legendY + 8, 14, 14);
+            inputCtx.strokeStyle = '#999';
+            inputCtx.lineWidth = 1;
+            inputCtx.strokeRect(whiteX - 19, legendY + 8, 14, 14);
+            inputCtx.fillStyle = '#333';
+            inputCtx.fillText(t.whiteLegend, whiteX, legendY + 19);
+        }
+
+        // Допоміжна функція: обробити ввід і оновити все
+        function processInputSequence() {
+            const input = document.getElementById('inputSequence').value;
+            const rows = parseInputRows(input);
+            if (rows.length > 0) {
+                drawInputSequence(rows);
+                // Для статистики - зливаємо всі рядки в одну послідовність (як сканування зображення)
+                const flatPixels = rows.flat();
+                updateStats(flatPixels);
+            }
+        }
+
+        document.getElementById('inputGridSizeSlider').addEventListener('input', (e) => {
+            inputGridSize = parseInt(e.target.value);
+            document.getElementById('inputGridSizeValue').textContent = inputGridSize;
+            processInputSequence();
+        });
+
+        // Обробка ручного вводу
+        document.getElementById('processBtn').addEventListener('click', processInputSequence);
+
+        // Також малювати при введенні тексту (в реальному часі)
+        document.getElementById('inputSequence').addEventListener('input', processInputSequence);
+
+        function parseInput(input) {
+            const pixels = [];
+            const parts = input.split(',');
+            
+            parts.forEach(part => {
+                const match = part.trim().match(/(\d+)([BW])/);
+                if (match) {
+                    const count = parseInt(match[1]);
+                    const color = match[2];
+                    for (let i = 0; i < count; i++) {
+                        pixels.push(color);
+                    }
+                }
+            });
+            
+            return pixels;
+        }
+
+        // Завантаження файлу
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const uploadCanvas = document.getElementById('uploadCanvas');
+                        uploadCanvas.width = img.width;
+                        uploadCanvas.height = img.height;
+                        const uploadCtx = uploadCanvas.getContext('2d');
+                        uploadCtx.drawImage(img, 0, 0);
+                        
+                        // Перетворення на чорно-біле
+                        const imageData = uploadCtx.getImageData(0, 0, uploadCanvas.width, uploadCanvas.height);
+                        const data = imageData.data;
+                        
+                        for (let i = 0; i < data.length; i += 4) {
+                            const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+                            const bw = gray > 128 ? 255 : 0;
+                            data[i] = data[i + 1] = data[i + 2] = bw;
+                        }
+                        
+                        uploadCtx.putImageData(imageData, 0, 0);
+                        
+                        // Отримати пікселі
+                        const pixels = [];
+                        for (let i = 0; i < data.length; i += 4) {
+                            pixels.push(data[i] === 0 ? 'B' : 'W');
+                        }
+                        
+                        updateStats(pixels);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Отримання пікселів з канвасу
+        function getCanvasPixels() {
+            // Захист від нульового розміру (коли вкладка прихована)
+            if (canvas.width === 0 || canvas.height === 0) {
+                return [];
+            }
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            const pixels = [];
+            
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                pixels.push((r === 0 && g === 0 && b === 0) ? 'B' : 'W');
+            }
+            
+            return pixels;
+        }
+
+        // RLE стиснення
+        function compressRLE(pixels) {
+            if (pixels.length === 0) return [];
+            
+            const rle = [];
+            let count = 1;
+            let current = pixels[0];
+            
+            for (let i = 1; i < pixels.length; i++) {
+                if (pixels[i] === current && count < 255) {
+                    count++;
+                } else {
+                    rle.push({ count, color: current });
+                    current = pixels[i];
+                    count = 1;
+                }
+            }
+            
+            rle.push({ count, color: current });
+            return rle;
+        }
+
+        // Обновлення статистики
+        function updateStats(pixels) {
+            const rle = compressRLE(pixels);
+            const t = translations[currentLang];
+            
+            // Розрахунок розмірів (в бітах)
+            const uncompressed = pixels.length;
+            const compressed = rle.reduce((sum) => sum + 9, 0); // 8 біт для кількості + 1 біт для кольору
+            
+            // Статистика
+            document.getElementById('statUncompressed').textContent = uncompressed.toLocaleString();
+            document.getElementById('statCompressed').textContent = compressed.toLocaleString();
+            
+            const ratio = uncompressed > 0 ? (compressed / uncompressed) * 100 : 0;
+            const savings = uncompressed - compressed;
+            const savingsPercent = uncompressed > 0 ? (savings / uncompressed) * 100 : 0;
+            
+            document.getElementById('compressionFill').style.width = ratio + '%';
+            document.getElementById('compressionPercent').textContent = Math.round(ratio) + '%';
+            document.getElementById('savingsBits').textContent = savings.toLocaleString() + ' ' + t.bits;
+            document.getElementById('savingsPercent').textContent = Math.round(savingsPercent) + '%';
+            
+            // Таблиця порівняння
+            document.getElementById('method-uncompressed').textContent = uncompressed + ' ' + t.bitsShort;
+            document.getElementById('method-rle').textContent = compressed + ' ' + t.bitsShort;
+            document.getElementById('method-rle-eff').textContent = Math.round(100 - ratio) + '%';
+            document.getElementById('method-savings').textContent = savings + ' ' + t.bitsShort;
+            document.getElementById('method-savings-pct').textContent = Math.round(savingsPercent) + '%';
+            
+            // Гістограма
+            const blackCount = pixels.filter(p => p === 'B').length;
+            const whiteCount = pixels.filter(p => p === 'W').length;
+            const maxCount = Math.max(blackCount, whiteCount) || 1;
+            
+            document.getElementById('barBlack').style.height = ((blackCount / maxCount) * 100) + '%';
+            document.getElementById('barWhite').style.height = ((whiteCount / maxCount) * 100) + '%';
+            document.getElementById('blackCount').textContent = blackCount;
+            document.getElementById('whiteCount').textContent = whiteCount;
+            
+            // Представлення даних
+            const pixelsDisplay = pixels.slice(0, 100).join('');
+            document.getElementById('pixelsOriginal').textContent = pixelsDisplay || t.noData;
+            document.getElementById('pixelsOriginal').classList.toggle('empty', !pixelsDisplay);
+            
+            const rleDisplay = rle.map(item => 
+                `<span class="rle-item ${item.color === 'B' ? 'rle-black' : 'rle-white'}">${item.count}${item.color}</span>`
+            ).join('');
+            document.getElementById('pixelsRLE').innerHTML = rleDisplay || `<span style="color: var(--text-muted);">${t.noData}</span>`;
+        }
+
+        // Обновлення при малюванні
+        function updateCompression() {
+            const pixels = getCanvasPixels();
+            updateStats(pixels);
+        }
+
+        // Переключення вкладок
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                btn.classList.add('active');
+                const tabId = btn.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+                
+                // Переініціалізація canvas після того, як вкладка стала видимою
+                // (canvas не можна ініціалізувати, поки він прихований - має нульовий розмір)
+                requestAnimationFrame(() => {
+                    if (tabId === 'draw') {
+                        initCanvas();
+                        updateCompression();
+                    } else if (tabId === 'grid') {
+                        initGridCanvas();
+                        updateGridCompression();
+                    } else if (tabId === 'input') {
+                        processInputSequence();
+                    }
+                });
+            });
+        });
+
+        // ===== ПЕРЕМИКАЧІ ТЕМИ ТА МОВИ =====
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        });
+
+        document.getElementById('langToggle').addEventListener('click', () => {
+            applyLanguage(currentLang === 'en' ? 'uk' : 'en');
+        });
+
+        // Початкова ініціалізація активної вкладки (grid)
+        requestAnimationFrame(() => {
+            initGridCanvas();
+            updateGridCompression();
+            
+            // Ініціалізація режиму ручного вводу (для коректного відображення при переключенні)
+            const initialRows = parseInputRows(document.getElementById('inputSequence').value);
+            if (initialRows.length > 0) {
+                drawInputSequence(initialRows);
+            }
+            
+            // Застосувати мову за замовчуванням (англійська) та тему
+            applyTheme('light');
+            applyLanguage('uk');
+        });
+    </script>
+</body>
+</html>
