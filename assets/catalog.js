@@ -599,6 +599,147 @@ window.SIMCRAFT = {
       mobile: false,
       added: "2026-11-27"
     },
+    {
+      id: "wolf-goat-cabbage-5",
+      title: "Вовк, коза і капуста",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Стара задача про перевезення: як переправити всіх на інший берег, щоб ніхто нікого не з'їв.",
+      features: [
+        "Лічильник ходів",
+        "Підказка, якщо застрягли",
+        "Можна грати на телефоні"
+      ],
+      open: "apps/logic/WOLF-GOAT-CABBAGE-5/WOLF-GOAT-CABBAGE-5.html",
+      download: "archives/WOLF-GOAT-CABBAGE-5.zip",
+      size: "5 КБ",
+      thumb: "assets/thumbs/wolf-goat-cabbage-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "water-jugs-5",
+      title: "Задача про глечики",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Як відміряти рівно 4 л, маючи лише глечики на 5 і 3 літри? Наповнюйте, виливайте, переливайте.",
+      features: [
+        "Три задачі: 5 + 3 → 4 л, 10 + 7 → 4 л, 8 + 5 + 3 → 4 л",
+        "Лічильник ходів і підказка",
+        "Керування клацанням: наповнити, вилити, перелити"
+      ],
+      open: "apps/logic/WATER-JUGS-5/WATER-JUGS-5.html",
+      download: "archives/WATER-JUGS-5.zip",
+      size: "8 КБ",
+      thumb: "assets/thumbs/water-jugs-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "hanoi-tower-5",
+      title: "Ханойська вежа",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Перенесіть піраміду дисків на інший стовп, не кладучи більший диск на менший.",
+      features: [
+        "Від 3 до 7 дисків, мінімальна кількість ходів на екрані",
+        "Авторозв'язання з регульованою швидкістю",
+        "Лічильник ходів і секундомір"
+      ],
+      open: "apps/logic/HANOI-TOWER-5/HANOI-TOWER-5.html",
+      download: "archives/HANOI-TOWER-5.zip",
+      size: "11 КБ",
+      thumb: "assets/thumbs/hanoi-tower-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "fifteen-puzzle-5",
+      title: "П'ятнашки",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Класична головоломка: розставте плитки від 1 до 15 по порядку, пересуваючи їх у порожню клітинку.",
+      features: [
+        "Лічильник ходів і секундомір",
+        "Підказка наступного ходу",
+        "Авторозв'язання"
+      ],
+      open: "apps/logic/FIFTEEN-PUZZLE-5/FIFTEEN-PUZZLE-5.html",
+      download: "archives/FIFTEEN-PUZZLE-5.zip",
+      size: "10 КБ",
+      thumb: "assets/thumbs/fifteen-puzzle-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "coin-puzzle-5",
+      title: "Монетна головоломка",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Усі монети лежать орлом догори. Перевертаючи рівно 3 за хід, зробіть усі решкою — і за найменшу кількість ходів.",
+      features: [
+        "Від 3 до 17 монет або своє число",
+        "Оптимальна кількість ходів для кожного випадку",
+        "Пояснення, чому деякі варіанти здаються «неможливими»"
+      ],
+      open: "apps/logic/COIN-PUZZLE-5/COIN-PUZZLE-5.html",
+      download: "archives/COIN-PUZZLE-5.zip",
+      size: "11 КБ",
+      thumb: "assets/thumbs/coin-puzzle-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "bashe-game-5",
+      title: "Гра Баше",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Гравці по черзі беруть палички, хто забере останню — програє. Чи є виграшна стратегія?",
+      features: [
+        "Від 2 до 21 палички, від 2 до 4 за хід",
+        "Хто починає: гравець, комп'ютер чи випадково",
+        "Комп'ютер грає за стратегією або навмання",
+        "Рахунок ігор"
+      ],
+      open: "apps/logic/BASHE-GAME-5/BASHE-GAME-5.html",
+      download: "archives/BASHE-GAME-5.zip",
+      size: "15 КБ",
+      thumb: "assets/thumbs/bashe-game-5.png",
+      mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "mastermind-5",
+      title: "Майстер кольорів",
+      subject: "logic",
+      grades: [5, 6, 7],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "«Бики й корови» з кольоровими кульками: вгадайте приховану комбінацію за підказками після кожної спроби.",
+      features: [
+        "Чотири рівні складності",
+        "Бик — колір і місце правильні, корова — лише колір",
+        "На легких рівнях — повні пояснення кожної спроби"
+      ],
+      open: "apps/logic/MASTERMIND-5/MASTERMIND-5.html",
+      download: "archives/MASTERMIND-5.zip",
+      size: "8 КБ",
+      thumb: "assets/thumbs/mastermind-5.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
 
     /* ───── ПРИКЛАДИ (sample: true) — замініть справжніми матеріалами ───── */
     { id: "uniform-motion", sample: true, title: "Рівномірний рух", subject: "physics", grades: [7], topic: "Механічний рух", type: "simulation", motif: "motion", mobile: true, added: "2026-11-01",

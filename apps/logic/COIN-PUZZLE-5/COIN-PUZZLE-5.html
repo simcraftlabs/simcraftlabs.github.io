@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Монетна головоломка</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0E16;--card:#141828;--card2:#1A1F32;
+  --bord:rgba(255,255,255,0.07);--bord2:rgba(255,255,255,0.13);
+  --text:#EEF0FA;--text2:#7A85A0;
+  --gold:#F5C842;--gold2:#FFE98A;--silv:#9FAABF;
+  --grn:#52D68A;--grn2:#2BA86A;--blu:#4F8EF7;--blu2:#7EC8E3;
+  --amb:#F5A623;--red:#F26B6B;--pur:#A78BFA;--teal:#2DD4BF;
+  --ch-a:#FFE680;--ch-b:#B87C10;--ch-brd:#9A6A08;--ch-sh:rgba(200,140,20,.4);
+  --ct-a:#D0D8E8;--ct-b:#505A72;--ct-brd:#404A60;--ct-sh:rgba(0,0,0,.5);
+}
+[data-theme="light"]{
+  --bg:#F0F2F8;--card:#FFFFFF;--card2:#E8EAF2;
+  --bord:rgba(0,0,0,0.08);--bord2:rgba(0,0,0,0.15);
+  --text:#1A1D2E;--text2:#6B7494;
+  --gold:#C8920A;--gold2:#A87008;--silv:#5A6580;
+  --grn:#1E9E5A;--grn2:#177A44;--blu:#2B68E0;--blu2:#1A50B8;
+  --amb:#C07810;--red:#C83030;--pur:#6040C0;--teal:#0E9E88;
+  --ch-a:#FFE050;--ch-b:#C08010;--ch-brd:#9A6808;--ch-sh:rgba(180,120,0,.25);
+  --ct-a:#BCC4D4;--ct-b:#687090;--ct-brd:#8090A8;--ct-sh:rgba(0,0,0,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{transition:background .25s,color .25s}
+body{background:var(--bg);font-family:'Nunito',sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 4rem;transition:background .25s,color .25s}
+.header{text-align:center;margin-bottom:1.8rem;max-width:500px}
+.header h1{font-family:'Unbounded',sans-serif;font-size:clamp(1.2rem,4vw,1.75rem);font-weight:700;letter-spacing:-.02em;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.4rem}
+.header p{color:var(--text2);font-size:.85rem;line-height:1.6}
+.wrap{width:100%;max-width:540px;display:flex;flex-direction:column;gap:12px}
+.picker-card{background:var(--card);border:1px solid var(--bord);border-radius:16px;padding:1rem 1.2rem}
+.picker-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:10px}
+.picker-grid{display:flex;flex-wrap:wrap;gap:6px}
+.nc{padding:6px 0;min-width:44px;border-radius:10px;border:1px solid var(--bord);background:transparent;color:var(--text2);font-family:'Nunito',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .15s;text-align:center}
+.nc:hover{border-color:var(--bord2);color:var(--text)}
+.nc.active{background:rgba(79,142,247,.18);border-color:var(--blu);color:var(--blu2)}
+.nc .sub{font-size:.58rem;display:block;font-weight:400;margin-top:1px}
+.nc.active .sub{color:rgba(126,200,227,.7)}
+.nc.trivial .sub{color:var(--text2)}
+.nc.interesting .sub{color:var(--teal)}
+.custom-row{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bord)}
+.custom-row label{font-size:.8rem;color:var(--text2)}
+.cinp{width:60px;padding:5px 8px;border-radius:8px;border:1px solid var(--bord);background:var(--card2);color:var(--text);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;text-align:center}
+.cinp:focus{outline:none;border-color:var(--blu)}
+.insight{padding:10px 14px;border-radius:12px;font-size:.82rem;line-height:1.7;color:var(--text2);border:1px solid var(--bord);background:var(--card2);transition:all .3s}
+.insight.spicy{background:rgba(45,212,191,.07);border-color:rgba(45,212,191,.25);color:var(--teal)}
+.insight b{color:var(--text);font-weight:600}
+.insight i{color:var(--text2);font-style:italic}
+.opt-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--bord);border-radius:12px;font-size:.82rem;flex-wrap:wrap}
+.opt-l{color:var(--text2);font-size:.78rem}
+.opt-v{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:700;color:var(--blu2)}
+.sep{color:var(--bord2);font-size:1.1rem;padding:0 2px}
+.pv{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:700}
+.pv.good{color:var(--grn)}.pv.ok{color:var(--amb)}.pv.slow{color:var(--red)}.pv.none{color:var(--text2)}
+.dbadge{margin-left:auto;display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:700}
+.d-easy{background:rgba(82,214,138,.15);border:1px solid rgba(82,214,138,.3);color:var(--grn)}
+.d-med{background:rgba(245,166,35,.13);border:1px solid rgba(245,166,35,.3);color:var(--amb)}
+.d-hard{background:rgba(242,107,107,.12);border:1px solid rgba(242,107,107,.3);color:var(--red)}
+.d-ext{background:rgba(167,139,250,.13);border:1px solid rgba(167,139,250,.3);color:var(--pur)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--bord);border-radius:12px;padding:9px 6px;text-align:center}
+.stat-l{font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);margin-bottom:3px}
+.stat-v{font-family:'Unbounded',sans-serif;font-size:1.2rem;font-weight:700}
+.prog-row{display:flex;align-items:center;gap:10px}
+.prog-out{flex:1;height:7px;background:var(--card2);border-radius:99px;overflow:hidden;border:1px solid var(--bord)}
+.prog-in{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--grn2),var(--grn));transition:width .4s cubic-bezier(.4,0,.2,1)}
+.prog-lbl{font-size:.78rem;font-family:'Unbounded',sans-serif;color:var(--text2);min-width:40px;text-align:right}
+.coins-wrap{background:var(--card);border:1px solid var(--bord);border-radius:16px;padding:14px}
+.coins-area{display:grid;gap:8px}
+.coin{aspect-ratio:1;border-radius:50%;cursor:pointer;transition:transform .15s}
+.coin:hover{transform:scale(1.08) translateY(-2px)}
+.coin.selected{transform:scale(1.12) translateY(-5px)}
+.coin-inner{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid transparent;transition:all .3s}
+.coin.heads .coin-inner{background:radial-gradient(circle at 38% 32%,var(--ch-a),var(--ch-b));border-color:var(--ch-brd);box-shadow:0 3px 12px var(--ch-sh),inset 0 1px 0 rgba(255,240,150,.5)}
+.coin.tails .coin-inner{background:radial-gradient(circle at 38% 32%,var(--ct-a),var(--ct-b));border-color:var(--ct-brd);box-shadow:0 3px 10px var(--ct-sh),inset 0 1px 0 rgba(255,255,255,.2)}
+.coin.selected .coin-inner{border-color:var(--blu)!important;box-shadow:0 0 0 3px rgba(79,142,247,.4)!important}
+.coin-letter{font-family:'Unbounded',sans-serif;font-size:.5rem;font-weight:700;pointer-events:none;color:rgba(255,255,255,.7);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.coin.flip-anim .coin-inner{animation:flip .32s ease-in-out}
+@keyframes flip{0%{transform:scaleX(1)}45%{transform:scaleX(.05)}55%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+.top-controls{position:fixed;top:16px;right:16px;z-index:50;display:flex;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--bord2);background:var(--card);color:var(--text2);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.icon-btn:hover{background:var(--card2);color:var(--text);transform:scale(1.08)}
+.lang-btn{width:auto;padding:0 12px;border-radius:19px;font-family:'Unbounded',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.03em}
+.actions{display:flex;gap:8px}
+.btn{flex:1;padding:12px 10px;border-radius:12px;border:1px solid var(--bord2);background:var(--card);color:var(--text2);font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .18s}
+.btn:hover{background:var(--card2);color:var(--text);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.btn-flip{background:linear-gradient(135deg,#3A6EE0,#1E4CC0);border-color:#4A7EF0;color:#fff}
+.btn-flip:hover{background:linear-gradient(135deg,#5A8EFF,#3A6EE0);color:#fff}
+.btn-flip:disabled{background:var(--card);border-color:var(--bord);color:var(--text2)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.overlay.show{display:flex}
+.win-card{background:var(--card);border:1px solid rgba(82,214,138,.35);border-radius:22px;padding:2.2rem 1.8rem;text-align:center;max-width:320px;width:90%;animation:popIn .4s cubic-bezier(.175,.885,.32,1.275)}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.w-emoji{font-size:3rem;margin-bottom:.8rem;display:block}
+.w-title{font-family:'Unbounded',sans-serif;font-size:1.3rem;font-weight:700;color:var(--grn);margin-bottom:.4rem}
+.w-sub{color:var(--text2);font-size:.85rem;margin-bottom:1.2rem;line-height:1.6}
+.w-score{display:flex;justify-content:center;gap:28px;margin-bottom:1rem}
+.w-num{font-family:'Unbounded',sans-serif;font-size:1.9rem;font-weight:700}
+.w-nlabel{font-size:.68rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.w-stars{font-size:1.5rem;margin-bottom:1.3rem;letter-spacing:4px}
+.w-btn{width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--grn2),#1A8050);color:#fff;font-family:'Nunito',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .15s}
+.w-btn:hover{transform:scale(1.02)}
+.cp{position:fixed;width:9px;height:9px;top:-10px;animation:fall linear forwards;border-radius:2px;z-index:200;pointer-events:none}
+@keyframes fall{to{transform:translateY(100vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div class="top-controls">
+  <button class="icon-btn lang-btn" id="lang-btn" onclick="toggleLang()" title="Language / Мова">EN</button>
+  <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Theme">🌙</button>
+</div>
+<div class="header">
+  <h1 id="t-title">🪙 Coin Flip Puzzle</h1>
+  <p id="t-subtitle">All coins start heads-up. Flip exactly 3 per move — make them all tails.</p>
+</div>
+<div class="wrap">
+  <div class="picker-card">
+    <div class="picker-label" id="t-picker-label">Number of coins — <span style="color:var(--teal)">teal = non-trivial</span>, <span style="color:var(--text2)">grey = multiples of 3</span></div>
+    <div class="picker-grid" id="picker-grid"></div>
+    <div class="custom-row">
+      <label id="t-custom-label">Custom number:</label>
+      <input class="cinp" type="number" min="3" max="30" id="custom-n" placeholder="…" />
+      <button class="btn" style="flex:0;padding:6px 14px;font-size:.82rem" onclick="applyCustom()" id="t-ok-btn">OK</button>
+    </div>
+  </div>
+  <div class="insight" id="insight">Pick a number of coins to start.</div>
+  <div class="opt-bar">
+    <span class="opt-l" id="t-opt-label">Optimal:</span>
+    <span class="opt-v" id="opt-v">—</span>
+    <span class="sep">·</span>
+    <span class="opt-l" id="t-yours-label">Your moves:</span>
+    <span class="pv none" id="player-v">0</span>
+    <span id="stars-live" style="font-size:.95rem;margin-left:4px"></span>
+    <span class="dbadge d-easy" id="diff-badge">—</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-l" id="t-heads-label">Heads 🟡</div><div class="stat-v" id="s-h" style="color:var(--gold)">0</div></div>
+    <div class="stat"><div class="stat-l" id="t-tails-label">Tails ⚫</div><div class="stat-v" id="s-t" style="color:var(--silv)">0</div></div>
+    <div class="stat"><div class="stat-l" id="t-moves-label">Moves</div><div class="stat-v" id="s-m" style="color:var(--blu2)">0</div></div>
+    <div class="stat"><div class="stat-l" id="t-best-label">Best</div><div class="stat-v" id="s-b" style="color:var(--pur)">—</div></div>
+  </div>
+  <div class="prog-row">
+    <div class="prog-out"><div class="prog-in" id="prog-in" style="width:0%"></div></div>
+    <span class="prog-lbl" id="prog-lbl">0/0</span>
+  </div>
+  <div class="coins-wrap"><div class="coins-area" id="coins-grid"></div></div>
+  <div class="actions">
+    <button class="btn btn-flip" id="btn-flip" onclick="doFlip()" disabled>🔄 <span id="t-flip-label">Flip</span> (0/3)</button>
+    <button class="btn" onclick="undoMove()" id="btn-undo" disabled>↩ <span id="t-undo-label">Undo</span></button>
+    <button class="btn" onclick="resetGame()">↺ <span id="t-new-label">New</span></button>
+  </div>
+  <div class="actions">
+    <button class="btn" onclick="giveHint()">💡 <span id="t-hint-label">Hint</span></button>
+    <button class="btn" onclick="autoSolve()" id="btn-solve">🤖 <span id="t-solve-label">Auto-solve</span></button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="win-card">
+    <span class="w-emoji" id="w-emoji">🎉</span>
+    <div class="w-title" id="t-win-title">Victory!</div>
+    <div class="w-sub" id="w-sub"></div>
+    <div class="w-score">
+      <div><div class="w-num" id="w-opt" style="color:var(--blu2)">—</div><div class="w-nlabel" id="t-opt-nlabel">optimal</div></div>
+      <div><div class="w-num" id="w-pl" style="color:var(--grn)">0</div><div class="w-nlabel" id="t-yours-nlabel">your moves</div></div>
+    </div>
+    <div class="w-stars" id="w-stars"></div>
+    <button class="w-btn" onclick="closeWin()" id="t-playagain-btn">🔄 Play again</button>
+  </div>
+</div>
+<script>
+const OPT={3:1,4:4,5:3,6:2,7:3,8:4,9:3,10:4,11:5,12:4,13:5,14:6,15:5,16:6,17:7,18:6,19:7,20:8};
+
+const UI = {
+  en: {
+    title: '🪙 Coin Flip Puzzle',
+    subtitle: 'All coins start heads-up. Flip exactly 3 per move — make them all tails.',
+    pickerLabel: 'Number of coins — <span style="color:var(--teal)">teal = non-trivial</span>, <span style="color:var(--text2)">grey = multiples of 3</span>',
+    customLabel: 'Custom number:',
+    ok: 'OK',
+    insightDefault: 'Pick a number of coins to start.',
+    optLabel: 'Optimal:',
+    yoursLabel: 'Your moves:',
+    headsLabel: 'Heads 🟡',
+    tailsLabel: 'Tails ⚫',
+    movesLabel: 'Moves',
+    bestLabel: 'Best',
+    flip: 'Flip',
+    undo: 'Undo',
+    newGame: 'New',
+    hint: 'Hint',
+    solve: 'Auto-solve',
+    winTitle: 'Victory!',
+    optNlabel: 'optimal',
+    yoursNlabel: 'your moves',
+    playAgain: '🔄 Play again',
+    diffMoves: opt => opt + ' move' + (opt===1?'':'s'),
+    sub: opt => opt + ' mov' + (opt===1?'e':'es'),
+    coinH: 'H', coinT: 'T',
+    themeTitle: 'Theme', langTitle: 'Language',
+    diff: { triv:'Trivial', easy:'Easy', med:'Medium', hard:'Hard', ext:'Expert' },
+    rating: {
+      none:  {stars:'',     cls:'none', emoji:'🎉', text:'All coins are tails!'},
+      good:  {stars:'⭐⭐⭐',cls:'good', emoji:'🏆', text:'Perfect! Optimal solution!'},
+      ok:    {stars:'⭐⭐',  cls:'ok',   emoji:'🎉', text:'Great! Almost optimal.'},
+      slow:  {stars:'⭐',   cls:'slow', emoji:'👍', text:'Not bad, but you can do better.'},
+      bad:   {stars:'',     cls:'slow', emoji:'😅', text:'You can solve it much faster!'}
+    },
+    insights: {
+      3: {trivial:true,  text:'<b>3 coins</b> — the simplest case. One move: flip all three at once. No tricks, no repeats. <b>Why easy?</b> 3 = 3×1 — divides evenly, each coin flips exactly once.'},
+      4: {trivial:false, text:'<b>4 coins</b> — the first non-trivial one! 4 isn\'t divisible by 3, so "straight ahead" won\'t work. You\'ll need to <b>flip one coin twice</b> — it returns to heads, but this opens a path for the others. Optimal: <b>4 moves</b>.'},
+      5: {trivial:false, text:'<b>5 coins</b> — a nice surprise! Even though 5 isn\'t a multiple of 3, just <b>3 moves</b> suffice. The trick: one coin gets flipped twice and returns to its original state, but this lets the other four fall into place.'},
+      6: {trivial:true,  text:'<b>6 coins</b> — trivial, <b>2 moves</b>: the first flips coins 1–3, the second flips 4–6. <b>Why easy?</b> 6 = 3×2 — split the coins into equal groups of three, no overlaps.'},
+      7: {trivial:false, text:'<b>7 coins</b> — non-trivial! Optimal is <b>3 moves</b>, but it\'s not obvious how. One coin gets flipped three times (odd count → ends as tails), the other six just once. You need to find the right grouping of triples.'},
+      8: {trivial:false, text:'<b>8 coins</b> — trickier. Optimal is <b>4 moves</b>. 8 = 3×3−1, meaning at some point one coin has to be "rolled back". Finding which coin and when isn\'t trivial.'},
+      9: {trivial:true,  text:'<b>9 coins</b> — trivial, <b>3 moves</b>: three groups of three, no repeats. <b>Why easy?</b> 9 = 3×3. But worth pondering: if the starting position is <i>not</i> "all heads", the same 9 coins become a hard problem!'},
+      10:{trivial:false, text:'<b>10 coins</b> — the classic! Often called "impossible" because without repeated flips it really doesn\'t work. But allowing them — <b>4 moves</b>. BFS confirms it. Someone once said "impossible" and was wrong 😄'},
+      11:{trivial:false, text:'<b>11 coins</b> — optimal is <b>5 moves</b>. Some coins get flipped once, some three times. Requires planning ahead — no greedy strategy works.'},
+      12:{trivial:true,  text:'<b>12 coins</b> — trivial, <b>4 moves</b> of three. <b>Why easy?</b> 12 = 3×4. But try doing it in fewer — you can\'t, BFS confirms 4 is optimal even for multiples of 3.'},
+      13:{trivial:false, text:'<b>13 coins</b> — optimal is <b>5 moves</b>. 13 = 3×5−2, meaning twice you\'ll need to "undo" a coin already flipped. Non-trivial and needs a systematic approach.'},
+      14:{trivial:false, text:'<b>14 coins</b> — optimal is <b>6 moves</b>. Every move counts. A great challenge to train strategic thinking.'},
+      15:{trivial:true,  text:'<b>15 coins</b> — trivial, <b>5 moves</b> of three. <b>The key trait of multiples of 3:</b> a "clean" solution always exists where each coin flips exactly once. Non-trivial numbers never have that — repeats are mandatory.'},
+      16:{trivial:false, text:'<b>16 coins</b> — optimal is <b>6 moves</b>. BFS searches through thousands of states to find it. Finding it by hand is a real challenge.'},
+      17:{trivial:false, text:'<b>17 coins</b> — optimal is <b>7 moves</b>. The hardest number in the set. Auto-solve can help, but try it yourself first — it\'s worth it!'}
+    }
+  },
+  uk: {
+    title: '🪙 Монетна головоломка',
+    subtitle: 'Всі монети орлом вгору. Перевертай рівно 3 за хід — зроби всі решкою.',
+    pickerLabel: 'Кількість монет — <span style="color:var(--teal)">бірюзові = нетривіальні</span>, <span style="color:var(--text2)">сірі = кратні 3</span>',
+    customLabel: 'Своє число:',
+    ok: 'OK',
+    insightDefault: 'Вибери кількість монет щоб почати.',
+    optLabel: 'Оптимально:',
+    yoursLabel: 'Твої ходи:',
+    headsLabel: 'Орлів 🟡',
+    tailsLabel: 'Решок ⚫',
+    movesLabel: 'Ходів',
+    bestLabel: 'Рекорд',
+    flip: 'Перевернути',
+    undo: 'Назад',
+    newGame: 'Нова',
+    hint: 'Підказка',
+    solve: "Авторозв'язок",
+    winTitle: 'Перемога!',
+    optNlabel: 'оптимально',
+    yoursNlabel: 'твої ходи',
+    playAgain: '🔄 Грати знову',
+    diffMoves: opt => opt + ' хід' + (opt===1?'':opt<5?'и':'ів'),
+    sub: opt => opt + ' хід' + (opt===1?'':'ів'),
+    coinH: 'Г', coinT: 'Р',
+    themeTitle: 'Тема', langTitle: 'Мова',
+    diff: { triv:'Тривіально', easy:'Легка', med:'Середня', hard:'Складна', ext:'Експерт' },
+    rating: {
+      none:  {stars:'',     cls:'none', emoji:'🎉', text:'Всі монети решкою!'},
+      good:  {stars:'⭐⭐⭐',cls:'good', emoji:'🏆', text:'Ідеально! Оптимальне рішення!'},
+      ok:    {stars:'⭐⭐',  cls:'ok',   emoji:'🎉', text:'Чудово! Майже оптимально.'},
+      slow:  {stars:'⭐',   cls:'slow', emoji:'👍', text:'Непогано, але можна краще.'},
+      bad:   {stars:'',     cls:'slow', emoji:'😅', text:'Можна зробити значно коротше!'}
+    },
+    insights: {
+      3: {trivial:true,  text:'<b>3 монети</b> — найпростіший випадок. Один хід: перевертаємо всі три одразу. Жодних повторень, жодних хитрощів. <b>Чому просто?</b> 3 = 3×1 — ділиться рівно, кожна монета перевертається рівно один раз.'},
+      4: {trivial:false, text:'<b>4 монети</b> — перша нетривіальна! 4 не ділиться на 3, тому "просто вперед" не спрацює. Доведеться <b>перевернути одну монету двічі</b> — вона повернеться на орла, але це відкриває шлях для інших. Оптимум: <b>4 ходи</b>.'},
+      5: {trivial:false, text:'<b>5 монет</b> — приємний сюрприз! Попри те що 5 не кратне 3, вистачає лише <b>3 ходів</b>. Секрет: одна монета перевертається двічі й повертається назад, але завдяки цьому решта чотири встають на місце.'},
+      6: {trivial:true,  text:'<b>6 монет</b> — тривіально, <b>2 ходи</b>: перший перевертає монети 1–3, другий — 4–6. <b>Чому просто?</b> 6 = 3×2 — ділимо монети на рівні групи по три, жодних перетинів.'},
+      7: {trivial:false, text:'<b>7 монет</b> — нетривіальна! Оптимум <b>3 ходи</b>, але не очевидно як. Одна монета перевертається тричі (непарна кількість → залишається решкою), решта шість — по одному разу. Треба знайти правильний розподіл трійок.'},
+      8: {trivial:false, text:'<b>8 монет</b> — тут вже складніше. Оптимум <b>4 ходи</b>. 8 = 3×3−1, тобто в якийсь момент одну монету треба "відкотити" назад. Знайти саме ту монету й той момент — вже не тривіально.'},
+      9: {trivial:true,  text:'<b>9 монет</b> — тривіально, <b>3 ходи</b>: три групи по три, жодних повторень. <b>Чому просто?</b> 9 = 3×3. Але варто задуматись: якщо стартова позиція <i>не</i> "всі орлом" — ті самі 9 монет стають складною задачею!'},
+      10:{trivial:false, text:'<b>10 монет</b> — класика! Часто вважають "неможливою", бо без повторних перевертань справді не виходить. Але з ними — <b>4 ходи</b>. Алгоритм BFS підтверджує. Хтось колись сказав "неможливо" і помилився 😄'},
+      11:{trivial:false, text:'<b>11 монет</b> — оптимум <b>5 ходів</b>. Деякі монети перевертаються 1 раз, деякі — 3 рази. Потребує планування наперед, не можна діяти жадібно.'},
+      12:{trivial:true,  text:'<b>12 монет</b> — тривіально, <b>4 ходи</b> по три. <b>Чому просто?</b> 12 = 3×4. Але спробуй зробити за менше — не вийде, BFS підтверджує що 4 є оптимумом навіть для кратних 3.'},
+      13:{trivial:false, text:'<b>13 монет</b> — оптимум <b>5 ходів</b>. 13 = 3×5−2, тобто двічі доведеться "повернути" вже перевернуту монету. Нетривіально і вимагає системного підходу.'},
+      14:{trivial:false, text:'<b>14 монет</b> — оптимум <b>6 ходів</b>. Кожен хід буквально на рахунку. Гарна задача для тих хто хоче потренувати стратегічне мислення.'},
+      15:{trivial:true,  text:'<b>15 монет</b> — тривіально, <b>5 ходів</b> по три. <b>Головна відмінність кратних 3:</b> завжди існує "чисте" рішення де кожна монета перевертається рівно один раз. У нетривіальних числах такого немає — там обов\'язкові повторення.'},
+      16:{trivial:false, text:'<b>16 монет</b> — оптимум <b>6 ходів</b>. BFS перебирає тисячі станів щоб знайти його. Знайти вручну — справжній виклик для людини.'},
+      17:{trivial:false, text:'<b>17 монет</b> — оптимум <b>7 ходів</b>. Найскладніше число в наборі. Авторозв\'язок допоможе, але спершу спробуй сам — це того варте!'}
+    }
+  }
+};
+
+let LANG = 'uk';
+
+function getOpt(n){if(OPT[n]!=null)return OPT[n];if(n%3===0)return n/3;return Math.floor(n/3)+2;}
+function isTrivial(n){return n%3===0;}
+
+function getDiff(opt){
+  const d = UI[LANG].diff;
+  if(opt<=1)return{label:d.triv,cls:'d-easy'};
+  if(opt<=3)return{label:d.easy,cls:'d-easy'};
+  if(opt<=4)return{label:d.med,cls:'d-med'};
+  if(opt<=6)return{label:d.hard,cls:'d-hard'};
+  return{label:d.ext,cls:'d-ext'};
+}
+function getRating(p,opt){
+  const r = UI[LANG].rating;
+  if(!p)return r.none;
+  const ratio=p/opt;
+  if(ratio<=1)  return r.good;
+  if(ratio<=1.5)return r.ok;
+  if(ratio<=2.5)return r.slow;
+  return r.bad;
+}
+
+function applyStaticText(){
+  const u = UI[LANG];
+  document.getElementById('t-title').textContent = u.title;
+  document.getElementById('t-subtitle').textContent = u.subtitle;
+  document.getElementById('t-picker-label').innerHTML = u.pickerLabel;
+  document.getElementById('t-custom-label').textContent = u.customLabel;
+  document.getElementById('t-ok-btn').textContent = u.ok;
+  document.getElementById('t-opt-label').textContent = u.optLabel;
+  document.getElementById('t-yours-label').textContent = u.yoursLabel;
+  document.getElementById('t-heads-label').textContent = u.headsLabel;
+  document.getElementById('t-tails-label').textContent = u.tailsLabel;
+  document.getElementById('t-moves-label').textContent = u.movesLabel;
+  document.getElementById('t-best-label').textContent = u.bestLabel;
+  document.getElementById('t-flip-label').textContent = u.flip;
+  document.getElementById('t-undo-label').textContent = u.undo;
+  document.getElementById('t-new-label').textContent = u.newGame;
+  document.getElementById('t-hint-label').textContent = u.hint;
+  document.getElementById('t-solve-label').textContent = u.solve;
+  document.getElementById('t-win-title').textContent = u.winTitle;
+  document.getElementById('t-opt-nlabel').textContent = u.optNlabel;
+  document.getElementById('t-yours-nlabel').textContent = u.yoursNlabel;
+  document.getElementById('t-playagain-btn').textContent = u.playAgain;
+  document.getElementById('theme-btn').title = u.themeTitle;
+  document.getElementById('lang-btn').title = u.langTitle;
+  document.getElementById('lang-btn').textContent = LANG === 'en' ? 'EN' : 'UA';
+  document.documentElement.lang = LANG;
+}
+
+function toggleLang(){
+  LANG = LANG === 'en' ? 'uk' : 'en';
+  applyStaticText();
+  buildPicker();
+  updateInsight();
+  updateOptBar();
+  renderAll();
+}
+
+function buildPicker(){
+  const g=document.getElementById('picker-grid');g.innerHTML='';
+  for(let n=3;n<=17;n++){
+    const opt=getOpt(n),triv=isTrivial(n);
+    const b=document.createElement('button');
+    b.className='nc'+(triv?' trivial':' interesting')+(n===N?' active':'');
+    b.id='nc-'+n;
+    b.innerHTML=n+'<span class="sub">'+UI[LANG].sub(opt)+'</span>';
+    b.onclick=(()=>{const x=n;return()=>setN(x);})();
+    g.appendChild(b);
+  }
+}
+let N=10,coins=[],selected=[],moves=0,undoStack=[],bests={},solving=false,hintSel=null;
+function setN(n){n=Math.max(3,Math.min(30,n));N=n;buildPicker();resetGame();}
+function applyCustom(){const v=+document.getElementById('custom-n').value;if(v>=3&&v<=30)setN(v);}
+function resetGame(){
+  coins=Array(N).fill(true);selected=[];moves=0;undoStack=[];solving=false;hintSel=null;
+  document.getElementById('btn-solve').disabled=false;
+  updateInsight();updateOptBar();renderAll();
+}
+function updateInsight(){
+  const el=document.getElementById('insight'),info=UI[LANG].insights[N];
+  if(info){el.className='insight'+(info.trivial?'':' spicy');el.innerHTML=info.text;}
+  else{
+    const opt=getOpt(N),triv=isTrivial(N);
+    el.className='insight'+(triv?'':' spicy');
+    if(LANG==='en'){
+      el.innerHTML=triv
+        ? '<b>'+N+' coins</b> — trivial: '+opt+' moves of three.'
+        : '<b>'+N+' coins</b> — non-trivial! Optimal is <b>'+opt+' moves</b>. Repeated flips required.';
+    } else {
+      el.innerHTML=triv
+        ? '<b>'+N+' монет</b> — тривіально: '+opt+' ходи по 3.'
+        : '<b>'+N+' монет</b> — нетривіально! Оптимум <b>'+opt+' ходів</b>. Потрібні подвійні перевертання.';
+    }
+  }
+}
+function updateOptBar(){
+  const opt=getOpt(N);document.getElementById('opt-v').textContent=UI[LANG].diffMoves(opt);
+  const d=getDiff(opt),badge=document.getElementById('diff-badge');
+  badge.textContent=d.label;badge.className='dbadge '+d.cls;
+}
+function bfsSolve(state){
+  const n=state.length,goal=state.map(()=>0),gk=goal.join(''),sk=state.map(x=>x?1:0).join('');
+  if(sk===gk)return[];
+  const combs=[];for(let a=0;a<n-2;a++)for(let b=a+1;b<n-1;b++)for(let c=b+1;c<n;c++)combs.push([a,b,c]);
+  const q=[[state.map(x=>x?1:0),[]]],vis=new Set([sk]);
+  while(q.length){
+    const[s,path]=q.shift();if(path.length>=10)continue;
+    for(const[a,b,c]of combs){const ns=[...s];ns[a]^=1;ns[b]^=1;ns[c]^=1;const nk=ns.join('');
+      if(nk===gk)return[...path,[a,b,c]];if(!vis.has(nk)){vis.add(nk);q.push([ns,[...path,[a,b,c]]]);}}
+  }return null;
+}
+function renderCoins(){
+  const grid=document.getElementById('coins-grid');
+  const cols=N<=6?N:N<=12?Math.ceil(N/2):N<=20?5:6;
+  grid.style.gridTemplateColumns='repeat('+cols+',1fr)';grid.innerHTML='';
+  coins.forEach((isH,i)=>{
+    const d=document.createElement('div'),isSel=selected.includes(i)||(hintSel&&hintSel.includes(i));
+    d.className='coin '+(isH?'heads':'tails')+(isSel?' selected':'');
+    d.innerHTML='<div class="coin-inner"><span class="coin-letter">'+(isH?UI[LANG].coinH:UI[LANG].coinT)+'</span></div>';
+    d.onclick=()=>toggle(i);grid.appendChild(d);
+  });
+}
+function renderAll(){
+  renderCoins();
+  const tails=coins.filter(c=>!c).length;
+  document.getElementById('s-h').textContent=N-tails;
+  document.getElementById('s-t').textContent=tails;
+  document.getElementById('s-m').textContent=moves;
+  const b=bests[N];document.getElementById('s-b').textContent=b!=null?b:'—';
+  document.getElementById('prog-in').style.width=Math.round(tails/N*100)+'%';
+  document.getElementById('prog-lbl').textContent=tails+'/'+N;
+  const btn=document.getElementById('btn-flip');
+  btn.innerHTML='🔄 <span id="t-flip-label">'+UI[LANG].flip+'</span> ('+selected.length+'/3)';
+  btn.disabled=selected.length!==3;
+  document.getElementById('btn-undo').disabled=undoStack.length===0;
+  const opt=getOpt(N),pv=document.getElementById('player-v');pv.textContent=moves;
+  if(!moves){pv.className='pv none';document.getElementById('stars-live').textContent='';}
+  else{const r=getRating(moves,opt);pv.className='pv '+r.cls;document.getElementById('stars-live').textContent=r.stars;}
+}
+function toggle(i){
+  if(solving)return;hintSel=null;
+  const idx=selected.indexOf(i);if(idx!==-1)selected.splice(idx,1);
+  else if(selected.length<3)selected.push(i);
+  renderAll();
+}
+function doFlip(a,b,c){
+  if(solving&&a===undefined)return;
+  const tf=a!==undefined?[a,b,c]:[...selected];if(tf.length!==3)return;
+  undoStack.push([...coins]);tf.forEach(i=>coins[i]=!coins[i]);moves++;selected=[];hintSel=null;
+  const cells=document.getElementById('coins-grid').children;
+  tf.forEach(i=>{cells[i]?.classList.add('flip-anim');setTimeout(()=>cells[i]?.classList.remove('flip-anim'),340);});
+  setTimeout(()=>{renderAll();if(coins.filter(c=>!c).length===N){if(bests[N]==null||moves<bests[N])bests[N]=moves;setTimeout(showWin,300);}},310);
+}
+function undoMove(){if(!undoStack.length)return;coins=undoStack.pop();moves=Math.max(0,moves-1);selected=[];hintSel=null;renderAll();}
+function giveHint(){const sol=bfsSolve(coins);if(sol&&sol.length){hintSel=sol[0];selected=[];renderAll();setTimeout(()=>{hintSel=null;renderAll();},2500);}}
+function autoSolve(){
+  solving=true;document.getElementById('btn-solve').disabled=true;
+  const sol=bfsSolve(coins);if(!sol){solving=false;return;}
+  let i=0;
+  function step(){if(i>=sol.length){solving=false;return;}const[a,b,c]=sol[i];selected=[a,b,c];renderAll();setTimeout(()=>{doFlip(a,b,c);i++;setTimeout(step,680);},450);}
+  step();
+}
+function showWin(){
+  const opt=getOpt(N),r=getRating(moves,opt);
+  document.getElementById('w-emoji').textContent=r.emoji;
+  document.getElementById('w-sub').textContent=r.text;
+  document.getElementById('w-opt').textContent=opt;
+  document.getElementById('w-pl').textContent=moves;
+  document.getElementById('w-pl').style.color=r.cls==='good'?'var(--grn)':r.cls==='ok'?'var(--amb)':'var(--red)';
+  document.getElementById('w-stars').textContent=r.stars;
+  document.getElementById('overlay').classList.add('show');confetti();
+}
+function closeWin(){document.getElementById('overlay').classList.remove('show');resetGame();}
+function confetti(){
+  const cols=['#F5C842','#52D68A','#4F8EF7','#F26B6B','#A78BFA','#7EC8E3'];
+  for(let i=0;i<55;i++){const el=document.createElement('div');el.className='cp';
+    el.style.cssText='left:'+Math.random()*100+'vw;background:'+cols[~~(Math.random()*cols.length)]+';width:'+(Math.random()*8+5)+'px;height:'+(Math.random()*8+5)+'px;border-radius:'+(Math.random()>.5?'50%':'2px')+';animation-duration:'+(Math.random()*2+1.4)+'s;animation-delay:'+(Math.random()*.7)+'s';
+    document.body.appendChild(el);setTimeout(()=>el.remove(),4000);}
+}
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')!=='light';
+  html.setAttribute('data-theme',isDark?'light':'dark');
+  document.getElementById('theme-btn').textContent=isDark?'🌙':'☀️';
+}
+applyStaticText();
+buildPicker();setN(10);
+</script>
+</body>
+</html>

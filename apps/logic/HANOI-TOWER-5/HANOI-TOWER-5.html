@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ханойська вежа</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ee;
+    --text: #2c2c2a;
+    --card-bg: #fff;
+    --card-border: #e0ddd5;
+    --ctrl-border: #ccc;
+    --muted: #888780;
+    --faint: #B4B2A9;
+    --accent: #3C3489;
+    --accent-hover: #534AB7;
+    --accent-text: #EEEDFE;
+    --accent-soft: #f0effe;
+    --title: #26215C;
+    --stat-val: #3C3489;
+    --sep: #ccc;
+    --msg-text: #5F5E5A;
+    --err-text: #A32D2D;
+    --err-bg: #FCEBEB;
+    --win-text: #0F6E56;
+    --win-bg: #E1F5EE;
+    --shadow: rgba(0,0,0,0.06);
+    --rules-text: #5F5E5A;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #1a1924;
+    --text: #e8e6f0;
+    --card-bg: #25232f;
+    --card-border: #36343f;
+    --ctrl-border: #44424f;
+    --muted: #9a98a8;
+    --faint: #6a6878;
+    --accent: #6f66d6;
+    --accent-hover: #8b82e8;
+    --accent-text: #f5f4ff;
+    --accent-soft: #2e2b3f;
+    --title: #c5c0f0;
+    --stat-val: #afa9ec;
+    --sep: #44424f;
+    --msg-text: #b8b6c4;
+    --err-text: #F09595;
+    --err-bg: #3a2526;
+    --win-text: #6FD0AC;
+    --win-bg: #1e3530;
+    --shadow: rgba(0,0,0,0.3);
+    --rules-text: #b8b6c4;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    max-width: 620px;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .lang-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .lang-btn {
+    font-size: 12px;
+    padding: 4px 12px;
+    border: 1px solid var(--ctrl-border);
+    border-radius: 20px;
+    background: var(--card-bg);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+
+  .lang-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .lang-btn:not(.active):hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-hover);
+    color: var(--accent-hover);
+  }
+
+  .lang-sep { font-size: 12px; color: var(--sep); user-select: none; }
+
+  .theme-toggle {
+    font-size: 16px;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--ctrl-border);
+    border-radius: 50%;
+    background: var(--card-bg);
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+
+  .theme-toggle:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-hover);
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--title);
+    margin-bottom: 4px;
+  }
+
+  .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 620px;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .stats { display: flex; gap: 10px; }
+
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 7px 16px;
+    text-align: center;
+    min-width: 70px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  .stat-val { font-size: 20px; font-weight: 600; color: var(--stat-val); }
+
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  select {
+    font-size: 13px;
+    padding: 7px 11px;
+    border: 1px solid var(--ctrl-border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+    font-family: inherit;
+  }
+
+  select:focus { border-color: var(--accent-hover); }
+
+  button {
+    font-size: 13px;
+    padding: 7px 15px;
+    border: 1px solid var(--ctrl-border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-family: inherit;
+  }
+
+  button:hover { background: var(--accent-soft); border-color: var(--accent-hover); }
+
+  button.primary {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  button.primary:hover { background: var(--accent-hover); }
+
+  .msg-bar {
+    width: 100%;
+    max-width: 620px;
+    min-height: 28px;
+    font-size: 13px;
+    color: var(--msg-text);
+    text-align: center;
+    margin-bottom: 8px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+
+  .msg-bar.error { color: var(--err-text); background: var(--err-bg); }
+  .msg-bar.win { color: var(--win-text); background: var(--win-bg); font-weight: 600; font-size: 15px; }
+
+  .canvas-wrap {
+    width: 100%;
+    max-width: 620px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+
+  canvas { display: block; width: 100%; cursor: pointer; }
+
+  .hint {
+    font-size: 12px;
+    color: var(--faint);
+    text-align: center;
+    margin-top: 10px;
+    max-width: 620px;
+  }
+
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .speed-row label { font-size: 13px; color: var(--muted); }
+
+  input[type=range] { width: 110px; accent-color: var(--accent-hover); cursor: pointer; }
+
+  .speed-val { font-size: 13px; color: var(--accent-hover); font-weight: 500; min-width: 100px; }
+
+  .rules {
+    margin-top: 20px;
+    max-width: 620px;
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+  }
+
+  .rules h2 { font-size: 14px; font-weight: 600; color: var(--title); margin-bottom: 8px; }
+
+  .rules ul { list-style: none; padding: 0; }
+
+  .rules li {
+    font-size: 13px;
+    color: var(--rules-text);
+    padding: 3px 0 3px 18px;
+    position: relative;
+  }
+
+  .rules li::before { content: '▸'; position: absolute; left: 0; color: var(--accent-hover); }
+</style>
+</head>
+<body>
+
+<!-- Top controls: theme toggle + language switcher -->
+<div class="top-controls">
+  <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+  <div class="lang-bar">
+  <button class="lang-btn" id="btn-en" onclick="setLang('en')">English</button>
+  <span class="lang-sep">|</span>
+  <button class="lang-btn active" id="btn-uk" onclick="setLang('uk')">Українська</button>
+  </div>
+</div>
+
+<h1 id="title">Tower of Hanoi</h1>
+<p class="subtitle" id="subtitle">A classic logic puzzle</p>
+
+<div class="top-bar">
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label" id="lbl-moves">Moves</div>
+      <div class="stat-val" id="moves">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" id="lbl-min">Minimum</div>
+      <div class="stat-val" id="min-moves">7</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" id="lbl-time">Time</div>
+      <div class="stat-val" id="timer">0:00</div>
+    </div>
+  </div>
+  <div class="controls">
+    <select id="disk-count">
+      <option value="3">3 disks</option>
+      <option value="4">4 disks</option>
+      <option value="5">5 disks</option>
+      <option value="6">6 disks</option>
+      <option value="7">7 disks</option>
+    </select>
+    <button id="reset-btn" onclick="resetGame()">↺ Reset</button>
+    <button class="primary" id="auto-btn" onclick="autoSolve()">▶ Auto</button>
+  </div>
+</div>
+
+<div class="msg-bar" id="msg">Click a peg to pick up or place a disk</div>
+
+<div class="canvas-wrap">
+  <canvas id="c"></canvas>
+</div>
+
+<p class="hint" id="hint">Move all disks from peg A to peg C • A larger disk may not be placed on top of a smaller one</p>
+
+<div class="speed-row">
+  <label id="lbl-speed">Auto speed:</label>
+  <input type="range" min="1" max="5" value="3" id="speed">
+  <span class="speed-val" id="speed-label">normal</span>
+</div>
+
+<div class="rules">
+  <h2 id="rules-title">Rules</h2>
+  <ul id="rules-list">
+    <li>Move only one disk at a time</li>
+    <li>A larger disk may not be placed on a smaller one</li>
+    <li>Goal: move all disks to peg C</li>
+    <li>Minimum moves required: 2ⁿ − 1 (where n = number of disks)</li>
+  </ul>
+</div>
+
+<script>
+// ── i18n ────────────────────────────────────────────────────────────────────
+const LANGS = {
+  en: {
+    title: 'Tower of Hanoi',
+    subtitle: 'A classic logic puzzle',
+    lblMoves: 'Moves',
+    lblMin: 'Minimum',
+    lblTime: 'Time',
+    diskOption: n => `${n} disk${n > 1 ? 's' : ''}`,
+    reset: '↺ Reset',
+    autoStart: '▶ Auto',
+    autoStop: '■ Stop',
+    hint: 'Move all disks from peg A to peg C • A larger disk may not be placed on top of a smaller one',
+    lblSpeed: 'Auto speed:',
+    speedLabels: ['very slow', 'slow', 'normal', 'fast', 'lightning'],
+    rulesTitle: 'Rules',
+    rules: [
+      'Move only one disk at a time',
+      'A larger disk may not be placed on a smaller one',
+      'Goal: move all disks to peg C',
+      'Minimum moves required: 2ⁿ − 1 (where n = number of disks)'
+    ],
+    msgIdle: 'Click a peg to pick up or place a disk',
+    msgEmpty: 'This peg is empty!',
+    msgPicked: t => `Disk lifted from peg ${['A','B','C'][t]} — choose where to place it`,
+    msgPutDown: 'Click a peg to pick up or place a disk',
+    msgInvalid: 'You cannot place a larger disk on a smaller one!',
+    msgWin: (mv, minM, perfect) =>
+      perfect
+        ? `🎉 You win! ${mv} moves — perfect!`
+        : `🎉 You win! ${mv} moves (minimum was ${minM})`,
+    msgAutoRunning: 'Auto-solving… click Stop to cancel',
+    msgAutoStopped: 'Auto-solve cancelled',
+    msgAutoDone: n => `✓ Auto: solved in ${n} moves!`,
+  },
+  uk: {
+    title: 'Ханойська вежа',
+    subtitle: 'Класична логічна головоломка',
+    lblMoves: 'Ходів',
+    lblMin: 'Мінімум',
+    lblTime: 'Час',
+    diskOption: n => {
+      if (n === 3 || n === 4) return `${n} диски`;
+      return `${n} дисків`;
+    },
+    reset: '↺ Скинути',
+    autoStart: '▶ Авто',
+    autoStop: '■ Стоп',
+    hint: 'Перемістіть всі диски з лівого стовпа (A) на правий (C) • Більший диск не можна класти на менший',
+    lblSpeed: 'Швидкість авто:',
+    speedLabels: ['дуже повільно', 'повільно', 'нормально', 'швидко', 'блискавично'],
+    rulesTitle: 'Правила гри',
+    rules: [
+      'Переміщуйте по одному диску за хід',
+      'Не можна класти більший диск на менший',
+      'Мета — перемістити всі диски на стовп C',
+      'Мінімальна кількість ходів: 2ⁿ − 1 (де n — кількість дисків)'
+    ],
+    msgIdle: 'Клікніть на стовп щоб підняти або покласти диск',
+    msgEmpty: 'Цей стовп порожній!',
+    msgPicked: t => `Диск піднято зі стовпа ${['A','B','C'][t]} — оберіть куди покласти`,
+    msgPutDown: 'Клікніть на стовп щоб підняти або покласти диск',
+    msgInvalid: 'Не можна класти більший диск на менший!',
+    msgWin: (mv, minM, perfect) =>
+      perfect
+        ? `🎉 Перемога! ${mv} ходів — ідеально!`
+        : `🎉 Перемога! ${mv} ходів (можна було за ${minM})`,
+    msgAutoRunning: 'Авторозв\'язання… натисніть «Стоп» щоб зупинити',
+    msgAutoStopped: 'Авторозв\'язання зупинено',
+    msgAutoDone: n => `✓ Авто: розв'язано за ${n} ходів!`,
+  }
+};
+
+let lang = 'uk';
+let T = LANGS[lang];
+
+// current msg state — to re-render on lang switch
+let msgState = { key: 'idle', arg: null, type: '' };
+
+function setLang(l) {
+  lang = l;
+  T = LANGS[l];
+  document.documentElement.lang = l;
+
+  // toggle buttons
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  document.getElementById('btn-uk').classList.toggle('active', l === 'uk');
+
+  // static text
+  document.getElementById('title').textContent = T.title;
+  document.getElementById('subtitle').textContent = T.subtitle;
+  document.getElementById('lbl-moves').textContent = T.lblMoves;
+  document.getElementById('lbl-min').textContent = T.lblMin;
+  document.getElementById('lbl-time').textContent = T.lblTime;
+  document.getElementById('reset-btn').textContent = T.reset;
+  document.getElementById('hint').textContent = T.hint;
+  document.getElementById('lbl-speed').textContent = T.lblSpeed;
+  document.getElementById('rules-title').textContent = T.rulesTitle;
+  document.getElementById('auto-btn').textContent = autoTimer
+    ? T.autoStop
+    : T.autoStart;
+
+  // disk select options
+  const sel = document.getElementById('disk-count');
+  const curVal = sel.value;
+  sel.innerHTML = '';
+  [3,4,5,6,7].forEach(n => {
+    const opt = document.createElement('option');
+    opt.value = n;
+    opt.textContent = T.diskOption(n);
+    sel.appendChild(opt);
+  });
+  sel.value = curVal;
+
+  // speed label
+  const sp = parseInt(document.getElementById('speed').value);
+  document.getElementById('speed-label').textContent = T.speedLabels[sp - 1];
+
+  // rules
+  const ul = document.getElementById('rules-list');
+  ul.innerHTML = '';
+  T.rules.forEach(r => {
+    const li = document.createElement('li');
+    li.textContent = r;
+    ul.appendChild(li);
+  });
+
+  // re-render current message
+  renderMsg();
+}
+
+function renderMsg() {
+  let text = '', type = msgState.type;
+  switch (msgState.key) {
+    case 'idle':    text = T.msgIdle; break;
+    case 'empty':   text = T.msgEmpty; type = 'error'; break;
+    case 'picked':  text = T.msgPicked(msgState.arg); break;
+    case 'putDown': text = T.msgPutDown; break;
+    case 'invalid': text = T.msgInvalid; type = 'error'; break;
+    case 'win': {
+      const [mv, minM] = msgState.arg;
+      text = T.msgWin(mv, minM, mv === minM);
+      type = 'win';
+      break;
+    }
+    case 'autoRunning': text = T.msgAutoRunning; break;
+    case 'autoStopped': text = T.msgAutoStopped; break;
+    case 'autoDone': text = T.msgAutoDone(msgState.arg); type = 'win'; break;
+  }
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = 'msg-bar' + (type ? ' ' + type : '');
+}
+
+function setMsgKey(key, arg, type) {
+  msgState = { key, arg: arg ?? null, type: type ?? '' };
+  renderMsg();
+}
+
+// ── Theme ────────────────────────────────────────────────────────────────────
+const CANVAS_THEME = {
+  light: {
+    grid: 'rgba(0,0,0,0.05)',
+    pole: '#D3D1C7',
+    base: '#B4B2A9',
+    label: '#B4B2A9',
+    labelActive: '#3C3489',
+    select: '#534AB7',
+    diskText: 'rgba(255,255,255,0.85)',
+    shine: 'rgba(255,255,255,0.3)',
+    disks: ['#E24B4A','#EF9F27','#639922','#1D9E75','#378ADD','#7F77DD','#D4537E']
+  },
+  dark: {
+    grid: 'rgba(255,255,255,0.06)',
+    pole: '#3a3848',
+    base: '#3a3848',
+    label: '#6a6878',
+    labelActive: '#afa9ec',
+    select: '#8b82e8',
+    diskText: 'rgba(255,255,255,0.9)',
+    shine: 'rgba(255,255,255,0.18)',
+    disks: ['#EF6A69','#F4B04E','#84B84A','#46BC93','#5BA3E8','#9991E6','#E07399']
+  }
+};
+
+let theme = 'light';
+
+function toggleTheme() {
+  theme = theme === 'light' ? 'dark' : 'light';
+  applyTheme();
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('theme-btn').textContent = theme === 'light' ? '🌙' : '☀️';
+  draw();
+}
+
+// ── Game logic ───────────────────────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const speedDelays = [900, 450, 200, 80, 20];
+
+let numDisks = 3;
+let towers = [[], [], []];
+let selected = -1;
+let moves = 0;
+let startTime = null;
+let timerInterval = null;
+let autoTimer = null;
+let won = false;
+
+function resetGame() {
+  clearTimeout(autoTimer);
+  autoTimer = null;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById('auto-btn').textContent = T.autoStart;
+
+  numDisks = parseInt(document.getElementById('disk-count').value);
+  document.getElementById('min-moves').textContent = Math.pow(2, numDisks) - 1;
+
+  towers = [[], [], []];
+  for (let i = numDisks; i >= 1; i--) towers[0].push(i);
+  selected = -1;
+  moves = 0;
+  won = false;
+  startTime = null;
+
+  document.getElementById('moves').textContent = 0;
+  document.getElementById('timer').textContent = '0:00';
+  setMsgKey('idle');
+  draw();
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(s / 60);
+    document.getElementById('timer').textContent = m + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+}
+
+function getTowerX(i) { return Math.round(canvas.width * (i + 1) / 4); }
+
+function getDiskW(disk) {
+  const maxW = canvas.width * 0.22;
+  const minW = canvas.width * 0.06;
+  return minW + (disk - 1) * (maxW - minW) / (numDisks - 1 || 1);
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  const C = CANVAS_THEME[theme];
+  ctx.clearRect(0, 0, W, H);
+  const baseY = H - 34;
+  const diskH = Math.min(30, (H - 90) / (numDisks + 1));
+  const poleH = diskH * numDisks + 24;
+
+  ctx.strokeStyle = C.grid;
+  ctx.setLineDash([4, 8]);
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(getTowerX(i), 18);
+    ctx.lineTo(getTowerX(i), baseY);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = C.pole;
+    ctx.beginPath();
+    ctx.roundRect(getTowerX(i) - 5, baseY - poleH, 10, poleH, 5);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = C.base;
+  ctx.beginPath();
+  ctx.roundRect(18, baseY, W - 36, 12, 4);
+  ctx.fill();
+
+  for (let t = 0; t < 3; t++) {
+    for (let d = 0; d < towers[t].length; d++) {
+      const disk = towers[t][d];
+      const dw = getDiskW(disk);
+      const x = getTowerX(t);
+      const y = baseY - (d + 1) * diskH - 2;
+      const color = C.disks[(disk - 1) % C.disks.length];
+
+      if (selected === t && d === towers[t].length - 1) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+      }
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x - dw / 2, y, dw, diskH - 3, 6);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = C.shine;
+      ctx.beginPath();
+      ctx.roundRect(x - dw / 2 + 5, y + 3, dw - 10, 5, 3);
+      ctx.fill();
+
+      if (numDisks <= 7) {
+        ctx.fillStyle = C.diskText;
+        ctx.font = `${Math.max(10, diskH * 0.44)}px 'Segoe UI', system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(disk, x, y + (diskH - 3) / 2);
+      }
+    }
+  }
+
+  ctx.font = '500 13px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = selected === i ? C.labelActive : C.label;
+    ctx.fillText(['A','B','C'][i], getTowerX(i), baseY + 16);
+  }
+
+  if (selected >= 0) {
+    const x = getTowerX(selected);
+    ctx.strokeStyle = C.select;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.roundRect(x - W * 0.15, baseY - poleH - 12, W * 0.30, poleH + 16, 10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+  }
+}
+
+canvas.addEventListener('click', e => {
+  if (won || autoTimer) return;
+  const rect = canvas.getBoundingClientRect();
+  const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
+  let tower = -1;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(clickX - getTowerX(i)) < canvas.width * 0.16) { tower = i; break; }
+  }
+  if (tower === -1) return;
+
+  if (selected === -1) {
+    if (towers[tower].length === 0) { setMsgKey('empty'); return; }
+    selected = tower;
+    setMsgKey('picked', tower);
+  } else {
+    if (tower === selected) {
+      selected = -1;
+      setMsgKey('putDown');
+      draw();
+      return;
+    }
+    const topFrom = towers[selected][towers[selected].length - 1];
+    const topTo = towers[tower].length > 0 ? towers[tower][towers[tower].length - 1] : Infinity;
+    if (topFrom > topTo) { setMsgKey('invalid'); return; }
+    if (!startTime) startTimer();
+    towers[tower].push(towers[selected].pop());
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    selected = -1;
+    if (towers[2].length === numDisks) {
+      clearInterval(timerInterval);
+      won = true;
+      const minM = Math.pow(2, numDisks) - 1;
+      setMsgKey('win', [moves, minM], 'win');
+    } else {
+      setMsgKey('idle');
+    }
+  }
+  draw();
+});
+
+function autoSolve() {
+  if (autoTimer) {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+    document.getElementById('auto-btn').textContent = T.autoStart;
+    setMsgKey('autoStopped');
+    return;
+  }
+
+  resetGame();
+  document.getElementById('auto-btn').textContent = T.autoStop;
+
+  const delay = speedDelays[parseInt(document.getElementById('speed').value) - 1];
+  const movesSeq = [];
+  function hanoi(n, from, to, aux) {
+    if (n === 0) return;
+    hanoi(n - 1, from, aux, to);
+    movesSeq.push([from, to]);
+    hanoi(n - 1, aux, to, from);
+  }
+  hanoi(numDisks, 0, 2, 1);
+
+  let idx = 0;
+  startTimer();
+  setMsgKey('autoRunning');
+
+  function step() {
+    if (idx >= movesSeq.length) {
+      autoTimer = null;
+      document.getElementById('auto-btn').textContent = T.autoStart;
+      clearInterval(timerInterval);
+      won = true;
+      setMsgKey('autoDone', movesSeq.length, 'win');
+      draw();
+      return;
+    }
+    const [from, to] = movesSeq[idx++];
+    towers[to].push(towers[from].pop());
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    draw();
+    autoTimer = setTimeout(step, delay);
+  }
+  autoTimer = setTimeout(step, delay);
+}
+
+document.getElementById('disk-count').addEventListener('change', resetGame);
+document.getElementById('speed').addEventListener('input', function() {
+  document.getElementById('speed-label').textContent = T.speedLabels[this.value - 1];
+});
+
+function resize() {
+  const w = canvas.parentElement.clientWidth;
+  canvas.width = w;
+  canvas.height = Math.max(200, Math.min(360, w * 0.52));
+  draw();
+}
+
+window.addEventListener('resize', resize);
+
+// Init: respect system dark-mode preference on first load
+if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  theme = 'dark';
+}
+applyTheme();
+resize();
+resetGame();
+setLang(lang); // українська за замовчуванням
+</script>
+</body>
+</html>

@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Jug Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root,
+[data-theme="light"] {
+  --bg: #f7f3ec;
+  --surface: #ffffff;
+  --surface2: #f1ece2;
+  --border: #e3dccd;
+  --text: #1f1a14;
+  --muted: #7d7468;
+  --accent: #2f6f4f;
+  --accent2: #d9772e;
+  --water1: #2f6f4f;
+  --water2: #4a9970;
+  --water3: #8cc9a8;
+  --success: #2f6f4f;
+  --warn: #c2541a;
+  --glow: rgba(47,111,79,0.18);
+  --grid-line: rgba(47,111,79,0.05);
+  --radial-glow: rgba(217,119,46,0.10);
+  --shine: rgba(255,255,255,0.5);
+  --shimmer: rgba(255,255,255,0.18);
+  --tick: rgba(43,38,32,0.12);
+  --handle-idle: #cfc6b4;
+  --card-shadow: rgba(43,38,32,0.05);
+  --overlay-bg: rgba(255,255,255,0.94);
+  --info-bg: rgba(217,119,46,0.06);
+  --info-border: rgba(217,119,46,0.3);
+  --success-bg: rgba(47,111,79,0.08);
+  --success-border: rgba(47,111,79,0.35);
+  --warn-bg: rgba(194,84,26,0.06);
+  --warn-border: rgba(194,84,26,0.3);
+}
+
+[data-theme="dark"] {
+  --bg: #14171c;
+  --surface: #1c2026;
+  --surface2: #23282f;
+  --border: #343a42;
+  --text: #f3f4f6;
+  --muted: #9aa3ad;
+  --accent: #56c98d;
+  --accent2: #e8985a;
+  --water1: #1f7a52;
+  --water2: #33a06f;
+  --water3: #74cba0;
+  --success: #56c98d;
+  --warn: #f0a96a;
+  --glow: rgba(86,201,141,0.25);
+  --grid-line: rgba(86,201,141,0.06);
+  --radial-glow: rgba(232,152,90,0.08);
+  --shine: rgba(255,255,255,0.10);
+  --shimmer: rgba(255,255,255,0.07);
+  --tick: rgba(255,255,255,0.12);
+  --handle-idle: #454c56;
+  --card-shadow: rgba(0,0,0,0.35);
+  --overlay-bg: rgba(20,23,28,0.92);
+  --info-bg: rgba(232,152,90,0.10);
+  --info-border: rgba(232,152,90,0.35);
+  --success-bg: rgba(86,201,141,0.12);
+  --success-border: rgba(86,201,141,0.4);
+  --warn-bg: rgba(240,169,106,0.10);
+  --warn-border: rgba(240,169,106,0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  color: var(--text);
+  position: relative;
+  overflow-x: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Background grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px; left: 50%;
+  transform: translateX(-50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, var(--radial-glow) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.container {
+  width: 100%;
+  max-width: 500px;
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.header-text {
+  flex: 1;
+  text-align: center;
+}
+
+header h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.9em;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+header h1 span {
+  color: var(--accent2);
+}
+
+header p {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72em;
+  color: var(--muted);
+  margin-top: 5px;
+  letter-spacing: 0.05em;
+}
+
+/* Language switcher */
+.lang-switch {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lang-btn {
+  padding: 6px 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72em;
+  font-weight: 700;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+}
+
+.lang-btn:hover { color: var(--text); }
+.lang-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Task selector */
+.task-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+}
+
+.task-btn {
+  flex: 1;
+  padding: 8px 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68em;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.task-btn:hover { color: var(--text); background: var(--surface2); }
+.task-btn.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 12px var(--glow);
+}
+
+/* Stats row */
+.stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65em;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  font-size: 1.5em;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+  font-family: 'Space Mono', monospace;
+}
+
+/* Main card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 24px var(--card-shadow);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.4;
+}
+
+/* Jugs area */
+.jugs-area {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 24px;
+  height: 230px;
+  margin-bottom: 16px;
+}
+
+.jug-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.jug-wrap {
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.jug-wrap:hover { transform: translateY(-3px); }
+.jug-wrap:hover .jug-body { border-color: var(--accent); }
+.jug-wrap.selected .jug-body {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 20px var(--glow), inset 0 0 20px var(--glow);
+}
+
+.jug-body {
+  width: 64px;
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px 8px 18px 18px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  pointer-events: none;
+}
+
+.jug-body::before {
+  content: '';
+  position: absolute;
+  top: 6px; left: 10px;
+  width: 6px; height: 40%;
+  background: linear-gradient(to bottom, var(--shine), transparent);
+  border-radius: 3px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.water-fill {
+  width: 100%;
+  position: relative;
+  transition: height 0.5s cubic-bezier(0.4,0,0.2,1);
+  background: linear-gradient(to top, var(--water1), var(--water2), var(--water3));
+  border-radius: 0 0 16px 16px;
+}
+
+.water-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 200%; height: 100%;
+  background: linear-gradient(90deg, transparent, var(--shimmer), transparent);
+  animation: shimmer 2.5s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(50%); }
+}
+
+.tick-mark {
+  position: absolute;
+  right: 4px;
+  width: 8px;
+  height: 1px;
+  background: var(--tick);
+  pointer-events: none;
+}
+
+.jug-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68em;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.jug-label .cur {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 1.15em;
+  display: block;
+}
+
+.jug-label .cap { color: var(--muted); }
+
+/* Hint bubble */
+.hint-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 14px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.82em;
+  color: var(--muted);
+  transition: all 0.25s;
+  line-height: 1.5;
+  font-family: 'Space Mono', monospace;
+  margin-bottom: 14px;
+}
+
+.hint-box.info { color: var(--accent2); border-color: var(--info-border); background: var(--info-bg); }
+.hint-box.success {
+  color: var(--success);
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  font-weight: 700;
+  font-size: 0.9em;
+}
+.hint-box.error { color: var(--warn); border-color: var(--warn-border); background: var(--warn-bg); }
+
+/* Action buttons */
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  flex: 1;
+  padding: 11px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.85em;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+
+.btn-reset {
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-reset:hover { color: var(--text); border-color: var(--muted); }
+
+.btn-hint {
+  background: var(--info-bg);
+  color: var(--accent2);
+  border: 1px solid var(--info-border);
+}
+.btn-hint:hover { background: var(--info-border); }
+
+/* Win overlay */
+.win-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: var(--overlay-bg);
+  border-radius: 20px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  z-index: 10;
+  backdrop-filter: blur(4px);
+}
+
+.win-overlay.show { display: flex; }
+
+.win-emoji { font-size: 3em; animation: pop 0.4s ease-out; }
+.win-title {
+  font-weight: 800;
+  font-size: 1.4em;
+  color: var(--success);
+  letter-spacing: -0.02em;
+}
+.win-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+
+@keyframes pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Instructions */
+.instructions {
+  margin-top: 16px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.67em;
+  color: var(--muted);
+  line-height: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.instructions span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.9em;
+  color: var(--text);
+  min-width: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="lang-switch" id="theme-switch"></div>
+    <div class="header-text">
+      <h1 id="title-text"></h1>
+      <p id="subtitle-text"></p>
+    </div>
+    <div class="lang-switch" id="lang-switch"></div>
+  </header>
+
+  <div class="task-bar" id="task-bar"></div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label" id="label-target"></div>
+      <div class="stat-value" id="target-value">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" id="label-moves"></div>
+      <div class="stat-value" id="moves-count">0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="win-overlay" id="win-overlay">
+      <div class="win-emoji">🎉</div>
+      <div class="win-title" id="win-title"></div>
+      <div class="win-sub" id="win-sub"></div>
+    </div>
+
+    <div class="jugs-area" id="jugs-container"></div>
+
+    <div class="hint-box" id="message"></div>
+
+    <div class="actions">
+      <button class="btn btn-reset" id="btn-reset" onclick="resetGame()"></button>
+      <button class="btn btn-hint" id="btn-hint" onclick="showHint()"></button>
+    </div>
+  </div>
+
+  <div class="instructions" id="instructions"></div>
+</div>
+
+<script>
+/* ---------- i18n ---------- */
+const I18N = {
+  en: {
+    title: 'Water Jug <span>Puzzle</span>',
+    subtitle: '// WATER JUG PUZZLE',
+    labelTarget: 'Target',
+    labelMoves: 'Moves',
+    litersShort: 'L',
+    btnReset: '↺ Restart',
+    btnHint: '💡 Hint',
+    winTitle: 'Puzzle solved!',
+    promptDefault: 'Select a jug to act on',
+    selectEmpty: i => `Jug ${i} is empty — click again to fill it`,
+    selectFull: i => `Jug ${i} is full — click again to empty it`,
+    selectPartial: (i, amt, full) => `Jug ${i} selected (${amt}/${full} L) — pick another jug to pour into`,
+    needEmptyOrFull: 'A jug must be empty or full to fill/empty it',
+    pourFullTarget: "Target jug is already full — can't pour",
+    pourEmptySource: 'Nothing to pour — source jug is empty',
+    winMessage: (n, w) => `🎉 Target reached in ${n} ${w}!`,
+    winSub: (n, w) => `Solved in ${n} ${w}!`,
+    alreadyAtTarget: 'Target already reached!',
+    hintFill: cap => `Fill jug %J% (${cap} L)`,
+    hintEmpty: 'Empty jug %J%',
+    hintPour: 'Pour from jug %F% into jug %T%',
+    hintRemaining: (n, w) => ` (${n} ${w} to go)`,
+    moveWord: n => n === 1 ? 'move' : 'moves',
+    instructions: [
+      '1× click — select a jug',
+      '2× on empty — fill it up',
+      '2× on full — empty it out',
+      '2× click → another — pour between jugs'
+    ]
+  },
+  uk: {
+    title: 'Задача про <span>глечики</span>',
+    subtitle: '// ЗАДАЧА ПРО ГЛЕЧИКИ',
+    labelTarget: 'Ціль',
+    labelMoves: 'Ходів',
+    litersShort: 'л',
+    btnReset: '↺ Почати заново',
+    btnHint: '💡 Підказка',
+    winTitle: 'Завдання виконано!',
+    promptDefault: 'Оберіть глечик для дії',
+    selectEmpty: i => `Глечик ${i} порожній — ще раз клікніть щоб наповнити`,
+    selectFull: i => `Глечик ${i} повний — ще раз клікніть щоб вилити`,
+    selectPartial: (i, amt, full) => `Глечик ${i} вибрано (${amt}/${full} л) — оберіть інший для переливання`,
+    needEmptyOrFull: 'Для наповнення/вилиття глечик має бути порожнім або повним',
+    pourFullTarget: 'Глечик вже повний — переливання неможливе',
+    pourEmptySource: 'Нічого переливати — глечик порожній',
+    winMessage: (n, w) => `🎉 Ціль досягнута за ${n} ${w}!`,
+    winSub: (n, w) => `Досягнуто за ${n} ${w}!`,
+    alreadyAtTarget: 'Ціль вже досягнута!',
+    hintFill: cap => `Наповніть глечик %J% (${cap} л)`,
+    hintEmpty: 'Вилийте глечик %J%',
+    hintPour: 'Перелийте з глечика %F% у глечик %T%',
+    hintRemaining: (n, w) => ` (до мети ще ${n} ${w})`,
+    moveWord: n => {
+      if (n % 10 === 1 && n % 100 !== 11) return 'хід';
+      if ([2,3,4].includes(n % 10) && ![12,13,14].includes(n % 100)) return 'ходи';
+      return 'ходів';
+    },
+    instructions: [
+      '1× клік — вибрати глечик',
+      '2× на порожній — наповнити',
+      '2× на повний — вилити',
+      '2× клік → інший — перелити'
+    ]
+  }
+};
+
+let currentLang = 'uk';
+let currentTheme = 'light';
+
+/* ---------- Tasks ---------- */
+const TASKS = {
+  task1: {
+    label: { en: '5L + 3L → 4L', uk: '5л + 3л → 4л' },
+    capacities: [5, 3],
+    target: 4,
+    initialFull: [0],
+  },
+  task2: {
+    label: { en: '10L + 7L → 4L', uk: '10л + 7л → 4л' },
+    capacities: [10, 7],
+    target: 4,
+    initialFull: [0],
+  },
+  task3: {
+    label: { en: '8L + 5L + 3L → 4L', uk: '8л + 5л + 3л → 4л' },
+    capacities: [8, 5, 3],
+    target: 4,
+    initialFull: [0],
+  }
+};
+
+function bfsSolve(capacities, target, startAmounts) {
+  const key = a => a.join(',');
+  const start = [...startAmounts];
+  const queue = [[start, []]];
+  const visited = new Set([key(start)]);
+
+  while (queue.length) {
+    const [state, path] = queue.shift();
+    if (state.includes(target)) return path;
+
+    const n = capacities.length;
+    const next = [];
+
+    for (let i = 0; i < n; i++) {
+      if (state[i] < capacities[i]) {
+        const ns = [...state]; ns[i] = capacities[i];
+        next.push([ns, { type: 'fill', jug: i }]);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (state[i] > 0) {
+        const ns = [...state]; ns[i] = 0;
+        next.push([ns, { type: 'empty', jug: i }]);
+      }
+    }
+    for (let from = 0; from < n; from++) {
+      for (let to = 0; to < n; to++) {
+        if (from !== to && state[from] > 0 && state[to] < capacities[to]) {
+          const ns = [...state];
+          const amt = Math.min(ns[from], capacities[to] - ns[to]);
+          ns[from] -= amt; ns[to] += amt;
+          next.push([ns, { type: 'pour', from, to }]);
+        }
+      }
+    }
+
+    for (const [ns, action] of next) {
+      const k = key(ns);
+      if (!visited.has(k)) {
+        visited.add(k);
+        queue.push([ns, [...path, action]]);
+      }
+    }
+  }
+  return null;
+}
+
+let currentTask = 'task1';
+let jugCapacities, jugAmounts, targetAmount;
+let moves = 0;
+let selectedJugIndex = null;
+let gameWon = false;
+
+const MAX_JUG_H = 160;
+
+const $target = document.getElementById('target-value');
+const $moves  = document.getElementById('moves-count');
+const $msg    = document.getElementById('message');
+const $jugs   = document.getElementById('jugs-container');
+const $winOverlay = document.getElementById('win-overlay');
+const $winSub     = document.getElementById('win-sub');
+
+function t() { return I18N[currentLang]; }
+
+function buildLangSwitch() {
+  const el = document.getElementById('lang-switch');
+  el.innerHTML = '';
+  [['en', 'EN'], ['uk', 'UK']].forEach(([code, label]) => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn' + (code === currentLang ? ' active' : '');
+    btn.textContent = label;
+    btn.onclick = () => setLang(code);
+    el.appendChild(btn);
+  });
+}
+
+function buildThemeSwitch() {
+  const el = document.getElementById('theme-switch');
+  el.innerHTML = '';
+  [['light', '☀'], ['dark', '☾']].forEach(([code, label]) => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn' + (code === currentTheme ? ' active' : '');
+    btn.textContent = label;
+    btn.onclick = () => setTheme(code);
+    el.appendChild(btn);
+  });
+}
+
+function setTheme(code) {
+  if (code === currentTheme) return;
+  currentTheme = code;
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  buildThemeSwitch();
+}
+
+function buildTaskBar() {
+  const taskBar = document.getElementById('task-bar');
+  taskBar.innerHTML = '';
+  Object.entries(TASKS).forEach(([id, tsk]) => {
+    const btn = document.createElement('button');
+    btn.className = 'task-btn' + (id === currentTask ? ' active' : '');
+    btn.id = id + '-btn';
+    btn.textContent = tsk.label[currentLang];
+    btn.onclick = () => selectTask(id);
+    taskBar.appendChild(btn);
+  });
+}
+
+function applyStaticText() {
+  const tr = t();
+  document.documentElement.lang = currentLang;
+  document.title = tr.subtitle.replace('// ', '');
+  document.getElementById('title-text').innerHTML = tr.title;
+  document.getElementById('subtitle-text').textContent = tr.subtitle;
+  document.getElementById('label-target').textContent = tr.labelTarget;
+  document.getElementById('label-moves').textContent = tr.labelMoves;
+  document.getElementById('btn-reset').textContent = tr.btnReset;
+  document.getElementById('btn-hint').textContent = tr.btnHint;
+  document.getElementById('win-title').textContent = tr.winTitle;
+
+  const instr = document.getElementById('instructions');
+  instr.innerHTML = '';
+  tr.instructions.forEach(line => {
+    const parts = line.split(/(1×|2×)/);
+    const span = document.createElement('span');
+    parts.forEach(p => {
+      if (p === '1×' || p === '2×') {
+        const k = document.createElement('span');
+        k.className = 'key';
+        k.textContent = p;
+        span.appendChild(k);
+      } else if (p.trim()) {
+        span.appendChild(document.createTextNode(p.trim()));
+      }
+    });
+    instr.appendChild(span);
+  });
+
+  $target.textContent = targetAmount !== undefined ? `${targetAmount} ${tr.litersShort}` : '—';
+  buildTaskBar();
+}
+
+function setLang(code) {
+  if (code === currentLang) return;
+  currentLang = code;
+  buildLangSwitch();
+  applyStaticText();
+  renderJugs();
+  if (gameWon) {
+    checkWin();
+  } else {
+    setMessage('', '');
+  }
+}
+
+function initGame() {
+  const tsk = TASKS[currentTask];
+  jugCapacities = [...tsk.capacities];
+  targetAmount  = tsk.target;
+  jugAmounts    = new Array(jugCapacities.length).fill(0);
+  gameWon = false;
+  moves   = 0;
+  selectedJugIndex = null;
+
+  (tsk.initialFull || []).forEach(i => { jugAmounts[i] = jugCapacities[i]; });
+
+  $target.textContent = `${targetAmount} ${t().litersShort}`;
+  $moves.textContent  = 0;
+  $winOverlay.classList.remove('show');
+  setMessage('', '');
+  renderJugs();
+}
+
+function renderJugs() {
+  $jugs.innerHTML = '';
+  const maxCap = Math.max(...jugCapacities);
+  const tr = t();
+
+  jugCapacities.forEach((cap, i) => {
+    const jugH = Math.round((cap / maxCap) * MAX_JUG_H);
+
+    const col = document.createElement('div');
+    col.className = 'jug-col';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'jug-wrap';
+    wrap.id = `wrap${i}`;
+    wrap.dataset.index = i;
+    wrap.onclick = () => handleJugClick(i);
+    if (selectedJugIndex === i) wrap.classList.add('selected');
+
+    const body = document.createElement('div');
+    body.className = 'jug-body';
+    body.style.height = jugH + 'px';
+    body.id = `jug${i}`;
+
+    for (let l = 1; l < cap; l++) {
+      const tick = document.createElement('div');
+      tick.className = 'tick-mark';
+      tick.style.bottom = `${(l / cap) * 100}%`;
+      tick.style.width  = l % 2 === 0 ? '12px' : '7px';
+      body.appendChild(tick);
+    }
+
+    const handleSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    handleSvg.setAttribute('width', '14');
+    handleSvg.setAttribute('height', Math.round(jugH * 0.45) + 'px');
+    handleSvg.setAttribute('viewBox', `0 0 14 ${Math.round(jugH * 0.45)}`);
+    handleSvg.style.cssText = 'position:absolute;right:-12px;top:25%;pointer-events:none;';
+    const handlePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const hh = Math.round(jugH * 0.45);
+    handlePath.setAttribute('d', `M2,2 Q14,${hh/2} 2,${hh-2}`);
+    handlePath.setAttribute('fill', 'none');
+    handlePath.setAttribute('stroke', selectedJugIndex === i ? 'var(--accent)' : '#cfc6b4');
+    handlePath.setAttribute('stroke-width', '2');
+    handlePath.setAttribute('stroke-linecap', 'round');
+    handlePath.id = `handle${i}`;
+    handleSvg.appendChild(handlePath);
+
+    const water = document.createElement('div');
+    water.className = 'water-fill';
+    water.id = `water${i}`;
+    water.style.height = `${(jugAmounts[i] / cap) * 100}%`;
+
+    body.appendChild(water);
+    wrap.appendChild(body);
+    wrap.appendChild(handleSvg);
+
+    const label = document.createElement('div');
+    label.className = 'jug-label';
+    label.innerHTML = `<span class="cur" id="cur${i}">${jugAmounts[i]}</span><span class="cap">${cap} ${tr.litersShort}</span>`;
+
+    col.appendChild(wrap);
+    col.appendChild(label);
+    $jugs.appendChild(col);
+  });
+}
+
+function handleJugClick(idx) {
+  if (gameWon) return;
+  const tr = t();
+
+  if (selectedJugIndex === null) {
+    selectedJugIndex = idx;
+    setSelected(idx);
+    const amt = jugAmounts[idx], full = jugCapacities[idx];
+    if (amt === 0)
+      setMessage(tr.selectEmpty(idx + 1), 'info');
+    else if (amt === full)
+      setMessage(tr.selectFull(idx + 1), 'info');
+    else
+      setMessage(tr.selectPartial(idx + 1, amt, full), 'info');
+
+  } else if (selectedJugIndex === idx) {
+    const amt = jugAmounts[idx], full = jugCapacities[idx];
+    if (amt === full) {
+      doEmpty(idx);
+    } else if (amt === 0) {
+      doFill(idx);
+    } else {
+      clearSelection();
+      setMessage(tr.needEmptyOrFull, 'error');
+    }
+
+  } else {
+    doTransfer(selectedJugIndex, idx);
+  }
+}
+
+function setSelected(idx) {
+  clearAllSelectionVisuals();
+  document.getElementById(`wrap${idx}`).classList.add('selected');
+  const handle = document.getElementById(`handle${idx}`);
+  if (handle) handle.setAttribute('stroke', 'var(--accent)');
+}
+
+function clearAllSelectionVisuals() {
+  jugCapacities.forEach((_, i) => {
+    document.getElementById(`wrap${i}`)?.classList.remove('selected');
+    const h = document.getElementById(`handle${i}`);
+    if (h) h.setAttribute('stroke', '#cfc6b4');
+  });
+}
+
+function clearSelection() {
+  clearAllSelectionVisuals();
+  selectedJugIndex = null;
+}
+
+function updateUI() {
+  jugCapacities.forEach((cap, i) => {
+    const w = document.getElementById(`water${i}`);
+    if (w) w.style.height = `${(jugAmounts[i] / cap) * 100}%`;
+    const c = document.getElementById(`cur${i}`);
+    if (c) c.textContent = jugAmounts[i];
+  });
+  $moves.textContent = moves;
+}
+
+function doFill(i) {
+  jugAmounts[i] = jugCapacities[i];
+  moves++;
+  clearSelection();
+  updateUI();
+  if (!checkWin()) setMessage('', '');
+}
+
+function doEmpty(i) {
+  jugAmounts[i] = 0;
+  moves++;
+  clearSelection();
+  updateUI();
+  if (!checkWin()) setMessage('', '');
+}
+
+function doTransfer(from, to) {
+  const tr = t();
+  const space = jugCapacities[to] - jugAmounts[to];
+  const amt   = Math.min(jugAmounts[from], space);
+
+  if (amt <= 0) {
+    clearSelection();
+    setMessage(
+      jugAmounts[to] === jugCapacities[to] ? tr.pourFullTarget : tr.pourEmptySource,
+      'error'
+    );
+    return;
+  }
+
+  jugAmounts[from] -= amt;
+  jugAmounts[to]   += amt;
+  moves++;
+  clearSelection();
+  updateUI();
+  if (!checkWin()) setMessage('', '');
+}
+
+function checkWin() {
+  const tr = t();
+  if (jugAmounts.includes(targetAmount)) {
+    gameWon = true;
+    clearSelection();
+    const w = tr.moveWord(moves);
+    $winSub.textContent = tr.winSub(moves, w);
+    $winOverlay.classList.add('show');
+    setMessage(tr.winMessage(moves, w), 'success');
+    return true;
+  }
+  return false;
+}
+
+function setMessage(text, type) {
+  const tr = t();
+  $msg.textContent = text || tr.promptDefault;
+  $msg.className = 'hint-box' + (type ? ' ' + type : '');
+}
+
+function showHint() {
+  if (gameWon) return;
+  const tr = t();
+  const path = bfsSolve(jugCapacities, targetAmount, jugAmounts);
+  if (!path || path.length === 0) {
+    setMessage(tr.alreadyAtTarget, 'success');
+    return;
+  }
+  const step = path[0];
+  let hint = '';
+  if (step.type === 'fill')  hint = tr.hintFill(jugCapacities[step.jug]).replace('%J%', step.jug + 1);
+  if (step.type === 'empty') hint = tr.hintEmpty.replace('%J%', step.jug + 1);
+  if (step.type === 'pour')  hint = tr.hintPour.replace('%F%', step.from + 1).replace('%T%', step.to + 1);
+  hint += tr.hintRemaining(path.length, tr.moveWord(path.length));
+  setMessage('💡 ' + hint, 'info');
+}
+
+function selectTask(id) {
+  currentTask = id;
+  initGame();
+  buildTaskBar();
+}
+
+function resetGame() { initGame(); }
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  buildThemeSwitch();
+  buildLangSwitch();
+  applyStaticText();
+  selectTask('task1');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Master</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e12;
+    --surface: #17171f;
+    --surface2: #1e1e28;
+    --border: rgba(255,255,255,0.07);
+    --border-ui: rgba(255,255,255,0.12);
+    --border-muted: rgba(255,255,255,0.15);
+    --border-hover: rgba(255,255,255,0.3);
+    --border-dashed: rgba(255,255,255,0.12);
+    --border-pal: rgba(255,255,255,0.2);
+    --text: #f0eee8;
+    --muted: #7a7890;
+    --c0: #E24B4A;
+    --c1: #378ADD;
+    --c2: #1D9E75;
+    --c3: #EF9F27;
+    --c4: #7F77DD;
+    --c5: #d8d6d0;
+    --c5-border: rgba(120,120,130,0.5);
+    --shine: rgba(255,255,255,0.25);
+    --c5-shine: rgba(255,255,255,0.6);
+    --bull: #1D9E75;
+    --cow: #EF9F27;
+    --bull-text: #3dcfa0;
+    --cow-text: #ffbe5c;
+    --btn-bg: #f0eee8;
+    --btn-text: #0e0e12;
+    --radius: 14px;
+    --ball: 44px;
+  }
+
+  :root.light {
+    --bg: #f2f0ea;
+    --surface: #ffffff;
+    --surface2: #e8e6e0;
+    --border: rgba(0,0,0,0.07);
+    --border-ui: rgba(0,0,0,0.12);
+    --border-muted: rgba(0,0,0,0.18);
+    --border-hover: rgba(0,0,0,0.4);
+    --border-dashed: rgba(0,0,0,0.14);
+    --border-pal: rgba(0,0,0,0.15);
+    --text: #18181f;
+    --muted: #8a88a0;
+    --c5: #bebcb6;
+    --c5-border: rgba(80,80,95,0.45);
+    --shine: rgba(255,255,255,0.4);
+    --c5-shine: rgba(255,255,255,0.7);
+    --bull: #148a60;
+    --cow: #c47e08;
+    --bull-text: #148a60;
+    --cow-text: #b07010;
+    --btn-bg: #18181f;
+    --btn-text: #f2f0ea;
+  }
+
+  * { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+  .ball, .input-ball, .pal-ball { transition: transform 0.12s, opacity 0.15s, background-color 0.25s, border-color 0.25s !important; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 34px;
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    flex: 1;
+    text-align: center;
+  }
+
+  .header-left, .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn-icon {
+    background: transparent;
+    border: 1px solid var(--border-muted);
+    color: var(--muted);
+    border-radius: 10px;
+    width: 36px; height: 36px;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-icon:hover { color: var(--text); border-color: var(--border-hover); }
+  .btn-icon:active { transform: scale(0.93); }
+
+  .btn-lang {
+    width: auto;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-restart {
+    background: transparent;
+    border: 1px solid var(--border-muted);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-restart:hover { color: var(--text); border-color: var(--border-hover); }
+  .btn-restart:active { transform: scale(0.97); }
+
+  .subtitle-row {
+    display: flex; align-items: center;
+    justify-content: center; gap: 8px; flex-wrap: wrap;
+  }
+  .subtitle { font-size: 14px; color: var(--muted); font-weight: 300; }
+
+  .mode-badge {
+    font-size: 11px; font-weight: 500;
+    padding: 3px 9px; border-radius: 99px; letter-spacing: 0.04em;
+  }
+  .mode-badge.two-color  { background: rgba(127,119,221,0.15); color: #9490e0; border: 1px solid rgba(127,119,221,0.35); }
+  .mode-badge.super-easy { background: rgba(55,138,221,0.15);  color: #4e9de0; border: 1px solid rgba(55,138,221,0.35); }
+  .mode-badge.easy       { background: rgba(29,158,117,0.15);  color: #1D9E75; border: 1px solid rgba(29,158,117,0.35); }
+  .mode-badge.hard       { background: rgba(226,75,74,0.15);   color: #d45554; border: 1px solid rgba(226,75,74,0.35); }
+
+  .app { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+
+  .diff-selector {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .diff-label {
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;
+  }
+  .diff-options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .diff-btn {
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    padding: 10px 6px 8px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .diff-btn .diff-name { display: block; margin-bottom: 3px; font-size: 13px; }
+  .diff-btn .diff-desc { display: block; font-size: 10px; font-weight: 300; color: var(--muted); line-height: 1.4; }
+  .diff-btn:hover { border-color: var(--border-muted); color: var(--text); }
+
+  .diff-btn.active-diff.two-color  { border-color: #7F77DD; color: #9490e0; background: rgba(127,119,221,0.1); }
+  .diff-btn.active-diff.two-color .diff-desc  { color: rgba(148,144,224,0.65); }
+  .diff-btn.active-diff.super-easy { border-color: #378ADD; color: #4e9de0; background: rgba(55,138,221,0.1); }
+  .diff-btn.active-diff.super-easy .diff-desc { color: rgba(78,157,224,0.65); }
+  .diff-btn.active-diff.easy { border-color: #1D9E75; color: #1D9E75; background: rgba(29,158,117,0.1); }
+  .diff-btn.active-diff.easy .diff-desc { color: rgba(29,158,117,0.65); }
+  .diff-btn.active-diff.hard { border-color: #E24B4A; color: #d45554; background: rgba(226,75,74,0.1); }
+  .diff-btn.active-diff.hard .diff-desc { color: rgba(212,85,84,0.65); }
+
+  .legend {
+    display: flex; gap: 20px; justify-content: center;
+    font-size: 13px; color: var(--muted); flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+  .history-area { display: flex; flex-direction: column; gap: 8px; }
+
+  .row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    animation: rowIn 0.25s ease;
+  }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .row-num {
+    font-size: 12px; color: var(--muted);
+    min-width: 18px; text-align: right;
+    font-weight: 300; padding-top: 13px;
+  }
+
+  .balls { display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
+
+  .ball {
+    width: var(--ball); height: var(--ball);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15);
+    position: relative; flex-shrink: 0;
+  }
+  .ball::after {
+    content: '';
+    position: absolute;
+    top: 22%; left: 22%; width: 28%; height: 20%;
+    background: var(--shine);
+    border-radius: 50%; transform: rotate(-30deg);
+  }
+  .ball.empty { background: var(--surface2); border: 2px dashed var(--border-dashed); }
+  .ball.empty::after { display: none; }
+
+  .ball[data-color="0"] { background: var(--c0); border-color: rgba(255,255,255,0.15); }
+  .ball[data-color="1"] { background: var(--c1); border-color: rgba(255,255,255,0.15); }
+  .ball[data-color="2"] { background: var(--c2); border-color: rgba(255,255,255,0.15); }
+  .ball[data-color="3"] { background: var(--c3); border-color: rgba(255,255,255,0.15); }
+  .ball[data-color="4"] { background: var(--c4); border-color: rgba(255,255,255,0.15); }
+  .ball[data-color="5"] { background: var(--c5); border: 2px solid var(--c5-border); }
+  .ball[data-color="5"]::after { background: var(--c5-shine); }
+
+  .hints-wrap { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+  .hints-dots {
+    display: grid;
+    grid-template-columns: repeat(4, 20px);
+    gap: 4px;
+  }
+
+  .hint-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+  .hint-dot.bull { background: var(--bull); border-color: var(--bull); }
+  .hint-dot.cow  { background: var(--cow);  border-color: var(--cow); }
+
+  .hint-lines { display: flex; flex-direction: column; gap: 3px; }
+  .hint-line { font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--muted); }
+  .hl-bull { color: var(--bull-text); }
+  .hl-cow  { color: var(--cow-text); }
+  .hl-none { color: var(--muted); font-style: italic; }
+  .hl-sub  { font-size: 11px; color: var(--muted); font-weight: 300; font-style: italic; }
+
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border-ui);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+  }
+  .input-label {
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;
+  }
+  .input-balls { display: flex; gap: 8px; margin-bottom: 14px; }
+
+  .input-ball {
+    width: var(--ball); height: var(--ball);
+    border-radius: 50%;
+    border: 2px dashed var(--border-pal);
+    background: var(--surface2);
+    cursor: pointer;
+    position: relative; flex-shrink: 0;
+  }
+  .input-ball::after {
+    content: '';
+    position: absolute;
+    top: 22%; left: 22%; width: 28%; height: 20%;
+    background: var(--shine);
+    border-radius: 50%; transform: rotate(-30deg);
+  }
+  .input-ball.empty-ball::after { display: none; }
+  .input-ball.selected-slot { border: 2px solid var(--text) !important; transform: scale(1.1); }
+
+  .input-ball[data-color="0"] { background: var(--c0); border: 2px solid rgba(255,255,255,0.2); }
+  .input-ball[data-color="1"] { background: var(--c1); border: 2px solid rgba(255,255,255,0.2); }
+  .input-ball[data-color="2"] { background: var(--c2); border: 2px solid rgba(255,255,255,0.2); }
+  .input-ball[data-color="3"] { background: var(--c3); border: 2px solid rgba(255,255,255,0.2); }
+  .input-ball[data-color="4"] { background: var(--c4); border: 2px solid rgba(255,255,255,0.2); }
+  .input-ball[data-color="5"] { background: var(--c5); border: 2px solid var(--c5-border); }
+  .input-ball[data-color="5"]::after { background: var(--c5-shine); }
+
+  .palette { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .pal-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+  .pal-ball {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    position: relative; flex-shrink: 0;
+  }
+  .pal-ball::after {
+    content: '';
+    position: absolute;
+    top: 22%; left: 22%; width: 28%; height: 20%;
+    background: var(--shine);
+    border-radius: 50%; transform: rotate(-30deg);
+  }
+  .pal-ball:hover { transform: scale(1.12); }
+  .pal-ball.used-color { opacity: 0.2; cursor: not-allowed; }
+  .pal-ball.used-color:hover { transform: none; }
+
+  .pal-ball[data-color="0"] { background: var(--c0); }
+  .pal-ball[data-color="1"] { background: var(--c1); }
+  .pal-ball[data-color="2"] { background: var(--c2); }
+  .pal-ball[data-color="3"] { background: var(--c3); }
+  .pal-ball[data-color="4"] { background: var(--c4); }
+  .pal-ball[data-color="5"] { background: var(--c5); border: 2px solid var(--c5-border); }
+  .pal-ball[data-color="5"]::after { background: var(--c5-shine); }
+
+  .pal-label { font-size: 10px; color: var(--muted); font-weight: 300; white-space: nowrap; }
+
+  .actions { display: flex; gap: 8px; }
+
+  .btn {
+    flex: 1; padding: 11px 0; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--border-ui);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--btn-bg); color: var(--btn-text); border-color: transparent; }
+  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-clear { background: transparent; color: var(--muted); }
+  .btn-clear:hover { color: var(--text); border-color: var(--border-muted); }
+
+  .result-card {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 24px; text-align: center; border: 1px solid var(--border);
+  }
+  .result-card.win  { border-color: var(--bull); }
+  .result-card.lose { border-color: var(--border-ui); }
+  .result-title { font-family: 'DM Serif Display', serif; font-size: 28px; font-weight: 400; margin-bottom: 6px; color: var(--text); }
+  .result-sub   { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  .secret-reveal { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .btn-new {
+    background: var(--btn-bg); color: var(--btn-text);
+    border: none; padding: 12px 32px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer;
+  }
+
+  .stats-bar { display: flex; gap: 12px; justify-content: center; }
+  .stat { background: var(--surface2); border-radius: 10px; padding: 10px 18px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 500; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 2px; }
+
+  .empty-state { text-align: center; padding: 20px 0 10px; color: var(--muted); font-size: 14px; font-weight: 300; }
+
+  /* theme icon */
+  .icon-moon, .icon-sun { display: none; }
+  :root:not(.light) .icon-moon { display: block; }
+  :root.light .icon-sun { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-left">
+      <button class="btn-icon" onclick="toggleTheme()" id="theme-btn">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+      <button class="btn-icon btn-lang" onclick="toggleLang()" id="lang-btn"></button>
+    </div>
+    <h1 id="title-text"></h1>
+    <div class="header-controls">
+      <button class="btn-restart" onclick="restartGame()" id="restart-btn"></button>
+    </div>
+  </div>
+  <div class="subtitle-row">
+    <p class="subtitle" id="subtitle-text"></p>
+    <span class="mode-badge" id="mode-badge"></span>
+  </div>
+</header>
+
+<div class="app">
+
+  <div class="diff-selector">
+    <div class="diff-label" id="diff-label-text"></div>
+    <div class="diff-options">
+      <button class="diff-btn two-color" id="diff-two-color" onclick="setDiff('two-color')">
+        <span class="diff-name"></span>
+        <span class="diff-desc"></span>
+      </button>
+      <button class="diff-btn super-easy" id="diff-super-easy" onclick="setDiff('super-easy')">
+        <span class="diff-name"></span>
+        <span class="diff-desc"></span>
+      </button>
+      <button class="diff-btn easy" id="diff-easy" onclick="setDiff('easy')">
+        <span class="diff-name"></span>
+        <span class="diff-desc"></span>
+      </button>
+      <button class="diff-btn hard" id="diff-hard" onclick="setDiff('hard')">
+        <span class="diff-name"></span>
+        <span class="diff-desc"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--bull)"></div>
+      <span id="legend-bull-text"></span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--cow)"></div>
+      <span id="legend-cow-text"></span>
+    </div>
+  </div>
+
+  <div id="stats-bar" class="stats-bar" style="display:none">
+    <div class="stat"><div class="stat-val" id="stat-attempts">0</div><div class="stat-lbl" id="stat-attempts-lbl"></div></div>
+    <div class="stat"><div class="stat-val" id="stat-bulls">0</div><div class="stat-lbl" id="stat-bulls-lbl"></div></div>
+    <div class="stat"><div class="stat-val" id="stat-cows">0</div><div class="stat-lbl" id="stat-cows-lbl"></div></div>
+  </div>
+
+  <div class="history-area" id="history">
+    <div class="empty-state" id="empty-hint"></div>
+  </div>
+
+  <div id="result-card" class="result-card" style="display:none">
+    <div class="result-title" id="result-title"></div>
+    <div class="result-sub"   id="result-sub"></div>
+    <div class="secret-reveal" id="secret-reveal"></div>
+    <button class="btn-new" onclick="newGame()" id="new-game-btn"></button>
+  </div>
+
+  <div class="input-card" id="input-card">
+    <div class="input-label" id="input-label-text"></div>
+    <div class="input-balls" id="input-balls"></div>
+    <div class="palette"     id="palette"></div>
+    <div class="actions">
+      <button class="btn btn-clear"   onclick="clearGuess()" id="clear-btn"></button>
+      <button class="btn btn-primary" id="btn-check" onclick="checkGuess()" disabled></button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ============== I18N ============== */
+  const I18N = {
+    en: {
+      title: 'Color Master',
+      restart: '↺ Restart',
+      diffLabel: 'Difficulty',
+      legendBull: 'Bull — correct color and position',
+      legendCow: 'Cow — color is correct, position is wrong',
+      clear: 'Clear',
+      check: 'Check',
+      inputLabel: 'Your guess',
+      newGame: 'New game',
+      placeholderHint: 'Pick colors and press "Check"',
+      statAttempts: 'attempts',
+      statBulls: 'bulls',
+      statCows: 'cows',
+      won: 'Solved!',
+      lost: "Time's up",
+      lostSub: "No luck. Here's the answer:",
+      noMatch: 'No match — none of these colors are in the secret',
+      langName: 'EN',
+      colorNames: ['Red','Blue','Green','Yellow','Purple','White'],
+      configs: {
+        'two-color':  { name: '2 Colors', desc: '4 balls · 2 colors · 15 attempts · full explanations', label: '2 Colors', sub: 'Guess 4 balls using only 2 colors in 15 attempts' },
+        'super-easy': { name: 'Easy',     desc: '3 balls · 6 colors · 15 attempts · full explanations', label: 'Easy',     sub: 'Guess 3 unique balls in 15 attempts' },
+        'easy':       { name: 'Medium',   desc: '4 balls · 6 colors · 12 attempts · short hints',       label: 'Medium',   sub: 'Guess 4 unique balls in 12 attempts' },
+        'hard':       { name: 'Hard',     desc: '4 balls · colors repeat · 10 attempts · dots only',    label: 'Hard',     sub: 'Guess 4 balls in 10 attempts (colors may repeat)' }
+      },
+      wonSub: (n) => `Solved in ${n} ${n===1?'attempt':'attempts'}!`,
+      bullLine: (n) => `${n} ${n===1?'bull':'bulls'} — color and position both correct`,
+      cowLine: (n) => `${n} ${n===1?'cow':'cows'} — color is in the secret, but in the wrong spot`,
+      remaining: (n) => `${n} more ${n===1?'position':'positions'} left to find`,
+      otherColorsNotIn: 'The other colors in this guess are not in the secret',
+      allFound: 'All colors found — now find the right positions!'
+    },
+    uk: {
+      title: 'Майстер Кольорів',
+      restart: '↺ Заново',
+      diffLabel: 'Складність',
+      legendBull: 'Бик — правильний колір і позиція',
+      legendCow: 'Корова — колір є, позиція ні',
+      clear: 'Очистити',
+      check: 'Перевірити',
+      inputLabel: 'Твоя спроба',
+      newGame: 'Нова гра',
+      placeholderHint: 'Обери кольори та натисни «Перевірити»',
+      statAttempts: 'спроб',
+      statBulls: 'бики',
+      statCows: 'корови',
+      won: 'Вгадано!',
+      lost: 'Час вийшов',
+      lostSub: 'Не вийшло. Ось правильна відповідь:',
+      noMatch: 'Жодного збігу — жоден з цих кольорів не у загадці',
+      langName: 'УК',
+      colorNames: ['Червоний','Синій','Зелений','Жовтий','Фіолетовий','Білий'],
+      configs: {
+        'two-color':  { name: 'Два кольори', desc: '4 кульки · 2 кольори · 15 спроб · повні пояснення', label: 'Два кольори', sub: 'Вгадай 4 кульки лише з 2 кольорів за 15 спроб' },
+        'super-easy': { name: 'Легкий',      desc: '3 кульки · 6 кольорів · 15 спроб · повні пояснення', label: 'Легкий',      sub: 'Вгадай 3 унікальних кульки за 15 спроб' },
+        'easy':       { name: 'Середній',    desc: '4 кульки · 6 кольорів · 12 спроб · лаконічні підказки', label: 'Середній', sub: 'Вгадай 4 унікальних кульки за 12 спроб' },
+        'hard':       { name: 'Важкий',      desc: '4 кульки · повтори · 10 спроб · лише крапки', label: 'Важкий', sub: 'Вгадай 4 кульки за 10 спроб (кольори можуть повторюватись)' }
+      },
+      wonSub: (n) => `Правильно за ${n} ${n===1?'спробу':n<5?'спроби':'спроб'}!`,
+      bullLine: (n) => `${n===1?'1 бик':n<5?n+' бики':n+' биків'} — вгадано і колір, і місце`,
+      cowLine: (n) => `${n===1?'1 корова':n<5?n+' корови':n+' корів'} — колір є у загадці, але стоїть не на своєму місці`,
+      remaining: (n) => `Ще ${n} ${n===1?'позиція':n<5?'позиції':'позицій'} не вгадано`,
+      otherColorsNotIn: 'Інші кольори у цій спробі — не у загадці',
+      allFound: 'Усі кольори вгадано — залишилось знайти правильні місця!'
+    }
+  };
+
+  let lang = 'uk';
+  function t() { return I18N[lang]; }
+
+  function toggleLang() {
+    lang = (lang === 'en') ? 'uk' : 'en';
+    localStorage.setItem('mcLang', lang);
+    document.documentElement.lang = lang;
+    applyStaticText();
+    updateUI();
+    renderPalette();
+  }
+
+  function applyStaticText() {
+    const T = t();
+    document.title = T.title;
+    document.getElementById('title-text').textContent = T.title;
+    document.getElementById('restart-btn').textContent = T.restart;
+    document.getElementById('diff-label-text').textContent = T.diffLabel;
+    document.getElementById('legend-bull-text').textContent = T.legendBull;
+    document.getElementById('legend-cow-text').textContent = T.legendCow;
+    document.getElementById('clear-btn').textContent = T.clear;
+    document.getElementById('btn-check').textContent = T.check;
+    document.getElementById('input-label-text').textContent = T.inputLabel;
+    document.getElementById('new-game-btn').textContent = T.newGame;
+    document.getElementById('stat-attempts-lbl').textContent = T.statAttempts;
+    document.getElementById('stat-bulls-lbl').textContent = T.statBulls;
+    document.getElementById('stat-cows-lbl').textContent = T.statCows;
+    document.getElementById('lang-btn').textContent = T.langName;
+
+    const eh = document.getElementById('empty-hint');
+    if (eh) eh.textContent = T.placeholderHint;
+
+    Object.keys(T.configs).forEach(key => {
+      const btn = document.getElementById('diff-' + key);
+      btn.querySelector('.diff-name').textContent = T.configs[key].name;
+      btn.querySelector('.diff-desc').textContent = T.configs[key].desc;
+    });
+  }
+
+  /* ============== GAME ============== */
+  const CONFIG_BASE = {
+    'two-color':  { slots:4, max:15, unique:false, colorCount:2, hints:'full' },
+    'super-easy': { slots:3, max:15, unique:true,  colorCount:6, hints:'full' },
+    'easy':       { slots:4, max:12, unique:true,  colorCount:6, hints:'short' },
+    'hard':       { slots:4, max:10, unique:false, colorCount:6, hints:'dots' }
+  };
+
+  let diff = 'easy';
+  let secret = [], guess = [];
+  let selectedSlot = 0, attempts = 0, gameOver = false;
+  let activeColors = [0,1,2,3,4,5];
+
+  function c() { return CONFIG_BASE[diff]; }
+
+  function toggleTheme() {
+    const isLight = document.documentElement.classList.toggle('light');
+    localStorage.setItem('mcTheme', isLight ? 'light' : 'dark');
+  }
+
+  (function initTheme() {
+    const saved = localStorage.getItem('mcTheme');
+    const preferLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    if (saved === 'light' || (!saved && preferLight)) {
+      document.documentElement.classList.add('light');
+    }
+  })();
+
+  (function initLang() {
+    const saved = localStorage.getItem('mcLang');
+    if (saved === 'uk' || saved === 'en') lang = saved;
+    document.documentElement.lang = lang;
+  })();
+
+  function setDiff(d) { diff = d; newGame(); }
+
+  function updateUI() {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active-diff'));
+    document.getElementById('diff-' + diff).classList.add('active-diff');
+    document.getElementById('subtitle-text').textContent = t().configs[diff].sub;
+    const badge = document.getElementById('mode-badge');
+    badge.textContent = t().configs[diff].label;
+    badge.className = 'mode-badge ' + diff;
+  }
+
+  function restartGame() { newGame(); }
+
+  function newGame() {
+    applyStaticText();
+    updateUI();
+    const cfg = c();
+    if (cfg.colorCount === 2) {
+      const pool = [0,1,2,3,4,5];
+      activeColors = [];
+      for (let i=0;i<2;i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        activeColors.push(pool.splice(idx,1)[0]);
+      }
+    } else {
+      activeColors = [0,1,2,3,4,5];
+    }
+    secret = [];
+    if (cfg.unique) {
+      const pool = [...activeColors];
+      while (secret.length < cfg.slots) {
+        const i = Math.floor(Math.random() * pool.length);
+        secret.push(pool.splice(i,1)[0]);
+      }
+    } else {
+      while (secret.length < cfg.slots)
+        secret.push(activeColors[Math.floor(Math.random() * activeColors.length)]);
+    }
+    guess = Array(cfg.slots).fill(null);
+    selectedSlot = 0; attempts = 0; gameOver = false;
+    document.getElementById('history').innerHTML = `<div class="empty-state" id="empty-hint">${t().placeholderHint}</div>`;
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('input-card').style.display = 'block';
+    document.getElementById('stats-bar').style.display = 'none';
+    renderPalette(); renderInputBalls(); updateBtn();
+  }
+
+  function makeBall(col, size) {
+    const b = document.createElement('div');
+    b.className = 'ball';
+    if (size) { b.style.width = size; b.style.height = size; }
+    if (col !== null && col !== undefined) b.setAttribute('data-color', col);
+    else b.classList.add('empty');
+    return b;
+  }
+
+  function renderPalette() {
+    const pal = document.getElementById('palette');
+    pal.innerHTML = '';
+    const names = t().colorNames;
+    activeColors.forEach(col => {
+      const isUsed = c().unique && guess.includes(col);
+      const wrap = document.createElement('div');
+      wrap.className = 'pal-item';
+      const d = document.createElement('div');
+      d.className = 'pal-ball' + (isUsed ? ' used-color' : '');
+      d.setAttribute('data-color', col);
+      d.onclick = () => { if (!isUsed) pickColor(col); };
+      const lbl = document.createElement('div');
+      lbl.className = 'pal-label';
+      lbl.textContent = names[col];
+      wrap.appendChild(d); wrap.appendChild(lbl);
+      pal.appendChild(wrap);
+    });
+  }
+
+  function renderInputBalls() {
+    const con = document.getElementById('input-balls');
+    con.innerHTML = '';
+    for (let i = 0; i < c().slots; i++) {
+      const d = document.createElement('div');
+      d.className = 'input-ball' + (guess[i]===null ? ' empty-ball':'') + (i===selectedSlot ? ' selected-slot':'');
+      d.setAttribute('data-slot', i);
+      if (guess[i] !== null) d.setAttribute('data-color', guess[i]);
+      d.onclick = () => selectSlot(i);
+      con.appendChild(d);
+    }
+  }
+
+  function selectSlot(i) { selectedSlot = i; renderInputBalls(); }
+
+  function pickColor(col) {
+    if (c().unique && guess.includes(col)) return;
+    guess[selectedSlot] = col;
+    const nxt = guess.findIndex((v,i) => i > selectedSlot && v===null);
+    if (nxt !== -1) selectedSlot = nxt;
+    renderPalette(); renderInputBalls(); updateBtn();
+  }
+
+  function clearGuess() {
+    guess = Array(c().slots).fill(null);
+    selectedSlot = 0;
+    renderPalette(); renderInputBalls(); updateBtn();
+  }
+
+  function updateBtn() {
+    document.getElementById('btn-check').disabled = guess.some(v => v===null);
+  }
+
+  function checkGuess() {
+    if (gameOver) return;
+    const T = t();
+    const g = [...guess], s = [...secret], n = c().slots;
+    let bulls = 0, cows = 0;
+    const usedS = Array(n).fill(false), usedG = Array(n).fill(false);
+    for (let i=0;i<n;i++) {
+      if (g[i]===s[i]) { bulls++; usedS[i]=usedG[i]=true; }
+    }
+    for (let i=0;i<n;i++) {
+      if (usedG[i]) continue;
+      for (let j=0;j<n;j++) {
+        if (usedS[j]) continue;
+        if (g[i]===s[j]) { cows++; usedS[j]=usedG[i]=true; break; }
+      }
+    }
+    attempts++;
+
+    const eh = document.getElementById('empty-hint');
+    if (eh) eh.remove();
+
+    const hist = document.getElementById('history');
+    const row = document.createElement('div'); row.className = 'row';
+    const numEl = document.createElement('div'); numEl.className = 'row-num'; numEl.textContent = attempts;
+    const ballsEl = document.createElement('div'); ballsEl.className = 'balls';
+    g.forEach(col => ballsEl.appendChild(makeBall(col)));
+
+    const hw = document.createElement('div'); hw.className = 'hints-wrap';
+    const dotsEl = document.createElement('div'); dotsEl.className = 'hints-dots';
+    const tot = bulls + cows;
+    for (let i=0;i<n;i++) {
+      const dot = document.createElement('div');
+      dot.className = 'hint-dot' + (i<bulls?' bull':i<tot?' cow':'');
+      dotsEl.appendChild(dot);
+    }
+    hw.appendChild(dotsEl);
+
+    if (c().hints !== 'dots') {
+      const lines = document.createElement('div'); lines.className = 'hint-lines';
+
+      if (bulls === 0 && cows === 0) {
+        const ln = document.createElement('div'); ln.className = 'hint-line hl-none';
+        ln.textContent = T.noMatch;
+        lines.appendChild(ln);
+      } else {
+        if (bulls > 0) {
+          const ln = document.createElement('div'); ln.className = 'hint-line hl-bull';
+          ln.textContent = T.bullLine(bulls);
+          lines.appendChild(ln);
+          if (c().hints === 'full' && bulls < n) {
+            const sub = document.createElement('div'); sub.className = 'hint-line hl-sub';
+            sub.textContent = T.remaining(n - bulls);
+            lines.appendChild(sub);
+          }
+        }
+        if (cows > 0) {
+          const ln = document.createElement('div'); ln.className = 'hint-line hl-cow';
+          ln.textContent = T.cowLine(cows);
+          lines.appendChild(ln);
+        }
+        if (bulls > 0 && cows === 0 && bulls < n && c().hints === 'full') {
+          const sub = document.createElement('div'); sub.className = 'hint-line hl-sub';
+          sub.textContent = T.otherColorsNotIn;
+          lines.appendChild(sub);
+        }
+      }
+      if (c().hints === 'full' && bulls+cows === n && bulls < n) {
+        const sub = document.createElement('div'); sub.className = 'hint-line hl-sub';
+        sub.textContent = T.allFound;
+        lines.appendChild(sub);
+      }
+      hw.appendChild(lines);
+    }
+
+    row.appendChild(numEl); row.appendChild(ballsEl); row.appendChild(hw);
+    hist.insertBefore(row, hist.firstChild);
+
+    document.getElementById('stats-bar').style.display = 'flex';
+    document.getElementById('stat-attempts').textContent = attempts;
+    document.getElementById('stat-bulls').textContent = bulls;
+    document.getElementById('stat-cows').textContent = cows;
+
+    if (bulls === n) {
+      endGame(true);
+    } else if (attempts >= c().max) {
+      endGame(false);
+    } else {
+      guess = Array(c().slots).fill(null);
+      selectedSlot = 0;
+      renderPalette(); renderInputBalls(); updateBtn();
+    }
+  }
+
+  function endGame(win) {
+    gameOver = true;
+    const T = t();
+    document.getElementById('input-card').style.display = 'none';
+    const card = document.getElementById('result-card');
+    card.className = 'result-card ' + (win ? 'win' : 'lose');
+    card.style.display = 'block';
+    document.getElementById('result-title').textContent = win ? T.won : T.lost;
+    document.getElementById('result-sub').textContent = win ? T.wonSub(attempts) : T.lostSub;
+    const rev = document.getElementById('secret-reveal');
+    rev.innerHTML = '';
+    secret.forEach(col => rev.appendChild(makeBall(col,'48px')));
+  }
+
+  applyStaticText();
+  setDiff('easy');
+</script>
+</body>
+</html>

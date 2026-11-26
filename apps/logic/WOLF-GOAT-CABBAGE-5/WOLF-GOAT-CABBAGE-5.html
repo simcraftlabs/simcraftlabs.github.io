@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вовк, коза і капуста</title>
+<style>
+  :root {
+    --bg-page:       #f0f4f8;
+    --bg-card:       #ffffff;
+    --bg-bank:       #f7f9fc;
+    --bg-entity:     #ffffff;
+    --bg-boat:       #ffffff;
+    --bg-btn:        #ffffff;
+    --bg-btn-hover:  #f0f4f8;
+    --bg-primary:    #e3f2fd;
+    --bg-primary-hv: #bbdefb;
+    --border:        #e0e6ed;
+    --border-boat:   #bcd0e5;
+    --border-accent: #1565c0;
+    --text-primary:  #1a1a2e;
+    --text-body:     #333333;
+    --text-muted:    #888888;
+    --text-faint:    #aaaaaa;
+    --text-accent:   #1565c0;
+    --text-btn:      #333333;
+    --river-top:     #b3d9f7;
+    --river-bot:     #81c3f4;
+    --msg-ok-bg:     #e8f5e9; --msg-ok-cl:  #2e7d32; --msg-ok-br:  #a5d6a7;
+    --msg-fail-bg:   #ffebee; --msg-fail-cl: #c62828; --msg-fail-br: #ef9a9a;
+    --msg-win-bg:    #e3f2fd; --msg-win-cl:  #1565c0; --msg-win-br:  #90caf9;
+    --shadow: 0 4px 24px rgba(0,0,0,0.10);
+  }
+  [data-theme="dark"] {
+    --bg-page:       #0f1117;
+    --bg-card:       #1c1f2b;
+    --bg-bank:       #161923;
+    --bg-entity:     #1c1f2b;
+    --bg-boat:       #1c1f2b;
+    --bg-btn:        #1c1f2b;
+    --bg-btn-hover:  #252a38;
+    --bg-primary:    #1a2a40;
+    --bg-primary-hv: #1e3050;
+    --border:        #2e3347;
+    --border-boat:   #3a4560;
+    --border-accent: #5b9bd5;
+    --text-primary:  #e8eaf0;
+    --text-body:     #d0d3de;
+    --text-muted:    #6c7490;
+    --text-faint:    #4a5070;
+    --text-accent:   #5b9bd5;
+    --text-btn:      #d0d3de;
+    --river-top:     #1a3050;
+    --river-bot:     #0f1f38;
+    --msg-ok-bg:     #1a2e1c; --msg-ok-cl:  #66bb6a; --msg-ok-br:  #2e6030;
+    --msg-fail-bg:   #2e1a1a; --msg-fail-cl: #ef5350; --msg-fail-br: #6d2222;
+    --msg-win-bg:    #1a2a40; --msg-win-cl:  #64b5f6; --msg-win-br:  #1e4070;
+    --shadow: 0 4px 24px rgba(0,0,0,0.40);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg-page);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: background 0.25s;
+  }
+  .game-wrap {
+    background: var(--bg-card);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 28px 24px 24px;
+    max-width: 560px;
+    width: 100%;
+    transition: background 0.25s, box-shadow 0.25s;
+  }
+  .header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .header-side {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .header-side.left { visibility: hidden; }
+  .header-center { flex: 1; text-align: center; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+  .subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; text-align: center; }
+  .icon-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 34px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: var(--text-btn);
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { background: var(--bg-btn-hover); border-color: var(--border-boat); }
+  .theme-btn { width: 34px; }
+  .lang-btn { width: 50px; font-weight: 600; letter-spacing: 0.04em; }
+  .message {
+    text-align: center;
+    font-size: 14px; font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    border: 1px solid;
+    transition: background 0.2s, color 0.2s;
+  }
+  .message.ok   { background: var(--msg-ok-bg);   color: var(--msg-ok-cl);   border-color: var(--msg-ok-br); }
+  .message.fail { background: var(--msg-fail-bg); color: var(--msg-fail-cl); border-color: var(--msg-fail-br); }
+  .message.win  { background: var(--msg-win-bg);  color: var(--msg-win-cl);  border-color: var(--msg-win-br); }
+  .scene {
+    display: grid;
+    grid-template-columns: 1fr 72px 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+    align-items: stretch;
+  }
+  .bank {
+    background: var(--bg-bank);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 200px;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .bank-label {
+    font-size: 11px; color: var(--text-faint);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 10px; font-weight: 600;
+  }
+  .river-col { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .river-bg {
+    background: linear-gradient(180deg, var(--river-top) 0%, var(--river-bot) 100%);
+    border-radius: 8px; width: 100%; height: 100%; min-height: 200px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 8px 0; transition: background 0.25s;
+  }
+  .wave { font-size: 14px; opacity: 0.5; }
+  .boat {
+    width: 60px; background: var(--bg-boat);
+    border: 1.5px solid var(--border-boat);
+    border-radius: 10px; padding: 6px 4px;
+    cursor: pointer; text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+    min-height: 80px;
+  }
+  .boat:hover { background: var(--bg-primary); border-color: var(--border-accent); }
+  .boat-go-hint { font-size: 9px; color: var(--text-faint); margin-top: 4px; }
+  .entity {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-entity);
+    margin-bottom: 7px; cursor: pointer;
+    transition: all 0.13s; user-select: none;
+  }
+  .entity:hover    { border-color: var(--border-accent); background: var(--bg-primary); }
+  .entity.selected { border-color: var(--border-accent); background: var(--bg-primary); }
+  .entity.disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+  .entity-icon { font-size: 22px; line-height: 1; }
+  .entity-name { font-size: 13px; font-weight: 500; color: var(--text-body); }
+  .boat-entity { font-size: 22px; }
+  .boat-entity-name { font-size: 10px; color: var(--text-muted); }
+  .farmer-icon { font-size: 20px; margin-bottom: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+  .btn {
+    padding: 8px 18px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-btn);
+    font-size: 13px; cursor: pointer; font-family: inherit;
+    color: var(--text-btn); transition: background 0.13s, border-color 0.13s;
+  }
+  .btn:hover { background: var(--bg-btn-hover); }
+  .btn-primary { border-color: var(--border-accent); color: var(--text-accent); background: var(--bg-primary); }
+  .btn-primary:hover { background: var(--bg-primary-hv); }
+  .moves-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-faint); margin-bottom: 6px; }
+  .hint-text { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 10px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="game-wrap">
+
+  <div class="header-row">
+    <div class="header-side left">
+      <button class="icon-btn theme-btn">🌙</button>
+    </div>
+    <div class="header-center">
+      <h1 id="title">🐺 Wolf, Goat and Cabbage 🥦</h1>
+    </div>
+    <div class="header-side right">
+      <button class="icon-btn lang-btn" id="lang-btn" onclick="toggleLang()" title="Switch language">UA</button>
+      <button class="icon-btn theme-btn" id="theme-btn" onclick="toggleTheme()" title="Switch theme">🌙</button>
+    </div>
+  </div>
+
+  <p class="subtitle" id="subtitle">Get everyone across to the right bank safely</p>
+
+  <div class="moves-row">
+    <span id="moves-label">Moves: <strong id="moves">0</strong></span>
+    <span id="status-small"></span>
+  </div>
+
+  <div id="message" class="message ok">Get everyone across to the right bank!</div>
+
+  <div class="scene">
+    <div class="bank">
+      <div class="bank-label" id="left-bank-label">Left bank</div>
+      <div id="left-entities"></div>
+    </div>
+    <div class="river-col">
+      <div class="river-bg">
+        <div class="wave">〰</div>
+        <div class="boat" id="boat" onclick="crossRiver()">
+          <div class="farmer-icon">🧑‍🌾</div>
+          <div id="boat-content"></div>
+          <div class="boat-go-hint" id="boat-hint">→ cross</div>
+        </div>
+        <div class="wave">〰</div>
+      </div>
+    </div>
+    <div class="bank">
+      <div class="bank-label" id="right-bank-label">Right bank</div>
+      <div id="right-entities"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="btn-cross" onclick="crossRiver()">🚣 Cross</button>
+    <button class="btn" id="btn-reset" onclick="resetGame()">↺ Restart</button>
+    <button class="btn" id="btn-hint" onclick="showHint()">💡 Hint</button>
+  </div>
+  <div class="hint-text" id="hint-text"></div>
+</div>
+
+<script>
+  /* ── Theme ── */
+  const html = document.documentElement;
+  const themeBtn = document.getElementById('theme-btn');
+
+  function applyTheme(t) {
+    html.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem('wgc-theme', t);
+  }
+  function toggleTheme() {
+    applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+  const savedTheme = localStorage.getItem('wgc-theme');
+  if (savedTheme) { applyTheme(savedTheme); }
+  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { applyTheme('dark'); }
+
+  /* ── Translations ── */
+  const I18N = {
+    en: {
+      htmlLang: 'en',
+      title: '🐺 Wolf, Goat and Cabbage 🥦',
+      subtitle: 'Get everyone across to the right bank safely',
+      movesLabel: 'Moves: ',
+      leftBank: 'Left bank',
+      rightBank: 'Right bank',
+      boatHint: '→ cross',
+      btnCross: '🚣 Cross',
+      btnReset: '↺ Restart',
+      btnHint: '💡 Hint',
+      msgStart: 'Get everyone across to the right bank!',
+      msgFail: "❌ Disaster! Someone got eaten. Try again!",
+      msgFailHint: 'Click "Restart" to play again.',
+      msgWin: (n) => `🎉 Success! Everyone crossed in ${n} moves!`,
+      entities: { wolf: 'Wolf', goat: 'Goat', cabbage: 'Cabbage' },
+      hints: [
+        'Step 1: First, take the goat to the right bank.',
+        'Step 2: Go back alone, then take the wolf.',
+        'Step 3: When you return with the wolf, bring the goat back to the left bank!',
+        'Step 4: Take the cabbage to the right bank.',
+        'Step 5: Go back for the goat — and everyone is safe!',
+      ],
+      hintsDone: '✅ You know all the steps!',
+      langBtn: 'UA',
+    },
+    ua: {
+      htmlLang: 'uk',
+      title: '🐺 Вовк, Коза і Капуста 🥦',
+      subtitle: 'Перевезіть всіх на правий берег без пригод',
+      movesLabel: 'Ходів: ',
+      leftBank: 'Лівий берег',
+      rightBank: 'Правий берег',
+      boatHint: '→ плисти',
+      btnCross: '🚣 Перепливти',
+      btnReset: '↺ Спочатку',
+      btnHint: '💡 Підказка',
+      msgStart: 'Перевезіть всіх на правий берег!',
+      msgFail: "❌ Катастрофа! Хтось з'їв когось. Спробуйте знову!",
+      msgFailHint: 'Натисніть "Спочатку" щоб грати знову.',
+      msgWin: (n) => `🎉 Перемога! Всіх перевезено за ${n} ходів!`,
+      entities: { wolf: 'Вовк', goat: 'Коза', cabbage: 'Капуста' },
+      hints: [
+        'Крок 1: Спочатку перевезіть козу на правий берег.',
+        'Крок 2: Поверніться самі (без нікого), потім везіть вовка.',
+        'Крок 3: Повертаючись із вовком — заберіть козу назад на лівий берег!',
+        'Крок 4: Перевезіть капусту на правий берег.',
+        'Крок 5: Поверніться за козою — і всі в безпеці!',
+      ],
+      hintsDone: '✅ Ви знаєте всі кроки!',
+      langBtn: 'EN',
+    },
+  };
+
+  let lang = 'ua';
+  const langBtn = document.getElementById('lang-btn');
+
+  function applyLang(l) {
+    lang = l;
+    const t = I18N[l];
+    html.setAttribute('lang', t.htmlLang);
+    document.getElementById('title').textContent = t.title;
+    document.getElementById('subtitle').textContent = t.subtitle;
+    document.getElementById('left-bank-label').textContent = t.leftBank;
+    document.getElementById('right-bank-label').textContent = t.rightBank;
+    document.getElementById('boat-hint').textContent = t.boatHint;
+    document.getElementById('btn-cross').textContent = t.btnCross;
+    document.getElementById('btn-reset').textContent = t.btnReset;
+    document.getElementById('btn-hint').textContent = t.btnHint;
+    langBtn.textContent = t.langBtn;
+
+    // Update moves label, preserving the live counter
+    const movesLabelEl = document.getElementById('moves-label');
+    movesLabelEl.firstChild.textContent = t.movesLabel;
+
+    // Update message text only if game hasn't produced a dynamic result yet,
+    // otherwise re-render the appropriate dynamic message in the new language.
+    refreshDynamicText();
+
+    localStorage.setItem('wgc-lang', l);
+    render();
+  }
+
+  function toggleLang() {
+    applyLang(lang === 'en' ? 'ua' : 'en');
+  }
+
+  function refreshDynamicText() {
+    const t = I18N[lang];
+    const msg = document.getElementById('message');
+    const hintEl = document.getElementById('hint-text');
+
+    if (state.gameOver && state.right.length === 3) {
+      msg.textContent = t.msgWin(state.moves);
+      msg.className = 'message win';
+      hintEl.textContent = '';
+    } else if (state.gameOver) {
+      msg.textContent = t.msgFail;
+      msg.className = 'message fail';
+      hintEl.textContent = t.msgFailHint;
+    } else {
+      msg.textContent = t.msgStart;
+      msg.className = 'message ok';
+      // Re-show current hint step in new language, if a hint was shown
+      if (hintIdx > 0) {
+        hintEl.textContent = t.hints[hintIdx - 1] || t.hintsDone;
+      } else {
+        hintEl.textContent = '';
+      }
+    }
+  }
+
+  /* ── Game logic ── */
+  const ENTITY_IDS = ['wolf', 'goat', 'cabbage'];
+  const ENTITY_ICONS = { wolf: '🐺', goat: '🐐', cabbage: '🥦' };
+  const DANGEROUS = [['wolf','goat'],['goat','cabbage']];
+
+  let state = { left: ['wolf','goat','cabbage'], boat: null, boatSide: 'left', right: [], moves: 0, gameOver: false };
+
+  function isDangerous(bank) {
+    if (state.boatSide === bank) return false;
+    const arr = bank === 'left' ? state.left : state.right;
+    return DANGEROUS.some(([a,b]) => arr.includes(a) && arr.includes(b));
+  }
+
+  function toggleSelect(id, side) {
+    if (state.gameOver || state.boatSide !== side) return;
+    if (state.boat === id) { state[side].push(id); state.boat = null; }
+    else if (!state.boat) { state[side] = state[side].filter(x => x !== id); state.boat = id; }
+    render();
+  }
+
+  function crossRiver() {
+    if (state.gameOver) return;
+    const to = state.boatSide === 'left' ? 'right' : 'left';
+    if (state.boat) { state[to].push(state.boat); state.boat = null; }
+    state.boatSide = to;
+    state.moves++;
+    const t = I18N[lang];
+    const msg = document.getElementById('message');
+    if (isDangerous('left') || isDangerous('right')) {
+      state.gameOver = true;
+      msg.textContent = t.msgFail;
+      msg.className = 'message fail';
+      document.getElementById('hint-text').textContent = t.msgFailHint;
+      render(); return;
+    }
+    if (state.right.length === 3) {
+      state.gameOver = true;
+      msg.textContent = t.msgWin(state.moves);
+      msg.className = 'message win';
+      document.getElementById('hint-text').textContent = '';
+      render(); return;
+    }
+    msg.textContent = t.msgStart;
+    msg.className = 'message ok';
+    render();
+  }
+
+  function resetGame() {
+    state = { left:['wolf','goat','cabbage'], boat:null, boatSide:'left', right:[], moves:0, gameOver:false };
+    const t = I18N[lang];
+    document.getElementById('message').textContent = t.msgStart;
+    document.getElementById('message').className = 'message ok';
+    document.getElementById('hint-text').textContent = '';
+    hintIdx = 0;
+    render();
+  }
+
+  let hintIdx = 0;
+  function showHint() {
+    const t = I18N[lang];
+    document.getElementById('hint-text').textContent = t.hints[hintIdx] || t.hintsDone;
+    hintIdx = Math.min(hintIdx + 1, t.hints.length);
+  }
+
+  function render() {
+    document.getElementById('moves').textContent = state.moves;
+    const t = I18N[lang];
+    ['left','right'].forEach(side => {
+      document.getElementById(side+'-entities').innerHTML = state[side].map(id => {
+        const sel = state.boat === id;
+        const dis = state.boatSide !== side || state.gameOver;
+        return `<div class="entity${sel?' selected':''}${dis?' disabled':''}" onclick="toggleSelect('${id}','${side}')">
+          <span class="entity-icon">${ENTITY_ICONS[id]}</span>
+          <span class="entity-name">${t.entities[id]}</span>
+        </div>`;
+      }).join('');
+    });
+    const bc = document.getElementById('boat-content');
+    if (state.boat) {
+      bc.innerHTML = `<div class="boat-entity">${ENTITY_ICONS[state.boat]}</div><div class="boat-entity-name">${t.entities[state.boat]}</div>`;
+    } else { bc.innerHTML = ''; }
+  }
+
+  /* ── Init ── */
+  const savedLang = localStorage.getItem('wgc-lang');
+  applyLang(savedLang === 'en' ? 'en' : 'ua');
+</script>
+</body>
+</html>
