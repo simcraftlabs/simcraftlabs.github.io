@@ -43,7 +43,7 @@ window.SIMCRAFT = {
     },
     geography: {
       name: "Географія",
-      topics: ["Час і часові пояси", "Географія світу", "Фізична географія України", "Населення й адміністративний устрій", "Економічна географія України"]
+      topics: ["Час і часові пояси", "Географія світу", "Материки й океани", "Фізична географія України", "Населення й адміністративний устрій", "Економічна географія України"]
     },
     informatics: {
       name: "Інформатика",
@@ -948,8 +948,162 @@ window.SIMCRAFT = {
       ],
       open: "apps/geography/CONTOUR-WORLD/CONTOUR-WORLD.html",
       download: "archives/CONTOUR-WORLD.zip",
-      size: "174 КБ",
+      size: "177 КБ",
       thumb: "assets/thumbs/contour-world-6.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-africa-7",
+      title: "Контурна карта: Африка",
+      subject: "geography",
+      grades: [7],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Географічне положення, рельєф і корисні копалини, клімат, внутрішні води, природні зони, держави Африки.",
+      features: [
+        "Сім аркушів за темами 7 класу — від крайніх точок до держав",
+        "Своя проєкція з центром на материку: форма Африки без спотворень",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-AFRICA/CONTOUR-AFRICA.html",
+      download: "archives/CONTOUR-AFRICA.zip",
+      size: "90 КБ",
+      thumb: "assets/thumbs/contour-africa-7.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-australia-7",
+      title: "Контурна карта: Австралія та Океанія",
+      subject: "geography",
+      grades: [7],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Географічне положення, рельєф, клімат і води, природні зони Австралії, а також Океанія й держави регіону.",
+      features: [
+        "Шість аркушів за темами 7 класу",
+        "На карті — Нова Гвінея, Нова Зеландія й острови Меланезії",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-AUSTRALIA/CONTOUR-AUSTRALIA.html",
+      download: "archives/CONTOUR-AUSTRALIA.zip",
+      size: "54 КБ",
+      thumb: "assets/thumbs/contour-australia-7.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-antarctica-7",
+      title: "Контурна карта: Антарктида",
+      subject: "geography",
+      grades: [7],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Полярна карта: географічне положення, льодовий щит і рельєф, дослідження — від маршрутів Амундсена й Скотта до станції «Академік Вернадський».",
+      features: [
+        "Чотири аркуші за темами 7 класу",
+        "Полярна проєкція: Південний полюс у центрі",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-ANTARCTICA/CONTOUR-ANTARCTICA.html",
+      download: "archives/CONTOUR-ANTARCTICA.zip",
+      size: "52 КБ",
+      thumb: "assets/thumbs/contour-antarctica-7.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-south-america-7",
+      title: "Контурна карта: Південна Америка",
+      subject: "geography",
+      grades: [7],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Географічне положення, рельєф і корисні копалини, клімат, внутрішні води, держави Південної Америки.",
+      features: [
+        "Шість аркушів за темами 7 класу",
+        "Підказки вчителю: Анди, низовини, течії, водоспади, крайні точки",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-SOUTH-AMERICA/CONTOUR-SOUTH-AMERICA.html",
+      download: "archives/CONTOUR-SOUTH-AMERICA.zip",
+      size: "65 КБ",
+      thumb: "assets/thumbs/contour-south-america-7.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-north-america-7",
+      title: "Контурна карта: Північна Америка",
+      subject: "geography",
+      grades: [7],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Географічне положення, рельєф і корисні копалини, клімат, внутрішні води, природні зони, держави Північної Америки.",
+      features: [
+        "Сім аркушів за темами 7 класу",
+        "Від Гренландії й Аляски до Панамського каналу",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-NORTH-AMERICA/CONTOUR-NORTH-AMERICA.html",
+      download: "archives/CONTOUR-NORTH-AMERICA.zip",
+      size: "117 КБ",
+      thumb: "assets/thumbs/contour-north-america-7.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-eurasia-7",
+      title: "Контурна карта: Євразія",
+      subject: "geography",
+      grades: [7],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Найбільший материк на одній карті: положення, рельєф, клімат, внутрішні води, природні зони, держави Євразії.",
+      features: [
+        "Сім аркушів за темами 7 класу",
+        "Від мису Рока до мису Дежньова — без розриву на 180-му меридіані",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-EURASIA/CONTOUR-EURASIA.html",
+      download: "archives/CONTOUR-EURASIA.zip",
+      size: "147 КБ",
+      thumb: "assets/thumbs/contour-eurasia-7.png",
+      sources: "Natural Earth (суспільне надбання); Крим — у складі України",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-europe-7",
+      title: "Контурна карта: Європа",
+      subject: "geography",
+      grades: [7, 10],
+      topic: "Материки й океани",
+      type: "contour",
+      summary: "Фізична й політична карта Європи крупніше: півострови, гори, річки, держави й столиці, ЄС і НАТО, субрегіони.",
+      features: [
+        "Аркуші для 7 класу (фізична карта, води) і 10 класу (політична карта, ЄС і НАТО, субрегіони)",
+        "Видно навіть держави-карлики: Ватикан, Монако, Сан-Марино",
+        "Знаки, підписи, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом; свої аркуші вчителя — посиланням"
+      ],
+      open: "apps/geography/CONTOUR-EUROPE/CONTOUR-EUROPE.html",
+      download: "archives/CONTOUR-EUROPE.zip",
+      size: "92 КБ",
+      thumb: "assets/thumbs/contour-europe-7.png",
       sources: "Natural Earth (суспільне надбання); Крим — у складі України",
       mobile: true,
       added: "2026-11-27"
