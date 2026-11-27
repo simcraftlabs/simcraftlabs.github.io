@@ -10,7 +10,7 @@
     subject   — physics | geography | informatics | logic | misc
     grades    — масив класів, наприклад [8] або [8, 9]
     topic     — тема програми (має збігатися з однією з SUBJECTS[...].topics)
-    type      — simulation | lab | atlas | drill | game | builder | handout | tool | lesson | contour
+    type      — simulation | lab | atlas | drill | game | builder | handout | tool | lesson | contour | timeline
     summary   — одне-два речення для картки
     features  — що можна робити на уроці (список)
     open      — шлях до HTML-файлу матеріалу
@@ -69,7 +69,8 @@ window.SIMCRAFT = {
     handout: "Роздатка",
     tool: "Інструмент",
     lesson: "Інтерактивний урок",
-    contour: "Контурна карта"
+    contour: "Контурна карта",
+    timeline: "Стрічка часу"
   },
 
   /* Той самий тип у знахідному відмінку — для кнопки «Відкрити …» */
@@ -83,7 +84,8 @@ window.SIMCRAFT = {
     handout: "роздатку",
     tool: "інструмент",
     lesson: "інтерактивний урок",
-    contour: "контурну карту"
+    contour: "контурну карту",
+    timeline: "стрічку часу"
   },
 
   MATERIALS: [
@@ -927,6 +929,28 @@ window.SIMCRAFT = {
       size: "111 КБ",
       thumb: "assets/thumbs/contour-ukraine-8.png",
       sources: "© учасники OpenStreetMap, Natural Earth",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "computing-timeline-5",
+      title: "Історія обчислювальних технологій",
+      subject: "informatics",
+      grades: [5, 6],
+      topic: "Комп'ютер і програми",
+      type: "timeline",
+      summary: "Вісім кроків від абака до штучного інтелекту: Паскаліна, машина Беббіджа, ENIAC, Apple I, IBM PC, iPhone — зі світлинами й короткими поясненнями.",
+      features: [
+        "Стрічка часу від 3000 р. до н. е. до наших днів",
+        "Справжні фото з Вікісховища з підписами авторів",
+        "Картки з'являються під час прокручування — зручно на проєкторі",
+        "Працює без інтернету: фото вбудовані у файл"
+      ],
+      open: "apps/informatics/COMPUTING-TIMELINE-5/COMPUTING-TIMELINE-5.html",
+      download: "archives/COMPUTING-TIMELINE-5.zip",
+      size: "371 КБ",
+      thumb: "assets/thumbs/computing-timeline-5.png",
+      sources: "Фото: Wikimedia Commons (CC0, CC BY-SA, суспільне надбання)",
       mobile: true,
       added: "2026-11-27"
     }
