@@ -79,8 +79,9 @@ window.SIMCRAFT_PRACTICUM = {
       ],
       report: "PDF-звіт або друк сторінки; без прізвища та імені не завантажується",
       open: "apps/physics/LAB-2-ROTATION-7/LAB-2-ROTATION-7.html",
+      workbook: "apps/physics/LAB-2-ROTATION-7/LAB-2-ROTATION-7-workbook.docx",
       download: "archives/LAB-2-ROTATION-7.zip",
-      size: "168 КБ",
+      size: "203 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -126,8 +127,9 @@ window.SIMCRAFT_PRACTICUM = {
       ],
       report: "PDF-звіт із прізвищем у назві файлу; без прізвища та імені не завантажується",
       open: "apps/physics/LAB-2-INCLINED-PLANE-8/LAB-2-INCLINED-PLANE-8.html",
+      workbook: "apps/physics/LAB-2-INCLINED-PLANE-8/LAB-2-INCLINED-PLANE-8-workbook.docx",
       download: "archives/LAB-2-INCLINED-PLANE-8.zip",
-      size: "167 КБ",
+      size: "201 КБ",
       mobile: true,
       added: "2026-11-27"
     },
