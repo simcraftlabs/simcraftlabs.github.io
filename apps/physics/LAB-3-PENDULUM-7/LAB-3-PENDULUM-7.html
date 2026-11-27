@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторна робота № 3 — Дослідження коливань нитяного маятника</title>
+<style>
+/* Змінні теми. .cw — обгортка поля з позначкою ✓/? (класи ok/bad); .locked — блок до підтвердження БЖД;
+   @media (max-width:640px) наприкінці — мобільна версія (таблиці стають картками). */
+:root{--bg:#eef2f7;--paper:#fff;--ink:#1d2433;--mut:#5b667a;--line:#c9d2e0;--pri:#1f5fbf;--pri-d:#174a96;--ok:#1b8a3a;--okbg:#e3f5e8;--bad:#c62828;--badbg:#fdeaea;--warn:#9a5b00;--warnbg:#fff4de;--ans:#0b3d91;--star:#d99a00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Calibri,"Segoe UI",Arial,"Liberation Sans",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:10px 12px 60px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+h1{font-size:22px;margin:0 0 2px;text-align:center;letter-spacing:.3px}
+.tema{text-align:center;font-weight:700;margin:0 0 12px}
+h2{font-size:18px;margin:0 0 10px;color:var(--pri-d)}
+h3{font-size:16px;margin:14px 0 8px}
+p{margin:6px 0}
+.mut{color:var(--mut)}
+.sm{font-size:14px}
+.stu{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.stu label{display:block;font-weight:600;font-size:14px;margin-bottom:2px}
+.prog{margin-top:12px;display:flex;align-items:center;gap:10px}
+.bar{flex:1;height:10px;border-radius:6px;background:#e1e7f0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .25s}
+/* inputs */
+input[type=text],textarea,select{font:inherit;min-height:38px;color:var(--ans);background:#fffef5;border:1.5px solid #9fb0c8;border-radius:6px;padding:5px 8px;max-width:100%}
+input[readonly]{background:#f1f4f9;color:var(--ans);cursor:default}
+textarea{width:100%;min-height:64px;resize:vertical;display:block}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid #8db4ef;outline-offset:1px}
+input.num{width:92px;text-align:center}
+input.s{width:78px}
+input.w{width:210px}
+.cw{position:relative;display:inline-block;max-width:100%}
+.cw.blk{display:block}
+.cw>input,.cw>select{padding-right:26px}
+.cw.ok>input,.cw.ok>select{border-color:var(--ok);background:var(--okbg)}
+.cw.bad>input,.cw.bad>select{border-color:#d9a13b;background:#fff6e0}
+.cw.ok::after,.cw.bad::after{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-weight:700;pointer-events:none}
+.cw.ok::after{content:"✓";color:var(--ok)}
+.cw.bad::after{content:"?";color:#a8650a}
+.cw.blk.ok::after,.cw.blk.bad::after{top:12px;transform:none}
+select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--pri);background:var(--pri);color:#fff;border-radius:8px;padding:7px 14px;font-weight:600}
+button:hover{background:var(--pri-d)}
+button.sec{background:#fff;color:var(--pri-d)}
+button.sec:hover{background:#eaf1fc}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.mini{padding:2px 8px;font-size:13px;border-radius:6px}
+.safety{border:2px solid #e0b34a;background:var(--warnbg)}
+.safety label.ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:8px}
+.safety ul{margin:6px 0 6px 20px;padding:0}.safety li{margin:3px 0}
+.safety .ck input{width:22px;height:22px;margin-top:2px;flex:none}
+#secII{position:relative}
+#secII.locked>*{opacity:.45;pointer-events:none;user-select:none}
+#lockMsg{display:none;margin:12px 0;padding:10px 14px;border-radius:8px;background:var(--warnbg);border:1px dashed #d4a017;font-weight:600}
+#secII.locked #lockMsg{display:block;opacity:1}
+/* tables */
+.tw{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;margin:6px 0}
+.tbl th,.tbl td{border:1px solid #8a97ad;padding:6px 8px;text-align:center;vertical-align:middle;font-size:16px}
+.tbl th{background:#eaf0fa;font-weight:700}
+.tbl td.l{text-align:left}
+.tbl td.lnk{background:#f1f4f9;color:var(--mut)}
+.tbl td.exp{white-space:nowrap}
+.cond{font-size:13.5px;color:var(--mut)}
+.tcell{display:inline-flex;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+.fr{display:grid;grid-template-columns:52px 160px;align-items:center;gap:6px;margin:8px 0}
+.fr>span:first-child{text-align:right;font-weight:600}
+.fr input{width:100%}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+@media(max-width:760px){.q,.stu{grid-template-columns:1fr}}
+.q>div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.concl{margin:10px 0;line-height:2.1}
+.calcrow{margin:8px 0;line-height:2.3}
+.note{font-size:14px;padding:8px 12px;border-radius:8px;background:#eef4ff;border:1px solid #c5d6f4;margin:8px 0}
+.warn{background:var(--warnbg);border-color:#e6c27a}
+.msg{min-height:22px;font-size:14px;margin:4px 0;color:var(--warn);font-weight:600}
+.msg.good{color:var(--ok)}
+/* simulator */
+.simgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px}
+@media(max-width:820px){.simgrid{grid-template-columns:1fr}.simgrid .ctl{order:-1}}
+#cv{width:100%;height:340px;display:block;border:1px solid var(--line);border-radius:8px;background:linear-gradient(#fbfdff,#f1f6fc)}
+.ctl{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fafcff}
+.ctl .row{margin:8px 0}
+.ctl label.t{display:flex;justify-content:space-between;font-weight:600;font-size:14.5px}
+.ctl input[type=range]{width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{border:1.5px solid #9fb0c8;border-radius:7px;padding:4px 9px;cursor:pointer;background:#fff;font-size:14px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--pri);color:#fff;border-color:var(--pri)}
+.seg label:has(input:focus-visible){outline:3px solid #8db4ef}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.swrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:10px 0 4px}
+.sw{font:700 34px/1 "Consolas","DejaVu Sans Mono",monospace;background:#12202f;color:#8ff0a4;padding:8px 14px;border-radius:8px;min-width:130px;text-align:right;letter-spacing:1px}
+.sw small{font-size:15px;color:#9ab}
+.cnt b{font-size:22px}
+.cnt.flash b{color:var(--ok)}
+.rec{border:1.5px dashed #9fb0c8;border-radius:8px;padding:8px 12px;margin-top:8px;background:#fff;min-height:54px;font-size:14.5px}
+.rec.ready{border-color:var(--ok);background:var(--okbg)}
+.pin{float:right}
+@media(min-width:900px) and (min-height:900px){.simcard.stick{position:sticky;top:6px;z-index:6;box-shadow:0 6px 18px rgba(20,40,80,.18)}}
+/* calculator */
+.calc{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px;background:#f6f8fc;vertical-align:top}
+.calc output{display:block;background:#fff;border:1px solid #9fb0c8;border-radius:6px;padding:4px 8px;text-align:right;min-height:30px;font:600 18px "Consolas","DejaVu Sans Mono",monospace;overflow:hidden}
+.calc .k{display:grid;grid-template-columns:repeat(4,46px);gap:4px;margin-top:6px}
+.calc .k button{padding:6px 0;background:#fff;color:var(--ink);border:1px solid #9fb0c8;font-size:16px}
+.calc .k button:hover{background:#e6eefb}
+.calc .k button.op{background:#e9effa}
+.calc .k button.eq{background:var(--pri);color:#fff}
+/* hint */
+.hintbox{margin:10px 0;padding:10px 14px;border-radius:8px;background:#fff9e6;border:1px solid #ecd68a}
+.starbadge{display:none;margin:8px 0;padding:6px 12px;border-radius:999px;background:#fff1c2;border:1px solid var(--star);font-weight:700;color:#7a5200;width:fit-content}
+.starbadge.on{display:block}
+.pdfbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.pdfbar button{font-size:18px;padding:11px 24px}
+#pdfRes{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--okbg);border:1px solid #9bd3ab}
+#pdfRes.on{display:block}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222c3d;color:#fff;padding:9px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:92vw;text-align:center}
+#toast.on{opacity:.96}
+.flash{animation:fl .9s}
+@keyframes fl{0%{box-shadow:0 0 0 4px #7fd49a}100%{box-shadow:0 0 0 0 transparent}}
+@media(max-width:640px){
+ .pin{display:none}
+ body{font-size:18px}
+ .wrap{padding:6px 6px 50px}.card{padding:12px 12px;margin:8px 0}
+ h1{font-size:21px}h2{font-size:19px}
+ input[type=text],textarea,select{font-size:17px;min-height:44px}
+ input.num{width:104px}input.w{width:100%}
+ button{min-height:46px;font-size:17px}button.mini{min-height:44px;min-width:44px}
+ .q{grid-template-columns:1fr}
+ .fr{grid-template-columns:52px 1fr}
+ .tbl thead,.tbl tr:first-child:has(th){display:none}
+ .tbl,.tbl tbody{display:block}
+ .tbl tr{display:block;border:1px solid #8a97ad;border-radius:8px;margin:8px 0;overflow:hidden}
+ .tbl td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-bottom:1px solid #dde3ee;text-align:right}
+ .tbl td::before{content:attr(data-label);font-weight:700;text-align:left;color:var(--mut);font-size:14px;flex:1}
+ .tbl td.exp{background:#eaf0fa;display:block;text-align:left}.tbl td.exp::before{content:none}
+ .calc .k{grid-template-columns:repeat(4,56px)}.calc .k button{min-height:48px}
+ .calcrow{line-height:2.6}
+ #cv{height:320px}
+ .sw{font-size:30px}
+ .btns button{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="card">
+  <h1>ЛАБОРАТОРНА РОБОТА № 3</h1>
+  <p class="tema">Тема: Дослідження коливань нитяного маятника</p>
+  <div class="stu">
+    <div><label for="name">Учень / учениця (прізвище та ім’я)</label><input type="text" id="name" class="w" style="width:100%" autocomplete="off" data-ans></div>
+    <div><label for="cls">Клас</label><input type="text" id="cls" value="7-" style="width:100%" autocomplete="off" data-ans></div>
+    <div><label for="date">Дата</label><input type="text" id="date" style="width:100%" autocomplete="off" data-ans></div>
+  </div>
+  <div class="prog"><span class="sm"><b id="pct">0 %</b> заповнено</span><div class="bar"><i id="barfill"></i></div></div>
+</header>
+
+<section class="card">
+  <p><b>Мета роботи:</b> переконатися на досліді, що період коливань нитяного маятника не залежить від маси тягарця й амплітуди коливань, проте залежить від довжини нитки.</p>
+  <p><b>Обладнання:</b> дві важкі кульки різної маси, дві нерозтяжні нитки (1,1 м), мірна лінійка (стрічка), штатив із муфтою та кільцем (лапкою), секундомір. <span class="mut">(У цій роботі їх замінює віртуальна модель нижче.)</span></p>
+</section>
+
+<section class="card safety">
+  <p style="margin-top:0"><b>Інструктаж з БЖД.</b> Як ви виконуєте роботу?</p>
+  <div class="seg" id="segB"><label><input type="radio" name="bm" value="v" checked>Віртуально (комп’ютер / телефон)</label><label><input type="radio" name="bm" value="r">Реально (обладнання в класі)</label></div>
+  <div id="bzhV">
+    <ul>
+      <li>Безперервно працюйте з екраном не більше <b>20 хвилин</b> (норма для 5–7 класів), потім зробіть перерву.</li>
+      <li>Сидіть рівно, екран — на відстані 50–60 см від очей; телефон не підносьте близько до обличчя.</li>
+      <li>Не працюйте з пристроєм, що має пошкоджений шнур, зарядку чи корпус; не торкайтеся розеток і проводів мокрими руками.</li>
+      <li>Після роботи зробіть <b>гімнастику для очей</b> (поморгайте, подивіться вдалину, колові рухи очима) і розімніться.</li>
+    </ul>
+  </div>
+  <div id="bzhR" style="display:none"><p>Штатив розташовано стійко на краю стола. Робочу зону коливань маятника звільнено від сторонніх предметів.</p></div>
+  <label class="ck"><input type="checkbox" id="safety"><span><b>Інструктаж з БЖД пройдено.</b> <span class="mut">Поставте позначку — це ваш підпис. Без нього експеримент недоступний.</span></span></label>
+</section>
+
+<section class="card" id="secI">
+  <h2>І. Підготовка до експерименту (вхідний контроль знань)</h2>
+  <div class="q">
+    <div><b>1. Що називають амплітудою коливань (A)?</b><br><span class="mut sm">Відповідь:</span>
+      <textarea id="q1" data-ans rows="3" maxlength="400"></textarea></div>
+    <div><b>2. Формула періоду коливань:</b>
+      <div class="fr"><span>T =</span><span class="cw"><input type="text" id="q2f" data-ans data-chk autocomplete="off"></span></div>
+      <div class="fr"><span>[T] =</span><span class="cw"><input type="text" id="q2u" data-ans data-chk autocomplete="off"></span></div></div>
+    <div><b>3. Який маятник називають нитяним?</b><br><span class="mut sm">Відповідь:</span>
+      <textarea id="q3" data-ans rows="3" maxlength="400"></textarea></div>
+    <div><b>4. Формула частоти коливань:</b>
+      <div class="fr"><span>ν =</span><span class="cw"><input type="text" id="q4f" data-ans data-chk autocomplete="off"></span></div>
+      <div class="fr"><span>[ν] =</span><span class="cw"><input type="text" id="q4u" data-ans data-chk autocomplete="off"></span></div>
+      <div class="cond">Літеру ν можна писати як v. Позначки: N — кількість коливань, t — час.</div></div>
+  </div>
+</section>
+
+<div id="secII" class="locked">
+<div id="lockMsg">🔒 Спочатку поставте позначку «Інструктаж з БЖД пройдено».</div>
+
+<section class="card">
+  <h2>ІІ. Проведення експерименту та опрацювання результатів</h2>
+  <p class="note"><b>Як працювати.</b> 1) Налаштуйте модель за умовами досліду (колонки <i>l</i>, <i>A</i>, маса в таблиці). 2) Натисніть «Старт» — кулька відпускається й секундомір іде. 3) Зупиніть секундомір («Стоп») рівно тоді, коли лічильник покаже <b>10</b> коливань. 4) Натисніть «Записати» — час потрапить у потрібний рядок таблиці. 5) Період <i>T</i> і частоту <i>ν</i> <b>обчисліть самі</b> й уведіть: комірка позначиться ✓ (правильно) або ? (перевірте ще раз).</p>
+  <p class="note warn">Довжина нитки <i>l</i> — від точки підвісу до центра кульки. Одне коливання — повернення кульки у вихідне положення.</p>
+</section>
+
+<section class="card simcard" id="simcard">
+  <button class="sec mini pin" id="pinBtn" type="button" title="Закріпити модель угорі екрана">📌 Закріпити</button>
+  <h2>Віртуальна модель маятника <span class="mut sm" id="varLbl" style="font-weight:400"></span></h2>
+  <div class="simgrid">
+    <div>
+      <canvas id="cv" aria-label="Модель нитяного маятника"></canvas>
+      <div class="swrow">
+        <div class="sw"><span id="swDisp">0,00</span> <small>с</small></div>
+        <div class="cnt" id="cntBox">Повних коливань: <b id="cnt">0</b> <span class="mut">(потрібно N = 10)</span></div>
+      </div>
+      <div class="btns"><button type="button" id="bStart">▶ Старт</button><button type="button" id="bStop" class="sec">⏹ Стоп</button><button type="button" id="bReset" class="sec">↺ Скинути</button></div>
+      <div class="rec" id="recBox">Запустіть модель, зупиніть секундомір і запишіть результат.</div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label class="t" for="sl"><span>Довжина нитки l</span><span id="lv">1,00 м</span></label><input type="range" id="sl" min="10" max="120" step="5" value="100"></div>
+      <div class="row"><label class="t" for="sa"><span>Амплітуда A (початкове відхилення)</span><span id="av">3 см</span></label><input type="range" id="sa" min="1" max="15" step="1" value="3"></div>
+      <div class="row"><div class="t" style="font-weight:600;font-size:14.5px;margin-bottom:4px">Кулька</div>
+        <div class="seg" id="segM"><label><input type="radio" name="m" value="1" checked>Менша маса (m₁)</label><label><input type="radio" name="m" value="2">Більша маса (m₂)</label></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="p1">
+  <h3>Частина 1. Дослідження залежності періоду коливань від амплітуди <span class="mut">(довжина l = 1 м, кулька m₁)</span></h3>
+  <div class="tw"><table class="tbl" id="tb1"></table></div>
+  <div class="concl"><b>Проміжний висновок 1:</b> Зі збільшенням амплітуди коливань у 2 рази період коливань Т
+    <span class="cw"><select id="c1" data-ans data-chk disabled><option value="">— оберіть —</option><option>не змінився</option><option>змінився</option></select></span></div>
+</section>
+
+<section class="card" id="p2">
+  <h3>Частина 2. Дослідження залежності періоду коливань від маси <span class="mut">(довжина l = 1 м, амплітуда A = 3 см)</span></h3>
+  <div class="tw"><table class="tbl" id="tb2"></table></div>
+  <div class="concl"><b>Проміжний висновок 2:</b> Зі зміною маси підвішеного тягарця період коливань нитяного маятника
+    <span class="cw"><select id="c2" data-ans data-chk disabled><option value="">— оберіть —</option><option>залежить</option><option>не залежить</option></select></span></div>
+</section>
+
+<section class="card" id="p3">
+  <h3>Частина 3. Дослідження залежності періоду коливань від довжини маятника <span class="mut">(кулька m₁, A = 3 см)</span></h3>
+  <div class="tw"><table class="tbl" id="tb3"></table></div>
+  <div class="concl"><b>Проміжний висновок 3:</b> Зі зменшенням довжини нитки в 4 рази (від 1 м до 0,25 м) період коливань маятника T
+    <span class="cw"><select id="c3" data-ans data-chk disabled><option value="">— оберіть —</option><option>збільшився</option><option>зменшився</option><option>не змінився</option></select></span><br>
+    Порівняння періодів: Т(1 м) / Т(0,25 м) =
+    <span class="cw"><input type="text" id="ra" class="num s" data-ans data-chk inputmode="decimal" autocomplete="off" disabled></span> /
+    <span class="cw"><input type="text" id="rb" class="num s" data-ans data-chk inputmode="decimal" autocomplete="off" disabled></span> ≈
+    <span class="cw"><input type="text" id="rc" class="num s" data-ans data-chk inputmode="decimal" autocomplete="off" disabled></span>
+    (період зменшився приблизно у <span class="cw"><input type="text" id="rd" class="num s" data-ans data-chk inputmode="decimal" autocomplete="off" disabled></span> рази).</div>
+</section>
+
+<section class="card" id="pc">
+  <h3>Зона розрахунків періоду (T = t / N) та частоти (ν = N / t = 1 / T)</h3>
+  <p class="cond">Тут N = 10. Значення t беріть зі своїх таблиць і вписуйте самі; обчислення виконуйте самостійно (можна скористатися калькулятором).</p>
+  <div id="calcRows"></div>
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">🧮 Калькулятор (лише арифметика)</summary>
+    <div class="calc" id="calc"><output id="cdisp">0</output>
+      <div class="k" id="ckeys"></div></div>
+  </details>
+</section>
+</div><!-- /secII -->
+
+<section class="card" id="secIII">
+  <h2>ІІІ. Аналіз експерименту та загальний висновок</h2>
+  <p><b>Сформулюйте підсумковий висновок за опорним планом:</b></p>
+  <p>1. Ми навчилися вимірювати прямим способом:
+    <input type="text" id="g1a" class="w" data-ans autocomplete="off" maxlength="120">
+    та визначати розрахунковим шляхом:
+    <input type="text" id="g1b" class="w" data-ans autocomplete="off" maxlength="120"></p>
+  <p>2. За результатами проведених дослідів встановлено, що період коливань нитяного маятника:</p>
+  <p style="margin-left:18px">• від амплітуди коливань (за умови малих коливань)
+    <span class="cw"><select id="g2a" data-ans data-chk disabled></select></span>;</p>
+  <p style="margin-left:18px">• від маси підвішеного тягарця
+    <span class="cw"><select id="g2b" data-ans data-chk disabled></select></span>;</p>
+  <p style="margin-left:18px">• від довжини маятника
+    <span class="cw"><select id="g2c" data-ans data-chk disabled></select></span>.</p>
+  <p class="cond" style="margin-left:18px">Вибір відкривається після відповідного проміжного висновку.</p>
+  <p>3. На точність отриманих результатів вплинули такі похибки:</p>
+  <textarea id="g3" data-ans rows="3" maxlength="500"></textarea>
+</section>
+
+<section class="card" id="secIV">
+  <h2>IV. Творче завдання <span class="mut" style="font-weight:400">(за підручником Бар’яхтара)</span></h2>
+  <p><i>Умова: Не виконуючи вимірювань, визначте період коливань нитяного маятника довжиною 4 м, якщо амплітуда його коливань становить 10 см, а маса кульки дорівнює 300 г. Обґрунтуйте свою відповідь, спираючись на результати дослідів 1–4.</i></p>
+  <div class="note warn"><b>Увага!</b> Тут є підказка 💡, але <b>якщо ви відкриєте її до того, як самі напишете міркування та відповідь, у вашій роботі буде позначка ★ «використано підказку»</b>. Вона з’явиться на початку відповіді в PDF і її не можна прибрати.</div>
+  <div class="starbadge" id="starBadge">★ Використано підказку</div>
+  <p><b>Розв’язання та міркування:</b></p>
+  <textarea id="crR" data-ans rows="5" maxlength="900" placeholder="Поясніть, як ви міркуєте, спираючись на результати своїх дослідів…"></textarea>
+  <p style="margin-top:8px"><b>Відповідь:</b> Т(4 м) ≈ <span class="cw"><input type="text" id="crT" class="num s" data-ans data-chk inputmode="decimal" autocomplete="off"></span> с.</p>
+  <button type="button" class="sec" id="hintBtn">💡 Підказка</button>
+  <div id="hintAsk" class="hintbox" style="display:none"><b>Відкрити підказку?</b> Ви ще не записали повну відповідь, тому в роботі з’явиться позначка ★.
+    <div class="btns"><button type="button" id="hintYes">Так, відкрити</button><button type="button" class="sec" id="hintNo">Ні, подумаю сам(а)</button></div></div>
+  <div id="hintBody" class="hintbox" style="display:none">
+    <b>Підказка.</b>
+    <p>• Амплітуда (10 см) мала порівняно з довжиною (4 м), тому амплітуда й маса на період <b>не впливають</b> (див. Частини 1 і 2).</p>
+    <p>• Згадайте Частину 3: коли довжину зменшили в 4 рази, період змінився в певну кількість разів. Що станеться з періодом, якщо довжину, навпаки, <b>збільшити в 4 рази</b> — із 1 м до 4 м?</p>
+    <p>• За основу візьміть свій період для l = 1 м (Дослід 1) і помножте його на потрібний коефіцієнт.</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="pdfbar">
+    <button type="button" id="pdfBtn">⬇ Завантажити PDF</button>
+    <span class="sm mut">Файл збережеться одним натисненням — друкувати нічого не потрібно. Здайте цей PDF учителю.</span>
+  </div>
+  <div class="msg" id="pdfMsg"></div>
+  <div id="pdfRes"></div>
+</section>
+
+</div>
+<div id="toast" role="status"></div>
+<script>
+/* ======================================================================
+   ЛР № 3 «Дослідження коливань нитяного маятника» (7 клас, фізика)
+   Один самодостатній файл: без зовнішніх бібліотек і мережевих запитів.
+
+   Структура коду (порядок у файлі):
+     1. Константи й допоміжні функції (EXP, VARIANTS, fmt, num, near…)
+     2. Побудова таблиць і зони розрахунків (buildTables)
+     3. Заборона вставки у поля відповідей (lockPaste)
+     4. Перевірки відповідей (CH) і блокування полів (gating) — runChecks()
+     5. Віртуальна модель: фізика (periodT, Tsim, xNow), малювання (draw),
+        секундомір і панель запису (recHTML, doRecord)
+     6. Події, калькулятор, підказка до творчого завдання
+     7. PDF без друку: Doc (верстка на canvas) + buildPDF (ручний запис PDF)
+     8. init() — запуск
+
+   Принципи:
+     • Застосунок НЕ обчислює за учня: T і ν учень вводить сам, програма
+       лише позначає ✓ (правильно, ±5 %) або ? (перевірте ще раз).
+     • Час t у таблицю потрапляє тільки кнопкою «Записати» з секундоміра.
+     • Опис «каркаса» перевірок: CH[id]() повертає true / false / null
+       (null — поле порожнє або ще нема даних, позначки немає).
+   ====================================================================== */
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+// N — кількість коливань у кожному досліді; G — прискорення вільного падіння, м/с²
+const N=10, G=9.81;
+// Умови дослідів (наскрізна нумерація 1–4): l і A у см, m — номер кульки
+const EXP={1:{l:100,A:3,m:1},2:{l:100,A:6,m:1},3:{l:100,A:3,m:2},4:{l:25,A:3,m:1}};
+const MNAME={1:'m₁',2:'m₂'};
+/* «Варіанти» установки (обирається випадково при запуску):
+   gam — коефіцієнт згасання амплітуди, 1/с (опір повітря/тертя; у важчої кульки вдвічі менший),
+   off — систематична похибка довжини, см (напр., вузол чи неточний вимір l). Період від маси не залежить. */
+const VARIANTS=[{id:1,gam:.004,off:0},{id:2,gam:.012,off:1},{id:3,gam:.02,off:-1},{id:4,gam:.008,off:1.5},{id:5,gam:.016,off:-1.5},{id:6,gam:.006,off:.5}];
+const OPT3=['не залежить','залежить: зі збільшенням величини період збільшується','залежить: зі збільшенням величини період зменшується'];
+
+/* ---------- допоміжні функції ---------- */
+// Число → рядок з десятковою комою (українська традиція): 2.5 → «2,50»
+function fmt(x,d){return x.toFixed(d).replace('.',',')}
+// Рядок → число; приймає і кому, і крапку; нечисловий ввід → NaN
+function num(s){ if(s==null) return NaN; s=String(s).trim().replace(/\s+/g,'').replace(',','.'); if(!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN; return parseFloat(s); }
+function val(id){const e=document.getElementById(id); return e?e.value:''}
+function filled(id){return val(id).trim()!==''}
+// Чи відрізняється a від b не більше ніж на tol (частка від b), напр. 0.05 = ±5 %
+function near(a,b,tol){return Math.abs(a-b)<=tol*Math.abs(b)}
+let toastT=null;
+// Коротке спливаюче повідомлення знизу екрана
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- побудова таблиць ---------- */
+const th=a=>'<tr>'+a.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+const tCell=k=>`<td><span class="tcell"><span class="cw"><input type="text" class="num" id="t${k}" readonly data-ans placeholder="з моделі" aria-label="Час t, дослід ${k}"></span><button type="button" class="mini sec" data-clr="${k}" title="Очистити час">✕</button></span></td>`;
+const TCell=k=>`<td><span class="cw"><input type="text" class="num" id="T${k}" data-ans data-chk inputmode="decimal" autocomplete="off" aria-label="Період T, дослід ${k}"></span></td>`;
+const lnk=k=>`<td class="lnk" data-lt="${k}">—</td><td class="lnk" data-lT="${k}">—</td>`;
+const cond=k=>`<div class="cond">модель: l = ${EXP[k].l} см, A = ${EXP[k].A} см, ${MNAME[EXP[k].m]}</div>`;
+/* Будує три таблиці дослідів і зону розрахунків.
+   Комірка t — readonly: значення потрапляє лише з секундоміра (doRecord).
+   Для вузьких екранів кожній <td> ставиться data-label (CSS перетворює рядки на картки). */
+function buildTables(){
+  $('#tb1').innerHTML=th(['№ досліду','Довжина нитки l, м','Амплітуда A, см (м)','Кількість коливань N','Час коливань t, с','Період коливань T = t/N, с'])+
+   `<tr><td class="exp"><b>Дослід 1</b>${cond(1)}</td><td>1,0 м</td><td>3 см (0,03 м)</td><td>10</td>${tCell(1)}${TCell(1)}</tr>`+
+   `<tr><td class="exp"><b>Дослід 2</b>${cond(2)}</td><td>1,0 м</td><td>6 см (0,06 м)</td><td>10</td>${tCell(2)}${TCell(2)}</tr>`;
+  $('#tb2').innerHTML=th(['№ досліду','Довжина нитки l, м','Характеристика маси m','Кількість коливань N','Час коливань t, с','Період коливань T = t/N, с'])+
+   `<tr><td class="exp"><b>Дослід 1</b><div class="cond">(з табл. 1)</div></td><td>1,0 м</td><td>Кулька меншої маси (m₁)</td><td>10</td>${lnk(1)}</tr>`+
+   `<tr><td class="exp"><b>Дослід 3</b>${cond(3)}</td><td>1,0 м</td><td>Кулька більшої маси (m₂)</td><td>10</td>${tCell(3)}${TCell(3)}</tr>`;
+  $('#tb3').innerHTML=th(['№ досліду','Довжина нитки l, м','Амплітуда A, см','Кількість коливань N','Час коливань t, с','Період коливань T = t/N, с'])+
+   `<tr><td class="exp"><b>Дослід 1</b><div class="cond">(з табл. 1)</div></td><td>1,0 м</td><td>3 см</td><td>10</td>${lnk(1)}</tr>`+
+   `<tr><td class="exp"><b>Дослід 4</b>${cond(4)}</td><td>0,25 м (25 см)</td><td>3 см</td><td>10</td>${tCell(4)}${TCell(4)}</tr>`;
+  ['tb1','tb2','tb3'].forEach(id=>{const tb=document.getElementById(id);const hs=Array.from(tb.rows[0].cells).map(c=>c.textContent);Array.from(tb.rows).slice(1).forEach(r=>{Array.from(r.cells).forEach((td,ci)=>{td.dataset.label=hs[ci]||''})})});
+  let h='';
+  for(let k=1;k<=4;k++){
+    h+=`<div class="calcrow"><b>Дослід ${k}:</b> Т<sub>${k}</sub> = <span class="cw"><input type="text" class="num s" id="ct${k}" data-ans data-chk inputmode="decimal" autocomplete="off" placeholder="t, с"></span> / 10 = <span class="cw"><input type="text" class="num s" id="cT${k}" data-ans data-chk inputmode="decimal" autocomplete="off"></span> с ; &nbsp; ν<sub>${k}</sub> = 1 / Т<sub>${k}</sub> = <span class="cw"><input type="text" class="num s" id="cn${k}" data-ans data-chk inputmode="decimal" autocomplete="off"></span> Гц</div>`;
+  }
+  $('#calcRows').innerHTML=h;
+  ['g2a','g2b','g2c'].forEach(id=>{$('#'+id).innerHTML='<option value="">— оберіть —</option>'+OPT3.map(o=>'<option>'+o+'</option>').join('')});
+}
+
+/* ---------- заборона вставки у відповіді ---------- */
+/* Забороняє вставляти текст у поле відповіді: paste, drop, Ctrl+V, Shift+Insert,
+   вставку з меню та «підозріло довгі» одномоментні вставки (>30 символів). */
+function lockPaste(el){
+  const w=()=>toast('Вставляти текст заборонено — введіть відповідь самостійно');
+  el.addEventListener('paste',e=>{e.preventDefault();w()});
+  el.addEventListener('drop',e=>{e.preventDefault();w()});
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('beforeinput',e=>{
+    const t=e.inputType||'';
+    if(/^insertFrom(Paste|Drop|Yank)/.test(t)||t==='insertFromPasteAsQuotation'){e.preventDefault();w();return}
+    if(t==='insertText'&&!e.isComposing&&e.data&&e.data.length>30){e.preventDefault();w()}
+  });
+  el.addEventListener('keydown',e=>{
+    if(((e.ctrlKey||e.metaKey)&&(e.key||'').toLowerCase()==='v')||(e.shiftKey&&e.key==='Insert')){e.preventDefault();w()}
+  });
+  if(el.tagName!=='SELECT'){el.setAttribute('autocomplete','off');el.setAttribute('autocapitalize','off');el.setAttribute('data-gramm','false')}
+}
+
+/* ---------- перевірки ---------- */
+/* Нормалізація формул/одиниць, щоб «t/N», «Т : н», «1/ν» тощо розпізнавались:
+   нижній регістр, без пробілів, кирилиця т/н → латиниця t/n, ν/υ/«ню» → v, «:» і «÷» → «/». */
+function normF(s){
+  return String(s).toLowerCase().replace(/\s+/g,'').replace(/ню/g,'v').replace(/[νυ]/g,'v').replace(/т/g,'t').replace(/н/g,'n').replace(/[÷:]/g,'/').replace(/^(t|v|n|f)=/,'');
+}
+function normU(s){return String(s).toLowerCase().replace(/[\s\[\]().]/g,'').replace(/÷/g,'/')}
+const T_OK=['t/n','1/v','1/f'], V_OK=['n/t','1/t'];
+const S_OK=['с','c','сек','секунда','секунди','s','1с','1c'], HZ_OK=['гц','hz','герц','1/с','1/c','с^-1','с-1','с⁻¹','c-1','c^-1'];
+// Записаний час t дослід k (число або NaN)
+function tOf(k){return num(val('t'+k))}
+/* Реєстр перевірок: id поля → функція, що повертає true / false / null.
+   Порівняння завжди з t, який ЗАПИСАНО з секундоміра (а не з тим, що ввів учень),
+   тому похибки моделі не шкодять. Допуск ±5 %. */
+const CH={};
+function initChecks(){
+  CH.q2f=()=>filled('q2f')?T_OK.includes(normF(val('q2f'))):null;
+  CH.q4f=()=>filled('q4f')?V_OK.includes(normF(val('q4f'))):null;
+  CH.q2u=()=>filled('q2u')?S_OK.includes(normU(val('q2u'))):null;
+  CH.q4u=()=>filled('q4u')?HZ_OK.includes(normU(val('q4u'))):null;
+  for(let k=1;k<=4;k++){
+    const per=id=>()=>{if(!filled(id))return null;const t=tOf(k);if(isNaN(t))return null;const x=num(val(id));return !isNaN(x)&&near(x,t/N,.05)};
+    CH['T'+k]=per('T'+k); CH['cT'+k]=per('cT'+k);
+    CH['ct'+k]=()=>{if(!filled('ct'+k))return null;const t=tOf(k);if(isNaN(t))return null;const x=num(val('ct'+k));return !isNaN(x)&&Math.abs(x-t)<=Math.max(.02,.005*t)};
+    CH['cn'+k]=()=>{if(!filled('cn'+k))return null;const t=tOf(k);if(isNaN(t))return null;const x=num(val('cn'+k));return !isNaN(x)&&near(x,N/t,.05)};
+  }
+  CH.c1=()=>filled('c1')?val('c1')==='не змінився':null;
+  CH.c2=()=>filled('c2')?val('c2')==='не залежить':null;
+  CH.c3=()=>filled('c3')?val('c3')==='зменшився':null;
+  const rr=(id,f)=>()=>{if(!filled(id))return null;const e=f();if(isNaN(e))return null;const x=num(val(id));return !isNaN(x)&&near(x,e,.05)};
+  CH.ra=rr('ra',()=>tOf(1)/N); CH.rb=rr('rb',()=>tOf(4)/N); CH.rc=rr('rc',()=>tOf(1)/tOf(4));
+  CH.rd=()=>{if(!filled('rd'))return null;const e=tOf(1)/tOf(4);if(isNaN(e))return null;const x=num(val('rd'));return !isNaN(x)&&Math.abs(x-e)<=.35};
+  CH.g2a=()=>filled('g2a')?val('g2a')===OPT3[0]:null;
+  CH.g2b=()=>filled('g2b')?val('g2b')===OPT3[0]:null;
+  CH.g2c=()=>filled('g2c')?val('g2c')===OPT3[1]:null;
+  CH.crT=()=>{if(!filled('crT'))return null;const x=num(val('crT'));if(isNaN(x))return false;if(near(x,4,.05))return true;const t1=tOf(1);return !isNaN(t1)&&near(x,2*t1/N,.05)};
+}
+function setMark(id,st){const e=document.getElementById(id);const w=e.closest('.cw');if(!w)return;w.classList.toggle('ok',st===true);w.classList.toggle('bad',st===false)}
+function setEn(id,on){const e=document.getElementById(id);e.disabled=!on;e.title=on?'':'Спершу заповніть відповідну таблицю'}
+/* Блокування: проміжні висновки відкриваються, коли заповнені потрібні рядки таблиць;
+   підсумкові (ІІІ) — після відповідного проміжного. Це не дає вгадувати відповіді «навмання». */
+function gating(){
+  const pr=ks=>ks.every(k=>filled('t'+k)&&filled('T'+k));
+  const p1=pr([1,2]),p2=pr([1,3]),p3=pr([1,4]);
+  setEn('c1',p1);setEn('c2',p2);['c3','ra','rb','rc','rd'].forEach(i=>setEn(i,p3));
+  const f=(a,b)=>{const e=document.getElementById(a);e.disabled=!filled(b);e.title=filled(b)?'':'Спершу зробіть проміжний висновок'};
+  f('g2a','c1');f('g2b','c2');f('g2c','c3');
+}
+// Дзеркалить t і T Досліду 1 у рядки «з табл. 1» (частини 2 і 3)
+function linked(){
+  [1].forEach(k=>{
+    $$('[data-lt="'+k+'"]').forEach(e=>e.textContent=filled('t'+k)?val('t'+k):'—');
+    $$('[data-lT="'+k+'"]').forEach(e=>e.textContent=filled('T'+k)?val('T'+k):'—');
+  });
+}
+// Відсоток заповнених полів (без шапки з ПІБ/класом/датою)
+function progress(){
+  const els=$$('[data-ans]').filter(e=>!e.closest('header'));
+  const done=els.filter(e=>e.value.trim()!=='').length;
+  const p=Math.round(100*done/els.length);
+  $('#pct').textContent=p+' %';$('#barfill').style.width=p+'%';
+  return p;
+}
+let chkT=null;
+// Єдина точка оновлення: блокування → дзеркальні комірки → позначки ✓/? → прогрес
+function runChecks(){
+  gating();linked();
+  $$('[data-chk]').forEach(e=>{const f=CH[e.id];setMark(e.id,f?f():null)});
+  progress();
+}
+function schedule(){clearTimeout(chkT);chkT=setTimeout(runChecks,250)}
+
+/* ---------- модель маятника ---------- */
+/* Період нитяного маятника, с. l, A — у сантиметрах.
+   T = 2π√(l/g)·(1 + θ²/16 + 11θ⁴/3072), де θ = arcsin(A/l) — кутова амплітуда;
+   поправка на кінцеву амплітуду мізерна (< 0,3 % у наших дослідах). */
+function periodT(lcm,Acm){
+  const l=lcm/100, th=Math.asin(Math.min(.99,(Acm/100)/l));
+  return 2*Math.PI*Math.sqrt(l/G)*(1+th*th/16+11*Math.pow(th,4)/3072);
+}
+/* Стан моделі:
+   v — «варіант установки» (випадковий при запуску), l, A — довжина й амплітуда, см, m — кулька (1|2),
+   released — кульку відпущено, t — модельний час від старту, с,
+   sw — стан секундоміра: 'idle' | 'run' | 'stop', swT — показ при зупинці,
+   snap — знімок налаштувань і результату на момент «Стоп» (з нього пишемо в таблицю). */
+const sim={v:VARIANTS[Math.floor(Math.random()*VARIANTS.length)],l:100,A:3,m:1,speed:1,released:false,t:0,sw:'idle',swT:0,snap:null,lastN:0,flashUntil:0};
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let dpr=1,CW=600,CH_=340;
+function fit(){dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();CW=Math.max(280,r.width);CH_=340;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH_*dpr)}
+// Період із урахуванням похибки довжини поточного варіанта
+function Tsim(lcm,Acm){return periodT(lcm+sim.v.off,Acm)}
+function resetSim(){sim.released=false;sim.t=0;sim.sw='idle';sim.swT=0;sim.snap=null;sim.lastN=0}
+// Найбільша допустима амплітуда для поточної довжини (щоб нитка на малюнку не «ламалась»)
+function maxA(){return Math.max(1,Math.min(15,Math.floor(sim.l*.21)))}
+function syncLabels(){
+  const sa=$('#sa');sa.max=maxA();if(sim.A>maxA()){sim.A=maxA()}
+  sa.value=sim.A;$('#sl').value=sim.l;
+  $('#lv').textContent=fmt(sim.l/100,2)+' м';$('#av').textContent=sim.A+' см';
+}
+// Поточне відхилення від рівноваги, см: x = A·e^(−γt)·cos(2πt/T); до старту x = A
+function xNow(){if(!sim.released)return sim.A;const gam=sim.v.gam*(sim.m===1?1:.5);return sim.A*Math.exp(-gam*sim.t)*Math.cos(2*Math.PI*sim.t/Tsim(sim.l,sim.A))}
+/* Малювання моделі на canvas (HiDPI). Вертикально масштаб справжній (l у метрах),
+   горизонтально збільшено ×4 для наочності. Нуль нижньої лінійки стоїть під лінією
+   рівноваги, кулька й маркер на лінійці мають однаковий горизонтальний масштаб pc. */
+function draw(){
+  const w=CW,h=CH_;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const stripH=88,top=36,px=(h-stripH-top-24)/1.25;           // px на 1 м по вертикалі
+  const L=sim.l/100*px,pivX=Math.round(w*.6),pivY=top-9;
+  const Z=4,pc=Z*px/100;                                        // px на 1 см по горизонталі (збільшено ×4)
+  const x=xNow();let dx=x*pc;dx=Math.max(-.92*L,Math.min(.92*L,dx));
+  const y0=h-stripH+42;                                         // лінія горизонтальної лінійки
+  // штатив
+  ctx.fillStyle='#8b97a8';ctx.fillRect(16,top-16,8,h-stripH-top+8);ctx.fillRect(6,h-stripH-12,64,7);
+  ctx.fillRect(24,top-16,pivX-24+3,7);
+  ctx.fillStyle='#5a6577';ctx.beginPath();ctx.arc(pivX,pivY,4,0,7);ctx.fill();
+  // положення рівноваги: одна лінія від підвісу до нуля лінійки
+  ctx.strokeStyle='#7d8ba1';ctx.setLineDash([5,5]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pivX,pivY+4);ctx.lineTo(pivX,y0+8);ctx.stroke();ctx.setLineDash([]);
+  // вертикальна лінійка (довжина)
+  const rx=Math.max(64,pivX-125);ctx.strokeStyle='#44546a';ctx.fillStyle='#44546a';ctx.lineWidth=1;ctx.font='12px sans-serif';ctx.textAlign='right';
+  ctx.beginPath();ctx.moveTo(rx,pivY);ctx.lineTo(rx,pivY+1.2*px);ctx.stroke();
+  for(let i=0;i<=12;i++){const y=pivY+i*.1*px,big=i%2===0;ctx.beginPath();ctx.moveTo(rx,y);ctx.lineTo(rx+(big?10:6),y);ctx.stroke();if(big&&i>0)ctx.fillText(String(i*10),rx-4,y+4)}
+  ctx.textAlign='left';ctx.fillText('см',rx-24,top-12);
+  // позначка l
+  ctx.strokeStyle='#c0392b';ctx.fillStyle='#c0392b';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(pivX-34,pivY);ctx.lineTo(pivX-34,pivY+L);ctx.stroke();ctx.setLineDash([]);
+  ctx.textAlign='right';ctx.font='bold 14px sans-serif';ctx.fillText('l = '+fmt(sim.l/100,2)+' м',pivX-38,pivY+L/2+5);
+  // нитка і кулька (горизонтальне зміщення в тому ж масштабі, що й нижня лінійка)
+  const bx=pivX+dx,by=pivY+Math.sqrt(L*L-dx*dx),r=sim.m===1?9:13;
+  ctx.strokeStyle='rgba(60,80,110,.45)';ctx.setLineDash([2,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx,by+r);ctx.lineTo(bx,y0-4);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#333';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(pivX,pivY);ctx.lineTo(bx,by);ctx.stroke();
+  const g=ctx.createRadialGradient(bx-r*.35,by-r*.35,r*.15,bx,by,r);
+  g.addColorStop(0,sim.m===1?'#9cc4ff':'#ffd09a');g.addColorStop(1,sim.m===1?'#2c64c4':'#d4620d');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
+  ctx.textAlign='right';ctx.fillStyle='#7a8699';ctx.font='12px sans-serif';ctx.fillText('по горизонталі масштаб збільшено ×4',w-8,14);
+  // горизонтальна лінійка: нуль точно під лінією рівноваги
+  const R=16;
+  ctx.strokeStyle='#44546a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pivX-R*pc,y0);ctx.lineTo(pivX+R*pc,y0);ctx.stroke();
+  ctx.fillStyle='#44546a';ctx.font='13px sans-serif';ctx.textAlign='center';
+  for(let i=-R;i<=R;i++){const xx=pivX+i*pc,big=i%5===0;ctx.beginPath();ctx.moveTo(xx,y0);ctx.lineTo(xx,y0+(big?10:5));ctx.stroke();if(big)ctx.fillText((i<0?'−':'')+Math.abs(i),xx,y0+24)}
+  ctx.strokeStyle='#c0392b';ctx.fillStyle='#c0392b';ctx.setLineDash([4,3]);
+  [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(pivX+s*sim.A*pc,y0-24);ctx.lineTo(pivX+s*sim.A*pc,y0+6);ctx.stroke()});ctx.setLineDash([]);
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('A',pivX+sim.A*pc,y0-28);ctx.fillText('−A',pivX-sim.A*pc,y0-28);
+  ctx.fillStyle=sim.m===1?'#2c64c4':'#d4620d';ctx.beginPath();ctx.arc(pivX+x*pc,y0-9,6,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#44546a';ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.fillText(w>520?'Відхилення від положення рівноваги x, см':'Відхилення x, см',10,h-8);
+  ctx.textAlign='right';ctx.fillStyle='#223';ctx.fillText('x = '+(x>=0?'+':'−')+fmt(Math.abs(x),1)+' см',w-10,h-8);
+}
+// Показ секундоміра: 0 до старту, іде разом з моделлю, після «Стоп» завмирає
+function swValue(){return sim.sw==='run'?sim.t:(sim.sw==='stop'?sim.swT:0)}
+let recKey='';
+/* Текст панелі запису під секундоміром. Після «Стоп» шукаємо дослід, чиї умови (l, A, кулька)
+   збігаються з налаштуваннями. Якщо збігу нема — підказуємо найближчі ще НЕзаписані досліди.
+   Повертає [ключ, html, готово]; ключ потрібен, щоб не перемальовувати панель щокадру. */
+function recHTML(){
+  if(sim.sw==='idle')return['i','Налаштуйте модель за умовами досліду з таблиці та натисніть «Старт».',false];
+  if(sim.sw==='run')return['r','Секундомір іде… Натисніть «Стоп», коли лічильник покаже 10 коливань.',false];
+  const s=sim.snap,T=Tsim(s.l,s.A);let match=0;
+  for(const k in EXP){const e=EXP[k];if(e.l===s.l&&e.A===s.A&&e.m===s.m){match=+k;break}}
+  const head=`Результат: <b>t = ${fmt(s.t,2)} с</b>, лічильник = ${s.n}.`;
+  if(!match){
+    const c=[];for(const k in EXP){const e=EXP[k],d=[];if(e.l!==s.l)d.push('l = '+fmt(e.l/100,2)+' м');if(e.A!==s.A)d.push('A = '+e.A+' см');if(e.m!==s.m)d.push('кульку на '+MNAME[e.m]);c.push({k,d,done:filled('t'+k)})}
+    const mn=Math.min(...c.map(x=>x.d.length));let best=c.filter(x=>x.d.length===mn);
+    if(best.some(x=>!x.done))best=best.filter(x=>!x.done);
+    const sug=best.map(x=>'Дослід '+x.k+': змініть '+x.d.join(', ')).join(' — або — ');
+    return['n:'+s.t,head+`<br><span style="color:var(--warn)">Налаштування не відповідають жодному досліду таблиці.</span> Найближчий незаписаний: ${sug}. Потім натисніть «Скинути» й виконайте дослід знову.`,false];
+  }
+  if(s.n!==N)return['c:'+s.t,head+`<br><span style="color:var(--warn)">Для таблиці потрібно рівно N = 10 коливань, а ви зупинилися на ${s.n}.</span> Натисніть «Скинути» й повторіть.`,false];
+  const had=filled('t'+match);
+  return['ok:'+match+':'+s.t+had,head+` Це умови <b>Досліду ${match}</b>. <button type="button" id="recBtn" data-k="${match}">${had?'Перезаписати':'Записати'} в Дослід ${match}</button>`,true];
+}
+// Оновлення секундоміра, лічильника «повних коливань» і панелі запису (щокадру)
+function updateUI(ts){
+  $('#swDisp').textContent=fmt(swValue(),2);
+  const T=Tsim(sim.l,sim.A),n=sim.released?Math.floor(sim.t/T+1e-9):0;
+  $('#cnt').textContent=n;
+  if(n!==sim.lastN){sim.lastN=n;$('#cntBox').classList.add('flash');clearTimeout(updateUI.f);updateUI.f=setTimeout(()=>$('#cntBox').classList.remove('flash'),350)}
+  const [key,html,ready]=recHTML();
+  if(key!==recKey){recKey=key;const b=$('#recBox');b.innerHTML=html;b.classList.toggle('ready',ready)}
+}
+let last=null;
+// Головний цикл: просуває модельний час (лише в реальному темпі) і малює
+function frame(ts){
+  if(last==null)last=ts;const dt=Math.min(.1,(ts-last)/1000);last=ts;
+  if(sim.released)sim.t+=dt;
+  updateUI();draw();requestAnimationFrame(frame);
+}
+// «Старт»: кульку відпущено й секундомір запущено одночасно
+function startSim(){resetSim();sim.released=true;sim.sw='run';sim.t=0}
+// «Стоп»: зупиняє секундомір (модель продовжує рух) і робить знімок для запису
+function stopSim(){
+  if(sim.sw!=='run'){toast('Секундомір не запущено');return}
+  sim.swT=sim.t;sim.sw='stop';
+  sim.snap={l:sim.l,A:sim.A,m:sim.m,t:sim.swT,n:Math.floor(sim.swT/Tsim(sim.l,sim.A)+1e-9)};
+}
+// «Записати»: переносить час зі знімка в комірку t досліду k
+function doRecord(k){
+  const s=sim.snap;if(!s)return;
+  const e=$('#t'+k);e.value=fmt(s.t,2);
+  const w=e.closest('td');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash');
+  recKey='';runChecks();
+  toast('Записано: Дослід '+k+', t = '+fmt(s.t,2)+' с');
+}
+
+/* ---------- події ---------- */
+// Підписка на повзунки, вибір кульки, кнопки секундоміра, запис і «Закріпити»
+function bindSim(){
+  $('#sl').addEventListener('input',e=>{sim.l=+e.target.value;resetSim();syncLabels()});
+  $('#sa').addEventListener('input',e=>{sim.A=+e.target.value;resetSim();syncLabels()});
+  $$('input[name=m]').forEach(r=>r.addEventListener('change',()=>{sim.m=+r.value;resetSim()}));
+  $('#bStart').addEventListener('click',startSim);
+  $('#bStop').addEventListener('click',stopSim);
+  $('#bReset').addEventListener('click',resetSim);
+  $('#recBox').addEventListener('click',e=>{const b=e.target.closest('#recBtn');if(b)doRecord(+b.dataset.k)});
+  $('#pinBtn').addEventListener('click',()=>{const c=$('#simcard');c.classList.toggle('stick');$('#pinBtn').textContent=c.classList.contains('stick')?'📌 Відкріпити':'📌 Закріпити'});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(b){const k=b.dataset.clr;$('#t'+k).value='';runChecks()}});
+}
+// Калькулятор лише з арифметикою. Вираз перевіряється регулярним виразом
+// (цифри та + − × ÷ ( ) .) і лише тоді обчислюється — довільний код виконати не можна.
+function bindCalc(){
+  const keys=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','=','+'];
+  const box=$('#ckeys');let expr='';
+  box.innerHTML=keys.map(k=>`<button type="button" class="${'÷×−+'.includes(k)?'op':k==='='?'eq':''}" data-k="${k}">${k}</button>`).join('');
+  const out=$('#cdisp');
+  const show=()=>{out.textContent=expr===''?'0':expr};
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+    if(k==='C')expr='';else if(k==='⌫')expr=expr.slice(0,-1);
+    else if(k==='='){
+      try{
+        const s=expr.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-').replace(/,/g,'.');
+        if(!/^[0-9+\-*\/().\s]+$/.test(s))throw 0;
+        const r=Function('"use strict";return ('+s+')')();
+        if(!isFinite(r))throw 0;expr=String(+r.toPrecision(8)).replace('.',',');
+      }catch(_){expr='Помилка'}
+    } else {if(expr==='Помилка')expr='';if(expr.length<28)expr+=k}
+    show();
+  });
+}
+/* підказка до творчого завдання */
+/* ---- Підказка до творчого завдання ----
+   hintUsed — чи відкривав учень підказку ДО того, як записав міркування (≥20 символів) і відповідь.
+   Прапорець незворотний, зберігається в localStorage + cookie + sessionStorage під ключем,
+   похідним від прізвища та імені, тож переживає перезавантаження. */
+let hintUsed=false;
+function hkey(){const n=val('name').toLowerCase().replace(/\s+/g,' ').trim();if(n.length<3)return null;let h=5381;for(const c of n)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'lab3h_'+h}
+// Запис прапорця (усі доступні сховища; помилки сховища ігноруємо)
+function hStore(){const k=hkey();if(!k)return;try{localStorage.setItem(k,'1')}catch(_){}try{document.cookie=k+'=1; max-age=31536000; path=/; SameSite=Lax'}catch(_){}try{sessionStorage.setItem(k,'1')}catch(_){}}
+// Читання прапорця зі сховищ
+function hRead(){const k=hkey();if(!k)return false;try{if(localStorage.getItem(k)==='1')return true}catch(_){}try{if(sessionStorage.getItem(k)==='1')return true}catch(_){}try{if(document.cookie.split(';').some(c=>c.trim()===k+'=1'))return true}catch(_){}return false}
+// Синхронізація: підтягує прапорець для вказаного імені та показує ★
+function syncHint(){if(hintUsed)hStore();else if(hRead()){hintUsed=true}if(hintUsed)$('#starBadge').classList.add('on')}
+// «Учень уже написав власну відповідь» — міркування ≥ 20 символів і заповнене число
+function answered(){return val('crR').trim().length>=20&&filled('crT')}
+// Показує підказку; markStar=true — фіксує використання (★)
+function openHint(markStar){
+  if(markStar&&!hintUsed){hintUsed=true;$('#starBadge').classList.add('on');hStore()}
+  $('#hintBody').style.display='block';$('#hintAsk').style.display='none';
+  $('#hintBtn').textContent='💡 Підказка (відкрита)';
+}
+// Клік по «Підказка»: якщо відповідь ще не написана — спершу запитання-попередження
+function bindHint(){
+  $('#hintBtn').addEventListener('click',()=>{
+    if($('#hintBody').style.display==='block'){$('#hintBody').style.display='none';$('#hintBtn').textContent='💡 Підказка';return}
+    if(hintUsed||answered()){openHint(false);return}
+    $('#hintAsk').style.display='block';
+  });
+  $('#name').addEventListener('change',syncHint);
+  $('#hintYes').addEventListener('click',()=>openHint(true));
+  $('#hintNo').addEventListener('click',()=>{$('#hintAsk').style.display='none'});
+}
+
+/* ===================== PDF без друку =====================
+   window.print() не використовується (на Google Сайті він працює нестабільно).
+   Схема: 1) документ верстається власним рушієм (клас Doc) на canvas-сторінки A4;
+          2) кожна сторінка кодується в JPEG; 3) buildPDF вручну складає PDF-файл
+             (картинка сторінки + НЕВИДИМИЙ текстовий шар для копіювання/пошуку);
+          4) файл віддається через Blob і <a download>, із запасними посиланнями.
+   Одиниці верстки — пункти (pt): сторінка 595×842, на canvas масштаб SC=2.5. */
+const PW=595,PH=842,SC=2.5,ML=42,MT=44,MB=50,CWD=PW-2*ML,LH=1.3;
+const FAM='Calibri,"Segoe UI",Arial,"Liberation Sans","DejaVu Sans",sans-serif';
+const INK='#111',ANS='#0b3d91',GREY='#6b7585';
+/* Мінімальний рушій верстки: абзаци з розривом по словах і змішаними стилями
+   (сегменти {t,b,i,c,u,s,bg}), таблиці з автовисотою рядків, автоперехід на нову сторінку.
+   Кожен намальований рядок записується в cur.runs — із них потім будується текстовий шар PDF. */
+class Doc{
+  constructor(){this.pages=[];this.add()}
+  add(){
+    const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;
+    const x=c.getContext('2d');x.setTransform(SC,0,0,SC,0,0);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.textBaseline='alphabetic';
+    this.cur={c,x,runs:[]};this.pages.push(this.cur);this.y=MT;
+  }
+  font(x,s,b,i){x.font=(i?'italic ':'')+(b?'bold ':'')+s+'px '+FAM}
+  // Розбиває сегменти на рядки заданої ширини (вимірює текст через canvas measureText)
+  layout(segs,width,size){
+    const x=this.cur.x,toks=[];
+    for(const sg of segs){
+      const s=sg.s||size;this.font(x,s,sg.b,sg.i);
+      for(const p of String(sg.t).split(/(\n|[ \t]+)/)){
+        if(p==='')continue;
+        if(p==='\n'){toks.push({nl:1,s});continue}
+        const sp=/^[ \t]+$/.test(p);
+        if(!sp&&x.measureText(p).width>width){ // розбити надто довге слово
+          let buf='';
+          for(const ch of p){if(x.measureText(buf+ch).width>width&&buf){toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s,hard:1});buf=''}buf+=ch}
+          if(buf)toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s});
+        } else toks.push({t:p,sp,w:x.measureText(p).width,sg,s});
+      }
+    }
+    const lines=[];let cur={it:[],w:0,h:0};
+    const push=()=>{lines.push(cur);cur={it:[],w:0,h:0}};
+    for(const k of toks){
+      if(k.nl){cur.h=Math.max(cur.h,k.s*LH);push();continue}
+      if(k.sp&&!cur.it.length)continue;
+      if((!k.sp&&cur.w+k.w>width&&cur.it.length)||(cur.hardBreak)){
+        while(cur.it.length&&cur.it[cur.it.length-1].sp){cur.w-=cur.it.pop().w}
+        push();
+      }
+      cur.it.push(k);cur.w+=k.w;cur.h=Math.max(cur.h,k.s*LH);
+    }
+    if(cur.it.length||!lines.length)push();
+    for(const l of lines){while(l.it.length&&l.it[l.it.length-1].sp){l.w-=l.it.pop().w}if(!l.h)l.h=size*LH}
+    return lines;
+  }
+  // Малює підготовлені рядки; align: 'c' — по центру; повертає нову координату y
+  drawLines(lines,x0,y,width,align,x){
+    x=x||this.cur.x;
+    for(const l of lines){
+      const sz=l.h/LH,base=y+sz*1.0;let xx=x0;
+      if(align==='c')xx=x0+(width-l.w)/2;else if(align==='r')xx=x0+width-l.w;
+      const startX=xx;let str='';
+      for(const k of l.it){
+        this.font(x,k.s,k.sg.b,k.sg.i);
+        if(k.sg.bg){x.fillStyle=k.sg.bg;x.fillRect(xx,base-k.s,k.w,k.s*1.25)}
+        x.fillStyle=k.sg.c||INK;x.fillText(k.t,xx,base);
+        if(k.sg.u&&!k.sp||(k.sg.u&&k.sp)){x.strokeStyle=k.sg.c||INK;x.lineWidth=.5;x.beginPath();x.moveTo(xx,base+1.8);x.lineTo(xx+k.w,base+1.8);x.stroke()}
+        xx+=k.w;str+=k.t;
+      }
+      if(str.trim())this.cur.runs.push({t:str,x:startX,base,size:sz,w:l.w});
+      y+=l.h;
+    }
+    return y;
+  }
+  // Абзац із автоперенесенням на нову сторінку по рядках
+  para(segs,o){
+    o=o||{};const size=o.size||10.5,x0=o.x==null?ML:o.x,w=o.w||CWD;
+    const lines=this.layout(segs,w,size);
+    for(const l of lines){
+      if(this.y+l.h>PH-MB)this.add();
+      this.y=this.drawLines([l],x0,this.y,w,o.align);
+    }
+    this.y+=(o.after==null?4:o.after);
+  }
+  need(h){if(this.y+h>PH-MB)this.add()}
+  // Таблиця: colW — ширини колонок (pt), rows — масив рядків із комірками {segs,al,mid,fill}
+  table(colW,rows){
+    const pad=4,laid=rows.map(r=>r.map((c,i)=>this.layout(c.segs,colW[i]-2*pad,c.size||10)));
+    const hs=laid.map(r=>Math.max(...r.map(ls=>ls.reduce((a,l)=>a+l.h,0)))+2*pad);
+    const total=hs.reduce((a,b)=>a+b,0);
+    if(this.y+total>PH-MB&&total<PH-MT-MB)this.add();
+    rows.forEach((r,ri)=>{
+      if(this.y+hs[ri]>PH-MB)this.add();
+      let x=ML;const x0=this.cur.x;
+      r.forEach((c,i)=>{
+        if(c.fill){x0.fillStyle=c.fill;x0.fillRect(x,this.y,colW[i],hs[ri])}
+        x0.strokeStyle='#555';x0.lineWidth=.6;x0.strokeRect(x,this.y,colW[i],hs[ri]);
+        const th=laid[ri][i].reduce((a,l)=>a+l.h,0);
+        const yy=c.mid?this.y+(hs[ri]-th)/2:this.y+pad;
+        this.drawLines(laid[ri][i],x+pad,yy,colW[i]-2*pad,c.al);
+        x+=colW[i];
+      });
+      this.y+=hs[ri];
+    });
+    this.y+=6;
+  }
+}
+// Стан перевірки поля id: 1 — правильно (✓), -1 — перевірте (?), 0 — без позначки
+const stOf=id=>{const w=document.getElementById(id).closest('.cw');return w?(w.classList.contains('ok')?1:w.classList.contains('bad')?-1:0):0};
+const FILL={1:'#e3f5e8','-1':'#fff1cc',0:null};
+// Відповідь учня як сегменти тексту (синім; порожня — «________»; з позначкою ✓/?)
+function A(id,inline){ // відповідь учня
+  const t=val(id).trim(),s=stOf(id);
+  if(!t)return[{t:'________',c:'#999'}];
+  const r=[{t:t,c:ANS,u:inline,b:false}];
+  if(inline&&s===1)r.push({t:' ✓',c:'#1b8a3a',b:true});
+  if(inline&&s===-1)r.push({t:' ?',c:'#a8650a',b:true});
+  return r;
+}
+function cellA(id){return{segs:A(id,false),al:'c',mid:1,fill:FILL[stOf(id)]}}
+const txt=(t,o)=>Object.assign({t},o||{});
+function pctNow(){return progress()}
+
+// Збирає весь документ ЛР: шапка, БЖД, розділи І–IV, колонтитули зі сторінками
+function buildDoc(){
+  const d=new Doc(),name=val('name').trim(),cls=val('cls').trim();
+  d.para([txt('ЛАБОРАТОРНА РОБОТА № 3',{b:1,s:16})],{align:'c',after:2});
+  d.para([txt('Тема: Дослідження коливань нитяного маятника',{b:1,s:12})],{align:'c',after:8});
+  d.table([330,181],[
+    [{segs:[txt('Учень / учениця: ',{b:1}),...A('name',true)]},{segs:[txt('Дата: ',{b:1}),...A('date',true)]}],
+    [{segs:[txt('Клас: ',{b:1}),...A('cls',true)]},{segs:[txt('Заповнено: ',{b:1}),txt(pctNow()+' %',{c:ANS}),txt('   Варіант №'+sim.v.id,{c:GREY})]}]
+  ]);
+  d.para([txt('Мета роботи: ',{b:1}),txt('переконатися на досліді, що період коливань нитяного маятника не залежить від маси тягарця й амплітуди коливань, проте залежить від довжини нитки.')]);
+  d.para([txt('Обладнання: ',{b:1}),txt('дві важкі кульки різної маси (менша m₁ і більша m₂), нитки, мірна лінійка, штатив, секундомір (віртуальна модель).')],{after:6});
+  const sOk=$('#safety').checked,virt=$('input[name=bm]:checked').value==='v';
+  const sign=sOk?txt('[ ✓ підтверджено ]',{c:ANS,b:1}):txt('[ не підтверджено ]',{c:'#a8650a',b:1});
+  d.table([CWD],[[{segs:virt?[txt('Інструктаж з БЖД пройдено (робота виконана віртуально). ',{b:1}),txt('Правила роботи за комп’ютером/телефоном: безперервна робота з екраном для 5–7 класів — не більше 20 хв, потім перерва; відстань до екрана 50–60 см; гімнастика для очей і розминка після роботи. Підпис учня/учениці: '),sign]:[txt('Інструктаж з БЖД пройдено (робота виконана реально). ',{b:1}),txt('Штатив розташовано стійко на краю стола. Робочу зону коливань маятника звільнено від сторонніх предметів. Підпис учня/учениці: '),sign]}]]);
+
+  d.para([txt('І. Підготовка до експерименту (вхідний контроль знань)',{b:1,s:12})],{after:4});
+  d.table([255.5,255.5],[
+    [{segs:[txt('1. Що називають амплітудою коливань (A)?',{b:1}),txt('\nВідповідь: '),...A('q1',true)]},
+     {segs:[txt('2. Формула періоду коливань:',{b:1}),txt('\nT = '),...A('q2f',true),txt('\n[T] = '),...A('q2u',true)]}],
+    [{segs:[txt('3. Який маятник називають нитяним?',{b:1}),txt('\nВідповідь: '),...A('q3',true)]},
+     {segs:[txt('4. Формула частоти коливань:',{b:1}),txt('\nν = '),...A('q4f',true),txt('\n[ν] = '),...A('q4u',true)]}]
+  ]);
+
+  d.para([txt('ІІ. Проведення експерименту та опрацювання результатів',{b:1,s:12})],{after:4});
+  const W6=[78,74,92,56,100,111];
+  const hdr=(a)=>a.map(t=>({segs:[txt(t,{b:1})],al:'c',mid:1,fill:'#eaf0fa',size:9}));
+  const E=(k,l,c3,tt)=>[{segs:[txt('Дослід '+k,{b:1}),...(tt?[txt('\n(з табл. 1)',{s:8.5,c:GREY})]:[])],al:'c',mid:1},{segs:[txt(l)],al:'c',mid:1},{segs:[txt(c3)],al:'c',mid:1},{segs:[txt('10')],al:'c',mid:1},
+    tt?{segs:[txt(filled('t1')?val('t1'):'—')],al:'c',mid:1,fill:'#f1f4f9'}:cellA('t'+k), tt?{segs:[txt(filled('T1')?val('T1'):'—')],al:'c',mid:1,fill:'#f1f4f9'}:cellA('T'+k)];
+  d.para([txt('Частина 1. Дослідження залежності періоду коливань від амплітуди (довжина l = 1 м, кулька m₁)',{b:1})],{after:3});
+  d.table(W6,[hdr(['№ досліду','Довжина нитки l, м','Амплітуда A, см (м)','Кількість коливань N','Час коливань t, с','Період коливань T = t/N, с']),
+    E(1,'1,0 м','3 см (0,03 м)'),E(2,'1,0 м','6 см (0,06 м)')]);
+  d.para([txt('Проміжний висновок 1: ',{b:1}),txt('Зі збільшенням амплітуди коливань у 2 рази період коливань Т '),...A('c1',true)],{after:8});
+  d.para([txt('Частина 2. Дослідження залежності періоду коливань від маси (довжина l = 1 м, амплітуда A = 3 см)',{b:1})],{after:3});
+  d.table(W6,[hdr(['№ досліду','Довжина нитки l, м','Характеристика маси m','Кількість коливань N','Час коливань t, с','Період коливань T = t/N, с']),
+    E(1,'1,0 м','Кулька меншої маси (m₁)',1),E(3,'1,0 м','Кулька більшої маси (m₂)')]);
+  d.para([txt('Проміжний висновок 2: ',{b:1}),txt('Зі зміною маси підвішеного тягарця період коливань нитяного маятника '),...A('c2',true)],{after:8});
+  d.para([txt('Частина 3. Дослідження залежності періоду коливань від довжини маятника (кулька m₁, A = 3 см)',{b:1})],{after:3});
+  d.table(W6,[hdr(['№ досліду','Довжина нитки l, м','Амплітуда A, см','Кількість коливань N','Час коливань t, с','Період коливань T = t/N, с']),
+    E(1,'1,0 м','3 см',1),E(4,'0,25 м (25 см)','3 см')]);
+  d.para([txt('Проміжний висновок 3: ',{b:1}),txt('Зі зменшенням довжини нитки в 4 рази (від 1 м до 0,25 м) період коливань маятника T '),...A('c3',true),
+    txt('\nПорівняння періодів: Т(1 м) / Т(0,25 м) = '),...A('ra',true),txt(' / '),...A('rb',true),txt(' ≈ '),...A('rc',true),txt(' (період зменшився приблизно у '),...A('rd',true),txt(' рази).')],{after:8});
+  d.para([txt('Зона розрахунків періоду (T = t / N) та частоти (ν = N / t = 1 / T):',{b:1})],{after:3});
+  for(let k=1;k<=4;k++)d.para([txt(`Дослід ${k}: Т${k} = `),...A('ct'+k,true),txt(' / 10 = '),...A('cT'+k,true),txt(` с ;   ν${k} = 1 / Т${k} = `),...A('cn'+k,true),txt(' Гц')],{after:3});
+  d.y+=6;
+
+  d.need(120);
+  d.para([txt('ІІІ. Аналіз експерименту та загальний висновок',{b:1,s:12})],{after:4});
+  d.para([txt('1. Ми навчилися вимірювати прямим способом: '),...A('g1a',true),txt(' та визначати розрахунковим шляхом: '),...A('g1b',true)],{after:3});
+  d.para([txt('2. За результатами проведених дослідів встановлено, що період коливань нитяного маятника:')],{after:2});
+  d.para([txt('• від амплітуди коливань (за умови малих коливань) '),...A('g2a',true),txt(';')],{x:ML+12,w:CWD-12,after:2});
+  d.para([txt('• від маси підвішеного тягарця '),...A('g2b',true),txt(';')],{x:ML+12,w:CWD-12,after:2});
+  d.para([txt('• від довжини маятника '),...A('g2c',true),txt('.')],{x:ML+12,w:CWD-12,after:3});
+  d.para([txt('3. На точність отриманих результатів вплинули такі похибки: '),...A('g3',true)],{after:8});
+
+  d.need(140);
+  d.para([txt('IV. Творче завдання (за підручником Бар’яхтара)',{b:1,s:12})],{after:3});
+  d.para([txt('Умова: Не виконуючи вимірювань, визначте період коливань нитяного маятника довжиною 4 м, якщо амплітуда його коливань становить 10 см, а маса кульки дорівнює 300 г. Обґрунтуйте свою відповідь, спираючись на результати дослідів 1–4.',{i:1})],{after:4});
+  const star=hintUsed?[txt('★ ',{c:'#d99a00',b:1,s:13}),txt('[використано підказку] ',{c:'#7a5200',b:1})]:[];
+  d.para([txt('Розв’язання та міркування: ',{b:1}),...star,...A('crR',true)],{after:3});
+  d.para([txt('Відповідь: ',{b:1}),txt('Т(4 м) ≈ '),...A('crT',true),txt(' с.')],{after:5});
+  if(hintUsed)d.para([txt('★ Під час виконання творчого завдання учень/учениця користувався(-лась) підказкою.',{b:1,c:'#7a5200',bg:'#fff1c2'})],{after:4});
+
+  // колонтитули
+  const n=d.pages.length;
+  d.pages.forEach((p,i)=>{
+    d.cur=p;const x=p.x;d.font(x,8,0,0);x.fillStyle=GREY;
+    const L='Лабораторна робота № 3 · '+(name||'—')+(cls?' · '+cls:''),R='Сторінка '+(i+1)+' з '+n;
+    const base=PH-26;x.fillText(L,ML,base);const rw=x.measureText(R).width;x.fillText(R,PW-ML-rw,base);
+    p.runs.push({t:L,x:ML,base,size:8,w:x.measureText(L).width},{t:R,x:PW-ML-rw,base,size:8,w:rw});
+  });
+  return d;
+}
+
+/* --- запис PDF вручну (без бібліотек) --- */
+/* Ручний запис PDF 1.4 без бібліотек.
+   Об'єкти: 1 Catalog, 2 Pages, 3 Font, 4 ToUnicode, 5 Info, далі по три на сторінку
+   (Page, Content, Image). Текстовий шар — рендер-режим 3 (невидимий), шрифт Helvetica
+   без вбудовування, але з /Widths і /ToUnicode, тож кирилиця копіюється й шукається. */
+function buildPDF(d,title){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=u=>{chunks.push(u);len+=u.length};
+  const s=str=>enc.encode(str);
+  function obj(id,...parts){offs[id]=len;put(s(id+' 0 obj\n'));parts.forEach(p=>put(typeof p==='string'?s(p):p));put(s('\nendobj\n'))}
+  // кодування символів текстового шару
+  const map=new Map();let next=128;
+  const code=ch=>{const cp=ch.codePointAt(0);if(cp>=32&&cp<127)return cp;if(map.has(ch))return map.get(ch);if(next>255)return 63;map.set(ch,next);return next++};
+  const mc=document.createElement('canvas').getContext('2d');mc.font='1000px '+FAM;
+  const wOf={};const widthOf=c=>{if(wOf[c]!=null)return wOf[c];let ch=c<128?String.fromCharCode(c):null;if(ch==null)for(const[k,v]of map)if(v===c){ch=k;break}wOf[c]=ch?mc.measureText(ch).width:500;return wOf[c]};
+  const pages=d.pages.map(p=>{
+    const ops=[];
+    for(const r of p.runs){
+      const codes=[];for(const ch of r.t){if(ch==='\n')continue;codes.push(code(ch))}
+      if(!codes.length)continue;
+      let pw=0;codes.forEach(c=>pw+=widthOf(c)*r.size/1000);
+      const tz=pw>0?Math.max(30,Math.min(300,100*r.w/pw)):100;
+      ops.push(`BT /F1 ${r.size.toFixed(2)} Tf 3 Tr ${tz.toFixed(1)} Tz ${r.x.toFixed(2)} ${(PH-r.base).toFixed(2)} Td <${codes.map(c=>c.toString(16).padStart(2,'0')).join('')}> Tj ET`);
+    }
+    const url=p.c.toDataURL('image/jpeg',.9),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return{ops:ops.join('\n'),jpg:u8,w:p.c.width,h:p.c.height};
+  });
+  const n=pages.length;
+  put(s('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(6+3*i)+' 0 R').join(' ')+'] >>');
+  const ws=[];for(let c=32;c<=255;c++)ws.push(Math.round(widthOf(c)));
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 255 /Widths ['+ws.join(' ')+'] /ToUnicode 4 0 R >>');
+  const bf=[];for(let c=32;c<=126;c++)bf.push([c,c]);for(const[ch,c]of map)bf.push([c,ch.codePointAt(0)]);
+  const hex4=n=>n.toString(16).padStart(4,'0'),blocks=[];
+  for(let i=0;i<bf.length;i+=100){const part=bf.slice(i,i+100);blocks.push(part.length+' beginbfchar\n'+part.map(([c,u])=>'<'+c.toString(16).padStart(2,'0')+'> <'+(u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u))+'>').join('\n')+'\nendbfchar')}
+  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+blocks.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+  obj(4,'<< /Length '+cmap.length+' >>\nstream\n',cmap,'\nendstream');
+  const t16='FEFF'+Array.from(title).map(ch=>{const u=ch.codePointAt(0);return u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u)}).join('');
+  obj(5,'<< /Title <'+t16+'> /Producer (Lab3 app) >>');
+  pages.forEach((p,i)=>{
+    const pid=6+3*i,cid=7+3*i,iid=8+3*i;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${cid} 0 R >>`);
+    const content=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q\n`+p.ops;
+    obj(cid,'<< /Length '+content.length+' >>\nstream\n',content,'\nendstream');
+    obj(iid,`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream');
+  });
+  const total=6+3*n,xo=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  x+='trailer\n<< /Size '+total+' /Root 1 0 R /Info 5 0 R >>\nstartxref\n'+xo+'\n%%EOF';
+  put(s(x));
+  return new Blob(chunks,{type:'application/pdf'});
+}
+let lastUrl=null;
+// Ім'я файлу: ЛР3_Прізвище_Ім'я_Клас.pdf (без заборонених символів)
+function safeName(){
+  const raw=('ЛР3_'+val('name').trim()+'_'+val('cls').trim()).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_');
+  return raw+'.pdf';
+}
+/* Обробник кнопки «Завантажити PDF»: перевіряє ПІБ/клас, будує PDF, запускає завантаження
+   та показує запасні посилання (на випадок, якщо вбудований блок забороняє автозавантаження). */
+async function makePDF(){
+  const msg=$('#pdfMsg');msg.textContent='';msg.className='msg';
+  if(val('name').trim().length<3||val('cls').trim().length<3){msg.textContent='Спочатку впишіть прізвище, ім’я та клас (наприклад, 7-Б) вгорі сторінки.';const e=val('name').trim().length<3?$('#name'):$('#cls');e.scrollIntoView({behavior:'smooth',block:'center'});e.focus();return}
+  syncHint();runChecks();
+  const btn=$('#pdfBtn');btn.disabled=true;btn.textContent='Формую PDF…';
+  try{
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    await new Promise(r=>setTimeout(r,30));
+    const d=buildDoc(),blob=buildPDF(d,'Лабораторна робота № 3 — '+val('name').trim()),fname=safeName();
+    if(lastUrl)URL.revokeObjectURL(lastUrl);
+    const url=URL.createObjectURL(blob);lastUrl=url;
+    if(navigator.msSaveOrOpenBlob){navigator.msSaveOrOpenBlob(blob,fname)}
+    else{const a=document.createElement('a');a.href=url;a.download=fname;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1500)}
+    const r=$('#pdfRes');
+    r.innerHTML='✓ PDF сформовано: <b></b> ('+Math.round(blob.size/1024)+' КБ, сторінок: '+d.pages.length+'). Якщо файл не з’явився у «Завантаженнях»: <a id="lnkDl" href="'+url+'">натисніть тут</a> або <a id="lnkOpen" href="'+url+'" target="_blank" rel="noopener">відкрийте PDF у новій вкладці</a> і збережіть його звідти.';
+    r.querySelector('b').textContent=fname;$('#lnkDl').setAttribute('download',fname);r.classList.add('on');
+    window.__lastPdf={blob,fname,pages:d.pages.length};
+  }catch(err){
+    msg.textContent='Не вдалося сформувати PDF: '+(err&&err.message?err.message:err);console.error(err);
+  }finally{btn.disabled=false;btn.textContent='⬇ Завантажити PDF'}
+}
+
+/* ---------- ініціалізація ---------- */
+// Запуск: таблиці, перевірки, події, дата, заборона вставки, цикл анімації.
+// __LAB — лише для автотестів/налагодження в консолі.
+function init(){
+  buildTables();initChecks();bindSim();bindCalc();bindHint();
+  const dt=new Date(),p=n=>String(n).padStart(2,'0');
+  $('#date').value=p(dt.getDate())+'.'+p(dt.getMonth()+1)+'.'+dt.getFullYear();
+  $$('[data-ans]').forEach(e=>{if(e.type!=='checkbox')lockPaste(e)});
+  $$('[data-chk]').forEach(e=>{if(!e.closest('.cw')){const w=document.createElement('span');w.className='cw';e.parentNode.insertBefore(w,e);w.appendChild(e)}});
+  document.addEventListener('input',e=>{if(e.target.closest('[data-ans]')||e.target.matches('[data-ans]'))schedule()});
+  document.addEventListener('change',e=>{if(e.target.matches('[data-ans]'))runChecks()});
+  $$('input[name=bm]').forEach(r=>r.addEventListener('change',()=>{const v=$('input[name=bm]:checked').value==='v';$('#bzhV').style.display=v?'':'none';$('#bzhR').style.display=v?'none':''}));
+  $('#safety').addEventListener('change',e=>{const s=$('#secII');s.classList.toggle('locked',!e.target.checked);s.inert=!e.target.checked});
+  $('#secII').inert=true;
+  $('#pdfBtn').addEventListener('click',makePDF);
+  window.addEventListener('beforeunload',e=>{if(progress()>5&&!window.__lastPdf){e.preventDefault();e.returnValue=''}});
+  fit();new ResizeObserver(()=>{fit()}).observe(cv);
+  syncLabels();$('#varLbl').textContent='· Варіант установки №'+sim.v.id;runChecks();requestAnimationFrame(frame);
+  window.__LAB={sim,EXP,periodT,Tsim,buildDoc,buildPDF,makePDF,runChecks,doRecord,stopSim,startSim,getHint:()=>hintUsed};
+}
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Лабораторна робота № 2. Період і обертова частота</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#e8edf4;--grid:#d3dce9;--card:#fff;--soft:#f2f5fa;--tx:#18202f;--mut:#566177;--ac:#2340a8;--onac:#fff;--bd:#c9d3e2;--okbg:#d5f5df;--okbd:#2e9e57;--oktx:#10431f;--badbg:#fde0e0;--badbd:#d23c3c;--badtx:#6e1414;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131d;--grid:#18202f;--card:#161c2a;--soft:#1e2636;--tx:#e6eaf3;--mut:#9ba7bf;--ac:#8aa9ff;--onac:#0e1430;--bd:#2c3649;--okbg:#14391f;--okbd:#3fb56b;--oktx:#c9f3d8;--badbg:#431a1a;--badbd:#e05a5a;--badtx:#ffd2d2}}
+:root[data-theme="dark"]{--bg:#0e131d;--grid:#18202f;--card:#161c2a;--soft:#1e2636;--tx:#e6eaf3;--mut:#9ba7bf;--ac:#8aa9ff;--onac:#0e1430;--bd:#2c3649;--okbg:#14391f;--okbd:#3fb56b;--oktx:#c9f3d8;--badbg:#431a1a;--badbd:#e05a5a;--badtx:#ffd2d2}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--tx);font:16px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 14px 40px}
+.w{max-width:900px;margin:0 auto}
+h1{font-size:clamp(1.6rem,4.5vw,2.2rem);line-height:1.15;font-weight:700;margin:8px 0 6px;letter-spacing:-.01em}
+h2{font-size:1.15rem;font-weight:700;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--ac)}
+.n{color:var(--mut);font-size:.92rem;margin:4px 0}
+.w>.n{font-size:1.02rem;max-width:62ch;margin:0 0 18px;color:var(--tx)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:20px;margin-bottom:16px}
+.c.row{padding:14px 20px}
+.g2{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:22px;align-items:start}
+@media (max-width:680px){.g2{grid-template-columns:1fr}}
+.row{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button,.btn{background:var(--ac);color:var(--onac);border:1px solid var(--ac);border-radius:6px;padding:9px 16px;min-height:42px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover:not(:disabled),.btn:hover{filter:brightness(1.12)}
+button.g,.btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.g:hover:not(:disabled){background:var(--soft);filter:none}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select,textarea{font:inherit;border:1px solid var(--bd);border-radius:6px;background:var(--soft);color:var(--tx);padding:8px 10px;min-height:40px}
+input:focus,textarea:focus{border-color:var(--ac)}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ac);vertical-align:-4px;margin-right:6px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ac)}
+.row label{display:inline-flex;align-items:center;gap:6px}
+input.ok{background:var(--okbg);border-color:var(--okbd);color:var(--oktx)}
+input.bad{background:var(--badbg);border-color:var(--badbd);color:var(--badtx)}
+.tw{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;min-width:560px;table-layout:fixed}
+th,td{border:1px solid var(--bd);padding:6px;text-align:center;font-size:.95rem}
+th{background:var(--soft);font-weight:600;white-space:nowrap}
+#t1 tbody tr:last-child td{background:var(--soft)}
+td input{width:100%;max-width:96px;text-align:center;font-weight:600;padding:5px 6px;min-height:36px}
+textarea{width:100%;min-height:84px;resize:vertical;line-height:1.5;padding:10px 12px}
+svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto;border:1px solid var(--bd);border-radius:6px;background-color:var(--soft);background-image:linear-gradient(var(--bd) 1px,transparent 1px),linear-gradient(90deg,var(--bd) 1px,transparent 1px);background-size:20px 20px}
+.big{font-weight:600;font-size:1.6rem;font-variant-numeric:tabular-nums;background:var(--soft);border:1px solid var(--bd);border-radius:6px;padding:2px 14px;min-width:120px;text-align:right}
+.q{margin:12px 0}.q b{display:block;font-weight:600;margin-bottom:6px}
+[hidden]{display:none!important}
+#report{display:none}
+@media print{body>*:not(#report){display:none!important}#report{display:block!important}body{background:#fff}}
+#cd{width:100%;font-size:1.5rem;padding:10px 12px;text-align:right;font-variant-numeric:tabular-nums;margin-bottom:8px;min-height:52px}
+#kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#kp button{padding:0;min-height:48px;font-size:1.1rem;background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
+#kp button.o{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+.r{margin-top:10px}
+.gr{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:22px;align-items:start}
+@media (max-width:680px){.gr{grid-template-columns:1fr}}
+.h3{font-size:1rem;margin:0 0 10px;border:0;padding:0}
+.cc{color:var(--mut);font-size:.8rem;text-align:right;margin-top:4px}
+#nt{min-height:200px}
+#note p{margin:4px 0 10px}
+th:first-child,td:first-child{width:84px}
+.lead{margin:0 0 14px;max-width:62ch}
+.msg{min-height:2.8em}
+.side{display:grid;gap:12px;align-content:start}
+.box{border:1px solid var(--bd);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.box h3{font-size:.95rem;margin:0 0 8px}
+.box .n{margin:8px 0 0}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--bd)}
+.kv:last-of-type{border-bottom:0}
+.kv b{font-variant-numeric:tabular-nums}
+.fm{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}
+.fm span{font:italic 1.1rem "Cambria Math","STIX Two Text",Georgia,serif}
+.fm em{font-style:normal;color:var(--mut);font-size:.85rem}
+.pb{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin-top:6px}
+.pb i{display:block;height:100%;width:0;background:var(--ac)}
+.eq{margin:0;padding-left:1.3em;line-height:1.7}
+.eq li::marker{color:var(--ac)}
+.note{margin-top:14px;border-left:4px solid var(--ac);font-size:.95rem}
+</style>
+</head><body><div class="w">
+
+<h1>Лабораторна робота № 2<br>Період і обертова частота</h1>
+<div class="c">
+<h2>Мета роботи</h2>
+<p class="lead" style="margin:0">Виміряти період обертання та обертову частоту тіла під час його рівномірного руху по колу; обчислити лінійну швидкість руху тіла.</p>
+<h2 style="margin-top:22px">Прилади та матеріали</h2>
+<ul class="eq"><li>невелике тіло (кулька, ґудзик, тягарець або ключ)</li><li>нитка завдовжки 50–60 см</li><li>аркуш паперу із зображенням кола радіусом 15 см</li><li>секундомір (або смартфон із секундоміром)</li><li>лінійка</li></ul>
+<div class="box note"><b>Віртуальна модель.</b> У вебзастосунку замість реальної установки використовується віртуальна модель із секундоміром.</div>
+</div>
+
+<div class="c row">
+<input id="sn" placeholder="Прізвище, ім'я" maxlength="60" style="width:200px">
+<input id="sk" placeholder="Клас" maxlength="10" style="width:70px">
+<label>Варіант <input id="v" type="number" min="1" max="99" value="1" style="width:60px"></label>
+<label><input type="checkbox" id="sf"> Інструктаж з БЖД проведено</label>
+</div>
+
+<div class="c">
+<h2>I. Дослід (R = 15 см, N = 10 обертів)</h2>
+<div class="g2">
+ <div>
+  <svg id="s1" viewBox="0 0 300 300" role="img" aria-label="Кулька на колі"></svg>
+  
+  <div class="row"><span class="n">Секундомір:</span><span class="big" id="w1">0,00 с</span></div>
+  <div class="row"><button id="g1">Запустити обертання</button><button class="g" id="r1" disabled>Записати в таблицю</button></div>
+  <p class="n msg" id="m1"></p>
+ </div>
+ <div class="side"><div class="box"><h3>Дано</h3><div class="kv"><span>Радіус кола R</span><b>0,15 м</b></div><div class="kv"><span>Кількість обертів N</span><b>10</b></div><div class="kv"><span>Число π</span><b>≈ 3,14</b></div></div><div class="box"><h3>Хід вимірювання</h3><div class="kv"><span>Зроблено обертів</span><b id="rv1">0 з 10</b></div><div class="pb"><i id="pb1"></i></div></div><div class="box"><h3>Формули</h3>
+<div class="fm"><span>T = t / N</span><em>період, с</em></div>
+<div class="fm"><span>n = N / t = 1 / T</span><em>частота, 1/с</em></div>
+<div class="fm"><span>v = 2πR / T</span><em>швидкість, м/с</em></div>
+<p class="n">Період — час одного оберту. Частота — скільки обертів за 1 с. Чим більший період, тим менша частота.</p></div></div>
+</div>
+<div class="tw"><table id="t1"><thead><tr><th>Дослід</th><th>R, м</th><th>N</th><th>t, с</th><th>T, с</th><th>n, 1/с</th><th>v, м/с</th></tr></thead><tbody><tr><td>1</td><td data-c="R"></td><td data-c="N"></td><td data-c="t"></td><td><input data-f="T" inputmode="decimal"></td><td><input data-f="n" inputmode="decimal"></td><td><input data-f="v" inputmode="decimal"></td></tr><tr><td>2</td><td data-c="R"></td><td data-c="N"></td><td data-c="t"></td><td><input data-f="T" inputmode="decimal"></td><td><input data-f="n" inputmode="decimal"></td><td><input data-f="v" inputmode="decimal"></td></tr><tr><td>3</td><td data-c="R"></td><td data-c="N"></td><td data-c="t"></td><td><input data-f="T" inputmode="decimal"></td><td><input data-f="n" inputmode="decimal"></td><td><input data-f="v" inputmode="decimal"></td></tr><tr><td colspan="3"><b>Середнє</b></td><td><input data-a="t" inputmode="decimal"></td><td><input data-a="T" inputmode="decimal"></td><td><input data-a="n" inputmode="decimal"></td><td><input data-a="v" inputmode="decimal"></td></tr></tbody></table></div>
+<div class="row"><span class="n">Перевірка: зелений — правильно, червоний — перевірте (допуск ±5 %).</span><button class="g" id="clr">Очистити</button></div>
+</div>
+
+<div class="c">
+<h2>II. Творче завдання</h2>
+<p class="lead">Як зміняться період T і обертова частота n кульки, якщо змінити радіус кола? Виконайте два досліди з різними R.</p>
+<div class="g2">
+ <div>
+  <svg id="s2" viewBox="0 0 300 300" role="img" aria-label="Кулька на колі"></svg>
+  <div class="row"><label for="rs">Радіус R:</label><input type="range" id="rs" min="0.10" max="0.22" step="0.01" value="0.20" style="width:150px"><b id="rlab">0,20 м</b></div>
+  <div class="row"><span class="n">Секундомір:</span><span class="big" id="w2">0,00 с</span></div>
+  <div class="row"><button id="g2">Запустити дослід</button><button class="g" id="r2" disabled>Записати в таблицю</button></div>
+  <p class="n msg" id="m2"></p>
+ </div>
+ <div class="side"><div class="box"><h3>Дано</h3><div class="kv"><span>Радіус кола R</span><b id="gR2">0,20 м</b></div><div class="kv"><span>Кількість обертів N</span><b>10</b></div><div class="kv"><span>Число π</span><b>≈ 3,14</b></div></div><div class="box"><h3>Хід вимірювання</h3><div class="kv"><span>Зроблено обертів</span><b id="rv2">0 з 10</b></div><div class="pb"><i id="pb2"></i></div></div><div class="box"><h3>Підказка</h3>
+<div class="fm"><span>v = 2πR / T</span><em>швидкість, м/с</em></div>
+<div class="fm"><span>n = 1 / T</span><em>частота, 1/с</em></div>
+<p class="n">Спершу запишіть прогноз. Потім виконайте дослід А, змініть R слайдером і виконайте дослід Б. Порівняйте T, n і v.</p></div></div>
+</div>
+<div class="tw"><table id="t2"><thead><tr><th>Дослід</th><th>R, м</th><th>N</th><th>t, с</th><th>T, с</th><th>n, 1/с</th><th>v, м/с</th></tr></thead><tbody><tr><td>А</td><td data-c="R"></td><td data-c="N"></td><td data-c="t"></td><td><input data-f="T" inputmode="decimal"></td><td><input data-f="n" inputmode="decimal"></td><td><input data-f="v" inputmode="decimal"></td></tr><tr><td>Б</td><td data-c="R"></td><td data-c="N"></td><td data-c="t"></td><td><input data-f="T" inputmode="decimal"></td><td><input data-f="n" inputmode="decimal"></td><td><input data-f="v" inputmode="decimal"></td></tr></tbody></table></div>
+<div class="row"><span class="n">Перевірка: зелений — правильно, червоний — перевірте (допуск ±5 %).</span></div>
+<p class="n" style="margin-top:12px">Прогноз, план досліду та відповідь:</p>
+<textarea id="cr" maxlength="400" placeholder="Вставка з буфера заборонена."></textarea>
+</div>
+
+<div class="c"><h2>III. Опрацювання результатів</h2>
+<div class="gr">
+<div><h2 class="h3">Калькулятор</h2><input id="cd" inputmode="decimal" autocomplete="off" placeholder="0">
+<div id="kp"><button data-k="C">C</button><button data-k="(">(</button><button data-k=")">)</button><button class="o" data-k="÷">÷</button>
+<button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="×">×</button>
+<button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o" data-k="-">−</button>
+<button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="o" data-k="+">+</button>
+<button data-k="0">0</button><button data-k=",">,</button><button data-k="B">⌫</button><button class="o" data-k="=">=</button></div>
+<div class="r"><button class="g" id="toN">→ у розрахунки</button></div></div>
+<div><h2 class="h3">Розрахунки</h2><textarea id="nt" maxlength="600" placeholder="Рахуйте на калькуляторі й натискайте «→ у розрахунки». Підписи, наприклад «tсер =», друкуйте вручну."></textarea><div class="cc" id="ncn"></div><div class="r"><button class="g" id="cln">Очистити</button></div></div>
+</div></div>
+
+<div class="c"><h2>IV. Висновок</h2>
+<textarea id="cn" maxlength="500" placeholder="Який рух досліджували, які величини виміряли, які обчислили, які чинники вплинули на точність. (вставка з буфера заборонена)"></textarea></div>
+
+<div class="c"><h2>V. Контрольні запитання</h2>
+<div id="qbox"></div></div>
+
+<div class="c"><h2>Звіт</h2>
+<div class="row">
+<button id="pdf" disabled>Перевірка…</button>
+<button class="g" id="prn">Друк → «Зберегти як PDF»</button>
+</div>
+<div id="note" class="n" hidden style="color:var(--tx)">
+<p style="margin:4px 0">Завантаження файлу в цьому вікні заблоковано (так буває в Google Sites). Натисніть «Друк → Зберегти як PDF» або відкрийте сторінку в новій вкладці:</p>
+<a class="btn g" id="ext" target="_blank" rel="noopener">Відкрити в новій вкладці</a>
+</div>
+<p class="n" id="rm"></p>
+</div>
+
+</div>
+<div id="report"></div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var PI=Math.PI,NR=10,S=600,H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',JSP='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+var busy=false,last=null,DL=null,HINT='Спочатку відмітьте інструктаж з БЖД.',D1='Після 10 обертів секундомір зупиниться сам. Реакція людини дає похибку.',D2='Оберіть R і запустіть дослід. Для порівняння виконайте два досліди з різними R.';
+var Q=[
+ 'Що називають рівномірним рухом по колу?',
+ 'Що таке період обертання T? Формула і одиниця в СІ.',
+ 'Що таке обертова частота n? Формула і одиниця в СІ.',
+ 'Який зв’язок між періодом T і обертовою частотою n?',
+ 'За якою формулою обчислюють лінійну швидкість руху по колу через радіус і період?',
+ 'Чим відрізняється період обертання від обертової частоти? Наведіть приклад.',
+ 'Чи змінюється за модулем швидкість тіла при рівномірному русі по колу? Відповідь обґрунтуйте.',
+ 'Як зміниться лінійна швидкість, якщо радіус кола збільшити вдвічі, а період залишити тим самим?',
+ 'Що означає, що період обертання дорівнює 2 с?',
+ 'Які похибки можуть виникнути під час вимірювання часу секундоміром?'
+];
+function fmt(x,d){return x.toFixed(d).replace('.',',')}
+function num(el){return parseFloat(String(el.value).replace(',','.'))}
+function variant(){return Math.max(1,Math.min(99,parseInt($('v').value)||1))}
+function tTrue(){return 1+((variant()*7)%13)/10}
+function noise(){return (Math.random()+Math.random()+Math.random()-1.5)*.12}
+
+/* ---------- модель ---------- */
+function draw(id,R,ang){
+ var r=R*S,x=150+r*Math.cos(ang),y=150+r*Math.sin(ang);
+ $(id).innerHTML=
+ '<circle cx="150" cy="150" r="'+r+'" style="fill:none;stroke:var(--mut);stroke-dasharray:5 4"/>'+
+ '<line x1="150" y1="150" x2="'+x+'" y2="'+y+'" style="stroke:var(--mut);stroke-width:2"/>'+
+ '<circle cx="150" cy="150" r="4" style="fill:var(--tx)"/>'+
+ '<circle cx="'+x+'" cy="'+y+'" r="11" style="fill:var(--ac);stroke:var(--tx)"/>'+
+ '<text x="150" y="292" text-anchor="middle" style="fill:var(--tx);font-size:15px">R = '+fmt(R,2)+' м</text>';
+}
+
+/* ---------- дослід ---------- */
+var EX={
+ main:{svg:'s1',sw:'w1',msg:'m1',go:'g1',rec:'r1',rv:'rv1',pb:'pb1',tab:'t1',R:function(){return 0.15}},
+ cre:{svg:'s2',sw:'w2',msg:'m2',go:'g2',rec:'r2',rv:'rv2',pb:'pb2',tab:'t2',R:function(){return +$('rs').value}}
+};
+function setGo(b){$('g1').disabled=b;$('g2').disabled=b}
+function run(k){
+ var c=EX[k];if(busy)return;
+ if(!$('sf').checked){$(c.msg).textContent=HINT;return}
+ busy=true;last=null;setGo(true);$(c.rec).disabled=true;$(c.msg).textContent='Кулька рухається…';
+ var R=c.R(),D=NR*tTrue()*1000,st=performance.now();
+ requestAnimationFrame(function f(now){
+  var q=Math.min(1,(now-st)/D);
+  draw(c.svg,R,2*PI*NR*q);
+  $(c.sw).textContent=fmt(q*D/1000,2)+' с';$(c.rv).textContent=Math.floor(q*NR)+' з '+NR;$(c.pb).style.width=(q*100)+'%';
+  if(q<1){requestAnimationFrame(f);return}
+  var t=Math.max(.5,Math.round((D/1000+noise())*100)/100);
+  $(c.sw).textContent=fmt(t,2)+' с';
+  busy=false;setGo(false);last={k:k,t:t,R:R};$(c.rec).disabled=false;
+  $(c.msg).textContent='Зупинено: t = '+fmt(t,2)+' с. Запишіть результат у таблицю.';
+ });
+}
+$('g1').onclick=function(){run('main')};
+$('g2').onclick=function(){run('cre')};
+$('rs').oninput=function(){var t=fmt(+$('rs').value,2)+' м';$('rlab').textContent=t;$('gR2').textContent=t;if(!busy)draw('s2',+$('rs').value,0)};
+draw('s1',0.15,0);draw('s2',0.20,0);
+
+/* ---------- таблиці ---------- */
+function rowsOf(id){return [].slice.call(document.querySelectorAll('#'+id+' tbody tr')).filter(function(r){return r.querySelector('[data-c]')})}
+function recordInto(tab,t,R){
+ var rs=rowsOf(tab);
+ for(var i=0;i<rs.length;i++){var r=rs[i];
+  if(!r.dataset.t){
+   r.dataset.t=t;r.dataset.R=R;r.dataset.N=NR;
+   r.querySelector('[data-c=R]').textContent=fmt(R,2);
+   r.querySelector('[data-c=N]').textContent=NR;
+   r.querySelector('[data-c=t]').textContent=fmt(t,2);
+   checkAll();refreshSel();return i+1;
+  }
+ }
+ return 0;
+}
+function rec(k){
+ var c=EX[k];if(!last||last.k!==k)return;
+ var n=recordInto(c.tab,last.t,last.R);
+ if(!n){$(c.msg).textContent='Таблиця заповнена. Натисніть «Очистити», щоб повторити дослід.';return}
+ last=null;$(c.rec).disabled=true;$(c.msg).textContent='Записано: рядок '+n+'.';
+}
+$('r1').onclick=function(){rec('main')};
+$('r2').onclick=function(){rec('cre')};
+
+function mk(el,exp){
+ if(!el)return;el.classList.remove('ok','bad');var v=num(el);
+ if(exp==null||isNaN(v))return;
+ el.classList.add(Math.abs(v-exp)<=0.05*Math.abs(exp)?'ok':'bad');
+}
+function checkRow(r){
+ if(!r.dataset.t)return;
+ var t=+r.dataset.t,N=+r.dataset.N,R=+r.dataset.R;
+ mk(r.querySelector('[data-f=T]'),t/N);
+ mk(r.querySelector('[data-f=n]'),N/t);
+ mk(r.querySelector('[data-f=v]'),2*PI*R*N/t);
+}
+function checkAvg(){
+ var A={t:$('t1').querySelector('[data-a=t]'),T:$('t1').querySelector('[data-a=T]'),n:$('t1').querySelector('[data-a=n]'),v:$('t1').querySelector('[data-a=v]')};
+ var rs=rowsOf('t1').filter(function(r){return r.dataset.t});
+ if(rs.length<3){for(var k in A)A[k].classList.remove('ok','bad');return}
+ var tav=rs.reduce(function(a,r){return a+ +r.dataset.t},0)/3,N=+rs[0].dataset.N,R=+rs[0].dataset.R;
+ mk(A.t,tav);mk(A.T,tav/N);mk(A.n,N/tav);mk(A.v,2*PI*R*N/tav);
+}
+function checkAll(){rowsOf('t1').concat(rowsOf('t2')).forEach(checkRow);checkAvg()}
+document.addEventListener('input',checkAll);
+
+$('clr').onclick=function(){
+ document.querySelectorAll('#t1 tbody tr,#t2 tbody tr').forEach(function(r){
+  delete r.dataset.t;delete r.dataset.R;delete r.dataset.N;
+  r.querySelectorAll('[data-c]').forEach(function(c){c.textContent=''});
+  r.querySelectorAll('input').forEach(function(i){i.value='';i.classList.remove('ok','bad')});
+ });
+ last=null;$('r1').disabled=true;$('r2').disabled=true;refreshSel();['1','2'].forEach(function(i){$('rv'+i).textContent='0 з '+NR;$('pb'+i).style.width='0'});gate(true);
+};
+$('v').onchange=function(){$('m1').textContent='Варіант змінено. Натисніть «Очистити» і повторіть дослід.'};
+
+/* ---------- калькулятор ---------- */
+var cd=$('cd'),lastE='',lastR='';
+function ev(){var s=cd.value.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.');
+ if(!/^[0-9+\-*\/().\s]+$/.test(s))return;
+ s=s.replace(/([0-9)])\s*(?=\()/g,'$1*');
+ try{var v=Function('return ('+s+')')();if(isFinite(v)){var o=cd.value;cd.value=String(Math.round(v*10000)/10000).replace('.',',');if(o!==cd.value){lastE=o;lastR=cd.value}}}catch(e){}}
+[].forEach.call(document.querySelectorAll('#kp button'),function(b){b.onclick=function(){var k=b.getAttribute('data-k');
+ lastE='';if(k==='C')cd.value='';else if(k==='B')cd.value=cd.value.slice(0,-1);else if(k==='=')ev();else cd.value+=k}});
+cd.addEventListener('keydown',function(e){if(e.key==='Enter')ev()});
+var nt=$('nt'),ncn=$('ncn');
+function unt(){ncn.textContent=nt.value.length+' / '+nt.maxLength}
+nt.addEventListener('input',unt);unt();
+$('cln').onclick=function(){nt.value='';unt()};
+$('toN').onclick=function(){if(!cd.value)return;var ln=(lastE&&cd.value===lastR)?lastE+' = '+cd.value:cd.value;
+ if(nt.value&&!/\n$/.test(nt.value))nt.value+='\n';nt.value=(nt.value+ln+'\n').slice(0,nt.maxLength);unt()};
+function refreshSel(){}
+/* ---------- контрольні запитання: 2 випадкових ---------- */
+(function(){
+ var idx=Q.map(function(_,i){return i}).sort(function(){return Math.random()-.5}).slice(0,2),h='';
+ idx.forEach(function(i){h+='<div class="q"><b>'+Q[i]+'</b><textarea maxlength="300" placeholder="Вставка з буфера заборонена."></textarea></div>'});
+ $('qbox').innerHTML=h;
+})();
+[].forEach.call(document.querySelectorAll('textarea'),function(t){
+ ['paste','drop','dragover'].forEach(function(e){t.addEventListener(e,function(ev){ev.preventDefault()})});
+ t.addEventListener('beforeinput',function(e){if(/^insertFrom(Paste|Drop)/.test(e.inputType))e.preventDefault()});
+});
+
+/* ---------- звіт ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function nl(s){return esc(s).replace(/\n/g,'<br>')}
+var TD='border:1px solid #000;padding:4px;text-align:center;color:#000;background:#fff';
+var TH=TD+';background:#eee;font-weight:bold';
+function tableHTML(id){
+ var h='';
+ document.querySelectorAll('#'+id+' tr').forEach(function(tr){
+  h+='<tr>'+[].map.call(tr.children,function(td){
+   var inp=td.querySelector('input'),st=td.tagName==='TH'?TH:TD;
+   return '<td style="'+st+'"'+(td.colSpan>1?' colspan="'+td.colSpan+'"':'')+'>'+esc(inp?inp.value:td.textContent)+'</td>';
+  }).join('')+'</tr>';
+ });
+ return '<table style="border-collapse:collapse;width:100%;margin:6px 0 10px">'+h+'</table>';
+}
+function rep(){
+ var qh=[].slice.call(document.querySelectorAll('.q')).map(function(q){
+  return '<p style="margin:6px 0 0"><b>'+esc(q.querySelector('b').textContent)+'</b></p><p style="margin:2px 0">'+(nl(q.querySelector('textarea').value)||'—')+'</p>';
+ }).join('');
+ var sk=$('sk').value.trim();
+ var info=(esc($('sn').value)||'________________')+(sk?', '+esc(sk)+' клас':'')+', варіант '+variant()+' · '+new Date().toLocaleDateString('uk-UA');
+ return '<div style="font-family:Times New Roman,Times,serif;font-size:15px;line-height:1.35;color:#000;background:#fff;width:794px;padding:50px 56px;box-sizing:border-box">'
+ +'<div style="text-align:right">'+info+'</div>'
+ +'<div style="text-align:center;font-size:20px;font-weight:bold;margin:8px 0 2px">Лабораторна робота № 2</div>'
+ +'<div style="text-align:center;font-weight:bold;margin-bottom:8px">Вимірювання періоду обертання та обертової частоти</div>'
+ +'<p style="margin:6px 0"><b>Мета роботи:</b> Виміряти період обертання та обертову частоту тіла під час його рівномірного руху по колу; обчислити лінійну швидкість руху тіла.</p>'
+ +'<p style="margin:6px 0 0"><b>Прилади та матеріали:</b></p><ul style="margin:2px 0 6px;padding-left:22px"><li>невелике тіло (кулька, ґудзик, тягарець або ключ);</li><li>нитка завдовжки 50–60 см;</li><li>аркуш паперу із зображенням кола радіусом 15 см;</li><li>секундомір (або смартфон із секундоміром);</li><li>лінійка.</li></ul>'
+ +'<p style="margin:6px 0"><b>I. Дослід (R = 15 см, N = 10 обертів)</b></p>'+tableHTML('t1')
+ +'<p style="margin:6px 0"><b>II. Творче завдання</b></p>'+tableHTML('t2')
+ +'<div style="margin:0 0 6px">'+(nl($('cr').value)||'—')+'</div>'
+ +'<p style="margin:6px 0"><b>III. Розрахунки</b></p><div style="margin:0 0 6px">'+(nl($('nt').value)||'—')+'</div>'
+ +'<p style="margin:6px 0"><b>IV. Висновок</b></p><div style="margin:0 0 6px">'+(nl($('cn').value)||'—')+'</div>'
+ +'<p style="margin:6px 0"><b>V. Контрольні запитання</b></p>'+qh+'</div>';
+}
+$('prn').onclick=function(){
+ if(!$('sf').checked){$('rm').textContent=HINT;return}
+ $('report').innerHTML=rep();window.print();
+};
+function loadLib(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function libs(){return (window.html2canvas&&window.jspdf)?Promise.resolve():loadLib(H2C).then(function(){return loadLib(JSP)})}
+function makePdf(){
+ var box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0';box.innerHTML=rep();document.body.appendChild(box);
+ return Promise.resolve().then(function(){return window.html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff'})})
+  .then(function(cv){
+   var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=210,ph=297,pxp=Math.floor(cv.width*ph/pw),pg=Math.ceil(cv.height/pxp);
+   for(var i=0;i<pg;i++){
+    var s=document.createElement('canvas');s.width=cv.width;s.height=Math.min(pxp,cv.height-i*pxp);
+    s.getContext('2d').drawImage(cv,0,i*pxp,cv.width,s.height,0,0,cv.width,s.height);
+    if(i)doc.addPage();doc.addImage(s.toDataURL('image/png'),'PNG',0,0,pw,s.height*pw/cv.width);
+   }
+   return doc.output('blob');
+  })
+  .then(function(b){box.remove();return b},function(e){box.remove();throw e});
+}
+$('pdf').onclick=function(){
+ if(!$('sf').checked){$('rm').textContent=HINT;return}
+ $('rm').textContent='Формую PDF…';
+ libs().then(makePdf).then(function(blob){
+  if(DL)return DL.save({filename:'lab2-obertannia-zvit.pdf',data:blob}).then(function(){$('rm').textContent='Звіт збережено.'});
+  var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='lab2-obertannia-zvit.pdf';document.body.appendChild(a);a.click();a.remove();
+  $('rm').innerHTML='Якщо файл не зберігся автоматично, <a href="'+u+'" download="lab2-obertannia-zvit.pdf" target="_blank" rel="noopener">натисніть тут</a> або скористайтеся «Друк → Зберегти як PDF».';
+ }).catch(function(e){
+  $('rm').textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося зберегти. Скористайтеся «Друк → Зберегти як PDF».';
+ });
+};
+function showCaps(){$('pdf').textContent='Завантажити PDF';$('pdf').disabled=false;$('note').hidden=true}
+function initCaps(){
+ showCaps();
+ if(/^https?:/.test(location.href))$('ext').href=location.href;else $('ext').hidden=true;
+ var p=(window.claude&&window.claude.use)?window.claude.use('downloads'):Promise.resolve(null);
+ p.then(function(d){DL=d||null},function(){DL=null}).then(showCaps);
+}
+function gate(f){if(busy)return;var ok=$('sf').checked;
+ [['m1',D1],['m2',D2],['rm','']].forEach(function(p){var e=$(p[0]);if(!ok)e.textContent=HINT;else if(f||e.textContent===HINT)e.textContent=p[1]})}
+$('sf').onchange=function(){gate()};gate(true);
+initCaps();
+</script>
+</body></html>

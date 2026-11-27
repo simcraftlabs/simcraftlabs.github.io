@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лабораторна робота. Середня швидкість руху тіла</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--tx:#1d2330;--mut:#5b6475;--ac:#2563eb;--bd:#d9dee8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b202b;--tx:#e8ebf2;--mut:#9aa3b5;--ac:#60a5fa;--bd:#2d3444}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b202b;--tx:#e8ebf2;--mut:#9aa3b5;--ac:#60a5fa;--bd:#2d3444}
+html,body{margin:0}body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px}
+.w{max-width:860px;margin:0 auto}h1{font-size:1.2rem;margin:4px 0 2px}p.s{color:var(--mut);margin:0 0 12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+.r{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:10px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-variant-numeric:tabular-nums;font-weight:600}
+.k{text-align:center}.k small{display:block;color:var(--mut)}
+label{display:flex;flex-direction:column;font-size:.9rem;color:var(--mut)}label b{color:var(--ac);font-weight:600}
+input[type=range]{width:100%;max-width:220px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{border:1px solid var(--bd);padding:6px;text-align:center}th{font-weight:600}
+input[type=number]{width:90px;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);text-align:center;min-height:36px}
+input.ok{background:#bbf7d0;border-color:#16a34a;color:#14532d}
+input.bad{background:#fecaca;border-color:#dc2626;color:#7f1d1d}
+.n{color:var(--mut);font-size:.9rem;margin-top:8px}
+.in p{margin:4px 0}.in ol{margin:4px 0 0;padding-left:22px}.in li{margin:3px 0}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+#cd{width:100%;box-sizing:border-box;font:inherit;font-size:1.2rem;padding:8px;text-align:right;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);margin-bottom:6px}
+#kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#kp button{padding:10px 0;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}#kp button.o{background:var(--ac);color:#fff}
+textarea{width:100%;box-sizing:border-box;min-height:150px;font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);resize:vertical}
+.cc{color:var(--mut);font-size:.8rem;text-align:right}.q{margin:8px 0}.q b{display:block;margin-bottom:4px;font-weight:600}.q textarea{min-height:70px}
+.id{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.id input[type=text],.id input[type=number]{flex:1;min-width:140px;font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-height:36px;text-align:left}
+.id label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--tx);font-size:1rem;margin-top:6px}.ck input{width:20px;height:20px}
+svg{width:100%;max-width:680px;height:auto;display:block;margin:0 auto;background:var(--bg);border-radius:12px}
+.sw{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:6px 16px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head><body><div class="w">
+<h1>Лабораторна робота</h1>
+<p class="s">Фізика, 7 клас · Визначення середньої швидкості руху тіла</p>
+
+<div class="c in">
+<p><b>Тема:</b> Визначення середньої швидкості руху тіла.</p>
+<p><b>Мета:</b> дослідити нерівномірний рух тіла; виміряти середню швидкість руху тіла.</p>
+<p><b>Обладнання:</b> секундомір, вимірювальна стрічка, жолоб (1–1,5 м), кулька, штатив із муфтою та лапкою, металевий циліндр (або брусок), крейда. У моделі нижче — віртуальний жолоб із секундоміром.</p>
+<p><b>Хід роботи:</b></p>
+<ol>
+<li>Задайте повзунками довжину шляху l і висоту h верхнього кінця жолоба (невеликий кут до горизонту).</li>
+<li>Натисніть «Відпустити кульку» й зніміть показ секундоміра t.</li>
+<li>Натисніть «Записати в таблицю» (або впишіть значення самі). Повторіть дослід тричі за тієї ж довжини жолоба: t<sub>1</sub>, t<sub>2</sub>, t<sub>3</sub>.</li>
+<li>Самостійно обчисліть t<sub>сер</sub> = (t<sub>1</sub> + t<sub>2</sub> + t<sub>3</sub>) / 3 і v<sub>сер</sub> = l / t<sub>сер</sub>.</li>
+<li>Виконайте творче завдання й зробіть висновок.</li>
+</ol></div>
+
+<div class="c"><h2>Учень / учениця</h2>
+<div class="id"><input type="text" id="sn" maxlength="60" placeholder="Прізвище, ім'я"><input type="text" id="sk" maxlength="10" placeholder="Клас (7-А)"><label style="min-width:130px">Варіант (1–99)<input type="number" id="v" min="1" max="99" value="1"></label></div>
+<div class="id"><label class="ck"><input type="checkbox" id="sf"> Інструктаж з безпеки життєдіяльності проведено. Правил безпеки дотримуюсь.</label></div>
+<p class="n">Варіант задає «характер» жолоба: у кожного учня свої результати.</p></div>
+
+<div class="c"><h2>I. Підготовка до експерименту (контрольні запитання)</h2>
+<div class="q"><b>1. Який рух називають нерівномірним?</b><textarea class="pa" maxlength="300" placeholder="Вставка з буфера заборонена. Пишіть своїми словами."></textarea></div>
+<div class="q"><b>2. За якою формулою обчислюють середню швидкість руху тіла? Вкажіть одиниці вимірювання в СІ.</b><textarea class="pa" maxlength="300" placeholder="Вставка з буфера заборонена. Пишіть своїми словами."></textarea></div></div>
+
+<div class="c"><h2>II. Експеримент: кулька скочується жолобом</h2>
+<svg id="scene" viewBox="0 0 640 300" role="img" aria-label="Жолоб зі штативом, кулька та металевий циліндр"></svg>
+<div class="r"><div class="k"><small>Секундомір</small><span class="big sw" id="sw">0,00 с</span></div>
+<div class="k"><small>Кут нахилу α</small><span class="big" id="an">—</span></div></div>
+<div class="r"><button id="go">Відпустити кульку</button><button class="g" id="rs">Повернути кульку</button><button class="g" id="rec" disabled>Записати в таблицю</button></div>
+<div class="r"><label>Шлях l (від позначки до циліндра): <b id="lo"></b><input type="range" id="l" min="1" max="1.5" step="0.05" value="1.2"></label>
+<label>Висота h верхнього кінця: <b id="ho"></b><input type="range" id="h" min="0.05" max="0.4" step="0.01" value="0.15"></label></div>
+<p class="n" id="msg">Секундомір вмикається разом із відпусканням кульки й вимикається, коли кулька вдаряється об циліндр. Реакція людини дає похибку, тому результати трохи відрізняються.</p></div>
+
+<div class="c"><h2>Таблиця 1. Вимірювання</h2><div class="tw">
+<table id="t1"><thead><tr><th>№ досліду</th><th>Шлях кульки<br>l, м</th><th>Час руху кульки<br>t, с</th><th>Середній час<br>t<sub>сер</sub>, с</th><th>Середня швидкість<br>v<sub>сер</sub>, м/с</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><input type="number" step="any" class="l"></td><td><input type="number" step="any" class="t"></td><td rowspan="3"><input type="number" step="any" id="tm"></td><td rowspan="3"><input type="number" step="any" id="vm"></td></tr>
+<tr><td>2</td><td><input type="number" step="any" class="l"></td><td><input type="number" step="any" class="t"></td></tr>
+<tr><td>3</td><td><input type="number" step="any" class="l"></td><td><input type="number" step="any" class="t"></td></tr>
+</tbody></table></div>
+<p class="n">Обчислення виконуєте самі: правильне значення клітинка підсвітить зеленим, помилкове — червоним (допуск ±5 %).</p>
+<div class="r" style="margin-top:6px"><button class="g" id="clr">Очистити таблиці</button></div></div>
+
+<div class="c"><h2>III. Опрацювання результатів експерименту</h2>
+<div class="gr">
+<div><h2 style="font-size:.95rem">Калькулятор</h2><input id="cd" inputmode="decimal" autocomplete="off" placeholder="0">
+<div id="kp"><button data-k="C">C</button><button data-k="(">(</button><button data-k=")">)</button><button class="o" data-k="÷">÷</button>
+<button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="×">×</button>
+<button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o" data-k="-">−</button>
+<button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="o" data-k="+">+</button>
+<button data-k="0">0</button><button data-k=",">,</button><button data-k="B">⌫</button><button class="o" data-k="=">=</button></div>
+<div class="r"><button class="g" id="toN">→ у розрахунки</button></div></div>
+<div><h2 style="font-size:.95rem">Розрахунки</h2><textarea id="nt" maxlength="600" placeholder="Вставка з буфера заборонена. Рахуйте на калькуляторі й натискайте «→ у розрахунки». Підписи, наприклад «tсер =», друкуйте вручну."></textarea><div class="cc" id="ncn"></div><div class="r"><button class="g" id="cln">Очистити</button></div></div>
+</div>
+<p class="n">1) t<sub>сер</sub> = (t<sub>1</sub> + t<sub>2</sub> + t<sub>3</sub>) / 3 · 2) v<sub>сер</sub> = l / t<sub>сер</sub>. Запишіть підстановку чисел і результат з одиницями.</p></div>
+
+<div class="c"><h2>IV. Аналіз експерименту та висновок</h2>
+<div class="in"><p>У висновку зазначте:</p><ol><li>який рух ви вивчали (рівномірний чи нерівномірний);</li><li>значення якої фізичної величини ви виміряли та обчислили;</li><li>які результати отримали (v<sub>сер</sub> = … м/с);</li><li>які чинники (похибки вимірювання часу, реакція людини, тертя) вплинули на точність результату.</li></ol></div>
+<textarea id="cn" maxlength="500" placeholder="Я вивчав(-ла)... (вставка з буфера заборонена)"></textarea><div class="cc" id="ccn"></div><div class="r"><button class="g" id="clc">Очистити</button></div></div>
+
+<div class="c"><h2>V. Творче (додаткове) завдання</h2>
+<p style="margin:0 0 8px"><b>Поміркуйте:</b> як зміниться середня швидкість руху кульки, якщо збільшити кут нахилу жолоба? Поясніть чому.</p>
+<p class="n" style="margin:0 0 8px">Перевірте припущення на моделі: виконайте два досліди з різною висотою h за тієї ж довжини l. Спочатку заповнюються рядки таблиці 1, потім — таблиці 2.</p>
+<div class="tw"><table id="t2"><thead><tr><th>Дослід</th><th>l, м</th><th>h, м</th><th>t, с</th><th>v<sub>сер</sub>, м/с</th></tr></thead><tbody>
+<tr><td>А (менший кут)</td><td><input type="number" step="any" class="l"></td><td><input type="number" step="any" class="h"></td><td><input type="number" step="any" class="t"></td><td><input type="number" step="any" class="v"></td></tr>
+<tr><td>Б (більший кут)</td><td><input type="number" step="any" class="l"></td><td><input type="number" step="any" class="h"></td><td><input type="number" step="any" class="t"></td><td><input type="number" step="any" class="v"></td></tr>
+</tbody></table></div>
+<div class="q"><b>Відповідь:</b><textarea id="cr" maxlength="400" style="min-height:90px"></textarea></div></div>
+
+<div class="c"><h2>Звіт</h2><div class="r" style="margin-top:0"><button id="rp">Сформувати звіт (PDF)</button></div><p class="n" id="rm"></p></div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function fmt(x,d){return x.toFixed(d).replace('.',',')}
+function q(r,c){return r.querySelector('.'+c)}
+var R1=[].slice.call(document.querySelectorAll('#t1 tbody tr')),R2=[].slice.call(document.querySelectorAll('#t2 tbody tr'));
+/* ---------- перевірка клітинок (допуск ±5 %) ---------- */
+function mark(el,exp){el.classList.remove('ok','bad');var v=parseFloat(el.value);
+ if(exp===null||el.value===''||isNaN(v))return;
+ el.classList.add(Math.abs(v-exp)<=0.05*Math.abs(exp)?'ok':'bad')}
+function calc(){
+ var ts=R1.map(function(r){return +q(r,'t').value}),ls=R1.map(function(r){return +q(r,'l').value});
+ var all=ts.every(function(x){return x>0})&&ls.every(function(x){return x>0});
+ var tm=all?(ts[0]+ts[1]+ts[2])/3:null,lm=all?(ls[0]+ls[1]+ls[2])/3:null;
+ mark($('tm'),tm);mark($('vm'),all?lm/tm:null);
+ R2.forEach(function(r){var l=+q(r,'l').value,t=+q(r,'t').value;mark(q(r,'v'),l>0&&t>0?l/t:null)})}
+document.addEventListener('input',function(e){if(e.target.closest('table'))calc()});
+$('clr').onclick=function(){[].forEach.call(document.querySelectorAll('table input'),function(i){i.value=''});calc();$('msg').textContent='Таблиці очищено.'};
+/* ---------- модель ---------- */
+var S=300,GY=262,X0=70,run=0,busy=false,meas=null;
+function variant(){return Math.max(1,Math.min(99,parseInt($('v').value)||1))}
+function kf(){return .55+((variant()*37)%20)/100}           // частка g·sinα (залежить від варіанта)
+function geo(){return{l:+$('l').value,h:+$('h').value}}
+function tTrue(l,h){return Math.sqrt(2*l/(kf()*9.81*(h/l)))}
+function noise(){return (Math.random()+Math.random()+Math.random()-1.5)*.12}   // реакція людини, σ ≈ 0,06 с
+function draw(){
+ var g=geo(),l=g.l,h=g.h,Lp=l*S,ang=Math.asin(h/l),deg=ang*180/Math.PI,sn=Math.sin(ang),cs=Math.cos(ang),
+ yT=GY-3-Lp*sn,Bx=X0+Lp*cs,r=7,D=Lp-2*r-6,bx=r+4+run*D,rot=(run*D/r)*180/Math.PI,dx=Bx+34;
+ $('scene').innerHTML=
+ '<rect x="0" y="'+GY+'" width="640" height="38" style="fill:var(--bd)"/>'+
+ '<line x1="'+(X0-16)+'" y1="'+GY+'" x2="'+(X0-16)+'" y2="'+(yT-10)+'" style="stroke:var(--mut);stroke-width:5;stroke-linecap:round"/>'+
+ '<rect x="'+(X0-22)+'" y="'+(yT-8)+'" width="22" height="9" rx="2" style="fill:var(--mut)"/>'+
+ '<line x1="'+dx+'" y1="'+yT+'" x2="'+dx+'" y2="'+(GY-3)+'" style="stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 3"/>'+
+ '<line x1="'+(dx-6)+'" y1="'+yT+'" x2="'+(dx+6)+'" y2="'+yT+'" style="stroke:var(--mut);stroke-width:1.5"/>'+
+ '<line x1="'+(dx-6)+'" y1="'+(GY-3)+'" x2="'+(dx+6)+'" y2="'+(GY-3)+'" style="stroke:var(--mut);stroke-width:1.5"/>'+
+ '<text x="'+(dx+10)+'" y="'+((yT+GY)/2+4)+'" style="fill:var(--tx);font-size:15px">h = '+fmt(h,2)+' м</text>'+
+ '<text x="'+((X0+Bx)/2-34)+'" y="'+(GY+26)+'" style="fill:var(--tx);font-size:15px">l = '+fmt(l,2)+' м</text>'+
+ '<g transform="translate('+X0+','+yT+') rotate('+deg+')">'+
+ '<line x1="-4" y1="0" x2="'+(Lp+16)+'" y2="0" style="stroke:var(--mut);stroke-width:6;stroke-linecap:round"/>'+
+ '<line x1="'+(r+4)+'" y1="-4" x2="'+(r+4)+'" y2="4" style="stroke:var(--tx);stroke-width:2"/>'+
+ '<rect x="'+Lp+'" y="-30" width="14" height="30" rx="2" style="fill:#aab4c4;stroke:#6b7488;stroke-width:2"/>'+
+ '<g transform="translate('+bx+','+(-r-3)+') rotate('+rot+')"><circle r="'+r+'" style="fill:var(--ac);stroke:var(--tx);stroke-width:1.5"/><line x1="0" y1="0" x2="'+r+'" y2="0" style="stroke:#fff;stroke-width:2"/></g></g>';
+ $('lo').textContent=fmt(l,2)+' м';$('ho').textContent=fmt(h,2)+' м';$('an').textContent=fmt(deg,1)+'°';
+}
+function lock(b){$('l').disabled=b;$('h').disabled=b;$('v').disabled=b}
+function reset(){if(busy)return;run=0;meas=null;$('sw').textContent='0,00 с';$('rec').disabled=true;draw()}
+function release(){
+ if(busy)return;var g=geo(),T=tTrue(g.l,g.h)*1000;busy=true;run=0;meas=null;lock(true);
+ $('go').disabled=true;$('rs').disabled=true;$('rec').disabled=true;$('msg').textContent='Кулька скочується…';
+ var st=performance.now();
+ (function f(now){var k=Math.min(1,(now-st)/T);run=k*k;$('sw').textContent=fmt(k*T/1000,2)+' с';draw();
+  if(k<1)requestAnimationFrame(f);
+  else{meas=Math.max(.3,Math.round((T/1000+noise())*100)/100);$('sw').textContent=fmt(meas,2)+' с';
+   busy=false;lock(false);$('go').disabled=false;$('rs').disabled=false;$('rec').disabled=false;
+   $('msg').textContent='Секундомір зупинено: t = '+fmt(meas,2)+' с. Запишіть результат у таблицю.'}
+ })(st)}
+$('go').onclick=release;$('rs').onclick=reset;
+['l','h'].forEach(function(id){$(id).oninput=function(){if(!busy){run=0;meas=null;$('sw').textContent='0,00 с';$('rec').disabled=true}draw()}});
+$('v').onchange=reset;
+function setMsg(s){$('msg').textContent=s}
+$('rec').onclick=function(){
+ if(meas==null)return;var g=geo(),i,r;
+ for(i=0;i<R1.length;i++){r=R1[i];
+  if(!q(r,'l').value&&!q(r,'t').value){q(r,'l').value=g.l.toFixed(2);q(r,'t').value=meas.toFixed(2);meas=null;$('rec').disabled=true;calc();setMsg('Записано в таблицю 1, дослід '+(i+1)+'.');return}}
+ for(i=0;i<R2.length;i++){r=R2[i];
+  if(!q(r,'l').value&&!q(r,'h').value&&!q(r,'t').value){q(r,'l').value=g.l.toFixed(2);q(r,'h').value=g.h.toFixed(2);q(r,'t').value=meas.toFixed(2);meas=null;$('rec').disabled=true;calc();setMsg('Записано в таблицю творчого завдання, дослід '+(i?'Б':'А')+'.');return}}
+ setMsg('Усі рядки таблиць заповнено. Щоб повторити дослід, очистіть таблиці.')};
+draw();
+/* ---------- калькулятор ---------- */
+var cd=$('cd'),lastE='',lastR='';
+function ev(){var s=cd.value.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.');
+ if(!/^[0-9+\-*\/().\s]+$/.test(s))return;
+ s=s.replace(/([0-9)])\s*(?=\()/g,'$1*');
+ try{var v=Function('return ('+s+')')();if(isFinite(v)){var o=cd.value;cd.value=String(Math.round(v*10000)/10000).replace('.',',');if(o!==cd.value){lastE=o;lastR=cd.value}}}catch(e){}}
+[].forEach.call(document.querySelectorAll('#kp button'),function(b){b.onclick=function(){var k=b.getAttribute('data-k');
+ lastE='';if(k==='C')cd.value='';else if(k==='B')cd.value=cd.value.slice(0,-1);else if(k==='=')ev();else cd.value+=k}});
+cd.addEventListener('keydown',function(e){if(e.key==='Enter')ev()});
+function lim(id,cid){var t=$(id),c=$(cid);function u(){c.textContent=t.value.length+' / '+t.maxLength}t.addEventListener('input',u);u();return u}
+var un=lim('nt','ncn'),uc=lim('cn','ccn');
+$('cln').onclick=function(){$('nt').value='';un()};
+$('clc').onclick=function(){$('cn').value='';uc()};
+[].forEach.call(document.querySelectorAll('textarea'),function(t){
+ ['paste','drop','dragover'].forEach(function(e){t.addEventListener(e,function(ev){ev.preventDefault()})});
+ t.addEventListener('beforeinput',function(e){if(/^insertFrom(Paste|Drop)/.test(e.inputType))e.preventDefault()})});
+$('toN').onclick=function(){if(!cd.value)return;var n=$('nt'),ln=(lastE&&cd.value===lastR)?lastE+' = '+cd.value:cd.value;
+ if(n.value&&!/\n$/.test(n.value))n.value+='\n';n.value=(n.value+ln+'\n').slice(0,n.maxLength);un()};
+/* ---------- звіт PDF ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function nl(s){return esc(s).replace(/\n/g,'<br>')}
+var TH='border:1px solid #000;padding:4px;background:#eee',TD='border:1px solid #000;padding:4px;text-align:center;height:20px';
+function P(t,x){return '<p style="margin:4px 0"><b>'+t+'</b> '+x+'</p>'}
+function rep(){
+ var v=function(r,c){return esc(q(r,c).value)},h1='';
+ R1.forEach(function(r,i){h1+='<tr><td style="'+TD+'">'+(i+1)+'</td><td style="'+TD+'">'+v(r,'l')+'</td><td style="'+TD+'">'+v(r,'t')+'</td>'+
+  (i?'':'<td style="'+TD+'" rowspan="3">'+esc($('tm').value)+'</td><td style="'+TD+'" rowspan="3">'+esc($('vm').value)+'</td>')+'</tr>'});
+ var t1='<table style="border-collapse:collapse;width:100%;margin:6px 0 12px"><tr>'+['№ досліду','l, м','t, с','tсер, с','vсер, м/с'].map(function(x){return '<th style="'+TH+'">'+x+'</th>'}).join('')+'</tr>'+h1+'</table>';
+ var h2='';R2.forEach(function(r,i){h2+='<tr><td style="'+TD+'">'+(i?'Б (більший кут)':'А (менший кут)')+'</td><td style="'+TD+'">'+v(r,'l')+'</td><td style="'+TD+'">'+v(r,'h')+'</td><td style="'+TD+'">'+v(r,'t')+'</td><td style="'+TD+'">'+v(r,'v')+'</td></tr>'});
+ var t2='<table style="border-collapse:collapse;width:100%;margin:6px 0 12px"><tr>'+['Дослід','l, м','h, м','t, с','vсер, м/с'].map(function(x){return '<th style="'+TH+'">'+x+'</th>'}).join('')+'</tr>'+h2+'</table>';
+ var pa=[].slice.call(document.querySelectorAll('.pa')),
+ qs=['Який рух називають нерівномірним?','За якою формулою обчислюють середню швидкість руху тіла? Вкажіть одиниці вимірювання в СІ.'].map(function(s,i){return '<p style="margin:6px 0 0"><b>'+(i+1)+'. '+s+'</b></p><p style="margin:2px 0">'+(nl(pa[i].value)||'—')+'</p>'}).join('');
+ return '<div style="font-family:Times New Roman,serif;font-size:15px;line-height:1.35;color:#000;background:#fff;width:794px;padding:50px 56px;box-sizing:border-box">'
+ +'<div style="text-align:right">'+(esc($('sn').value)||'________________')+(esc($('sk').value)?', '+esc($('sk').value)+' клас':'')+', варіант '+variant()+' · '+new Date().toLocaleDateString('uk-UA')+'</div>'
+ +'<div style="text-align:center;font-size:20px;font-weight:bold;margin:10px 0 2px">Лабораторна робота</div><div style="text-align:center;font-weight:bold;margin-bottom:8px">Визначення середньої швидкості руху тіла</div>'
+ +P('Мета:','дослідити нерівномірний рух тіла; виміряти середню швидкість руху тіла.')
+ +P('Обладнання:','секундомір, вимірювальна стрічка, жолоб, кулька, штатив із муфтою та лапкою, металевий циліндр, крейда.')
+ +P('Інструктаж з безпеки:','проведено, правил безпеки дотримуюсь ✓')
+ +P('I. Підготовка до експерименту:','')+qs
+ +'<p style="margin:8px 0 0"><b>II. Таблиця 1.</b> Вимірювання</p>'+t1
+ +P('III. Розрахунки:','')+'<div style="margin:0 0 6px">'+(nl($('nt').value)||'—')+'</div>'
+ +P('IV. Висновок:','')+'<div style="margin:0 0 6px">'+(nl($('cn').value)||'—')+'</div>'
+ +'<p style="margin:8px 0 0"><b>V. Творче завдання.</b> Як зміниться середня швидкість руху кульки, якщо збільшити кут нахилу жолоба?</p>'+t2
+ +'<div style="margin:0 0 6px">'+(nl($('cr').value)||'—')+'</div></div>'}
+function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
+function save(blob,name){
+ if(window.claude&&window.claude.use){return window.claude.use('downloads').then(function(d){return d?d.save({filename:name,data:blob}):dl(blob,name)})}
+ dl(blob,name);return Promise.resolve()}
+$('rp').onclick=function(){
+ var m=$('rm');
+ if(!$('sf').checked){m.textContent='Спочатку відмітьте, що інструктаж з безпеки проведено.';return}
+ if(!window.html2canvas||!window.jspdf){m.textContent='Бібліотеки PDF не завантажились. Перевірте підключення до інтернету.';return}
+ m.textContent='Формую PDF…';
+ var box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0';box.innerHTML=rep();document.body.appendChild(box);
+ html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff'}).then(function(cv){
+  var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=210,ph=297,pxp=Math.floor(cv.width*ph/pw),pg=Math.ceil(cv.height/pxp);
+  for(var i=0;i<pg;i++){var s=document.createElement('canvas');s.width=cv.width;s.height=Math.min(pxp,cv.height-i*pxp);s.getContext('2d').drawImage(cv,0,i*pxp,cv.width,s.height,0,0,cv.width,s.height);if(i)doc.addPage();doc.addImage(s.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,s.height*pw/cv.width)}
+  document.body.removeChild(box);
+  return save(doc.output('blob'),'lab-serednia-shvydkist-zvit.pdf').then(function(){m.textContent='Звіт збережено.'},function(e){m.textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося зберегти.'});
+ }).catch(function(){if(box.parentNode)document.body.removeChild(box);m.textContent='Помилка формування звіту.'})};
+</script></body></html>

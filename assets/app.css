@@ -16,6 +16,7 @@
   --informatics: #6a3fb5;  --informatics-tint: #f0eafa;
   --logic: #9a5300;        --logic-tint: #fbf0de;
   --misc: #0e6b7a;         --misc-tint: #e1f1f3;
+  --finance: #a12d55;      --finance-tint: #fbe8ee;
 
   --radius: 10px;
   --radius-sm: 8px;
@@ -269,6 +270,69 @@ body[data-subject="misc"] .results-bar { border-top-color: var(--misc); }
 .prose ul, .prose ol { padding-left: 1.3em; display: grid; gap: 8px; margin-top: 12px; }
 .prose kbd { font: 600 .875em var(--font); background: var(--surface); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
 .prose a { color: var(--physics); }
+
+/* ── Практикум (practicum.html) ──────── */
+.chip.subj-finance { background: var(--finance-tint); color: var(--finance); }
+.tab[data-subject="finance"][aria-selected="true"] { color: var(--finance); border-bottom-color: var(--finance); }
+.pbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 0; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.seg button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px;
+  border: 0; border-radius: 6px; background: none; cursor: pointer; font-weight: 600; font-size: .9375rem; color: var(--ink-2);
+}
+.seg button .count { font-weight: 500; font-size: .8125rem; color: var(--ink-3); }
+.seg button:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg button[aria-pressed="true"] .count { color: #d6d9df; }
+.seg button:disabled { color: var(--ink-3); cursor: default; opacity: .6; }
+.pbar .grades { align-items: center; }
+.grades .glabel { display: inline; min-width: 0; height: auto; padding: 0; border: 0; background: none; cursor: default; font-weight: 600; font-size: .9375rem; color: var(--ink-2); margin-right: 4px; }
+.wactions { justify-content: flex-end; }
+.plist { padding-bottom: 64px; }
+.pgroup { padding-top: 8px; }
+.pgroup + .pgroup { padding-top: 28px; }
+.pgroup h2 { display: flex; align-items: center; gap: 10px; font-size: 1.125rem; margin-bottom: 10px; }
+.works { list-style: none; display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.work { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 16px; }
+.work + .work { border-top: 1px solid var(--line); }
+.work:hover { background: #fafbfc; }
+.wcode {
+  display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 8px;
+  border-radius: 6px; font-weight: 700; font-size: .875rem; white-space: nowrap;
+  background: var(--bg); color: var(--ink-2);
+}
+.work.subj-physics .wcode { background: var(--physics-tint); color: var(--physics); }
+.work.subj-informatics .wcode { background: var(--informatics-tint); color: var(--informatics); }
+.work.subj-finance .wcode { background: var(--finance-tint); color: var(--finance); }
+.wbody h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 700; }
+.wbody h3 a { text-decoration: none; }
+.wbody h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.wbody h3 a:focus-visible { outline: none; }
+.wbody h3 a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--radius-sm); }
+.wmeta { margin-top: 2px; font-size: .875rem; color: var(--ink-3); }
+.wactions { display: flex; gap: 8px; position: relative; z-index: 2; }
+.work-head { max-width: 72ch; padding: 20px 0 40px; }
+.work-head .kicker { font-weight: 600; font-size: .9375rem; color: var(--ink-3); }
+.work-head.subj-physics .kicker { color: var(--physics); }
+.work-head.subj-informatics .kicker { color: var(--informatics); }
+.work-head.subj-finance .kicker { color: var(--finance); }
+.work-head h1 { margin-top: 6px; font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.work-head .aim { margin-top: 14px; font-size: 1.0625rem; color: var(--ink-2); }
+.work-head .aim b { color: var(--ink); }
+.work-head .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+@media (max-width: 640px) {
+  .work { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; align-items: start; }
+  .wactions { grid-column: 1 / -1; }
+  .wactions .btn { flex: 1; }
+  .work-head h1 { font-size: 1.5rem; }
+  .work-head .actions .btn { width: 100%; }
+  .pbar { padding: 12px 0; }
+  .seg { width: 100%; }
+  .seg button { flex: 1; justify-content: center; padding: 0 8px; white-space: nowrap; }
+  /* У шапці на телефоні лишаємо три головні пункти, «Без інтернету» є на сторінці «Для вчителя» */
+  .nav a { white-space: nowrap; }
+  .nav a[href="teachers.html#offline"] { display: none; }
+}
 
 /* ── Підвал ──────────────────────────── */
 .footer { border-top: 1px solid var(--line); background: var(--surface); }

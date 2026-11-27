@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лабораторна робота № 2. ККД похилої площини</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--tx:#1d2330;--mut:#5b6475;--ac:#2563eb;--bd:#d9dee8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b202b;--tx:#e8ebf2;--mut:#9aa3b5;--ac:#60a5fa;--bd:#2d3444}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b202b;--tx:#e8ebf2;--mut:#9aa3b5;--ac:#60a5fa;--bd:#2d3444}
+html,body{margin:0}body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px}
+.w{max-width:860px;margin:0 auto}h1{font-size:1.2rem;margin:4px 0 2px}p.s{color:var(--mut);margin:0 0 12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+canvas{width:100%;max-width:360px;height:auto;display:block;margin:0 auto;background:var(--bg);border-radius:12px}
+.r{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:10px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.big{font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:600}
+.k{text-align:center}.k small{display:block;color:var(--mut)}
+label{display:flex;flex-direction:column;font-size:.9rem;color:var(--mut)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:780px}
+th,td{border:1px solid var(--bd);padding:6px;text-align:center}th{font-weight:600}
+input[type=number]{width:90px;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);text-align:center}
+input.ok{background:#bbf7d0;border-color:#16a34a;color:#14532d}
+input.bad{background:#fecaca;border-color:#dc2626;color:#7f1d1d}
+.n{color:var(--mut);font-size:.9rem;margin-top:8px}
+.in p{margin:4px 0}.in ol{margin:4px 0 0;padding-left:22px}.in li{margin:3px 0}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+#cd{width:100%;box-sizing:border-box;font:inherit;font-size:1.2rem;padding:8px;text-align:right;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);margin-bottom:6px}
+#kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#kp button{padding:10px 0;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}#kp button.o{background:var(--ac);color:#fff}
+textarea{width:100%;box-sizing:border-box;min-height:150px;font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);resize:vertical}
+.cc{color:var(--mut);font-size:.8rem;text-align:right}.q{margin:8px 0}.q b{display:block;margin-bottom:4px;font-weight:600}.q textarea{min-height:60px}.id{display:flex;gap:8px;flex-wrap:wrap}.id input{flex:1;min-width:140px;font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+svg{width:100%;max-width:680px;height:auto;display:block;margin:0 auto;background:var(--bg);border-radius:12px}button:disabled{opacity:.45;cursor:default}input[type=range]{width:100%;max-width:220px}label b{color:var(--ac);font-weight:600}.id input,input[type=number]{min-height:36px}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script></head><body><div class="w">
+<h1>Лабораторна робота № 2</h1>
+<p class="s">Визначення ККД похилої площини</p>
+
+<div class="c in"><p><b>Тема:</b> Визначення ККД похилої площини.</p>
+<p><b>Мета:</b> експериментально визначити коефіцієнт корисної дії (ККД) похилої площини.</p>
+<p><b>Прилади та матеріали:</b> похила площина, тіло відомої ваги, динамометр, лінійка. У моделі нижче — віртуальна похила площина з динамометром.</p>
+<p><b>Хід роботи:</b></p>
+<ol><li>Задайте довжину l, висоту h і вагу P повзунками та впишіть номер свого варіанта.</li><li>Натисніть «Тягнути рівномірно» і зніміть показ динамометра F.</li><li>Натисніть «Записати в таблицю» (або впишіть значення самі). Повторіть чотири рази, змінюючи P.</li><li>Обчисліть A<sub>кор</sub> = P·h, A<sub>повн</sub> = F·l, P/F і η = A<sub>кор</sub> / A<sub>повн</sub> · 100 %. Знайдіть середнє ККД, виконайте творче завдання й зробіть висновок.</li></ol></div>
+<div class="c"><h2>Модель: похила площина з динамометром</h2>
+<svg id="sc" viewBox="0 0 640 370" role="img" aria-label="Похила площина з тілом"></svg>
+<div class="r"><div class="k"><small>Сила тяги F, Н</small><span class="big" id="fv">—</span></div>
+<div class="k"><small>Кут нахилу α</small><span class="big" id="an">—</span></div></div>
+<div class="r"><button id="pl">Тягнути рівномірно</button><button class="g" id="rs">Скинути</button><button class="g" id="rec">Записати в таблицю</button></div>
+<div class="r"><label>Довжина l: <b id="lo"></b><input type="range" id="l" min="1" max="5" step="0.5" value="3"></label>
+<label>Висота h: <b id="ho"></b><input type="range" id="h" min="0.2" max="2.8" step="0.1" value="1"></label>
+<label>Вага P: <b id="po"></b><input type="range" id="p" min="2" max="50" step="1" value="10"></label>
+<label>Варіант (1–99)<input type="number" id="v" min="1" max="99" value="1"></label></div>
+<p class="n">Варіант задає тертя: у кожного учня свої результати. «Записати» передає l, h, P і F у перший вільний рядок таблиці 1, потім таблиці 2.</p></div>
+<div class="c"><h2>Таблиця 1. Вимірювання і обчислення</h2><div class="tw">
+<table id="t1"><thead><tr><th>№</th><th>l, м</th><th>h, м</th><th>P, Н</th><th>F, Н</th><th>A<sub>кор</sub> = P·h, Дж</th><th>A<sub>повн</sub> = F·l, Дж</th><th>P / F</th><th>η, %</th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><th colspan="8">Середнє значення ККД, %</th><td><input type="number" step="any" id="mE"></td></tr></tfoot></table></div></div>
+<div class="c"><h2>Творче завдання: залежність ККД від кута нахилу</h2><p class="n" style="margin:0 0 8px">Залиште вагу P незмінною, змінюйте висоту h (або довжину l) і виконайте обчислення для кожного кута.</p><div class="tw">
+<table id="t2"><thead><tr><th>№</th><th>l, м</th><th>h, м</th><th>P, Н</th><th>F, Н</th><th>A<sub>кор</sub>, Дж</th><th>A<sub>повн</sub>, Дж</th><th>η, %</th></tr></thead><tbody></tbody></table></div></div>
+
+<div class="r" style="margin:-4px 0 12px"><button class="g" id="clr">Очистити таблиці</button></div>
+<div class="gr">
+<div class="c"><h2>Калькулятор</h2><input id="cd" inputmode="decimal" autocomplete="off" placeholder="0">
+<div id="kp"><button data-k="C">C</button><button data-k="(">(</button><button data-k=")">)</button><button class="o" data-k="÷">÷</button>
+<button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="×">×</button>
+<button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o" data-k="-">−</button>
+<button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="o" data-k="+">+</button>
+<button data-k="0">0</button><button data-k=",">,</button><button data-k="B">⌫</button><button class="o" data-k="=">=</button><button data-k="²">x²</button><button data-k="√(">√</button><button data-k="π">π</button><button data-k="g">g</button></div>
+<div class="r"><button class="g" id="toN">→ у розрахунки</button></div></div>
+<div class="c"><h2>Розрахунки</h2><textarea id="nt" maxlength="600" placeholder="Вставка з буфера заборонена. Рахуйте на калькуляторі й натискайте «→ у розрахунки». Підписи, наприклад «A₁ =», можна друкувати вручну."></textarea><div class="cc" id="ncn"></div><div class="r"><button class="g" id="cln">Очистити</button></div></div></div>
+<div class="c"><h2>Висновок</h2><textarea id="cn" maxlength="400" placeholder="Я дослідив(-ла)... ККД похилої площини..."></textarea><div class="cc" id="ccn"></div><div class="r"><button class="g" id="clc">Очистити</button></div></div>
+<div class="c"><h2>Контрольні запитання</h2><div id="qb"></div></div>
+<div class="c"><h2>Звіт</h2><div class="id"><input id="sn" maxlength="60" placeholder="Прізвище, ім'я"><input id="sc" maxlength="10" placeholder="Клас"></div><div class="r"><button id="rp">Сформувати звіт (PDF)</button></div><p class="n" id="rm"></p></div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function mk(id,n,cs){var b=document.querySelector('#'+id+' tbody');for(var i=1;i<=n;i++)b.insertAdjacentHTML('beforeend','<tr><td>'+i+'</td>'+cs.map(function(c){return '<td><input type="number" step="any" class="'+c+'"></td>'}).join('')+'</tr>');return [].slice.call(b.rows)}
+var r1=mk('t1',4,['l','h','P','F','A','B','G','E']),r2=mk('t2',3,['l','h','P','F','A','B','E']);
+function mark(el,exp){el.classList.remove('ok','bad');var v=parseFloat(el.value);
+ if(exp===null||el.value===''||isNaN(v))return;
+ el.classList.add(Math.abs(v-exp)<=0.05*Math.abs(exp)?'ok':'bad')}
+function q(r,c){return r.querySelector('.'+c)}
+function calc(){
+ var s=0,c=0;
+ r1.concat(r2).forEach(function(r){
+  var l=+q(r,'l').value,h=+q(r,'h').value,P=+q(r,'P').value,F=+q(r,'F').value,ok=l>0&&h>0&&P>0&&F>0&&h<l;
+  mark(q(r,'A'),ok?P*h:null);mark(q(r,'B'),ok?F*l:null);
+  if(q(r,'G'))mark(q(r,'G'),ok?P/F:null);
+  mark(q(r,'E'),ok?P*h/(F*l)*100:null);
+  if(ok&&q(r,'G')){s+=P*h/(F*l)*100;c++}
+ });
+ mark($('mE'),c?s/c:null);
+}
+document.addEventListener('input',function(e){if(e.target.closest('table'))calc()});
+$('clr').onclick=function(){[].forEach.call(document.querySelectorAll('table input'),function(i){i.value=''});calc()};
+// model
+var X0=40,GY=330,S=95,t=0,busy=false,F=null;
+function mu(){var v=Math.max(1,parseInt($('v').value)||1);return .12+((v*37)%30)/100}
+function vals(){return{l:+$('l').value,h:+$('h').value,P:+$('p').value}}
+function clampH(){var h=$('h'),m=Math.min(2.8,+$('l').value-.3);h.max=m.toFixed(1);if(+h.value>m)h.value=m.toFixed(1)}
+function Fth(){var a=vals(),s=a.h/a.l;return a.P*(s+mu()*Math.sqrt(1-s*s))}
+function show(v){$('fv').textContent=v==null?'—':v.toFixed(1)}
+function draw(){
+ var a=vals(),l=a.l,h=a.h,P=a.P,bx=X0+Math.sqrt(l*l-h*h)*S,by=GY-h*S,
+ ang=Math.atan2(GY-by,bx-X0)*180/Math.PI,px=X0+(bx-X0)*t,py=GY+(by-GY)*t,w=26+P*.45;
+ $('sc').innerHTML=
+ '<rect x="0" y="'+GY+'" width="640" height="40" style="fill:var(--bd)"/>'+
+ '<polygon points="'+X0+','+GY+' '+bx+','+GY+' '+bx+','+by+'" style="fill:var(--bd)"/>'+
+ '<line x1="'+X0+'" y1="'+GY+'" x2="'+bx+'" y2="'+by+'" style="stroke:var(--mut);stroke-width:6;stroke-linecap:round"/>'+
+ '<line x1="'+(bx+16)+'" y1="'+by+'" x2="'+(bx+16)+'" y2="'+GY+'" style="stroke:var(--mut);stroke-width:1.5;stroke-dasharray:4 3"/>'+
+ '<text x="'+(bx+24)+'" y="'+((by+GY)/2+4)+'" style="fill:var(--tx);font-size:15px">h = '+h.toFixed(1)+' м</text>'+
+ '<text x="'+((X0+bx)/2-30)+'" y="'+(GY+24)+'" style="fill:var(--tx);font-size:15px">l = '+l.toFixed(1)+' м</text>'+
+ '<g transform="translate('+px+','+py+') rotate('+(-ang)+')">'+
+ '<line x1="'+(w/2)+'" y1="'+(-w/2)+'" x2="'+(w/2+(1-t)*l*S-8)+'" y2="'+(-w/2)+'" style="stroke:var(--mut);stroke-width:2"/>'+
+ '<rect x="'+(-w/2)+'" y="'+(-w-3)+'" width="'+w+'" height="'+w+'" rx="2" style="fill:#c58a45;stroke:#6d4716;stroke-width:2"/>'+
+ '<text x="0" y="'+(-w/2)+'" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:700">'+P+' Н</text></g>'+
+ '<circle cx="'+bx+'" cy="'+by+'" r="6" style="fill:var(--ac)"/>';
+ $('lo').textContent=l.toFixed(1)+' м';$('ho').textContent=h.toFixed(1)+' м';$('po').textContent=P+' Н';
+ $('an').textContent=(Math.asin(h/l)*180/Math.PI).toFixed(1)+'°';
+}
+function reset(){if(busy)return;t=0;F=null;show(null);$('rec').disabled=true;draw()}
+function pull(){
+ if(busy)return;busy=true;F=null;$('rec').disabled=true;$('pl').disabled=true;
+ var T=2600,st=performance.now(),t0=t,base=Fth();
+ (function f(now){var k=Math.min(1,(now-st)/T);t=t0+(1-t0)*k;
+  show(Math.max(0,base*Math.min(1,k*6)+(Math.random()-.5)*.14));draw();
+  if(k<1)requestAnimationFrame(f);
+  else{F=Math.round((base+(Math.random()-.5)*.1)*10)/10;show(F);busy=false;$('pl').disabled=false;$('rec').disabled=false}
+ })(st)}
+$('pl').onclick=pull;$('rs').onclick=reset;
+['l','h','p'].forEach(function(id){$(id).oninput=function(){clampH();if(!busy){t=0;F=null;show(null);$('rec').disabled=true}draw()}});
+$('v').onchange=reset;
+$('rec').onclick=function(){if(F==null)return;var a=vals(),rs=r1.concat(r2);
+ for(var i=0;i<rs.length;i++){var r=rs[i];
+  if(!q(r,'l').value&&!q(r,'h').value&&!q(r,'P').value&&!q(r,'F').value){
+   q(r,'l').value=a.l.toFixed(1);q(r,'h').value=a.h.toFixed(1);q(r,'P').value=a.P;q(r,'F').value=F.toFixed(1);
+   calc();$('rec').disabled=true;return}}};
+clampH();draw();$('rec').disabled=true;
+var cd=$('cd'),lastE='',lastR='';
+function ev(){var s=cd.value.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.');
+ if(!/^[0-9+\-*\/().\s√πg²]+$/.test(s))return;
+ s=s.replace(/([0-9)πg²])\s*(?=[πg√(])/g,'$1*').replace(/²/g,'**2').replace(/√/g,'Math.sqrt').replace(/π/g,'Math.PI').replace(/g/g,'9.81');
+ try{var v=Function('return ('+s+')')();if(isFinite(v)){var o=cd.value;cd.value=String(Math.round(v*10000)/10000).replace('.',',');if(o!==cd.value){lastE=o;lastR=cd.value}}}catch(e){}}
+[].forEach.call(document.querySelectorAll('#kp button'),function(b){b.onclick=function(){var k=b.getAttribute('data-k');
+ lastE='';if(k==='C')cd.value='';else if(k==='B')cd.value=cd.value.slice(0,-1);else if(k==='=')ev();else cd.value+=k}});
+cd.addEventListener('keydown',function(e){if(e.key==='Enter')ev()});
+function lim(id,cid){var t=$(id),c=$(cid);function u(){c.textContent=t.value.length+' / '+t.maxLength}t.addEventListener('input',u);u();return u}
+var un=lim('nt','ncn'),uc=lim('cn','ccn');
+$('cln').onclick=function(){$('nt').value='';un()};
+['paste','drop','dragover'].forEach(function(ev){$('nt').addEventListener(ev,function(e){e.preventDefault()})});
+$('nt').addEventListener('beforeinput',function(e){if(/^insertFrom(Paste|Drop)/.test(e.inputType))e.preventDefault()});$('clc').onclick=function(){$('cn').value='';uc()};
+$('toN').onclick=function(){if(!cd.value)return;var n=$('nt'),ln=(lastE&&cd.value===lastR)?lastE+' = '+cd.value:cd.value;
+ if(n.value&&!/\n$/.test(n.value))n.value+='\n';n.value=(n.value+ln+'\n').slice(0,n.maxLength);un()};
+var BANK=['Що називають корисною роботою, а що — повною? Як їх обчислити для похилої площини?','Що таке ККД? За якою формулою його обчислюють?','Чому ККД похилої площини завжди менший за 100 %?','Чи може ліфтова установка мати ККД 100 %? Поясніть відповідь.','Тіло вагою 18 Н піднімають на висоту 3 м по похилій площині довжиною 6 м, прикладаючи силу 15 Н. Визначте ККД похилої площини.','Чи виграємо ми в роботі, використовуючи похилу площину? Чому?','Як визначити повну роботу, потрібну для підняття тіла на висоту h, якщо відомо ККД похилої площини?','Чи залежить ККД від ваги тіла? Поясніть за результатами досліду.','Як змінюється ККД зі збільшенням кута нахилу площини? Чому?','Наведіть приклади похилої площини в побуті та техніці.'
+];
+var QS=BANK.slice().sort(function(){return Math.random()-.5}).slice(0,3);
+QS.forEach(function(s,i){$('qb').insertAdjacentHTML('beforeend','<div class="q"><b>'+(i+1)+'. '+s+'</b><textarea class="qa" maxlength="300"></textarea></div>')});
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function nl(s){return esc(s).replace(/\n/g,'<br>')}
+function tb(h,rs){var s='<table style="border-collapse:collapse;width:100%;margin:6px 0 12px"><tr>'+h.map(function(x){return '<th style="border:1px solid #000;padding:4px;background:#eee">'+x+'</th>'}).join('')+'</tr>';rs.forEach(function(r){s+='<tr>'+r.map(function(x){return '<td style="border:1px solid #000;padding:4px;text-align:center;height:20px">'+esc(x)+'</td>'}).join('')+'</tr>'});return s+'</table>'}
+function rep(){
+ var v=function(r,c){return q(r,c)?q(r,c).value:''};
+ var a=r1.map(function(r,i){return [i+1,v(r,'l'),v(r,'h'),v(r,'P'),v(r,'F'),v(r,'A'),v(r,'B'),v(r,'G'),v(r,'E')]});a.push(['Середнє','','','','','','','',$('mE').value]);
+ var b=r2.map(function(r,i){return [i+1,v(r,'l'),v(r,'h'),v(r,'P'),v(r,'F'),v(r,'A'),v(r,'B'),v(r,'E')]});
+ var P=function(t,x){return '<p style="margin:4px 0"><b>'+t+'</b> '+x+'</p>'};
+ var qa=[].slice.call(document.querySelectorAll('.qa')),qs=QS.map(function(s,i){return '<p style="margin:6px 0 0"><b>'+(i+1)+'. '+s+'</b></p><p style="margin:2px 0">'+(nl(qa[i].value)||'—')+'</p>'}).join('');
+ return '<div style="font-family:Times New Roman,serif;font-size:15px;line-height:1.35;color:#000;background:#fff;width:794px;padding:50px 56px;box-sizing:border-box">'
+ +'<div style="text-align:right">'+esc($('sn').value)+(esc($('sc').value)?', '+esc($('sc').value)+' клас':'')+', варіант '+esc($('v').value)+' · '+new Date().toLocaleDateString('uk-UA')+'</div>'
+ +'<div style="text-align:center;font-size:20px;font-weight:bold;margin:10px 0 2px">Лабораторна робота № 2</div><div style="text-align:center;font-weight:bold;margin-bottom:8px">Визначення ККД похилої площини</div>'
+ +P('Мета:','експериментально визначити коефіцієнт корисної дії (ККД) похилої площини.')+P('Прилади та матеріали:','похила площина, тіло відомої ваги, динамометр, лінійка.')+P('Хід роботи:','')+'<ol style="margin:2px 0 4px;padding-left:22px"><li>Задати l, h і P, рівномірно підняти тіло по площині й зняти показ динамометра F.</li><li>Занести l, h, P і F до таблиці; повторити чотири рази, змінюючи P.</li><li>Обчислити A<sub>кор</sub> = P·h, A<sub>повн</sub> = F·l, P/F і η = A<sub>кор</sub> / A<sub>повн</sub> · 100 %; знайти середнє ККД.</li><li>Виконати творче завдання та зробити висновок.</li></ol>'
+ +'<p style="margin:8px 0 0"><b>Таблиця 1.</b> Вимірювання і обчислення</p>'+tb(['№','l, м','h, м','P, Н','F, Н','Aкор, Дж','Aповн, Дж','P / F','η, %'],a)
+ +'<p style="margin:8px 0 0"><b>Таблиця 2.</b> Залежність ККД від кута нахилу (творче завдання)</p>'+tb(['№','l, м','h, м','P, Н','F, Н','Aкор, Дж','Aповн, Дж','η, %'],b)
+ +P('Розрахунки:','')+'<div style="margin:0 0 6px">'+(nl($('nt').value)||'—')+'</div>'
+ +P('Висновок:','')+'<div style="margin:0 0 6px">'+(nl($('cn').value)||'—')+'</div>'
+ +P('Контрольні запитання:','')+qs+'</div>'}
+$('rp').onclick=function(){
+ var m=$('rm');m.textContent='Формую PDF…';
+ var box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0';box.innerHTML=rep();document.body.appendChild(box);
+ html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff'}).then(function(cv){
+  var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=210,ph=297,pxp=Math.floor(cv.width*ph/pw),pg=Math.ceil(cv.height/pxp);
+  for(var i=0;i<pg;i++){var s=document.createElement('canvas');s.width=cv.width;s.height=Math.min(pxp,cv.height-i*pxp);s.getContext('2d').drawImage(cv,0,i*pxp,cv.width,s.height,0,0,cv.width,s.height);if(i)doc.addPage();doc.addImage(s.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,s.height*pw/cv.width)}
+  document.body.removeChild(box);
+  var blob=doc.output('blob');
+  return (window.claude?claude.use('downloads'):Promise.resolve(null)).then(function(d){
+   if(!d){m.textContent='Збереження недоступне в цьому вікні.';return}
+   return d.save({filename:'lab2-kkd-zvit.pdf',data:blob}).then(function(){m.textContent='Звіт збережено.'},function(e){m.textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося зберегти.'})});
+ }).catch(function(){if(box.parentNode)document.body.removeChild(box);m.textContent='Помилка формування звіту.'})};
+draw();
+</script></body></html>
