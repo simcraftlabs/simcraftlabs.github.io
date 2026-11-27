@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Практична робота № 3. Заробітна плата та податки</title>
+  <style>
+    /* ---------- Змінні (світла й темна теми) ---------- */
+    :root {
+      --bg: #f3f6f8;
+      --card: #ffffff;
+      --ink: #1c2b36;
+      --muted: #5b6b78;
+      --line: #d5dee5;
+      --accent: #0b5d7a;
+      --ok: #1a7f4b;
+      --ok-bg: #e6f4ec;
+      --bad: #b3261e;
+      --bad-bg: #fbeae9;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #10181e;
+        --card: #17232b;
+        --ink: #e6edf1;
+        --muted: #9bb0bd;
+        --line: #2c3e49;
+        --accent: #6cc4e3;
+        --ok: #5fd394;
+        --ok-bg: #14301f;
+        --bad: #ff8f87;
+        --bad-bg: #3a1917;
+      }
+      :root:not([data-theme="light"]) button {
+        color: #0c1a22;
+      }
+    }
+
+    /* ---------- Основа ---------- */
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    h1 {
+      font: 700 1.5rem/1.25 Georgia, "Times New Roman", serif;
+      margin: 0 0 6px;
+    }
+
+    h2 {
+      font: 700 1.1rem/1.3 Georgia, serif;
+      margin: 0 0 4px;
+    }
+
+    .subtitle { color: var(--muted); margin: 0 0 16px; }
+
+    /* ---------- Картки ---------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 0 0 14px;
+    }
+
+    .card--data { border-left: 4px solid var(--accent); }
+    .card--data b { color: var(--accent); }
+
+    .card--top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .card--top { grid-template-columns: 1fr; }
+    }
+
+    /* ---------- Форми ---------- */
+    label {
+      display: block;
+      font-weight: 600;
+      margin: 10px 0 3px;
+    }
+
+    .hint {
+      font-size: .88rem;
+      color: var(--muted);
+      margin: 0 0 4px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    textarea { min-height: 90px; resize: vertical; }
+
+    input:focus,
+    textarea:focus,
+    button:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      outline-offset: 1px;
+    }
+
+    input.ok  { border-color: var(--ok);  background: var(--ok-bg); }
+    input.bad { border-color: var(--bad); background: var(--bad-bg); }
+
+    .feedback {
+      font-size: .9rem;
+      min-height: 1.3em;
+      margin: 3px 0 0;
+    }
+
+    .feedback.ok  { color: var(--ok); }
+    .feedback.bad { color: var(--bad); }
+
+    /* ---------- Кнопки ---------- */
+    button {
+      font: inherit;
+      font-weight: 600;
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 16px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* ---------- Прогрес ---------- */
+    .progress {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 5;
+      background: var(--bg);
+      padding: 8px 0;
+    }
+
+    .progress__track {
+      height: 10px;
+      background: var(--line);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .progress__fill {
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width .25s;
+    }
+
+    .progress__text {
+      font-size: .9rem;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    /* ---------- Довідкові блоки ---------- */
+    .links { margin: 6px 0; }
+
+    .links a,
+    details.ref a {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    details.ref {
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 6px 0;
+    }
+
+    details.ref summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* ---------- Друк / PDF ---------- */
+    @media print {
+      .progress, .actions, .check, .feedback { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { break-inside: avoid; border-color: #999; }
+      input, textarea {
+        border: 1px solid #999;
+        background: #fff !important;
+        color: #000;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <h1>Практична робота № 3</h1>
+  <p class="subtitle">
+    Підприємництво і фінансова грамотність, 9 клас.
+    Посадовий оклад, зарплата «на руки» та витрати роботодавця.
+  </p>
+
+  <div class="progress">
+    <div class="progress__track"><div class="progress__fill" id="fill"></div></div>
+    <p class="progress__text" id="pct">Заповнено: 0 %</p>
+  </div>
+
+  <div class="card card--top">
+    <div>
+      <label for="fio">Прізвище та ім’я</label>
+      <input id="fio" autocomplete="off">
+    </div>
+    <div>
+      <label for="cls">Клас</label>
+      <input id="cls" autocomplete="off">
+    </div>
+    <div>
+      <label for="dt">Дата</label>
+      <input id="dt" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="card card--data">
+    <h2>Вихідні дані</h2>
+    <p style="margin: 0">
+      Працівник <b>14 тарифного розряду</b>, стаж понад 10 років:
+      доплата за стаж <b>20 %</b>. Податки: ПДФО <b>18 %</b>,
+      військовий збір <b>5 %</b>; ЄСВ роботодавця <b>22 %</b>.
+    </p>
+    <p class="hint" style="margin-top: 8px">
+      Гривні округлюйте до цілих там, де сказано; податки й «на руки»
+      вводьте з копійками (через крапку або кому).
+    </p>
+  </div>
+
+  <div id="steps"></div>
+
+  <div class="card">
+    <h2>Висновок</h2>
+    <p class="hint">Порівняйте «брудну» і «чисту» зарплату, оцініть податкове навантаження.</p>
+    <textarea id="concl" data-fill="1"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>Контрольні запитання</h2>
+    <div id="questions"></div>
+  </div>
+
+  <div class="actions">
+    <button id="pdf" type="button">Завантажити PDF</button>
+    <button id="reset" type="button" class="secondary">Очистити все</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Еталонні значення (2026 рік) ================= */
+  var BASE = 3470;   // оклад 1 тарифного розряду, грн
+  var COEF = 2.42;   // тарифний коефіцієнт 14 розряду
+  var MIN_WAGE = 8647; // мінімальна зарплата, грн
+  var GROSS = 10076; // нарахована зарплата: 8397 + 1679, грн
+
+  /* ================= Довідкові блоки кроків ================= */
+  var INTRO_STEP_1 = `
+    <p class="hint">
+      ЄТС — таблиця, де кожному тарифному розряду відповідає коефіцієнт.
+      Оклад 1 розряду — базова сума, яку множать на цей коефіцієнт.
+      Потрібні два числа: оклад 1 розряду та коефіцієнт для 14 розряду.
+    </p>
+    <div class="links">
+      Джерела:
+      <a href="https://zakon.rada.gov.ua/laws/show/1298-2002-%D0%BF#n78"
+         target="_blank" rel="noopener">Постанова №1298, Додаток 1 (коефіцієнти)</a>;
+      <a href="https://7eminar.ua/news/10587-jedina-tarifna-sitka-jets-2025-yak-raxuvati-posadovi-okladi-uniknuti"
+         target="_blank" rel="noopener">ЄТС 2026 з готовою таблицею</a>.
+      Або електронний додаток до підручника.
+    </div>
+    <details class="ref">
+      <summary>Підказка</summary>
+      <p style="margin: 6px 0 0">
+        Оклад 1 розряду на 2026 рік — <b>3470 грн</b>.
+        Коефіцієнт 14 розряду знайдіть у джерелі за посиланням.
+      </p>
+    </details>`;
+
+  var INTRO_STEP_5 = `
+    <p class="hint">
+      Зарплата за повністю відпрацьований місяць не може бути меншою
+      за мінімальну. Якщо менша, роботодавець доплачує різницю.
+    </p>
+    <div class="links">
+      Де знайти МЗП:
+      <a href="https://zakon.rada.gov.ua/laws/show/4695-20#Text"
+         target="_blank" rel="noopener">Закон України «Про Державний бюджет України на 2026 рік»</a>
+      (офіційний текст на сайті Верховної Ради), стаття 8
+      (мінімальна заробітна плата); значення беріть у місячному розмірі.
+    </div>`;
+
+  /* ================= Кроки роботи =================
+     ref(v)  — допустимі правильні значення (v — попередні відповіді учня);
+     tol     — допуск; bad — підказка при помилці. */
+  var STEPS = [
+    {
+      title: "1. Тарифні показники",
+      intro: INTRO_STEP_1,
+      fields: [
+        {
+          id: "b",
+          label: "Оклад працівника 1 тарифного розряду, грн",
+          hint: "Запишіть оклад 1 розряду з ЄТС на поточний рік (див. джерела вище).",
+          ref: function () { return [BASE]; },
+          tol: 0,
+          bad: "Перевірте значення в ЄТС на поточний рік."
+        },
+        {
+          id: "k",
+          label: "Тарифний коефіцієнт 14 розряду",
+          hint: "У таблиці ЄТС знайдіть рядок «14» і візьміть число зі стовпця «Тарифний коефіцієнт».",
+          ref: function () { return [COEF]; },
+          tol: 0.001,
+          bad: "Знайдіть у ЄТС рядок 14 розряду."
+        }
+      ]
+    },
+    {
+      title: "2. Посадовий оклад",
+      fields: [
+        {
+          id: "ok",
+          label: "Посадовий оклад, грн (до цілих)",
+          hint: "Оклад 1 розряду × коефіцієнт.",
+          ref: function (v) { return [Math.round(BASE * COEF), Math.round(v.b * v.k)]; },
+          tol: 0.5,
+          bad: "Помножте оклад 1 розряду на коефіцієнт і округліть до цілих."
+        }
+      ]
+    },
+    {
+      title: "3. Доплата за стаж",
+      fields: [
+        {
+          id: "dp",
+          label: "Доплата 20 %, грн",
+          hint: "20 % від посадового окладу.",
+          ref: function (v) { return [0.2 * Math.round(BASE * COEF), 0.2 * v.ok]; },
+          tol: 1,
+          bad: "Знайдіть 20 % від посадового окладу."
+        }
+      ]
+    },
+    {
+      title: "4. Нарахована зарплата",
+      fields: [
+        {
+          id: "nz",
+          label: "Нарахована зарплата, грн",
+          hint: "Посадовий оклад + доплата за стаж.",
+          ref: function (v) { return [GROSS, v.ok + v.dp]; },
+          tol: 1,
+          bad: "Додайте оклад і доплату."
+        }
+      ]
+    },
+    {
+      title: "5. Порівняння з мінімальною зарплатою",
+      intro: INTRO_STEP_5,
+      fields: [
+        {
+          id: "mzp",
+          label: "Мінімальна заробітна плата (місячна), грн",
+          hint: "Закон про Державний бюджет на поточний рік.",
+          ref: function () { return [MIN_WAGE]; },
+          tol: 0,
+          bad: "Перевірте розмір МЗП на поточний рік."
+        },
+        {
+          id: "dm",
+          label: "Доплата до мінімальної зарплати, грн",
+          hint: "Якщо нарахована зарплата не менша за МЗП, доплата дорівнює 0.",
+          ref: function (v) { return [0, Math.max(0, v.mzp - v.nz)]; },
+          tol: 0.5,
+          bad: "Порівняйте нараховану зарплату з МЗП."
+        }
+      ]
+    },
+    {
+      title: "6. Утримання та сума «на руки»",
+      fields: [
+        {
+          id: "pd",
+          label: "ПДФО (18 %), грн",
+          hint: "18 % від нарахованої зарплати.",
+          ref: function (v) { return [0.18 * GROSS, 0.18 * v.nz]; },
+          tol: 0.2,
+          bad: "Знайдіть 18 % від нарахованої зарплати."
+        },
+        {
+          id: "vz",
+          label: "Військовий збір (5 %), грн",
+          hint: "5 % від нарахованої зарплати.",
+          ref: function (v) { return [0.05 * GROSS, 0.05 * v.nz]; },
+          tol: 0.2,
+          bad: "Знайдіть 5 % від нарахованої зарплати."
+        },
+        {
+          id: "nr",
+          label: "Зарплата «на руки», грн",
+          hint: "Нарахована зарплата мінус ПДФО і військовий збір.",
+          ref: function (v) { return [GROSS * 0.77, v.nz - v.pd - v.vz]; },
+          tol: 0.2,
+          bad: "Від нарахованої зарплати відніміть обидва утримання."
+        }
+      ]
+    },
+    {
+      title: "7. Витрати роботодавця",
+      fields: [
+        {
+          id: "es",
+          label: "ЄСВ (22 %), грн",
+          hint: "22 % від нарахованої зарплати; сплачує роботодавець понад зарплату.",
+          ref: function (v) { return [0.22 * GROSS, 0.22 * v.nz]; },
+          tol: 0.2,
+          bad: "Знайдіть 22 % від нарахованої зарплати."
+        },
+        {
+          id: "vt",
+          label: "Загальні витрати роботодавця на працівника, грн",
+          hint: "Нарахована зарплата + ЄСВ.",
+          ref: function (v) { return [GROSS * 1.22, v.nz + v.es]; },
+          tol: 0.5,
+          bad: "Додайте ЄСВ до нарахованої зарплати."
+        }
+      ]
+    },
+    {
+      title: "8. Співвідношення",
+      fields: [
+        {
+          id: "sh",
+          label: "Яку частку нарахованої зарплати працівник отримує «на руки», %",
+          hint: "«На руки» ÷ нарахована зарплата × 100; одна цифра після коми.",
+          ref: function (v) { return [77, v.nr / v.nz * 100]; },
+          tol: 0.6,
+          bad: "Розділіть суму «на руки» на нараховану зарплату й помножте на 100."
+        }
+      ]
+    }
+  ];
+
+  /* ================= Контрольні запитання ================= */
+  var QUESTIONS = [
+    "Що таке зайнятість населення та які її основні форми ви знаєте?",
+    "Які приклади самозайнятих працівників ви можете навести?",
+    "У чому полягає відмінність між самозайнятістю та підприємницькою діяльністю?",
+    "Що таке ґіґ-зайнятість і чим вона відрізняється від традиційної найманої праці?",
+    "У чому полягають ризики та негативні наслідки неформальної (неофіційної) зайнятості?",
+    "Що таке безробіття та як розраховується рівень безробіття?",
+    "Які основні види та складники винагороди за працю існують?",
+    "Від яких ключових чинників залежить розмір заробітної плати працівника?",
+    "Які податки утримуються з трудових доходів громадян в Україні та які їхні ставки?",
+    "Які ви знаєте типи й етапи побудови успішної кар’єри?"
+  ];
+  var QUESTIONS_SHOWN = 2;
+
+  /* ================= Допоміжні функції ================= */
+  var byId = function (id) { return document.getElementById(id); };
+  var inputs = [];
+
+  function toNumber(text) {
+    var s = String(text).replace(/\s/g, "").replace(",", ".");
+    return s === "" || isNaN(s) ? NaN : parseFloat(s);
+  }
+
+  function readValues() {
+    var values = {};
+    inputs.forEach(function (item) {
+      values[item.field.id] = toNumber(item.el.value);
+    });
+    return values;
+  }
+
+  /* ================= Побудова кроків ================= */
+  function renderStep(step) {
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var html = "<h2>" + step.title + "</h2>" + (step.intro || "");
+    step.fields.forEach(function (f) {
+      html +=
+        '<label for="' + f.id + '">' + f.label + "</label>" +
+        '<p class="hint">' + f.hint + "</p>" +
+        '<input id="' + f.id + '" inputmode="decimal" autocomplete="off" data-fill="1">' +
+        '<p class="feedback" id="fb_' + f.id + '"></p>';
+    });
+    html += '<button type="button" class="check secondary">Перевірити</button>';
+    card.innerHTML = html;
+    byId("steps").appendChild(card);
+
+    step.fields.forEach(function (f) {
+      inputs.push({
+        field: f,
+        el: card.querySelector("#" + f.id),
+        fb: card.querySelector("#fb_" + f.id)
+      });
+    });
+
+    card.querySelector(".check").onclick = function () {
+      step.fields.forEach(checkField);
+    };
+  }
+
+  /* ================= Перевірка поля ================= */
+  function checkField(field) {
+    var item = inputs.filter(function (i) { return i.field === field; })[0];
+    var value = toNumber(item.el.value);
+
+    item.el.className = "";
+    item.fb.className = "feedback";
+
+    if (isNaN(value)) {
+      item.fb.textContent = item.el.value.trim() ? "Введіть число." : "Поле порожнє.";
+      item.fb.className = "feedback bad";
+      return;
+    }
+
+    var accepted = field.ref(readValues()).filter(function (a) { return !isNaN(a); });
+    var isCorrect = accepted.some(function (a) {
+      return Math.abs(a - value) <= field.tol + 1e-9;
+    });
+
+    item.el.className = isCorrect ? "ok" : "bad";
+    item.fb.className = "feedback " + (isCorrect ? "ok" : "bad");
+    item.fb.textContent = isCorrect ? "Вірно" : field.bad;
+  }
+
+  /* ================= Випадкові запитання ================= */
+  function renderQuestions() {
+    var picked = [];
+    while (picked.length < QUESTIONS_SHOWN) {
+      var r = Math.floor(Math.random() * QUESTIONS.length);
+      if (picked.indexOf(r) < 0) picked.push(r);
+    }
+    byId("questions").innerHTML = picked.map(function (qIndex, k) {
+      return '<label for="q' + k + '">' + (k + 1) + ". " + QUESTIONS[qIndex] + "</label>" +
+             '<textarea id="q' + k + '" data-fill="1"></textarea>';
+    }).join("");
+  }
+
+  /* ================= Прогрес заповнення ================= */
+  function updateProgress() {
+    var fields = document.querySelectorAll("[data-fill]");
+    var filled = 0;
+    fields.forEach(function (el) { if (el.value.trim()) filled++; });
+    var percent = Math.round(filled / fields.length * 100);
+    byId("fill").style.width = percent + "%";
+    byId("pct").textContent = "Заповнено: " + percent + " %";
+  }
+
+  /* ================= Кнопки ================= */
+  function printPdf() {
+    var oldTitle = document.title;
+    document.title = "Практична робота 3 " + (byId("fio").value || "").trim();
+    window.print();
+    document.title = oldTitle;
+  }
+
+  function resetAll() {
+    if (!confirm("Очистити всі поля?")) return;
+    document.querySelectorAll("input, textarea").forEach(function (el) {
+      el.value = "";
+      el.className = "";
+    });
+    document.querySelectorAll(".feedback").forEach(function (el) {
+      el.textContent = "";
+    });
+    updateProgress();
+  }
+
+  /* ================= Запуск ================= */
+  STEPS.forEach(renderStep);
+  renderQuestions();
+  document.addEventListener("input", updateProgress);
+  byId("pdf").onclick = printPdf;
+  byId("reset").onclick = resetAll;
+  updateProgress();
+})();
+</script>
+</body>
+</html>

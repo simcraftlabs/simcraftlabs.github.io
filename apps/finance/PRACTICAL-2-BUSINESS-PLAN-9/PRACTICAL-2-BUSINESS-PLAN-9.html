@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практична робота № 2 — Бізнес-план</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1b2a3a;--mut:#5b6b7b;--line:#d3dbe3;--acc:#0f5c8c;--accink:#fff;--gold:#e0a21b;--ok:#1f8a4c;--okbg:#e5f4ec;--bad:#c23b32;--badbg:#fbe9e7;--fld:#f8fafb}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121a22;--card:#1b2631;--ink:#e6edf3;--mut:#9fb0c0;--line:#33424f;--acc:#5fb0e6;--accink:#0b1620;--gold:#f0b73a;--ok:#5fcf8c;--okbg:#17352a;--bad:#ff8a80;--badbg:#3a1f1d;--fld:#16202a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:16px}
+h1,h2,h3{font-family:"Palatino Linotype",Palatino,Georgia,serif;line-height:1.25}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.3rem;margin:.2em 0 .6em}h3{font-size:1.05rem;margin:1.4em 0 .3em;padding-left:10px;border-left:4px solid var(--gold)}
+.sub{color:var(--mut);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.id{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+@media(max-width:560px){.id{grid-template-columns:1fr}}
+.fld{margin:10px 0}
+label{display:block;font-weight:600;font-size:.93rem;margin-bottom:3px}
+.fld small{display:block;color:var(--mut);font-weight:400}
+input[type=text],input[type=date],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--fld);border:1.5px solid var(--line);border-radius:7px;padding:8px 10px}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.fld.ok>input,.fld.ok>textarea,.fld.ok>select{border-color:var(--ok)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:4px 0}
+.chk input{margin-top:5px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;background:var(--bg);padding:8px 0;flex-wrap:wrap}
+.tab{flex:1;min-width:120px;font:inherit;font-weight:600;font-size:.9rem;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.tab span{display:block;font-weight:400;font-size:.78rem;opacity:.85}
+.btn{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1.5px solid var(--acc);background:var(--acc);color:var(--accink);cursor:pointer}
+.btn.alt{background:transparent;color:var(--acc)}
+.nav{display:flex;justify-content:space-between;margin-top:16px;gap:8px}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+td small{color:var(--mut);display:block}
+td:last-child{width:34%}
+.formula{background:var(--fld);border:1px dashed var(--mut);border-radius:8px;padding:10px;font-family:"Palatino Linotype",Georgia,serif;margin:8px 0}
+.st{margin-top:8px;padding:8px 10px;border-radius:7px;display:none}
+.st.ok{display:block;background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.st.bad{display:block;background:var(--badbg);color:var(--bad);border:1px solid var(--bad)}
+.st.info{display:block;background:var(--fld);border:1px solid var(--line)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.row{display:flex;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.mark{font:700 2rem "Palatino Linotype",Georgia,serif}
+svg text{fill:var(--ink);font:12px "Segoe UI",sans-serif}
+.l1{stroke:var(--acc)}.l2{stroke:var(--bad)}
+#msg{color:var(--bad);font-weight:600;margin:6px 0 0;min-height:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Практична робота № 2</h1>
+<p class="sub">Генерування бізнес-ідеї та складання бізнес-плану для майбутнього власного підприємства · Підприємництво і фінансова грамотність, 9 клас, § 7</p>
+<div class="card"><div class="id">
+<div class="fld"><label for="name">Учень / учениця (прізвище та імʼя)</label><input type="text" id="name" autocomplete="off"></div>
+<div class="fld"><label for="cls">Клас</label><input type="text" id="cls" placeholder="9-А" autocomplete="off"></div>
+<div class="fld"><label for="date">Дата</label><input type="date" id="date"></div>
+</div><p id="msg" role="alert"></p></div>
+<div class="card"><b>Мета:</b> навчитися генерувати й оцінювати бізнес-ідею, опрацювати алгоритм розробки бізнес-плану, сформувати навички аналізу ринку, ціноутворення та управління фінансовими ризиками. Матеріали: підручник § 7 (с. 78–92), інтернет.</div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="panels"></div>
+</div>
+<script>
+"use strict";
+var T="Напрям";
+var S=[
+{id:1,t:"Етап I",n:"Генерування та відбір ідеї",max:3,intro:"Успішний бізнес розв’язує реальну проблему споживача й може приносити прибуток.",blocks:[
+ {t:"1. Мозковий штурм",d:"Запишіть 2–3 напрями бізнесу, які вам цікаві.",f:[
+  {id:"d1",l:T+" 1"},{id:"d2",l:T+" 2"},{id:"d3",l:T+" 3 (за бажанням)",req:false}]},
+ {t:"2. Потреби та конкуренти",d:"Оберіть один із напрямів і дайте відповіді.",f:[
+  {id:"a1",l:"Яку проблему споживача вирішуватиме ваш товар або послуга?",y:"area",min:15},
+  {id:"a2",l:"Хто вже працює на цьому ринку (конкуренти)?",y:"area",min:8},
+  {id:"a3",l:"У чому ваша Унікальна Ціннісна Пропозиція (УЦП)? Чим ви кращі за конкурентів?",y:"area",min:15}]},
+ {t:"3. Портрет покупця",d:"Охарактеризуйте потенційного клієнта.",f:[
+  {id:"p1",l:"Вік та стать"},{id:"p2",l:"Рівень доходів / статки"},{id:"p3",l:"Основні потреби та уподобання"},{id:"p4",l:"Географія (де мешкають / де купують)"}]},
+ {t:"4. Підсумкова бізнес-ідея",d:"Коротка назва й суть ідеї, яку ви реалізовуватимете.",f:[
+  {id:"nm",l:"Назва проєкту / стартапу"},{id:"es",l:"Суть продукту / послуги",y:"area",min:15}]}]},
+{id:2,t:"Етап II",n:"Конструктор бізнес-плану",max:6,intro:"Розкладіть обрану ідею «по поличках» — заповніть ключові розділи бізнес-плану.",blocks:[
+ {t:"Розділ 1. Резюме проєкту",d:"Короткий огляд для інвестора чи банку.",f:[
+  {id:"goal",l:"Основна мета бізнесу"},{id:"cap",l:"Необхідна сума початкового капіталу (грн/$)"},{id:"term",l:"Очікуваний термін виходу на прибуток"}]},
+ {t:"Розділ 2. Опис бізнесу та продукту",f:[
+  {id:"form",l:"Організаційно-правова форма",y:"sel",o:["ФОП","ТОВ"]},
+  {id:"why",l:"Чому обрано саме таку форму",y:"area",min:10},
+  {id:"place",l:"Розташування (адреса / онлайн-платформа / соцмережі)"},
+  {id:"stage",l:"Стадія готовності продукту",y:"sel",o:["Ідея","Прототип","MVP"]}]},
+ {t:"Розділ 3. Ринок і маркетингова стратегія",f:[
+  {id:"ch",l:"Основні канали просування (оберіть хоча б один)",y:"chk",o:["Реклама в соцмережах (Instagram, TikTok, Facebook)","Контент-маркетинг та e-mail розсилки","Флаєри / зовнішня реклама","Партнерські програми та сарафанне радіо"]},
+  {id:"sale",l:"Канали продажів (інтернет-магазин, шоурум, маркетплейс)"},
+  {id:"pw",l:"Обґрунтування ціни: чому саме така ціна",y:"area",min:10}]},
+ {t:"Розділ 4. Операційний план",f:[
+  {id:"eq",l:"Обладнання та сировина для старту",y:"area",min:5},{id:"sup",l:"Постачальники матеріалів / товарів"},{id:"stf",l:"Необхідний персонал (посади та кількість)"}]},
+ {t:"Розділ 5. Фінансовий план і беззбитковість",d:"Орієнтовний розрахунок на перший місяць роботи. Усі суми — у гривнях.",fin:[
+  {id:"f1",l:"Одноразові стартові витрати",s:"Обладнання, реєстрація, вивіска"},
+  {id:"f2",l:"Постійні щомісячні витрати",s:"Оренда, реклама, оклад працівників",pos:1},
+  {id:"f3",l:"Змінні витрати на 1 од. товару",s:"Сировина, закупівля, пакування"},
+  {id:"f4",l:"Ціна реалізації 1 од. товару",s:"Продажна ціна для клієнта",pos:1}]},
+ {t:"Розділ 6. Організаційна структура",f:[
+  {id:"lead",l:"Хто здійснює загальне керівництво бізнесом"},{id:"duty",l:"Розподіл обовʼязків між засновниками / працівниками",y:"area",min:8}]},
+ {t:"Розділ 7. Ризики та шляхи їх подолання",d:"Два основні ризики та способи зменшити їхній вплив.",f:[
+  {id:"r1",l:"Ризик 1"},{id:"w1",l:"Шлях подолання ризику 1",y:"area",min:8},{id:"r2",l:"Ризик 2"},{id:"w2",l:"Шлях подолання ризику 2",y:"area",min:8}]}]},
+{id:3,t:"Етап III",n:"Висновки та оцінка проєкту",max:3,intro:"Підсумуйте результати роботи.",blocks:[
+ {t:"Висновки",f:[
+  {id:"c1",l:"Чи є ваша бізнес-ідея життєздатною? Обґрунтуйте свою думку.",y:"area",min:30,rows:4},
+  {id:"c2",l:"Чи стане підприємство прибутковим і які головні чинники впливатимуть на успіх?",y:"area",min:30,rows:4},
+  {id:"c3",l:"Протягом якого терміну, за вашими розрахунками, має окупитися проєкт?"}]}]}
+];
+var KEY="pr2_bizplan_v1",st={v:{},hint:0,tab:0,bep:""};
+var ALL=[];
+S.forEach(function(s){s.fields=[];s.blocks.forEach(function(b){(b.f||[]).forEach(function(f){s.fields.push(f)});(b.fin||[]).forEach(function(f){f.y="num";s.fields.push(f)})})});
+try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv)st=sv}catch(e){}
+function $(i){return document.getElementById(i)}
+function el(t,a){var e=document.createElement(t);for(var k in a||{})k==="c"?e.className=a[k]:k==="t"?e.textContent=a[k]:e.setAttribute(k,a[k]);for(var i=2;i<arguments.length;i++)if(arguments[i])e.append(arguments[i]);return e}
+function num(x){x=String(x==null?"":x).replace(/\s/g,"").replace(",",".");return x===""?NaN:Number(x)}
+function ok(f){var x=st.v[f.id];if(f.y==="chk")return Array.isArray(x)&&x.length>0;if(f.y==="sel")return!!x;if(f.y==="num"){var n=num(x);return isFinite(n)&&n>=0&&(!f.pos||n>0)}return(x||"").trim().length>=(f.min||3)}
+function bep(){var F=num(st.v.f2),V=num(st.v.f3),P=num(st.v.f4),s=num(st.bep);
+ if(!(F>0)||!(P>0)||!isFinite(V))return{k:"need"};
+ if(P<=V)return{k:"loss"};
+ var e=F/(P-V);if(!isFinite(s))return{k:"empty",e:e,F:F,V:V,P:P};
+ return{k:(Math.abs(s-e)<=.05*e||s===Math.ceil(e))?"ok":"bad",e:e,F:F,V:V,P:P}}
+function stat(s){var f=s.fields.filter(function(x){return x.req!==false}),n=f.filter(ok).length,fr=n/f.length,pts;
+ if(s.id===2)pts=5*fr+(bep().k==="ok"?1:0);else pts=3*fr;return{n:n,tot:f.length,pts:pts}}
+function total(){var t=0;S.forEach(function(s){t+=stat(s).pts});t-=.25*st.hint;return Math.max(0,Math.min(12,Math.round(t*4)/4))}
+function fmt(x){return x.toLocaleString("uk-UA",{maximumFractionDigits:2})}
+function fld(f){var w=el("div",{c:"fld","data-id":f.id}),id="i_"+f.id,i;
+ w.append(el("label",{"for":id,t:f.l}));
+ if(f.y==="chk"){w.firstChild.removeAttribute("for");i=el("div");f.o.forEach(function(o){var c=el("input",{type:"checkbox"});c.checked=(st.v[f.id]||[]).indexOf(o)>-1;c.onchange=function(){st.v[f.id]=[].filter.call(i.querySelectorAll("input"),function(x){return x.checked}).map(function(x){return x.parentNode.textContent});upd()};i.append(el("label",{c:"chk"},c,document.createTextNode(o)))});w.append(i);return w}
+ if(f.y==="sel"){i=el("select",{id:id},el("option",{value:"",t:"— обери —"}));f.o.forEach(function(o){i.append(el("option",{value:o,t:o}))})}
+ else if(f.y==="area")i=el("textarea",{id:id,rows:f.rows||3});
+ else i=el("input",{type:"text",id:id,inputmode:f.y==="num"?"decimal":"text"});
+ i.value=st.v[f.id]||"";i.oninput=i.onchange=function(){st.v[f.id]=i.value;upd()};w.append(i);return w}
+function build(){var P=$("panels"),T=$("tabs");
+ S.concat([{id:4,t:"Підсумок",n:""}]).forEach(function(s,k){
+  var b=el("button",{c:"tab",role:"tab",type:"button"});b.onclick=function(){go(k)};T.append(b);
+  var p=el("section",{c:"panel"});P.append(p);
+  if(s.id===4){p.id="sum";return}
+  p.append(el("h2",{t:s.t+". "+s.n}),el("p",{c:"sub",t:s.intro}));
+  s.blocks.forEach(function(bl){var c=el("div",{c:"card"});c.append(el("h3",{t:bl.t}));if(bl.d)c.append(el("p",{c:"sub",t:bl.d}));
+   (bl.f||[]).forEach(function(f){c.append(fld(f))});
+   if(bl.fin){var tb=el("table");bl.fin.forEach(function(f){var td=el("td"),inp=el("input",{type:"text",inputmode:"decimal",placeholder:"0","aria-label":f.l});inp.value=st.v[f.id]||"";inp.oninput=function(){st.v[f.id]=inp.value;upd()};f.node=td;td.append(inp);
+     tb.append(el("tr",{},el("td",{},document.createTextNode(f.l),el("small",{t:f.s})),td))});c.append(tb);
+     c.append(el("p",{},el("b",{t:"Формула беззбитковості:"})),el("div",{c:"formula",t:"ТБ (од.) = Постійні витрати ÷ (Ціна реалізації − Змінні витрати на 1 од.)"}));
+     var w=el("div",{c:"fld"}),bi=el("input",{type:"text",id:"bep",inputmode:"decimal"});bi.value=st.bep||"";bi.oninput=function(){st.bep=bi.value;upd()};
+     w.append(el("label",{"for":"bep",t:"Ваш розрахунок точки беззбитковості (кількість одиниць)"}),bi);c.append(w,el("div",{c:"st",id:"bst"}),el("p",{},el("button",{c:"btn alt",type:"button",id:"hb",t:"Підказка (−0,25 бала)"})),el("div",{id:"hint"}),el("div",{id:"chart"}))}
+   p.append(c)});
+  var nv=el("div",{c:"nav"}),pv=el("button",{c:"btn alt",type:"button",t:"Назад"}),nx=el("button",{c:"btn",type:"button",t:k===2?"До підсумку":"Далі"});
+  pv.onclick=function(){go(k-1)};nx.onclick=function(){go(k+1)};if(k>0)nv.append(pv);else nv.append(el("span"));nv.append(nx);p.append(nv)});
+ $("hb").onclick=function(){if(!st.hint&&!confirm("Підказка знизить оцінку на 0,25 бала. Показати?"))return;st.hint=1;upd()}}
+function go(k){st.tab=k;upd();scrollTo(0,0)}
+function chart(b){var m=Math.ceil(b.e*2),yM=Math.max(b.P*m,b.F+b.V*m),X=function(x){return 50+x/m*490},Y=function(y){return 250-y/yM*230},
+ L=function(c,x1,y1,x2,y2){return'<line class="'+c+'" x1="'+X(x1)+'" y1="'+Y(y1)+'" x2="'+X(x2)+'" y2="'+Y(y2)+'" stroke-width="2.5"/>'};
+ return'<svg viewBox="0 0 560 290" role="img" aria-label="Графік беззбитковості" width="100%"><line x1="50" y1="250" x2="540" y2="250" stroke="currentColor" opacity=".4"/><line x1="50" y1="20" x2="50" y2="250" stroke="currentColor" opacity=".4"/>'
+ +L("l1",0,0,m,b.P*m)+L("l2",0,b.F,m,b.F+b.V*m)
+ +'<circle cx="'+X(b.e)+'" cy="'+Y(b.P*b.e)+'" r="6" fill="#e0a21b" stroke="#1b2a3a"/><line x1="'+X(b.e)+'" y1="'+Y(b.P*b.e)+'" x2="'+X(b.e)+'" y2="250" stroke="#e0a21b" stroke-dasharray="4"/>'
+ +'<text x="'+X(b.e)+'" y="270" text-anchor="middle">ТБ ≈ '+fmt(Math.round(b.e*10)/10)+' од.</text><text x="52" y="14">грн</text><text x="540" y="268" text-anchor="end">од. товару</text>'
+ +'<text x="'+X(m)+'" y="'+(Y(b.P*m)-6)+'" text-anchor="end" class="l1" style="fill:var(--acc)">Виручка</text><text x="'+X(m)+'" y="'+(Y(b.F+b.V*m)+16)+'" text-anchor="end" style="fill:var(--bad)">Загальні витрати</text></svg>'}
+function upd(){
+ S.forEach(function(s,k){var p=$("panels").children[k];[].forEach.call(p.querySelectorAll(".fld[data-id]"),function(w){var f=s.fields.filter(function(x){return x.id===w.dataset.id})[0];w.classList.toggle("ok",ok(f))})});
+ var tabs=$("tabs").children;S.forEach(function(s,k){var a=stat(s);tabs[k].innerHTML=s.t+"<span>"+a.n+" з "+a.tot+"</span>"});tabs[3].innerHTML="Підсумок<span>оцінка і файл</span>";
+ [].forEach.call(tabs,function(t,k){t.setAttribute("aria-selected",k===st.tab)});[].forEach.call($("panels").children,function(p,k){p.hidden=k!==st.tab});
+ var b=bep(),bs=$("bst");bs.className="st";
+ if(b.k==="need"){bs.className="st info";bs.textContent="Спочатку заповніть таблицю: постійні витрати та ціну потрібно вказати числом більше нуля."}
+ else if(b.k==="loss"){bs.className="st bad";bs.textContent="Ціна має бути більшою за змінні витрати на 1 од. Інакше кожен проданий товар збільшує збитки, і беззбитковості не буде. Перегляньте ціну."}
+ else if(b.k==="bad"){bs.className="st bad";bs.textContent="✗ Не збігається. Перевірте формулу та одиниці виміру."}
+ else if(b.k==="ok"){bs.className="st ok";bs.textContent="✓ Вірно. Після цієї кількості проданих одиниць підприємство починає заробляти."}
+ $("chart").innerHTML=b.k==="ok"?chart(b):"";
+ $("hint").innerHTML=st.hint?'<div class="st info">Спочатку знайдіть, скільки грн залишається від однієї проданої одиниці після змінних витрат (ціна − змінні). Потім розділіть на це число постійні витрати.</div>':"";
+ $("hb").disabled=!!st.hint;
+ var h='<h2>Підсумок</h2><div class="card">';
+ S.forEach(function(s){var a=stat(s);h+='<div class="row"><span>'+s.t+". "+s.n+'</span><b>'+fmt(Math.round(a.pts*4)/4)+" / "+s.max+'</b></div><div class="bar"><i style="width:'+Math.round(a.n/a.tot*100)+'%"></i></div>'});
+ h+='<p class="sub">Розрахунок ТБ: '+(b.k==="ok"?"вірно":"ще не вірно")+" · підказок: "+st.hint+'</p></div><div class="card"><div class="sub">Попередня оцінка за повнотою</div><div class="mark">'+fmt(total())+' / 12</div><p class="sub">Зміст і логіку робіт оцінює вчитель. Файл можна завантажити в будь-який момент — навіть із незаповненими полями.</p></div>';
+ $("sum").innerHTML=h;var d=el("button",{c:"btn",type:"button",t:"Завантажити роботу"});d.onclick=dl;var r=el("button",{c:"btn alt",type:"button",t:"Почати заново"});r.onclick=function(){if(confirm("Видалити всі введені дані?")){st={v:{},hint:0,tab:0,bep:""};try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
+ $("sum").append(el("div",{c:"nav"},r,d));
+ try{st.id={n:$("name").value,c:$("cls").value,d:$("date").value};localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>")}
+function dl(){var n=$("name").value.trim(),c=$("cls").value.trim(),m=$("msg");
+ if(!n||!c){m.textContent="Спочатку впишіть прізвище, імʼя та клас — вони потрібні для файлу.";scrollTo(0,0);$(n?"cls":"name").focus();return}m.textContent="";
+ var b=bep(),pct=Math.round(100*S.reduce(function(a,s){return a+stat(s).n},0)/S.reduce(function(a,s){return a+stat(s).tot},0));
+ var o='<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>ПР № 2 — '+esc(n)+'</title><style>body{font:15px/1.5 Georgia,serif;max-width:780px;margin:20px auto;padding:0 14px;color:#111}h3{border-bottom:1px solid #999}td,th{border:1px solid #999;padding:5px}table{border-collapse:collapse}p{margin:.3em 0}</style></head><body>'
+ +'<!-- ПР2 | '+esc(n).replace(/--/g,"-")+' | '+esc(c)+' | заповнення '+pct+'% | ТБ: '+(b.k==="ok"?"вірно":"невірно/немає")+' | підказок '+st.hint+' | оцінка (повнота) '+fmt(total())+'/12 -->'
+ +'<h1>Практична робота № 2</h1><p>Бізнес-план · Підприємництво і фінансова грамотність, 9 клас</p><p><b>Учень/учениця:</b> '+esc(n)+' · <b>Клас:</b> '+esc(c)+' · <b>Дата:</b> '+esc($("date").value)+'</p>';
+ S.forEach(function(s){o+='<h2>'+s.t+'. '+s.n+'</h2>';s.blocks.forEach(function(bl){o+='<h3>'+bl.t+'</h3>';(bl.f||[]).forEach(function(f){var v=st.v[f.id];if(Array.isArray(v))v=v.join("; ");o+='<p><b>'+esc(f.l)+':</b> '+esc(v||"—")+'</p>'});
+  if(bl.fin){o+='<table>';bl.fin.forEach(function(f){o+='<tr><td>'+f.l+'</td><td>'+esc(st.v[f.id]||"—")+' грн</td></tr>'});o+='</table><p><b>Точка беззбитковості:</b> '+esc(st.bep||"—")+' од.'+(b.k==="ok"?" (перевірено, вірно)":"")+'</p>'}})});
+ o+='</body></html>';
+ var a=el("a",{href:URL.createObjectURL(new Blob([o],{type:"text/html;charset=utf-8"})),download:("ПР2_"+n+"_"+c).replace(/[\\\/:*?"<>|\s]+/g,"_")+".html"});document.body.append(a);a.click();a.remove()}
+build();
+var di=st.id||{};$("name").value=di.n||"";$("cls").value=di.c||"";$("date").value=di.d||new Date().toISOString().slice(0,10);
+["name","cls","date"].forEach(function(i){$(i).oninput=upd});
+upd();
+</script>
+</body>
+</html>
