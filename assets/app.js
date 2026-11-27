@@ -10,6 +10,8 @@
   var GRADES = [];
   ITEMS.forEach(function (m) { m.grades.forEach(function (g) { if (GRADES.indexOf(g) < 0) GRADES.push(g); }); });
   GRADES.sort(function (a, b) { return a - b; });
+  /* Приклади (sample: true) — заглушки; коли їх немає, фільтр і примітку про них ховаємо */
+  var HAS_SAMPLES = ITEMS.some(function (m) { return m.sample; });
 
   /* ── Допоміжне ─────────────────────────────── */
   function esc(s) {
@@ -114,7 +116,7 @@
         t: (p.get("t") || "").split("|").filter(Boolean),
         type: (p.get("type") || "").split(",").filter(Boolean),
         mobile: p.get("mobile") === "1",
-        nosamples: p.get("samples") === "0",
+        nosamples: HAS_SAMPLES && p.get("samples") === "0",
         sort: p.get("sort") || "new"
       };
     }
@@ -263,6 +265,10 @@
     });
     $("f-mobile").addEventListener("change", function () { state.mobile = this.checked; render(); });
     $("f-samples").addEventListener("change", function () { state.nosamples = this.checked; render(); });
+    if (!HAS_SAMPLES) {
+      $("f-samples").closest("li").hidden = true;
+      var sn = document.querySelector(".samples-note"); if (sn) sn.hidden = true;
+    }
     $("sort").addEventListener("change", function () { state.sort = this.value; render(); });
     function resetAll() { state = { s: "all", q: "", g: [], t: [], type: [], mobile: false, nosamples: false, sort: state.sort }; q.value = ""; searchBox.classList.remove("has-value"); render(); }
     $("reset").addEventListener("click", resetAll);
