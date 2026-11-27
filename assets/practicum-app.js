@@ -48,7 +48,7 @@
       '<span class="wcode num">' + esc(code(w)) + "</span>" +
       '<div class="wbody">' +
         '<h3><a href="' + href + '">' + esc(w.title) + "</a></h3>" +
-        '<p class="wmeta">' + esc(w.topic) + " · " + esc(w.report.split(",")[0]) + "</p>" +
+        '<p class="wmeta">' + esc(w.topic) + " · " + esc(w.report.split(/[,:(]/)[0].trim()) + "</p>" +
       "</div>" +
       '<div class="wactions">' +
         (w.workbook ? '<a class="btn btn-secondary btn-sm" href="' + esc(w.workbook) + '" download title="Робочий зошит для друку">' + ICON.doc + "Зошит<span class=\"visually-hidden\"> .docx</span></a>" : "") +
@@ -69,7 +69,7 @@
     root.innerHTML =
       '<section class="intro">' +
         "<h1>Практикум</h1>" +
-        "<p>Лабораторні та практичні роботи за програмою НУШ. Учень виконує роботу в браузері: на комп'ютері, планшеті чи телефоні. Звіт зберігає у PDF і здає вчителю. Реєстрація не потрібна.</p>" +
+        "<p>Лабораторні та практичні роботи за програмою НУШ. Учень виконує роботу в браузері: на комп'ютері, планшеті чи телефоні. Звіт зберігає у файл і здає вчителю. Реєстрація не потрібна.</p>" +
         '<div class="tabs" id="p-tabs" role="tablist" aria-label="Предмети"></div>' +
       "</section>" +
       '<div class="pbar">' +
@@ -183,8 +183,8 @@
         "</ul></section>" +
         '<section class="section"><h2>Як провести роботу</h2><ol class="steps">' +
           "<li><b>Дайте учням посилання</b><p>Або файл із архіву: на шкільних комп'ютерах робота відкривається без інтернету.</p></li>" +
-          "<li><b>Учень виконує роботу</b><p>Вводить прізвище, проходить дослід і заповнює таблиці. Обчислення застосунок перевіряє одразу.</p></li>" +
-          "<li><b>Учень здає звіт</b><p>Зберігає PDF і надсилає його вам: у Classroom, на пошту або в месенджер.</p></li>" +
+          "<li><b>Учень виконує роботу</b><p>Вводить прізвище й виконує завдання. Відповіді застосунок перевіряє одразу.</p></li>" +
+          "<li><b>Учень здає звіт</b><p>Зберігає файл звіту і надсилає його вам: у Classroom, на пошту або в месенджер.</p></li>" +
         "</ol></section>" +
       "</div>" +
       (others.length ? '<section class="section"><h2>Інші роботи з предмета «' + esc(subj) + '»</h2><ol class="works">' + others.map(rowHTML).join("") + "</ol></section>" : "");

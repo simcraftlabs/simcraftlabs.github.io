@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практична робота № 4. Головна сторінка засобами HTML</title>
+<style>
+:root{--bg:#eef4f7;--card:#fff;--ink:#12303f;--mut:#58727f;--line:#c9d8e0;--acc:#1b6f94;--ok:#d9f2df;--okb:#2e9e4f;--bad:#fde1e1;--badb:#d03b3b;--code:#f7fbfd}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1b23;--card:#15262f;--ink:#e3eef3;--mut:#8fa9b6;--line:#2a4350;--acc:#6bc0e4;--ok:#16402a;--okb:#4cc274;--bad:#4a1f22;--badb:#ef6a6a;--code:#111f27}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;padding-bottom:84px}
+main{max-width:920px;margin:0 auto;padding:20px 16px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 6px}
+.card ol{margin:6px 0 0;padding-left:20px}
+.card li{margin:3px 0}
+.who{display:flex;gap:10px;flex-wrap:wrap}
+.who label{flex:1;min-width:200px;font-size:.9rem;color:var(--mut)}
+.who input{display:block;width:100%;margin-top:3px;padding:7px 9px;font:inherit;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:6px}
+.url{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.url code{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:.82rem;word-break:break-all}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--acc);background:transparent;color:var(--acc);padding:6px 12px}
+button:hover{background:var(--acc);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.tabs{display:flex;gap:0;margin-bottom:10px}
+.tabs button{border-radius:0;border-right-width:0}
+.tabs button:first-child{border-radius:6px 0 0 6px}
+.tabs button:last-child{border-radius:0 6px 6px 0;border-right-width:1px}
+.tabs button.on{background:var(--acc);color:var(--bg)}
+#code{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:14px/2.1 Consolas,"Courier New",monospace}
+.ln{white-space:pre-wrap;word-break:break-word}
+#code input{font:inherit;font-size:13px;padding:1px 5px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:4px;max-width:100%}
+#code input.ok{background:var(--ok);border-color:var(--okb)}
+#code input.bad{background:var(--bad);border-color:var(--badb)}
+.hb{padding:0 7px;margin-left:4px;font-size:12px;line-height:1.6}
+.ht{font:13px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--mut);margin-left:6px}
+#view{display:none;width:100%;height:480px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{display:block;width:100%;min-height:72px;font:inherit;padding:8px 10px;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:6px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.q{margin-bottom:12px}.q b{display:block;margin-bottom:4px}
+.np{font-size:.88rem;color:var(--mut);margin:0 0 8px}
+.pw{color:var(--badb);font-size:.85rem;min-height:1.3em}
+#code{margin-bottom:14px}#view{margin-bottom:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.prog{flex:1;min-width:160px;max-width:320px;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--okb);transition:width .2s}
+.bar b{font-size:1.05rem}
+.bar .dl{background:var(--acc);color:var(--bg)}
+.bar .dl:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<main>
+<h1>Практична робота № 4. Створення головної сторінки засобами HTML</h1>
+<p class="sub">Тема сторінки: «Антарктида». Текст уже є, тегів немає. Розставте теги.</p>
+
+<div class="card who">
+<label>Прізвище та ім'я<input id="name" autocomplete="off"></label>
+<label>Клас<input id="cls" autocomplete="off" placeholder="9-А"></label>
+</div>
+
+<div class="card">
+<h2>Як виконувати</h2>
+<ol>
+<li>У кожне поле впишіть тег повністю, разом із &lt; і &gt;. Відкриваючий і закриваючий теги пишуться в різні поля.</li>
+<li>Зелене поле — тег правильний, червоне — помилка. Регістр не важливий, а пробіл усередині тега (&lt;h 1&gt;) — помилка.</li>
+<li>Для малюнка впишіть весь тег <b>img</b> з атрибутами <b>src</b> і <b>alt</b>. Адреса малюнка для src:
+<div class="url"><code id="imgurl"></code><button type="button" id="cp">Копіювати</button></div></li>
+<li>Кнопка <b>?</b> дає натяк, але <b>кожен натяк знижує оцінку на 0,25 бала</b> (повторний показ того самого натяку не рахується).</li>
+<li>Перемикач «Вигляд» показує, як сторінку відобразить браузер. Завантажити файл можна в будь-який момент.</li>
+</ol>
+</div>
+
+<div class="tabs"><button type="button" id="tc" class="on">Код</button><button type="button" id="tv">Вигляд</button></div>
+<div id="code"></div>
+<iframe id="view" title="Вигляд сторінки"></iframe>
+
+<div class="card">
+<h2>Контрольні запитання</h2>
+<p class="np">Дайте коротку відповідь своїми словами. Вставляти скопійований текст не можна.</p>
+<div id="qlist"></div>
+</div>
+
+<div class="card">
+<h2>Висновок</h2>
+<p class="np">Напишіть своїми словами, що ви зробили, які теги використали і чого навчилися. Вставляти скопійований текст не можна.</p>
+<textarea id="concl" aria-label="Висновок"></textarea>
+<div class="pw" id="pwc"></div>
+</div>
+</main>
+
+<div class="bar">
+<div class="prog"><i id="pb"></i></div>
+<span id="st">Виконано: 0%</span>
+<button type="button" class="dl" id="dl">Завантажити файл</button>
+</div>
+
+<script>
+// Адреса малюнка, яку отримують учні. Якщо посилання не відкривається, замініть його на інше.
+const IMG_URL='https://commons.wikimedia.org/wiki/Special:FilePath/Emperor_Penguin_Manchot_empereur.jpg';
+
+// id: [тег, натяк]
+const R={
+title:['title','Тег назви сторінки. Її видно на вкладці браузера.'],
+h1:['h1','Заголовок першого рівня (найбільший).'],
+p1:['p','Тег абзацу (paragraph).'],
+b:['b','Напівжирний текст (bold).'],
+i:['i','Курсив (italic).'],
+h2:['h2','Заголовок другого рівня.'],
+p2:['p','Тег абзацу (paragraph).'],
+u:['u','Підкреслений текст (underline).'],
+ul:['ul','Маркований список (unordered list).'],
+li1:['li','Елемент списку (list item).'],
+ol:['ol','Нумерований список (ordered list).'],
+li2:['li','Елемент списку (list item).'],
+table:['table','Тег таблиці.'],
+tr:['tr','Рядок таблиці (table row).'],
+th:['th','Клітинка-заголовок (table header).'],
+td:['td','Звичайна клітинка (table data).']
+};
+const IMG_HINTS={img_src:'Атрибут з адресою малюнка: src="адреса".',img_alt:'Атрибут з коротким описом малюнка: alt="опис".'};
+
+// рядки: [відступ, частини]; рядок = готовий код, {o:id} = відкриваючий тег, {c:id} = закриваючий, {img:1} = тег img
+const LINES=[
+[0,['<!DOCTYPE html>']],
+[0,['<html lang="uk">']],
+[1,['<head>']],
+[2,['<meta charset="utf-8">']],
+[2,['<style>table,th,td{border:1px solid #888;border-collapse:collapse;padding:4px}img{max-width:100%}</style>']],
+[2,[{o:'title'},'Антарктида',{c:'title'}]],
+[1,['</head>']],
+[1,['<body>']],
+[2,[{o:'h1'},'Антарктида',{c:'h1'}]],
+[2,[{o:'p1'},'Антарктида — ',{o:'b'},'найпівденніший',{c:'b'},' материк Землі. Майже весь він укритий ',{o:'i'},'крижаним',{c:'i'},' панциром.',{c:'p1'}]],
+[2,[{img:1}]],
+[2,[{o:'h2'},'Мешканці',{c:'h2'}]],
+[2,[{o:'p2'},'Тут живуть пінгвіни, тюлені та кити. Дослідники працюють на ',{o:'u'},'полярних станціях',{c:'u'},'.',{c:'p2'}]],
+[2,[{o:'ul'}]],
+[3,[{o:'li1'},'Імператорський пінгвін',{c:'li1'}]],
+[3,['<li>Морський леопард</li>']],
+[2,[{c:'ul'}]],
+[2,[{o:'ol'}]],
+[3,[{o:'li2'},'Амундсен, 1911',{c:'li2'}]],
+[3,['<li>Скотт, 1912</li>']],
+[2,[{c:'ol'}]],
+[2,[{o:'table'}]],
+[3,[{o:'tr'}]],
+[4,[{o:'th'},'Показник',{c:'th'},' <th>Значення</th>']],
+[3,[{c:'tr'}]],
+[3,['<tr>']],
+[4,[{o:'td'},'Площа',{c:'td'},' <td>14 млн км²</td>']],
+[3,['</tr>']],
+[2,[{c:'table'}]],
+[1,['</body>']],
+[0,['</html>']]
+];
+
+const $=id=>document.getElementById(id);
+const norm=s=>s.trim().toLowerCase();
+const inputs=[];const used=new Set();let warned=false;
+$('imgurl').textContent=IMG_URL;
+$('cp').onclick=()=>{try{navigator.clipboard.writeText(IMG_URL);$('cp').textContent='Скопійовано'}catch(e){const r=document.createRange();r.selectNodeContents($('imgurl'));const s=getSelection();s.removeAllRanges();s.addRange(r)}};
+
+function imgOk(v){
+  const m=/^<img\s+([^>]*?)\s*\/?>$/i.exec(v.trim());
+  if(!m)return false;
+  const a=m[1];
+  const src=/(?:^|\s)src\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(a);
+  const alt=/(?:^|\s)alt\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(a);
+  const sv=src&&(src[1]!==undefined?src[1]:src[2]);
+  const av=alt&&(alt[1]!==undefined?alt[1]:alt[2]);
+  return sv===IMG_URL&&!!av&&av.trim()!=='';
+}
+const isOk=x=>x.id==='img'?imgOk(x.el.value):norm(x.el.value)===x.exp;
+
+function hint(key,text,span){
+  if(!used.has(key)){
+    if(!warned){
+      if(!confirm('Кожен натяк знижує оцінку на 0,25 бала. Показати натяк?'))return;
+      warned=true;
+    }
+    used.add(key);update();
+  }
+  span.textContent=text;
+}
+function hbtn(label,key,text,parent){
+  const b=document.createElement('button');b.type='button';b.className='hb';b.textContent=label;
+  const s=document.createElement('span');s.className='ht';
+  b.onclick=()=>hint(key,text,s);
+  parent.append(b,s);
+}
+function mk(id,side,parent){
+  const el=document.createElement('input');
+  el.spellcheck=false;el.autocomplete='off';el.setAttribute('autocapitalize','off');el.setAttribute('aria-label',side==='o'?'Відкриваючий тег':'Закриваючий тег');
+  const exp=side==='o'?'<'+R[id][0]+'>':'</'+R[id][0]+'>';
+  el.style.width=(exp.length+3)+'ch';
+  const x={el,id,side,exp};inputs.push(x);
+  el.addEventListener('input',()=>{paint(x,false);update()});
+  el.addEventListener('blur',()=>paint(x,true));
+  parent.append(el);
+  if(side==='o')hbtn('?','h_'+id,R[id][1],parent);
+}
+function paint(x,final){
+  const v=x.el.value.trim();
+  x.el.classList.remove('ok','bad');
+  if(!v)return;
+  if(isOk(x))x.el.classList.add('ok');
+  else if(final||(x.id!=='img'&&v.length>=x.exp.length))x.el.classList.add('bad');
+}
+(function build(){
+  const box=$('code');
+  LINES.forEach(([ind,parts])=>{
+    const d=document.createElement('div');d.className='ln';d.style.paddingLeft=(ind*1.6)+'em';
+    parts.forEach(p=>{
+      if(typeof p==='string')d.append(p);
+      else if(p.img){
+        const el=document.createElement('input');
+        el.spellcheck=false;el.autocomplete='off';el.setAttribute('autocapitalize','off');el.setAttribute('aria-label','Тег img');
+        el.style.width='62ch';
+        const x={el,id:'img',side:'o',exp:''};inputs.push(x);
+        el.addEventListener('input',()=>{paint(x,false);update()});
+        el.addEventListener('blur',()=>paint(x,true));
+        d.append(el);
+        hbtn('src?','img_src',IMG_HINTS.img_src,d);
+        hbtn('alt?','img_alt',IMG_HINTS.img_alt,d);
+      }
+      else if(p.o)mk(p.o,'o',d);
+      else mk(p.c,'c',d);
+    });
+    box.append(d);
+  });
+})();
+
+const BANK=[
+'Що означає скорочення HTML?',
+'Для чого потрібен тег <title>?',
+'Чим відрізняється відкриваючий тег від закриваючого?',
+'Який тег створює заголовок найвищого рівня?',
+'Який тег використовують для абзацу?',
+'Чим відрізняється маркований список від нумерованого? Які теги для кожного?',
+'Для чого в тезі <img> потрібен атрибут src?',
+'Для чого в тезі <img> потрібен атрибут alt?',
+'Які теги потрібні, щоб створити таблицю?',
+'З яким розширенням зберігають файл веб-сторінки?'
+];
+function noPaste(el,w){
+  let t;
+  const warn=()=>{w.textContent='Вставляти текст не можна. Напишіть його самі.';clearTimeout(t);t=setTimeout(()=>w.textContent='',3000)};
+  ['paste','drop'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();warn()}));
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('beforeinput',e=>{if(/^insertFrom(Paste|Drop|Yank)/.test(e.inputType)){e.preventDefault();warn()}});
+}
+const picked=BANK.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(x=>x[1]);
+const qEls=picked.map((q,i)=>{
+  const d=document.createElement('div');d.className='q';
+  const b=document.createElement('b');b.textContent=(i+1)+'. '+q;
+  const ta=document.createElement('textarea');ta.setAttribute('aria-label','Відповідь на запитання '+(i+1));
+  const w=document.createElement('div');w.className='pw';
+  noPaste(ta,w);d.append(b,ta,w);$('qlist').append(d);
+  return ta;
+});
+noPaste($('concl'),$('pwc'));
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').trim().replace(/\n/g,'<br>')||'(без відповіді)';
+
+function stats(){
+  const total=inputs.length;
+  const ok=inputs.filter(isOk).length;
+  const pct=Math.round(ok/total*100);
+  const grade=Math.max(0,Math.round(ok/total*12-used.size*0.25));
+  return{total,ok,pct,grade,hints:used.size};
+}
+function compose(mode){
+  const get=(id,side)=>inputs.find(x=>x.id===id&&(id==='img'||x.side===side));
+  return LINES.map(([ind,parts])=>'  '.repeat(ind)+parts.map(p=>{
+    if(typeof p==='string')return p;
+    const x=p.img?get('img'):get(p.o||p.c,p.o?'o':'c');
+    if(mode==='view')return isOk(x)?x.el.value.trim():'';
+    return x.el.value.trim();
+  }).join('')).join('\n');
+}
+function update(){
+  const s=stats();
+  $('pb').style.width=s.pct+'%';
+  $('st').textContent='Виконано: '+s.pct+'% ('+s.ok+' з '+s.total+'), натяків: '+s.hints;
+  if($('view').style.display==='block')$('view').srcdoc=compose('view');
+}
+function show(v){
+  $('code').style.display=v?'none':'block';
+  $('view').style.display=v?'block':'none';
+  $('tc').classList.toggle('on',!v);$('tv').classList.toggle('on',v);
+  if(v)$('view').srcdoc=compose('view');
+}
+$('tc').onclick=()=>show(false);
+$('tv').onclick=()=>show(true);
+
+$('dl').onclick=()=>{
+  const name=$('name').value.trim(),cls=$('cls').value.trim();
+  if(!name&&!confirm('Прізвище не вказано. Завантажити все одно?'))return;
+  const s=stats();
+  const clean=t=>t.replace(/--+/g,'-').replace(/>/g,'');
+  const note='<!-- Практична робота № 4 | Учень: '+clean(name||'—')+' | Клас: '+clean(cls||'—')+' | Виконано: '+s.pct+'% ('+s.ok+' з '+s.total+') | Натяків: '+s.hints+' | Оцінка: '+s.grade+'/12 -->';
+  const lines=compose('file').split('\n');
+  const bi=lines.findIndex(l=>l.trim()==='</body>');
+  const extra=['    <hr>','    <h2>Контрольні запитання</h2>'];
+  picked.forEach((q,i)=>extra.push('    <p><b>'+(i+1)+'. '+esc(q)+'</b><br>'+esc(qEls[i].value)+'</p>'));
+  extra.push('    <h2>Висновок</h2>','    <p>'+esc($('concl').value)+'</p>');
+  lines.splice(bi,0,...extra);
+  lines.splice(1,0,note);
+  const blob=new Blob([lines.join('\n')+'\n'],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Практична4_'+(name.replace(/[^\p{L}\p{N}]+/gu,'_')||'учень')+'.html';
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+update();
+</script>
+</body>
+</html>
