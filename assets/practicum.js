@@ -57,8 +57,7 @@ window.SIMCRAFT_PRACTICUM = {
       open: "apps/physics/LAB-1-AVERAGE-SPEED-7/LAB-1-AVERAGE-SPEED-7.html",
       workbook: "apps/physics/LAB-1-AVERAGE-SPEED-7/LAB-1-AVERAGE-SPEED-7-workbook.docx",
       download: "archives/LAB-1-AVERAGE-SPEED-7.zip",
-      size: "44 КБ",
-      needsNet: "Звіт у PDF формується лише з інтернетом. Сама робота працює й без нього.",
+      size: "202 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -78,11 +77,10 @@ window.SIMCRAFT_PRACTICUM = {
         "Прогноз, план досліду й відповідь",
         "Калькулятор і поле для розрахунків"
       ],
-      report: "PDF-звіт або друк сторінки",
+      report: "PDF-звіт (або друк сторінки)",
       open: "apps/physics/LAB-2-ROTATION-7/LAB-2-ROTATION-7.html",
       download: "archives/LAB-2-ROTATION-7.zip",
-      size: "10 КБ",
-      needsNet: "Звіт у PDF формується лише з інтернетом. Без нього звіт можна роздрукувати.",
+      size: "168 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -129,8 +127,7 @@ window.SIMCRAFT_PRACTICUM = {
       report: "PDF-звіт, який застосунок формує сам",
       open: "apps/physics/LAB-2-INCLINED-PLANE-8/LAB-2-INCLINED-PLANE-8.html",
       download: "archives/LAB-2-INCLINED-PLANE-8.zip",
-      size: "8 КБ",
-      needsNet: "Звіт у PDF формується лише з інтернетом. Сама робота працює й без нього.",
+      size: "166 КБ",
       mobile: true,
       added: "2026-11-27"
     }
