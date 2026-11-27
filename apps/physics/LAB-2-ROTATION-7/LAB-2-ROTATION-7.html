@@ -771,7 +771,13 @@ function rep(){
  +'<p style="margin:6px 0"><b>IV. Висновок</b></p><div style="margin:0 0 6px">'+(nl($('cn').value)||'—')+'</div>'
  +'<p style="margin:6px 0"><b>V. Контрольні запитання</b></p>'+qh+'</div>';
 }
+
+/* Прізвище та імʼя обовʼязкові: щонайменше два слова по 2+ літери. Без них звіт не формується. */
+function nameOk(){return $('sn').value.trim().split(/\s+/).filter(function(w){return w.replace(/[^\p{L}]/gu,'').length>=2}).length>=2}
+function needName(m){if(nameOk())return true;var e=$('sn');m.textContent='Спочатку впишіть прізвище та імʼя (наприклад, Петренко Оксана) — без них звіт не завантажиться.';e.scrollIntoView({behavior:'smooth',block:'center'});e.focus();return false}
+function pdfName(p,k){var c=$(k).value.trim();return (p+'_'+$('sn').value.trim()+(c?'_'+c:'')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')+'.pdf'}
 $('prn').onclick=function(){
+ if(!needName($('rm')))return;
  if(!$('sf').checked){$('rm').textContent=HINT;return}
  $('report').innerHTML=rep();window.print();
 };
@@ -792,12 +798,13 @@ function makePdf(){
   .then(function(b){box.remove();return b},function(e){box.remove();throw e});
 }
 $('pdf').onclick=function(){
+ if(!needName($('rm')))return;
  if(!$('sf').checked){$('rm').textContent=HINT;return}
- $('rm').textContent='Формую PDF…';
+ $('rm').textContent='Формую PDF…';var fn=pdfName('ЛР2','sk');
  libs().then(makePdf).then(function(blob){
-  if(DL)return DL.save({filename:'lab2-obertannia-zvit.pdf',data:blob}).then(function(){$('rm').textContent='Звіт збережено.'});
-  var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='lab2-obertannia-zvit.pdf';document.body.appendChild(a);a.click();a.remove();
-  $('rm').innerHTML='Якщо файл не зберігся автоматично, <a href="'+u+'" download="lab2-obertannia-zvit.pdf" target="_blank" rel="noopener">натисніть тут</a> або скористайтеся «Друк → Зберегти як PDF».';
+  if(DL)return DL.save({filename:fn,data:blob}).then(function(){$('rm').textContent='Звіт збережено.'});
+  var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+  $('rm').innerHTML='Якщо файл не зберігся автоматично, <a href="'+u+'" download="'+fn+'" target="_blank" rel="noopener">натисніть тут</a> або скористайтеся «Друк → Зберегти як PDF».';
  }).catch(function(e){
   $('rm').textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося зберегти. Скористайтеся «Друк → Зберегти як PDF».';
  });

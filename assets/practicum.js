@@ -53,11 +53,11 @@ window.SIMCRAFT_PRACTICUM = {
         "Варіант 1–99: у кожного учня свої результати",
         "Творче завдання й висновок"
       ],
-      report: "PDF-звіт, який застосунок формує сам",
+      report: "PDF-звіт із прізвищем у назві файлу; без прізвища та імені не завантажується",
       open: "apps/physics/LAB-1-AVERAGE-SPEED-7/LAB-1-AVERAGE-SPEED-7.html",
       workbook: "apps/physics/LAB-1-AVERAGE-SPEED-7/LAB-1-AVERAGE-SPEED-7-workbook.docx",
       download: "archives/LAB-1-AVERAGE-SPEED-7.zip",
-      size: "202 КБ",
+      size: "203 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -77,7 +77,7 @@ window.SIMCRAFT_PRACTICUM = {
         "Прогноз, план досліду й відповідь",
         "Калькулятор і поле для розрахунків"
       ],
-      report: "PDF-звіт (або друк сторінки)",
+      report: "PDF-звіт або друк сторінки; без прізвища та імені не завантажується",
       open: "apps/physics/LAB-2-ROTATION-7/LAB-2-ROTATION-7.html",
       download: "archives/LAB-2-ROTATION-7.zip",
       size: "168 КБ",
@@ -124,10 +124,10 @@ window.SIMCRAFT_PRACTICUM = {
         "Калькулятор, висновок і контрольні запитання",
         "Варіант 1–99 задає тертя: у кожного учня свої результати"
       ],
-      report: "PDF-звіт, який застосунок формує сам",
+      report: "PDF-звіт із прізвищем у назві файлу; без прізвища та імені не завантажується",
       open: "apps/physics/LAB-2-INCLINED-PLANE-8/LAB-2-INCLINED-PLANE-8.html",
       download: "archives/LAB-2-INCLINED-PLANE-8.zip",
-      size: "166 КБ",
+      size: "167 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -172,10 +172,10 @@ window.SIMCRAFT_PRACTICUM = {
         "Етап III: висновки й самооцінка проєкту",
         "Відповіді зберігаються в браузері: можна закрити вкладку й продовжити пізніше"
       ],
-      report: "HTML-файл бізнес-плану з прізвищем і класом у назві",
+      report: "PDF-звіт бізнес-плану з прізвищем і класом у назві файлу, працює без інтернету",
       open: "apps/finance/PRACTICAL-2-BUSINESS-PLAN-9/PRACTICAL-2-BUSINESS-PLAN-9.html",
       download: "archives/PRACTICAL-2-BUSINESS-PLAN-9.zip",
-      size: "9 КБ",
+      size: "13 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -195,7 +195,7 @@ window.SIMCRAFT_PRACTICUM = {
         "Кожне значення перевіряється одразу, до кроків є довідка й підказки",
         "Висновок і контрольні запитання"
       ],
-      report: "PDF через друк сторінки («Зберегти як PDF»)",
+      report: "PDF через друк сторінки («Зберегти як PDF»); без прізвища та імені не друкується",
       open: "apps/finance/PRACTICAL-3-SALARY-TAXES-9/PRACTICAL-3-SALARY-TAXES-9.html",
       download: "archives/PRACTICAL-3-SALARY-TAXES-9.zip",
       size: "7 КБ",

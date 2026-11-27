@@ -60,6 +60,7 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 <label>Прізвище та ім'я<input id="name" autocomplete="off"></label>
 <label>Клас<input id="cls" autocomplete="off" placeholder="9-А"></label>
 </div>
+<p id="nameMsg" role="alert" style="color:var(--badb);font-weight:600;margin:0 0 12px"></p>
 
 <div class="card">
 <h2>Як виконувати</h2>
@@ -297,7 +298,12 @@ $('tv').onclick=()=>show(true);
 
 $('dl').onclick=()=>{
   const name=$('name').value.trim(),cls=$('cls').value.trim();
-  if(!name&&!confirm('Прізвище не вказано. Завантажити все одно?'))return;
+  // Прізвище та ім'я обов'язкові: щонайменше два слова по 2+ літери
+  if(name.split(/\s+/).filter(w=>w.replace(/[^\p{L}]/gu,'').length>=2).length<2){
+    $('nameMsg').textContent='Спочатку впишіть прізвище та ім’я (наприклад, Петренко Оксана) — без них файл не завантажиться.';
+    $('name').scrollIntoView({behavior:'smooth',block:'center'});$('name').focus();return;
+  }
+  $('nameMsg').textContent='';
   const s=stats();
   const clean=t=>t.replace(/--+/g,'-').replace(/>/g,'');
   const note='<!-- Практична робота № 4 | Учень: '+clean(name||'—')+' | Клас: '+clean(cls||'—')+' | Виконано: '+s.pct+'% ('+s.ok+' з '+s.total+') | Натяків: '+s.hints+' | Оцінка: '+s.grade+'/12 -->';

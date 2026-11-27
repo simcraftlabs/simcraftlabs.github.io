@@ -157,7 +157,7 @@ function chart(b){var m=Math.ceil(b.e*2),yM=Math.max(b.P*m,b.F+b.V*m),X=function
  +'<text x="'+X(m)+'" y="'+(Y(b.P*m)-6)+'" text-anchor="end" class="l1" style="fill:var(--acc)">Виручка</text><text x="'+X(m)+'" y="'+(Y(b.F+b.V*m)+16)+'" text-anchor="end" style="fill:var(--bad)">Загальні витрати</text></svg>'}
 function upd(){
  S.forEach(function(s,k){var p=$("panels").children[k];[].forEach.call(p.querySelectorAll(".fld[data-id]"),function(w){var f=s.fields.filter(function(x){return x.id===w.dataset.id})[0];w.classList.toggle("ok",ok(f))})});
- var tabs=$("tabs").children;S.forEach(function(s,k){var a=stat(s);tabs[k].innerHTML=s.t+"<span>"+a.n+" з "+a.tot+"</span>"});tabs[3].innerHTML="Підсумок<span>оцінка і файл</span>";
+ var tabs=$("tabs").children;S.forEach(function(s,k){var a=stat(s);tabs[k].innerHTML=s.t+"<span>"+a.n+" з "+a.tot+"</span>"});tabs[3].innerHTML="Підсумок<span>оцінка і PDF</span>";
  [].forEach.call(tabs,function(t,k){t.setAttribute("aria-selected",k===st.tab)});[].forEach.call($("panels").children,function(p,k){p.hidden=k!==st.tab});
  var b=bep(),bs=$("bst");bs.className="st";
  if(b.k==="need"){bs.className="st info";bs.textContent="Спочатку заповніть таблицю: постійні витрати та ціну потрібно вказати числом більше нуля."}
@@ -169,21 +169,200 @@ function upd(){
  $("hb").disabled=!!st.hint;
  var h='<h2>Підсумок</h2><div class="card">';
  S.forEach(function(s){var a=stat(s);h+='<div class="row"><span>'+s.t+". "+s.n+'</span><b>'+fmt(Math.round(a.pts*4)/4)+" / "+s.max+'</b></div><div class="bar"><i style="width:'+Math.round(a.n/a.tot*100)+'%"></i></div>'});
- h+='<p class="sub">Розрахунок ТБ: '+(b.k==="ok"?"вірно":"ще не вірно")+" · підказок: "+st.hint+'</p></div><div class="card"><div class="sub">Попередня оцінка за повнотою</div><div class="mark">'+fmt(total())+' / 12</div><p class="sub">Зміст і логіку робіт оцінює вчитель. Файл можна завантажити в будь-який момент — навіть із незаповненими полями.</p></div>';
- $("sum").innerHTML=h;var d=el("button",{c:"btn",type:"button",t:"Завантажити роботу"});d.onclick=dl;var r=el("button",{c:"btn alt",type:"button",t:"Почати заново"});r.onclick=function(){if(confirm("Видалити всі введені дані?")){st={v:{},hint:0,tab:0,bep:""};try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
- $("sum").append(el("div",{c:"nav"},r,d));
+ h+='<p class="sub">Розрахунок ТБ: '+(b.k==="ok"?"вірно":"ще не вірно")+" · підказок: "+st.hint+'</p></div><div class="card"><div class="sub">Попередня оцінка за повнотою</div><div class="mark">'+fmt(total())+' / 12</div><p class="sub">Зміст і логіку робіт оцінює вчитель. PDF можна завантажити в будь-який момент — навіть із незаповненими полями, але прізвище, імʼя та клас обовʼязкові.</p></div>';
+ $("sum").innerHTML=h;var d=el("button",{c:"btn",type:"button",t:"Завантажити PDF"});d.onclick=dl;var r=el("button",{c:"btn alt",type:"button",t:"Почати заново"});r.onclick=function(){if(confirm("Видалити всі введені дані?")){st={v:{},hint:0,tab:0,bep:""};try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
+ $("sum").append(el("div",{c:"nav"},r,d),RES);
  try{st.id={n:$("name").value,c:$("cls").value,d:$("date").value};localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>")}
-function dl(){var n=$("name").value.trim(),c=$("cls").value.trim(),m=$("msg");
- if(!n||!c){m.textContent="Спочатку впишіть прізвище, імʼя та клас — вони потрібні для файлу.";scrollTo(0,0);$(n?"cls":"name").focus();return}m.textContent="";
- var b=bep(),pct=Math.round(100*S.reduce(function(a,s){return a+stat(s).n},0)/S.reduce(function(a,s){return a+stat(s).tot},0));
- var o='<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>ПР № 2 — '+esc(n)+'</title><style>body{font:15px/1.5 Georgia,serif;max-width:780px;margin:20px auto;padding:0 14px;color:#111}h3{border-bottom:1px solid #999}td,th{border:1px solid #999;padding:5px}table{border-collapse:collapse}p{margin:.3em 0}</style></head><body>'
- +'<!-- ПР2 | '+esc(n).replace(/--/g,"-")+' | '+esc(c)+' | заповнення '+pct+'% | ТБ: '+(b.k==="ok"?"вірно":"невірно/немає")+' | підказок '+st.hint+' | оцінка (повнота) '+fmt(total())+'/12 -->'
- +'<h1>Практична робота № 2</h1><p>Бізнес-план · Підприємництво і фінансова грамотність, 9 клас</p><p><b>Учень/учениця:</b> '+esc(n)+' · <b>Клас:</b> '+esc(c)+' · <b>Дата:</b> '+esc($("date").value)+'</p>';
- S.forEach(function(s){o+='<h2>'+s.t+'. '+s.n+'</h2>';s.blocks.forEach(function(bl){o+='<h3>'+bl.t+'</h3>';(bl.f||[]).forEach(function(f){var v=st.v[f.id];if(Array.isArray(v))v=v.join("; ");o+='<p><b>'+esc(f.l)+':</b> '+esc(v||"—")+'</p>'});
-  if(bl.fin){o+='<table>';bl.fin.forEach(function(f){o+='<tr><td>'+f.l+'</td><td>'+esc(st.v[f.id]||"—")+' грн</td></tr>'});o+='</table><p><b>Точка беззбитковості:</b> '+esc(st.bep||"—")+' од.'+(b.k==="ok"?" (перевірено, вірно)":"")+'</p>'}})});
- o+='</body></html>';
- var a=el("a",{href:URL.createObjectURL(new Blob([o],{type:"text/html;charset=utf-8"})),download:("ПР2_"+n+"_"+c).replace(/[\\\/:*?"<>|\s]+/g,"_")+".html"});document.body.append(a);a.click();a.remove()}
+/* ---------- PDF-звіт (без бібліотек і без інтернету) ----------
+   Рушій верстки й складання PDF узято з ЛР № 3 (маятник): сторінки малюються на canvas,
+   кожна стає JPEG-картинкою в PDF, а поверх лежить невидимий текстовий шар для пошуку. */
+const PW=595,PH=842,SC=2.5,ML=42,MT=44,MB=50,CWD=PW-2*ML,LH=1.3;
+const FAM='Calibri,"Segoe UI",Arial,"Liberation Sans","DejaVu Sans",sans-serif';
+const INK='#111',ANS='#0b3d91',GREY='#6b7585';
+class Doc{
+  constructor(){this.pages=[];this.add()}
+  add(){
+    const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;
+    const x=c.getContext('2d');x.setTransform(SC,0,0,SC,0,0);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.textBaseline='alphabetic';
+    this.cur={c,x,runs:[]};this.pages.push(this.cur);this.y=MT;
+  }
+  font(x,s,b,i){x.font=(i?'italic ':'')+(b?'bold ':'')+s+'px '+FAM}
+  // Розбиває сегменти на рядки заданої ширини (вимірює текст через canvas measureText)
+  layout(segs,width,size){
+    const x=this.cur.x,toks=[];
+    for(const sg of segs){
+      const s=sg.s||size;this.font(x,s,sg.b,sg.i);
+      for(const p of String(sg.t).split(/(\n|[ \t]+)/)){
+        if(p==='')continue;
+        if(p==='\n'){toks.push({nl:1,s});continue}
+        const sp=/^[ \t]+$/.test(p);
+        if(!sp&&x.measureText(p).width>width){ // розбити надто довге слово
+          let buf='';
+          for(const ch of p){if(x.measureText(buf+ch).width>width&&buf){toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s,hard:1});buf=''}buf+=ch}
+          if(buf)toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s});
+        } else toks.push({t:p,sp,w:x.measureText(p).width,sg,s});
+      }
+    }
+    const lines=[];let cur={it:[],w:0,h:0};
+    const push=()=>{lines.push(cur);cur={it:[],w:0,h:0}};
+    for(const k of toks){
+      if(k.nl){cur.h=Math.max(cur.h,k.s*LH);push();continue}
+      if(k.sp&&!cur.it.length)continue;
+      if((!k.sp&&cur.w+k.w>width&&cur.it.length)||(cur.hardBreak)){
+        while(cur.it.length&&cur.it[cur.it.length-1].sp){cur.w-=cur.it.pop().w}
+        push();
+      }
+      cur.it.push(k);cur.w+=k.w;cur.h=Math.max(cur.h,k.s*LH);
+    }
+    if(cur.it.length||!lines.length)push();
+    for(const l of lines){while(l.it.length&&l.it[l.it.length-1].sp){l.w-=l.it.pop().w}if(!l.h)l.h=size*LH}
+    return lines;
+  }
+  // Малює підготовлені рядки; align: 'c' — по центру; повертає нову координату y
+  drawLines(lines,x0,y,width,align,x){
+    x=x||this.cur.x;
+    for(const l of lines){
+      const sz=l.h/LH,base=y+sz*1.0;let xx=x0;
+      if(align==='c')xx=x0+(width-l.w)/2;else if(align==='r')xx=x0+width-l.w;
+      const startX=xx;let str='';
+      for(const k of l.it){
+        this.font(x,k.s,k.sg.b,k.sg.i);
+        if(k.sg.bg){x.fillStyle=k.sg.bg;x.fillRect(xx,base-k.s,k.w,k.s*1.25)}
+        x.fillStyle=k.sg.c||INK;x.fillText(k.t,xx,base);
+        if(k.sg.u&&!k.sp||(k.sg.u&&k.sp)){x.strokeStyle=k.sg.c||INK;x.lineWidth=.5;x.beginPath();x.moveTo(xx,base+1.8);x.lineTo(xx+k.w,base+1.8);x.stroke()}
+        xx+=k.w;str+=k.t;
+      }
+      if(str.trim())this.cur.runs.push({t:str,x:startX,base,size:sz,w:l.w});
+      y+=l.h;
+    }
+    return y;
+  }
+  // Абзац із автоперенесенням на нову сторінку по рядках
+  para(segs,o){
+    o=o||{};const size=o.size||10.5,x0=o.x==null?ML:o.x,w=o.w||CWD;
+    const lines=this.layout(segs,w,size);
+    for(const l of lines){
+      if(this.y+l.h>PH-MB)this.add();
+      this.y=this.drawLines([l],x0,this.y,w,o.align);
+    }
+    this.y+=(o.after==null?4:o.after);
+  }
+  need(h){if(this.y+h>PH-MB)this.add()}
+  // Таблиця: colW — ширини колонок (pt), rows — масив рядків із комірками {segs,al,mid,fill}
+  table(colW,rows){
+    const pad=4,laid=rows.map(r=>r.map((c,i)=>this.layout(c.segs,colW[i]-2*pad,c.size||10)));
+    const hs=laid.map(r=>Math.max(...r.map(ls=>ls.reduce((a,l)=>a+l.h,0)))+2*pad);
+    const total=hs.reduce((a,b)=>a+b,0);
+    if(this.y+total>PH-MB&&total<PH-MT-MB)this.add();
+    rows.forEach((r,ri)=>{
+      if(this.y+hs[ri]>PH-MB)this.add();
+      let x=ML;const x0=this.cur.x;
+      r.forEach((c,i)=>{
+        if(c.fill){x0.fillStyle=c.fill;x0.fillRect(x,this.y,colW[i],hs[ri])}
+        x0.strokeStyle='#555';x0.lineWidth=.6;x0.strokeRect(x,this.y,colW[i],hs[ri]);
+        const th=laid[ri][i].reduce((a,l)=>a+l.h,0);
+        const yy=c.mid?this.y+(hs[ri]-th)/2:this.y+pad;
+        this.drawLines(laid[ri][i],x+pad,yy,colW[i]-2*pad,c.al);
+        x+=colW[i];
+      });
+      this.y+=hs[ri];
+    });
+    this.y+=6;
+  }
+}
+function buildPDF(d,title){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=u=>{chunks.push(u);len+=u.length};
+  const s=str=>enc.encode(str);
+  function obj(id,...parts){offs[id]=len;put(s(id+' 0 obj\n'));parts.forEach(p=>put(typeof p==='string'?s(p):p));put(s('\nendobj\n'))}
+  // кодування символів текстового шару
+  const map=new Map();let next=128;
+  const code=ch=>{const cp=ch.codePointAt(0);if(cp>=32&&cp<127)return cp;if(map.has(ch))return map.get(ch);if(next>255)return 63;map.set(ch,next);return next++};
+  const mc=document.createElement('canvas').getContext('2d');mc.font='1000px '+FAM;
+  const wOf={};const widthOf=c=>{if(wOf[c]!=null)return wOf[c];let ch=c<128?String.fromCharCode(c):null;if(ch==null)for(const[k,v]of map)if(v===c){ch=k;break}wOf[c]=ch?mc.measureText(ch).width:500;return wOf[c]};
+  const pages=d.pages.map(p=>{
+    const ops=[];
+    for(const r of p.runs){
+      const codes=[];for(const ch of r.t){if(ch==='\n')continue;codes.push(code(ch))}
+      if(!codes.length)continue;
+      let pw=0;codes.forEach(c=>pw+=widthOf(c)*r.size/1000);
+      const tz=pw>0?Math.max(30,Math.min(300,100*r.w/pw)):100;
+      ops.push(`BT /F1 ${r.size.toFixed(2)} Tf 3 Tr ${tz.toFixed(1)} Tz ${r.x.toFixed(2)} ${(PH-r.base).toFixed(2)} Td <${codes.map(c=>c.toString(16).padStart(2,'0')).join('')}> Tj ET`);
+    }
+    const url=p.c.toDataURL('image/jpeg',.9),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return{ops:ops.join('\n'),jpg:u8,w:p.c.width,h:p.c.height};
+  });
+  const n=pages.length;
+  put(s('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(6+3*i)+' 0 R').join(' ')+'] >>');
+  const ws=[];for(let c=32;c<=255;c++)ws.push(Math.round(widthOf(c)));
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 255 /Widths ['+ws.join(' ')+'] /ToUnicode 4 0 R >>');
+  const bf=[];for(let c=32;c<=126;c++)bf.push([c,c]);for(const[ch,c]of map)bf.push([c,ch.codePointAt(0)]);
+  const hex4=n=>n.toString(16).padStart(4,'0'),blocks=[];
+  for(let i=0;i<bf.length;i+=100){const part=bf.slice(i,i+100);blocks.push(part.length+' beginbfchar\n'+part.map(([c,u])=>'<'+c.toString(16).padStart(2,'0')+'> <'+(u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u))+'>').join('\n')+'\nendbfchar')}
+  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+blocks.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+  obj(4,'<< /Length '+cmap.length+' >>\nstream\n',cmap,'\nendstream');
+  const t16='FEFF'+Array.from(title).map(ch=>{const u=ch.codePointAt(0);return u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u)}).join('');
+  obj(5,'<< /Title <'+t16+'> /Producer (SimCraft Labs) >>');
+  pages.forEach((p,i)=>{
+    const pid=6+3*i,cid=7+3*i,iid=8+3*i;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${cid} 0 R >>`);
+    const content=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q\n`+p.ops;
+    obj(cid,'<< /Length '+content.length+' >>\nstream\n',content,'\nendstream');
+    obj(iid,`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream');
+  });
+  const total=6+3*n,xo=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  x+='trailer\n<< /Size '+total+' /Root 1 0 R /Info 5 0 R >>\nstartxref\n'+xo+'\n%%EOF';
+  put(s(x));
+  return new Blob(chunks,{type:'application/pdf'});
+}
+let lastUrl=null;
+// Прізвище та ім'я: щонайменше два слова по 2+ літери
+function nameOk(n){return String(n).trim().split(/\s+/).filter(function(w){return w.replace(/[^\p{L}]/gu,"").length>=2}).length>=2}
+function dmy(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");return m?m[3]+"."+m[2]+"."+m[1]:(v||"")}
+function buildDoc(n,c){
+ var d=new Doc(),b=bep(),t=function(x,o){return Object.assign({t:String(x)},o||{})},
+  ans=function(v){v=v==null?"":String(v).trim();return v?[t(v,{c:ANS})]:[t("—",{c:"#999"})]},
+  pct=Math.round(100*S.reduce(function(a,s){return a+stat(s).n},0)/S.reduce(function(a,s){return a+stat(s).tot},0));
+ d.para([t("Практична робота № 2",{b:1})],{size:16,align:"c",after:2});
+ d.para([t("Генерування бізнес-ідеї та складання бізнес-плану для майбутнього власного підприємства",{b:1})],{size:11.5,align:"c",after:2});
+ d.para([t("Підприємництво і фінансова грамотність, 9 клас, § 7",{c:GREY})],{size:10,align:"c",after:12});
+ d.para([t("Учень / учениця: ",{b:1}),t(n,{c:ANS}),t("     Клас: ",{b:1}),t(c,{c:ANS}),t("     Дата: ",{b:1}),t(dmy($("date").value),{c:ANS})],{after:4});
+ d.para([t("Заповнено: ",{b:1}),t(pct+" %"),t("   ·   Розрахунок ТБ: ",{b:1}),t(b.k==="ok"?"вірно":"ще не вірно"),t("   ·   Підказок: ",{b:1}),t(st.hint),t("   ·   Оцінка за повнотою: ",{b:1}),t(fmt(total())+" / 12")],{size:9.5,after:12});
+ S.forEach(function(s){
+  d.need(60);d.para([t(s.t+". "+s.n,{b:1})],{size:13.5,after:5});
+  s.blocks.forEach(function(bl){
+   d.need(40);d.para([t(bl.t,{b:1})],{size:11.5,after:3});
+   (bl.f||[]).forEach(function(f){var v=st.v[f.id];if(Array.isArray(v))v=v.join("; ");d.para([t(f.l+": ",{b:1})].concat(ans(v)),{size:10.5,after:3})});
+   if(bl.fin){
+    d.table([341,170],[[{segs:[t("Стаття витрат / доходу",{b:1})]},{segs:[t("Сума, грн",{b:1})],al:"c"}]].concat(bl.fin.map(function(f){return[{segs:[t(f.l),t("\n"+f.s,{c:GREY,s:9})]},{segs:ans(st.v[f.id]),al:"c",mid:1}]})));
+    d.para([t("Формула: ",{b:1}),t("ТБ (од.) = Постійні витрати ÷ (Ціна реалізації − Змінні витрати на 1 од.)")],{size:10,after:3});
+    d.para([t("Точка беззбитковості: ",{b:1})].concat(ans(st.bep),[t(st.bep?" од.":"")],b.k==="ok"?[t("  ✓ вірно",{c:"#1b8a3a",b:1})]:b.k==="bad"?[t("  ✗ не збігається",{c:"#a8650a",b:1})]:[]),{size:10.5,after:3});
+   }
+   d.y+=5;
+  });
+  d.y+=6;
+ });
+ d.y+=10;d.para([t("Оцінка вчителя: ____________          Підпис: ____________",{c:GREY})],{size:10.5});
+ return d;
+}
+function dl(){var n=$("name").value.trim(),c=$("cls").value.trim(),m=$("msg"),r=RES;
+ r.innerHTML="";
+ if(!nameOk(n)||!c){m.textContent=!nameOk(n)?"Спочатку впишіть прізвище та імʼя (наприклад, Петренко Оксана) — без них PDF не завантажиться.":"Спочатку впишіть клас — без нього PDF не завантажиться.";scrollTo(0,0);$(nameOk(n)?"cls":"name").focus();return}m.textContent="";
+ try{
+  var d=buildDoc(n,c),blob=buildPDF(d,"Практична робота № 2 — "+n),fname=("ПР2_"+n+"_"+c).replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g,"_")+".pdf";
+  if(lastUrl)URL.revokeObjectURL(lastUrl);var url=URL.createObjectURL(blob);lastUrl=url;
+  var a=el("a",{href:url,download:fname});a.style.display="none";document.body.append(a);a.click();setTimeout(function(){a.remove()},1500);
+  r.className="st ok";r.innerHTML="✓ PDF сформовано: <b></b> ("+Math.round(blob.size/1024)+" КБ, сторінок: "+d.pages.length+"). Якщо файл не з’явився у «Завантаженнях»: <a id=\"lnkDl\" href=\""+url+"\">натисніть тут</a> або <a href=\""+url+"\" target=\"_blank\" rel=\"noopener\">відкрийте PDF у новій вкладці</a> і збережіть його звідти.";
+  r.querySelector("b").textContent=fname;r.querySelector("#lnkDl").setAttribute("download",fname);
+  window.__lastPdf={blob:blob,fname:fname,pages:d.pages.length};
+ }catch(e){r.className="st bad";r.textContent="Не вдалося сформувати PDF: "+(e&&e.message?e.message:e);console.error(e)}}
+var RES=el("div",{c:"st",id:"pdfRes"});
 build();
 var di=st.id||{};$("name").value=di.n||"";$("cls").value=di.c||"";$("date").value=di.d||new Date().toISOString().slice(0,10);
 ["name","cls","date"].forEach(function(i){$(i).oninput=upd});

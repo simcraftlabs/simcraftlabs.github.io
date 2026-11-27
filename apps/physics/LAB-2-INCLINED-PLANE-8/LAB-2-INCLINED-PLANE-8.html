@@ -489,7 +489,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <div class="c"><h2>Розрахунки</h2><textarea id="nt" maxlength="600" placeholder="Вставка з буфера заборонена. Рахуйте на калькуляторі й натискайте «→ у розрахунки». Підписи, наприклад «A₁ =», можна друкувати вручну."></textarea><div class="cc" id="ncn"></div><div class="r"><button class="g" id="cln">Очистити</button></div></div></div>
 <div class="c"><h2>Висновок</h2><textarea id="cn" maxlength="400" placeholder="Я дослідив(-ла)... ККД похилої площини..."></textarea><div class="cc" id="ccn"></div><div class="r"><button class="g" id="clc">Очистити</button></div></div>
 <div class="c"><h2>Контрольні запитання</h2><div id="qb"></div></div>
-<div class="c"><h2>Звіт</h2><div class="id"><input id="sn" maxlength="60" placeholder="Прізвище, ім'я"><input id="sc" maxlength="10" placeholder="Клас"></div><div class="r"><button id="rp">Сформувати звіт (PDF)</button></div><p class="n" id="rm"></p></div>
+<div class="c"><h2>Звіт</h2><div class="id"><input id="sn" maxlength="60" placeholder="Прізвище, ім'я"><input id="sk" maxlength="10" placeholder="Клас"></div><div class="r"><button id="rp">Завантажити PDF</button></div><p class="n" id="rm"></p></div>
 </div>
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -584,7 +584,7 @@ function rep(){
  var P=function(t,x){return '<p style="margin:4px 0"><b>'+t+'</b> '+x+'</p>'};
  var qa=[].slice.call(document.querySelectorAll('.qa')),qs=QS.map(function(s,i){return '<p style="margin:6px 0 0"><b>'+(i+1)+'. '+s+'</b></p><p style="margin:2px 0">'+(nl(qa[i].value)||'—')+'</p>'}).join('');
  return '<div style="font-family:Times New Roman,serif;font-size:15px;line-height:1.35;color:#000;background:#fff;width:794px;padding:50px 56px;box-sizing:border-box">'
- +'<div style="text-align:right">'+esc($('sn').value)+(esc($('sc').value)?', '+esc($('sc').value)+' клас':'')+', варіант '+esc($('v').value)+' · '+new Date().toLocaleDateString('uk-UA')+'</div>'
+ +'<div style="text-align:right">'+esc($('sn').value)+(esc($('sk').value)?', '+esc($('sk').value)+' клас':'')+', варіант '+esc($('v').value)+' · '+new Date().toLocaleDateString('uk-UA')+'</div>'
  +'<div style="text-align:center;font-size:20px;font-weight:bold;margin:10px 0 2px">Лабораторна робота № 2</div><div style="text-align:center;font-weight:bold;margin-bottom:8px">Визначення ККД похилої площини</div>'
  +P('Мета:','експериментально визначити коефіцієнт корисної дії (ККД) похилої площини.')+P('Прилади та матеріали:','похила площина, тіло відомої ваги, динамометр, лінійка.')+P('Хід роботи:','')+'<ol style="margin:2px 0 4px;padding-left:22px"><li>Задати l, h і P, рівномірно підняти тіло по площині й зняти показ динамометра F.</li><li>Занести l, h, P і F до таблиці; повторити чотири рази, змінюючи P.</li><li>Обчислити A<sub>кор</sub> = P·h, A<sub>повн</sub> = F·l, P/F і η = A<sub>кор</sub> / A<sub>повн</sub> · 100 %; знайти середнє ККД.</li><li>Виконати творче завдання та зробити висновок.</li></ol>'
  +'<p style="margin:8px 0 0"><b>Таблиця 1.</b> Вимірювання і обчислення</p>'+tb(['№','l, м','h, м','P, Н','F, Н','Aкор, Дж','Aповн, Дж','P / F','η, %'],a)
@@ -592,8 +592,13 @@ function rep(){
  +P('Розрахунки:','')+'<div style="margin:0 0 6px">'+(nl($('nt').value)||'—')+'</div>'
  +P('Висновок:','')+'<div style="margin:0 0 6px">'+(nl($('cn').value)||'—')+'</div>'
  +P('Контрольні запитання:','')+qs+'</div>'}
+
+/* Прізвище та імʼя обовʼязкові: щонайменше два слова по 2+ літери. Без них звіт не формується. */
+function nameOk(){return $('sn').value.trim().split(/\s+/).filter(function(w){return w.replace(/[^\p{L}]/gu,'').length>=2}).length>=2}
+function needName(m){if(nameOk())return true;var e=$('sn');m.textContent='Спочатку впишіть прізвище та імʼя (наприклад, Петренко Оксана) — без них звіт не завантажиться.';e.scrollIntoView({behavior:'smooth',block:'center'});e.focus();return false}
+function pdfName(p,k){var c=$(k).value.trim();return (p+'_'+$('sn').value.trim()+(c?'_'+c:'')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')+'.pdf'}
 $('rp').onclick=function(){
- var m=$('rm');m.textContent='Формую PDF…';
+ var m=$('rm');if(!needName(m))return;m.textContent='Формую PDF…';var fn=pdfName('ЛР2','sk');
  var box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0';box.innerHTML=rep();document.body.appendChild(box);
  html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff'}).then(function(cv){
   var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),pw=210,ph=297,pxp=Math.floor(cv.width*ph/pw),pg=Math.ceil(cv.height/pxp);
@@ -602,9 +607,9 @@ $('rp').onclick=function(){
   var blob=doc.output('blob');
   return (window.claude?claude.use('downloads'):Promise.resolve(null)).then(function(d){
    if(!d){ /* звичайний браузер: віддаємо файл через посилання download */
-    var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='lab2-kkd-zvit.pdf';document.body.appendChild(a);a.click();a.remove();
-    m.innerHTML='Звіт збережено. Якщо файл не з’явився, <a href="'+u+'" download="lab2-kkd-zvit.pdf" target="_blank" rel="noopener">натисніть тут</a>.';return}
-   return d.save({filename:'lab2-kkd-zvit.pdf',data:blob}).then(function(){m.textContent='Звіт збережено.'},function(e){m.textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося зберегти.'})});
+    var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+    m.innerHTML='Звіт збережено. Якщо файл не з’явився, <a href="'+u+'" download="'+fn+'" target="_blank" rel="noopener">натисніть тут</a>.';return}
+   return d.save({filename:fn,data:blob}).then(function(){m.textContent='Звіт збережено.'},function(e){m.textContent=(e&&e.code==='declined')?'Скасовано.':'Не вдалося зберегти.'})});
  }).catch(function(){if(box.parentNode)document.body.removeChild(box);m.textContent='Помилка формування звіту.'})};
 draw();
 </script></body></html>

@@ -939,7 +939,8 @@ function safeName(){
    та показує запасні посилання (на випадок, якщо вбудований блок забороняє автозавантаження). */
 async function makePDF(){
   const msg=$('#pdfMsg');msg.textContent='';msg.className='msg';
-  if(val('name').trim().length<3||val('cls').trim().length<3){msg.textContent='Спочатку впишіть прізвище, ім’я та клас (наприклад, 7-Б) вгорі сторінки.';const e=val('name').trim().length<3?$('#name'):$('#cls');e.scrollIntoView({behavior:'smooth',block:'center'});e.focus();return}
+  const nmOk=val('name').trim().split(/\s+/).filter(w=>w.replace(/[^\p{L}]/gu,'').length>=2).length>=2;
+  if(!nmOk||val('cls').trim().length<3){msg.textContent='Спочатку впишіть прізвище, ім’я та клас (наприклад, Петренко Оксана, 7-Б) вгорі сторінки.';const e=!nmOk?$('#name'):$('#cls');e.scrollIntoView({behavior:'smooth',block:'center'});e.focus();return}
   syncHint();runChecks();
   const btn=$('#pdfBtn');btn.disabled=true;btn.textContent='Формую PDF…';
   try{

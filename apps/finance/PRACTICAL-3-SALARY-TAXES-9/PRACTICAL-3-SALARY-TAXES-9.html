@@ -253,6 +253,7 @@
       <input id="dt" autocomplete="off">
     </div>
   </div>
+  <p id="nameMsg" role="alert" style="color:var(--bad);font-weight:600;margin:0 0 12px"></p>
 
   <div class="card card--data">
     <h2>Вихідні дані</h2>
@@ -594,7 +595,22 @@
   }
 
   /* ================= Кнопки ================= */
+  /* Прізвище та ім’я обов’язкові: щонайменше два слова по 2+ літери */
+  function nameOk() {
+    return byId("fio").value.trim().split(/\s+/).filter(function (w) {
+      return w.replace(/[^\p{L}]/gu, "").length >= 2;
+    }).length >= 2;
+  }
+
   function printPdf() {
+    var msg = byId("nameMsg");
+    if (!nameOk()) {
+      msg.textContent = "Спочатку впишіть прізвище та ім’я (наприклад, Петренко Оксана) — без них файл не завантажиться.";
+      byId("fio").scrollIntoView({ behavior: "smooth", block: "center" });
+      byId("fio").focus();
+      return;
+    }
+    msg.textContent = "";
     var oldTitle = document.title;
     document.title = "Практична робота 3 " + (byId("fio").value || "").trim();
     window.print();
