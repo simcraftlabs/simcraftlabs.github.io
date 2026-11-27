@@ -298,7 +298,7 @@
     var actions = m.sample
       ? '<div class="sample-box"><b>Це приклад.</b> Матеріалу ще немає: картка показує, як виглядатиме каталог, коли матеріалів стане більше.</div>'
       : '<div class="actions">' +
-          '<a class="btn btn-primary" href="' + esc(m.open) + '" target="_blank" rel="noopener">Відкрити ' + esc(TYPES[m.type].toLowerCase()) + ICON.external + "</a>" +
+          '<a class="btn btn-primary" href="' + esc(m.open) + '" target="_blank" rel="noopener">Відкрити ' + esc((DATA.TYPES_ACC && DATA.TYPES_ACC[m.type]) || TYPES[m.type].toLowerCase()) + ICON.external + "</a>" +
           (m.download ? '<a class="btn btn-secondary" href="' + esc(m.download) + '" download>' + ICON.download + 'Завантажити для офлайн · <span class="num">' + esc(m.size) + "</span></a>" : "") +
           '<p class="note">Відкривається в новій вкладці. Завантажений архів працює без інтернету.</p>' +
         "</div>";

@@ -10,7 +10,7 @@
     subject   — physics | geography | informatics | logic | misc
     grades    — масив класів, наприклад [8] або [8, 9]
     topic     — тема програми (має збігатися з однією з SUBJECTS[...].topics)
-    type      — simulation | lab | atlas | drill | game | builder | handout | tool
+    type      — simulation | lab | atlas | drill | game | builder | handout | tool | lesson | contour
     summary   — одне-два речення для картки
     features  — що можна робити на уроці (список)
     open      — шлях до HTML-файлу матеріалу
@@ -67,7 +67,23 @@ window.SIMCRAFT = {
     game: "Гра",
     builder: "Конструктор",
     handout: "Роздатка",
-    tool: "Інструмент"
+    tool: "Інструмент",
+    lesson: "Інтерактивний урок",
+    contour: "Контурна карта"
+  },
+
+  /* Той самий тип у знахідному відмінку — для кнопки «Відкрити …» */
+  TYPES_ACC: {
+    simulation: "симуляцію",
+    lab: "лабораторну",
+    atlas: "атлас",
+    drill: "тренажер",
+    game: "гру",
+    builder: "конструктор",
+    handout: "роздатку",
+    tool: "інструмент",
+    lesson: "інтерактивний урок",
+    contour: "контурну карту"
   },
 
   MATERIALS: [
@@ -869,6 +885,49 @@ window.SIMCRAFT = {
       size: "8 КБ",
       thumb: "assets/thumbs/digital-evolution-8.png",
       mobile: false,
+      added: "2026-11-27"
+    },
+    {
+      id: "internal-energy-8",
+      title: "Внутрішня енергія та способи її зміни",
+      subject: "physics",
+      grades: [8],
+      topic: "Теплові явища",
+      type: "lesson",
+      summary: "Урок-презентація до § 12: від загадки гальмівного колеса до двох способів змінити внутрішню енергію тіла — роботи й теплопередачі.",
+      features: [
+        "15 слайдів з живими моделями частинок: наведіть курсор — тіло нагрівається",
+        "Досліди: повітряне огниво й охолодження під час розширення",
+        "Ситуаційні задачі «мислимо як фізики»",
+        "Гортання стрілками й повноекранний режим для проєктора"
+      ],
+      open: "apps/physics/INTERNAL-ENERGY-8/INTERNAL-ENERGY-8.html",
+      download: "archives/INTERNAL-ENERGY-8.zip",
+      size: "33 КБ",
+      thumb: "assets/thumbs/internal-energy-8.png",
+      mobile: true,
+      added: "2026-11-27"
+    },
+    {
+      id: "contour-ukraine-8",
+      title: "Контурна карта України",
+      subject: "geography",
+      grades: [8],
+      topic: "Фізична географія України",
+      type: "contour",
+      summary: "Цифровий зошит контурних карт: учень наносить знаки, підписи й заливки за завданнями, а вчитель отримує готову роботу.",
+      features: [
+        "Аркуші за темами 8 класу: положення, адмінустрій, рельєф, корисні копалини, води, природні зони",
+        "Знаки, текст, фарба й лінії; умовні позначення складаються самі",
+        "Здача роботи картинкою PNG або файлом",
+        "Свої аркуші вчителя — посиланням, без сервера"
+      ],
+      open: "apps/geography/CONTOUR-UKRAINE/CONTOUR-UKRAINE.html",
+      download: "archives/CONTOUR-UKRAINE.zip",
+      size: "111 КБ",
+      thumb: "assets/thumbs/contour-ukraine-8.png",
+      sources: "© учасники OpenStreetMap, Natural Earth",
+      mobile: true,
       added: "2026-11-27"
     }
   ]
