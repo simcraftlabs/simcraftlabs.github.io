@@ -116,7 +116,7 @@ button{cursor:pointer}
 .opt.on{border-color:var(--ink);background:#fff}
 .opt svg{width:22px;height:22px}
 .hint{font-size:12.5px;color:var(--ink2);padding:0 6px;white-space:nowrap}
-@media (max-width:420px){.tool{width:42px;height:46px}.tool span{display:none}.tool svg{width:22px;height:22px}.sw{width:28px;height:28px}
+@media (max-width:420px){.tool{width:min(42px,calc((100vw - 56px) / 9));height:46px}.tool span{display:none}.tool svg{width:22px;height:22px}.sw{width:28px;height:28px}
   /* на вузькому екрані кольори й параметри інструмента — двома рядками, без прокрутки */
   .opts{flex-wrap:wrap;justify-content:center;row-gap:6px;overflow:visible}.opts .sep{display:none}}
 
@@ -211,6 +211,7 @@ dialog::backdrop{background:rgba(20,28,36,.35)}
       <b>Фарба</b> — торкніться держави, щоб зафарбувати її (коли кордони сховано — увесь материк), або обведіть пальцем довільну ділянку.<br>
       <b>Лінія</b> — малюйте річки, межі, маршрути, стрілки.<br>
       <b>Гумка</b> — торкніться або проведіть по тому, що треба стерти.<br>
+      <b>Очистити</b> — стерти все з цього аркуша; інші аркуші не зміняться, а повернути можна кнопкою «Назад».<br>
       Двома пальцями — рухати й наближати карту; на компʼютері — коліщатко миші.
     </section>
     <div class="saved" id="saved"></div>
@@ -1126,7 +1127,8 @@ const ICON = {
   line:'<path d="M4 20c3-1 4.5-6 8-7s5 2 8-6"/>',
   erase:'<path d="M9 20h11"/><path d="m4.6 14.6 8.8-8.8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 18.2H8.2z"/><path d="m9 10.2 5 5"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
-  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/>'
 };
 const svg = (d, sw) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TOOLS = [['pan','Рух','KeyH'],['stamp','Знак','KeyS'],['text','Текст','KeyT'],['fill','Фарба','KeyF'],['line','Лінія','KeyL'],['erase','Гумка','KeyE']];
@@ -1135,15 +1137,18 @@ function renderTools(){
   toolsEl.innerHTML = TOOLS.map(([id, n, k]) =>
     `<button class="tool${prefs.tool === id ? ' on' : ''}" data-tool="${id}" aria-pressed="${prefs.tool === id}" title="${n} (${k.slice(3)})">${svg(ICON[id])}<span>${n}</span></button>`).join('') +
     `<div class="sep"></div><button class="tool" id="bUndo" title="Скасувати (Ctrl+Z)" aria-label="Скасувати">${svg(ICON.undo)}<span>Назад</span></button>` +
-    `<button class="tool" id="bRedo" title="Повторити (Ctrl+Y)" aria-label="Повторити">${svg(ICON.redo)}<span>Вперед</span></button>`;
+    `<button class="tool" id="bRedo" title="Повторити (Ctrl+Y)" aria-label="Повторити">${svg(ICON.redo)}<span>Вперед</span></button>` +
+    `<button class="tool" id="bClear" title="Очистити аркуш — стерти все нанесене" aria-label="Очистити аркуш">${svg(ICON.trash)}<span>Очистити</span></button>`;
   toolsEl.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   document.getElementById('bUndo').onclick = undo;
   document.getElementById('bRedo').onclick = redoIt;
+  document.getElementById('bClear').onclick = clearSheet;
   syncUndo();
 }
 function syncUndo(){
   const u = document.getElementById('bUndo'), r = document.getElementById('bRedo');
   if (u) u.disabled = !hist.length; if (r) r.disabled = !redo.length;
+  const c = document.getElementById('bClear'); if (c) c.disabled = !!review || !(work && work.objs.length);
 }
 function glyphIcon(g, col){
   const c = col, k = 'stroke="rgba(0,0,0,.5)" stroke-width="1"';
@@ -1383,11 +1388,14 @@ function download(file){
 document.getElementById('actPng').onclick = async () => { const f = await pngFile(); download(f); dlgSave.close(); toast('Картинку збережено: ' + f.name); };
 document.getElementById('actJson').onclick = () => { const f = workFile(); download(f); dlgSave.close(); toast('Файл роботи збережено: ' + f.name); };
 document.getElementById('actOpen').onclick = () => document.getElementById('fileIn').click();
-document.getElementById('actClear').onclick = () => {
-  if (review || !work.objs.length) { dlgSave.close(); return; }
-  if (!confirm('Стерти все, що нанесено на цей аркуш? Скасувати можна кнопкою «Назад».')) return;
-  commit(() => { work.objs = []; }); work.done = []; renderSide(); dlgSave.close();
-};
+// очищення аркуша: кнопка «Очистити» на панелі та «Почати аркуш заново» в меню збереження
+function clearSheet(){
+  if (review || !work.objs.length) return;
+  if (!confirm('Стерти все, що нанесено на аркуш «' + sheet.title + '»? Інші аркуші не зміняться. Повернути можна кнопкою «Назад».')) return;
+  commit(() => { work.objs = []; }); work.done = []; renderSide(); persist();
+  toast('Аркуш очищено. Передумали — натисніть «Назад»');
+}
+document.getElementById('actClear').onclick = () => { dlgSave.close(); clearSheet(); };
 const actShare = document.getElementById('actShare');
 actShare.hidden = !(navigator.canShare && navigator.canShare({files:[new File(['x'], 'x.png', {type:'image/png'})]}));
 actShare.onclick = async () => {
