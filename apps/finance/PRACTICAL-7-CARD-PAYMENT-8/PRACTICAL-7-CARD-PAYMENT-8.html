@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практична робота № 7 — Оплата з карткового рахунку</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#1b2333;--mut:#5b6578;--line:#d5dbe6;--acc:#3445a8;--accink:#fff;--gold:#e0a21b;--ok:#1f8a4c;--okbg:#e5f4ec;--bad:#c23b32;--badbg:#fbe9e7;--fld:#f8f9fc;--pbg:#f3f5fa;--pcard:#fff;--warnbg:#fff6e0;--warn:#8a5a00}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151d;--card:#1a202b;--ink:#e6eaf2;--mut:#9ba5b8;--line:#323a4a;--acc:#8c9cf0;--accink:#0d1120;--gold:#f0b73a;--ok:#5fcf8c;--okbg:#17352a;--bad:#ff8a80;--badbg:#3a1f1d;--fld:#151a24;--pbg:#0d1118;--pcard:#1a202b;--warnbg:#33290f;--warn:#f0c060}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+h1,h2,h3{font-family:"Palatino Linotype",Palatino,Georgia,serif;line-height:1.25}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.3rem;margin:.2em 0 .6em}h3{font-size:1.05rem;margin:1.2em 0 .4em;padding-left:10px;border-left:4px solid var(--gold)}
+h3:first-child{margin-top:0}
+.sub{color:var(--mut);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.id{display:grid;grid-template-columns:2fr 1fr 1fr .8fr;gap:10px}
+@media(max-width:600px){.id{grid-template-columns:1fr 1fr}.id .fld:first-child{grid-column:1/-1}}
+.fld{margin:8px 0}
+label{display:block;font-weight:600;font-size:.93rem;margin-bottom:3px}
+input[type=text],input[type=date],input[type=tel],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--fld);border:1.5px solid var(--line);border-radius:7px;padding:8px 10px}
+textarea{resize:vertical;min-height:4.5em}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.fld.ok textarea{border-color:var(--ok)}
+.cnt{font-size:.8rem;color:var(--mut);margin-top:2px}.cnt.ok{color:var(--ok)}
+.pw{color:var(--bad);font-size:.85rem;font-weight:600}.pw:empty{display:none}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;background:var(--bg);padding:8px 0;flex-wrap:wrap}
+.tab{flex:1;min-width:96px;font:inherit;font-weight:600;font-size:.86rem;padding:7px 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;line-height:1.25}
+.tab[aria-selected=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.tab span{display:block;font-weight:400;font-size:.76rem;opacity:.85}
+.btn{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1.5px solid var(--acc);background:var(--acc);color:var(--accink);cursor:pointer}
+.btn.alt{background:transparent;color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;margin-top:16px;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:middle}
+th{font-size:.86rem;color:var(--mut);font-weight:600}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+@media(max-width:520px){.pick{grid-template-columns:1fr}}
+.pick button{font:inherit;text-align:left;padding:14px;border-radius:10px;border:2px solid var(--line);background:var(--fld);color:var(--ink);cursor:pointer}
+.pick button b{display:block;font-size:1.08rem}
+.pick button small{color:var(--mut)}
+.pick button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--fld))}
+.warn{background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:8px;padding:10px 12px;margin:10px 0}
+.warn b{color:inherit}
+.st{margin-top:8px;padding:8px 10px;border-radius:7px;display:none}
+.st.ok{display:block;background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.st.bad{display:block;background:var(--badbg);color:var(--bad);border:1px solid var(--bad)}
+.st.info{display:block;background:var(--fld);border:1px solid var(--line)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.row{display:flex;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.mark{font:700 2rem "Palatino Linotype",Georgia,serif}
+.note{font-size:.85rem;color:var(--mut)}
+#msg{color:var(--bad);font-weight:600;margin:6px 0 0;min-height:1.2em}
+.theory details{border-top:1px solid var(--line);padding:8px 0}
+.theory summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:.9rem}
+.flow span{background:var(--fld);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+/* розминка */
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q:first-of-type{border-top:0}
+.q b{display:block;margin-bottom:6px}
+.opt{display:block;width:100%;text-align:left;font:inherit;padding:8px 10px;margin:5px 0;border:1.5px solid var(--line);border-radius:8px;background:var(--fld);color:var(--ink);cursor:pointer}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.expl{font-size:.88rem;color:var(--mut);margin-top:4px}
+.ord li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;margin:5px 0;background:var(--fld)}
+.ord li span{flex:1}
+.ord button{font:inherit;width:34px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+.ord.done li{border-color:var(--ok)}
+/* банк */
+.bank{display:grid;grid-template-columns:1fr 350px;gap:16px;align-items:start}
+@media(max-width:780px){.bank{grid-template-columns:1fr}.bank .phonewrap{order:-1}}
+.phonewrap{position:sticky;top:96px}
+@media(max-width:780px){.phonewrap{position:static}.phone{min-height:440px}}
+.phone{max-width:350px;margin:0 auto;border:9px solid #1d2230;border-radius:30px;background:var(--pbg);min-height:600px;position:relative;overflow:hidden;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.ptop{background:var(--acc);color:var(--accink);padding:12px 14px 10px;display:flex;justify-content:space-between;align-items:center}
+.ptop b{font-size:1rem}.ptop button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 6px}
+.pbody{padding:12px}
+.pcard{background:var(--pcard);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.plastic{background:linear-gradient(135deg,#3445a8,#6a3fa0);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
+.plastic small{opacity:.85}.plastic .sum{font-size:1.6rem;font-weight:700;margin:4px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{font:inherit;font-size:.88rem;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--pcard);color:var(--ink);cursor:pointer;min-height:58px}
+.tile i{font-style:normal;display:block;font-size:1.2rem}
+.tile.done{border-color:var(--ok)}
+.tile.done::after{content:"✓ виконано";display:block;color:var(--ok);font-size:.75rem;font-weight:600}
+.pbtn{display:block;width:100%;font:inherit;font-weight:600;padding:10px;border-radius:10px;border:0;background:var(--acc);color:var(--accink);cursor:pointer;margin-top:8px}
+.pbtn.alt{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+.pbody label{font-size:.85rem}
+.pbody input,.pbody select{padding:8px;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.kv span:first-child{color:var(--mut)}
+.kv b{text-align:right}
+.kv.tot{font-size:1.02rem;border-bottom:0}
+.perr{background:var(--badbg);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:.9rem;margin:6px 0}
+.pinfo{background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 10px;font-size:.9rem;margin:6px 0}
+.push{position:absolute;left:8px;right:8px;top:8px;z-index:3;background:#fffffff2;color:#1b2333;border-radius:12px;padding:9px 11px;font-size:.84rem;box-shadow:0 6px 18px rgba(0,0,0,.25);border-left:4px solid var(--gold)}
+.push b{display:block;font-size:.78rem;color:#5b6578}
+.push button{float:right;background:none;border:0;cursor:pointer;font-size:1rem;color:#5b6578}
+.stm{font-size:.86rem}
+.stm td{padding:5px 3px;vertical-align:top}
+.stm td:nth-child(3),.stm td:nth-child(4){text-align:right;white-space:nowrap}
+.neg{color:var(--bad)}
+.sms{background:var(--pcard);border-radius:12px;padding:10px;border:1px solid var(--line);font-size:.9rem;margin-bottom:10px}
+.sms small{color:var(--mut)}
+.contact{display:flex;gap:8px;align-items:flex-start;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--pcard)}
+.contact input{width:auto;margin:4px 0 0}
+.tasks li{margin:8px 0}
+.tasks li.ok::marker{color:var(--ok)}
+.chkst{font-weight:700;color:var(--ok)}
+.receipt{border:1.5px dashed var(--mut);border-radius:8px;padding:10px 12px;background:var(--fld);font-size:.92rem}
+.receipt .kv{border-bottom-style:dotted}
+/* звіт */
+.op{border-top:1px solid var(--line);padding:12px 0}
+.op:first-of-type{border-top:0}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:620px){.grid4{grid-template-columns:1fr 1fr}}
+.nf{position:relative}
+.nf input{padding-right:28px}
+.nf .mk{position:absolute;right:8px;bottom:9px;font-weight:700}
+.mk.ok{color:var(--ok)}.mk.bad{color:var(--bad)}
+input.ok,select.ok{border-color:var(--ok)}
+input.bad,select.bad{border-color:var(--bad);background:var(--badbg)}
+.hintline{font-size:.8rem;color:var(--mut);margin:-4px 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Практична робота № 7</h1>
+<p class="sub">Оплата з карткового рахунку, здійснення контролю за операціями та залишком коштів на рахунку · Підприємництво та фінансова грамотність, 8 клас</p>
+<div class="card"><div class="id">
+<div class="fld"><label for="name">Учень / учениця (прізвище та імʼя)</label><input type="text" id="name" autocomplete="off"></div>
+<div class="fld"><label for="cls">Клас</label><input type="text" id="cls" placeholder="8-А" autocomplete="off"></div>
+<div class="fld"><label for="date">Дата</label><input type="date" id="date"></div>
+<div class="fld"><label for="var">Варіант</label><input type="text" id="var" inputmode="numeric" autocomplete="off"></div>
+</div><p id="msg" role="alert"></p></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="panels"></div>
+</div>
+<script>
+"use strict";
+var KEY="pr7_card_payment_8_v1";
+var OPS=["mob","util","p2p"];
+var OPN={mob:"Поповнення мобільного",util:"Комунальна послуга",p2p:"Переказ з картки на картку"};
+var SERV=[
+ {k:"gas",n:"Газопостачання",org:"ТОВ «Навчальна газова компанія»",iban:"UA00 0000 0000 0000 0000 0000 0110 1"},
+ {k:"el",n:"Електроенергія",org:"ТОВ «Навчальна енергозбутова компанія»",iban:"UA00 0000 0000 0000 0000 0000 0110 2"},
+ {k:"water",n:"Водопостачання",org:"КП «Навчальний водоканал»",iban:"UA00 0000 0000 0000 0000 0000 0110 3"},
+ {k:"waste",n:"Вивезення побутових відходів",org:"КП «Навчальний комунсервіс»",iban:"UA00 0000 0000 0000 0000 0000 0110 4"}];
+var MONTHS=["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
+
+/* ---------- Варіант: усі числа навчального банку ---------- */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function r2(x){return Math.round(x*100+1e-9)/100}
+function par(){var v=st.variant,r=rng(v*7919+13),pk=function(a){return a[Math.floor(r()*a.length)]};
+ return{B0:Math.round((420+r()*480)*10)/10,limit:pk([100,150,200,1000,2000]),U:r2(130+r()*210),mobFee:pk([0,0,1]),
+  uP:pk([.5,1,1.5]),uMin:pk([3,5]),pP:pk([.5,1]),pFix:pk([3,5]),sms:pk([15,20,25]),
+  card:String(1000+Math.floor(r()*9000)),mom:String(1000+Math.floor(r()*9000)),fr:String(1000+Math.floor(r()*9000)),
+  acc:String(10000000+Math.floor(r()*89999999)),serv:Math.floor(r()*SERV.length)}}
+function feeOf(type,amt,same){var P=par();
+ if(type==="mob")return P.mobFee;
+ if(type==="util")return Math.max(r2(amt*P.uP/100),P.uMin);
+ return same?0:r2(amt*P.pP/100+P.pFix)}
+function tariffs(){var P=par();return[
+ ["Поповнення мобільного",P.mobFee?fmt(P.mobFee)+" грн за операцію (фіксована)":"без комісії"],
+ ["Комунальні платежі",fmtP(P.uP)+" % від суми, але не менше "+fmt(P.uMin)+" грн"],
+ ["Переказ на картку Навчального банку","без комісії"],
+ ["Переказ на картку іншого банку",fmtP(P.pP)+" % від суми + "+fmt(P.pFix)+" грн (комбінована)"],
+ ["SMS-інформування про операції",fmt(P.sms)+" грн на місяць"]]}
+
+/* ---------- Розминка ---------- */
+var QZ=[
+ {q:"Платіжна картка — це…",o:["засіб доступу до банківського рахунку","самі гроші, записані на пластик","документ, що посвідчує особу"],e:"Гроші лежать на рахунку в банку, а картка лише дає до них доступ."},
+ {q:"Чим дебетова картка відрізняється від кредитної?",o:["дебетовою витрачаєш власні кошти, кредитною — позичені в банку","дебетовою не можна платити в інтернеті","кредитною картою можна платити без комісій і без повернення коштів"],e:"Кредитні кошти треба повернути банку, часто з відсотками."},
+ {q:"Банк, який випустив картку клієнтові, називається…",o:["банк-емітент","банк-еквайр","платіжна система"],e:"Емітент випускає картку й веде рахунок клієнта."},
+ {q:"Банк, що обслуговує термінал магазину й приймає оплату на його користь, — це…",o:["банк-еквайр","банк-емітент","Національний банк"],e:"Еквайр приймає платежі карткою для торговця."},
+ {q:"Комісія «1 % від суми, але не менше 5 грн». Скільки становить комісія з платежу 300 грн?",o:["5 грн","3 грн","8 грн"],e:"1 % від 300 грн = 3 грн, це менше мінімуму, тому списують 5 грн."},
+ {q:"Комбінована комісія «0,5 % + 5 грн». Скільки становить комісія з переказу 200 грн?",o:["6 грн","5 грн","1 грн"],e:"0,5 % від 200 грн = 1 грн, плюс фіксовані 5 грн — разом 6 грн."},
+ {q:"Хто може запитувати у вас CVV2/CVC2-код і PIN-код картки?",o:["ніхто, навіть працівник банку","працівник банку телефоном","кур'єр під час доставки"],e:"Справжній банк ніколи не запитує CVV2, PIN чи коди з SMS."},
+ {q:"Що таке 3D Secure?",o:["додаткове підтвердження онлайн-оплати кодом або пуш-сповіщенням","тризначний код на звороті картки","захисна плівка на картці"],e:"Це другий фактор захисту: без коду оплату не буде проведено."}];
+var FLOW=["Покупець прикладає картку до термінала магазину","Термінал передає запит банку-еквайру","Банк-еквайр надсилає запит через платіжну систему","Банк-емітент перевіряє залишок і ліміти та схвалює операцію","Кошти списуються з рахунку покупця й зараховуються магазину"];
+
+var CON=[
+ {k:"c1",q:"Коли банк повідомляє про розмір комісії і чому важливо перевіряти її до підтвердження платежу?"},
+ {k:"c2",q:"Порівняйте вигідність платежів онлайн і в касі відділення банку (час, комісія, зручність, безпека)."},
+ {k:"c3",q:"Яких заходів фінансової безпеки ви будете дотримуватися, розраховуючись карткою та через інтернет-банкінг?"}];
+var MINC=50,MINR=3;
+var TABS=[{t:"Вступ"},{t:"Розминка"},{t:"Банк"},{t:"Звіт"},{t:"Висновки"},{t:"Підсумок"}];
+
+function newSim(){var P=par();return{bal:P.B0,limit:P.limit,ops:{},stmt:[],seen:{},smsDone:false,phish:null,scr:"home",pending:null,code:null,tries:0,push:null,err:"",info:"",after:null,phishShown:false}}
+function shuffle(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var st=null;
+try{st=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+if(!st||!st.v){st={v:{},mode:"",tab:0,paste:0,variant:1+Math.floor(Math.random()*99),quiz:{},real:{}};}
+function initRandom(){var r=rng(st.variant*31+7);st.qord=QZ.map(function(q){return shuffle([0,1,2],r)});var o;do{o=shuffle([0,1,2,3,4],r)}while(o.join()==="0,1,2,3,4");st.ford=o}
+if(!st.qord)initRandom();
+if(!st.sim)st.sim=newSim();
+
+function $(i){return document.getElementById(i)}
+function el(t,a){var e=document.createElement(t);for(var k in a||{})k==="c"?e.className=a[k]:k==="t"?e.textContent=a[k]:k==="h"?e.innerHTML=a[k]:e.setAttribute(k,a[k]);for(var i=2;i<arguments.length;i++)if(arguments[i]!=null)e.append(arguments[i]);return e}
+function fmt(x){return Number(x).toLocaleString("uk-UA",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtP(x){return Number(x).toLocaleString("uk-UA",{maximumFractionDigits:2})}
+function num(x){x=String(x==null?"":x).replace(/[\s ]/g,"").replace(/грн\.?$/i,"").replace(/,/g,".").replace(/[−–]/g,"-");return x===""||!/^-?(\d+\.?\d*|\.\d+)$/.test(x)?NaN:Number(x)}
+function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function len(k){return String(st.v[k]||"").trim().length}
+function save(){try{st.id={n:$("name").value,c:$("cls").value,d:$("date").value};localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function now(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return p(d.getDate())+"."+p(d.getMonth()+1)+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function sim(){return st.sim}
+function isSim(){return st.mode!=="real"}
+
+/* ---------- Заборона вставки й повних номерів ---------- */
+function digits(s){return(String(s).match(/\d/g)||[]).length}
+function guard(inp,warnEl,o){var tm;o=o||{};
+ function warn(m,count){if(count!==false){st.paste++;save()}warnEl.textContent=m||"Вставляти текст не можна — напишіть відповідь самостійно.";clearTimeout(tm);tm=setTimeout(function(){warnEl.textContent=""},4000)}
+ ["paste","drop"].forEach(function(ev){inp.addEventListener(ev,function(e){e.preventDefault();warn()})});
+ inp.addEventListener("dragover",function(e){e.preventDefault()});
+ inp.addEventListener("beforeinput",function(e){if(/^insertFrom(Paste|Drop|Yank)/.test(e.inputType||"")){e.preventDefault();warn()}});
+ inp._last=inp.value;
+ inp.addEventListener("input",function(e){var grow=inp.value.length-inp._last.length,big=grow>(o.num?4:30)&&!e.isComposing&&e.inputType!=="insertCompositionText"&&e.inputType!=="insertReplacementText";
+  var full=o.noFull&&digits(inp.value)>=10;
+  if(big||full){var p=Math.max(0,(inp.selectionStart||0)-Math.max(grow,0));inp.value=inp._last;try{inp.setSelectionRange(p,p)}catch(x){}e.stopImmediatePropagation();
+   full&&!big?warn("Не записуйте повних номерів телефонів, карток чи рахунків — лише останні 2–4 цифри.",false):warn();return}
+  inp._last=inp.value},true)}
+function area(k,min,rows,aria){var w=el("div",{c:"fld","data-k":k,"data-min":min}),ta=el("textarea",{rows:rows||4,"aria-label":aria||"",autocomplete:"off"}),pw=el("div",{c:"pw",role:"status"}),cn=el("div",{c:"cnt"});
+ ta.value=st.v[k]||"";guard(ta,pw);ta.addEventListener("input",function(){st.v[k]=ta.value;upd()});w.append(ta,pw,cn);return w}
+
+/* ---------- Оцінювання звіту ---------- */
+function expect(k){var P=par(),s=sim(),m;
+ if(k==="r_bal")return P.B0;if(k==="r_lim")return P.limit;
+ if(k==="r_fin")return s.bal;if(k==="r_spent")return r2(P.B0-s.bal);if(k==="r_other")return s.smsDone?P.sms:0;
+ if((m=/^r_(amt|fee|tot|tar)_(\w+)$/.exec(k))){var op=s.ops[m[2]];if(!op)return null;return m[1]==="amt"?op.amt:m[1]==="tot"?op.tot:op.fee}
+ return null}
+function nval(k){return num(st.v[k])}
+function filled(k){return String(st.v[k]==null?"":st.v[k]).trim()!==""}
+function chk(k){ /* ok | bad | empty | noop */
+ if(!filled(k))return"empty";
+ var m;
+ if((m=/^r_chg_(\w+)$/.exec(k)))return isSim()&&!sim().ops[m[1]]?"noop":st.v[k]==="dec"?"ok":"bad";
+ if((m=/^r_match_(\w+)$/.exec(k)))return isSim()&&!sim().ops[m[1]]?"noop":(isSim()?(st.v[k]==="yes"?"ok":"bad"):"ok");
+ var n=nval(k);if(!isFinite(n))return"bad";
+ if(isSim()){var e=expect(k);if(e==null)return"noop";return Math.abs(n-e)<.006?"ok":"bad"}
+ /* власний банк: перевіряємо лише арифметику */
+ if((m=/^r_(amt|fee|tot)_(\w+)$/.exec(k))){var a=nval("r_amt_"+m[2]),f=nval("r_fee_"+m[2]),t=nval("r_tot_"+m[2]);if(!isFinite(a)||!isFinite(f)||!isFinite(t))return n>=0?"ok":"bad";return Math.abs(a+f-t)<.011&&n>=0?"ok":"bad"}
+ if(k==="r_spent"){var b=nval("r_bal"),fi=nval("r_fin");if(!isFinite(b)||!isFinite(fi))return"ok";return Math.abs(b-fi-n)<.011?"ok":"bad"}
+ if(k==="r_other"){var sp=nval("r_spent"),sum=0;OPS.forEach(function(o){var t=nval("r_tot_"+o);if(isFinite(t))sum+=t});if(!isFinite(sp))return"ok";return Math.abs(sp-sum-n)<.011?"ok":"bad"}
+ return n>=0?"ok":"bad"}
+var K1=["r_bal","r_lim"],KOP=[],KREC=["r_fin","r_spent","r_other"];
+OPS.forEach(function(o){["amt","fee","tot","chg"].forEach(function(f){KOP.push("r_"+f+"_"+o)});KREC.push("r_tar_"+o,"r_match_"+o)});
+function stats(){var r={},q=0;QZ.forEach(function(x,i){if(st.quiz[i]===0)q++});var fo=flowOk();r.quiz=q+(fo?1:0);r.quizT=QZ.length+1;
+ r.k1=K1.filter(function(k){return chk(k)==="ok"}).length;r.k1T=2;
+ r.op=KOP.filter(function(k){return chk(k)==="ok"}).length;r.opT=12;
+ r.rec=KREC.filter(function(k){return chk(k)==="ok"}).length+(len("r_expl")>=20?1:0);r.recT=KREC.length+1;
+ r.to=OPS.filter(function(o){return len("r_to_"+o)>=MINR}).length;
+ r.phish=(isSim()?sim().phish:st.v.phishReal)==="c"?1:0;r.phishDone=!!(isSim()?sim().phish:st.v.phishReal);
+ r.con=CON.filter(function(c){return len(c.k)>=MINC}).length;r.conT=CON.length;
+ r.pts=[2*r.quiz/r.quizT,r.k1/r.k1T,3*r.op/r.opT,2*r.rec/r.recT,r.phish,3*r.con/r.conT];
+ r.total=Math.round(r.pts.reduce(function(a,b){return a+b},0)*4)/4;
+ var done=r.quiz+r.k1+r.op+r.rec+r.to+(r.phishDone?1:0)+r.con,all=r.quizT+2+12+r.recT+3+1+r.conT;r.pct=Math.round(100*done/all);return r}
+function flowOk(){return st.ford.join()==="0,1,2,3,4"}
+
+/* ---------- Інтерфейс ---------- */
+function build(){var P=$("panels"),T=$("tabs");P.innerHTML="";T.innerHTML="";
+ TABS.forEach(function(t,k){var b=el("button",{c:"tab",role:"tab",type:"button"});b.onclick=function(){go(k)};T.append(b);P.append(el("section",{c:"panel",id:"p"+k}))});
+ buildIntro();buildQuiz();buildBank();buildReport();buildConcl();$("p5").append(el("div",{id:"sum"}))}
+function navBtns(p,k){var nv=el("div",{c:"nav"}),pv=el("button",{c:"btn alt",type:"button",t:"Назад"}),nx=el("button",{c:"btn",type:"button",t:k===4?"До підсумку":"Далі"});
+ pv.onclick=function(){go(k-1)};nx.onclick=function(){go(k+1)};nv.append(k>0?pv:el("span"),nx);p.append(nv)}
+function go(k){st.tab=Math.max(0,Math.min(5,k));upd();scrollTo(0,0)}
+function buildIntro(){var p=$("p0");
+ p.append(el("h2",{t:"Мета, теорія та вибір режиму"}),
+ el("div",{c:"card",h:"<h3>Мета роботи</h3><p>Провести оплати з карткового рахунку, здійснити контроль за операціями та залишком коштів на рахунку.</p><p class=\"sub\"><b>Очікувані результати:</b> безпечно розраховуватися платіжною карткою та через інтернет-банкінг, знати правила користування платіжними картками, дотримуватися кібербезпеки й контролювати баланс рахунку.</p>"+
+ "<h3>Обладнання</h3><p>Комп’ютер або смартфон. Навчальний банк працює прямо в цьому застосунку. Для роботи з власним банком потрібен застосунок мобільного банкінгу та дозвіл батьків.</p>"}),
+ el("div",{c:"card theory",h:"<h3>Теорія коротко</h3>"+
+ "<details open><summary>1. Безготівкові платежі та платіжні картки</summary><p>Платіжна картка — засіб доступу до банківського рахунку. <b>Дебетова</b> картка дає змогу витрачати власні кошти, <b>кредитна</b> — позичені в банку, які потрібно повернути.</p></details>"+
+ "<details><summary>2. Платіжні системи та процес платежу</summary><p>Платежі карткою проходять через карткові платіжні системи (Mastercard, Visa, національна система ПРОСТІР). У платежі беруть участь банк-емітент (випустив картку покупцю), платіжна система та банк-еквайр (обслуговує термінал продавця).</p><div class=\"flow\"><span>Покупець</span>→<span>Термінал</span>→<span>Банк-еквайр</span>→<span>Платіжна система</span>→<span>Банк-емітент</span></div></details>"+
+ "<details><summary>3. Інтернет-банкінг</summary><p>Веббанкінг і мобільні застосунки дають змогу оплачувати комунальні послуги, переказувати кошти, поповнювати мобільний зв’язок без відвідування відділення.</p></details>"+
+ "<details><summary>4. Банківські комісії</summary><p>Комісія буває <b>фіксованою</b> (наприклад, 5 грн), <b>відсотковою</b> (наприклад, 1 % від суми) або <b>комбінованою</b> (0,5 % + 5 грн). Банк зобов’язаний повідомити клієнта про розмір комісії <b>до</b> підтвердження операції.</p></details>"+
+ "<details><summary>5. Фінансова кібергігієна</summary><p>Нікому не повідомляйте CVV2/CVC2, термін дії картки, PIN-код і коди з SMS чи пуш-сповіщень. Використовуйте двофакторну автентифікацію (3D Secure), встановлюйте ліміти на онлайн-операції та регулярно перевіряйте виписку.</p></details>"}));
+ var pick=el("div",{c:"pick"});
+ [["sim","Навчальний банк","Симулятор мобільного банку з навчальними грошима. Працює без інтернету, підходить усім."],["real","Мій банк (разом із батьками)","Ви виконуєте кроки у справжньому застосунку банку, а сюди записуєте лише суми й комісії."]].forEach(function(m){
+  var b=el("button",{type:"button","aria-pressed":String((st.mode||"sim")===m[0])},el("b",{t:m[1]}),el("small",{t:m[2]}));
+  b.onclick=function(){if((st.mode||"sim")===m[0])return;if(stats().op+stats().k1>0&&!confirm("Змінити режим? Записані у звіті числа залишаться, але перевірятимуться інакше."))return;st.mode=m[0];save();build();upd()};pick.append(b)});
+ p.append(el("div",{c:"card"},el("h3",{t:"Де виконуватимете роботу?"}),pick,
+  el("div",{c:"warn",h:"<b>Безпека.</b> Цей застосунок ніколи не просить номер картки, CVV2, PIN-код чи коди підтвердження — і не вводьте їх сюди. У звіт записуйте лише суми, комісії й останні 2–4 цифри номерів. Поля, де з’являється 10 і більше цифр, повні номери не приймають."})));
+ navBtns(p,0)}
+function buildQuiz(){var p=$("p1"),c=el("div",{c:"card"});
+ p.append(el("h2",{t:"Розминка: перевірте себе"}),el("p",{c:"sub",t:"Оберіть одну відповідь. Відповідь змінити не можна, тож подумайте перед вибором."}));
+ QZ.forEach(function(q,i){var d=el("div",{c:"q"});d.append(el("b",{t:(i+1)+". "+q.q}));
+  st.qord[i].forEach(function(oi){var b=el("button",{c:"opt",type:"button","data-q":i,"data-o":oi,t:q.o[oi]});b.onclick=function(){if(st.quiz[i]!=null)return;st.quiz[i]=oi;upd()};d.append(b)});
+  d.append(el("div",{c:"expl",id:"qe"+i}));c.append(d)});
+ p.append(c);
+ var f=el("div",{c:"card"});f.append(el("h3",{t:(QZ.length+1)+". Розставте етапи платежу карткою в магазині"}),el("p",{c:"sub",t:"Кнопками ↑ і ↓ розташуйте етапи в правильному порядку."}),el("ol",{c:"ord",id:"ord",style:"padding-left:1.2em"}),el("div",{c:"st",id:"ordSt"}));
+ p.append(f);navBtns(p,1)}
+function renderFlow(){var o=$("ord");o.innerHTML="";o.className="ord"+(flowOk()?" done":"");
+ st.ford.forEach(function(fi,i){var u=el("button",{type:"button","aria-label":"Вище",t:"↑"}),d=el("button",{type:"button","aria-label":"Нижче",t:"↓"});u.disabled=i===0||flowOk();d.disabled=i===st.ford.length-1||flowOk();
+  u.onclick=function(){var a=st.ford;a.splice(i-1,0,a.splice(i,1)[0]);upd()};d.onclick=function(){var a=st.ford;a.splice(i+1,0,a.splice(i,1)[0]);upd()};
+  o.append(el("li",{},el("span",{t:FLOW[fi]}),u,d))});
+ var s=$("ordSt");s.className=flowOk()?"st ok":"st info";s.textContent=flowOk()?"✓ Порядок правильний.":"Порядок ще не правильний."}
+
+/* ---------- Навчальний банк ---------- */
+function buildBank(){var p=$("p2");
+ if(!isSim()){buildReal(p);return}
+ var P=par(),sv=SERV[P.serv];
+ p.append(el("h2",{t:"Навчальний банк"}),el("p",{c:"sub",t:"Виконайте п’ять кроків у застосунку праворуч (на телефоні — вгорі). Гроші навчальні, але дійте так, як у справжньому банку: уважно читайте екрани підтвердження."}));
+ var g=el("div",{c:"bank"}),left=el("div");
+ left.append(el("div",{c:"card",h:"<h3>Завдання</h3><ol class=\"tasks\" id=\"tasks\"></ol>"}),
+  el("div",{c:"card",h:"<h3>Квитанція для кроку 3</h3><div class=\"receipt\"><div class=\"kv\"><span>Послуга</span><b>"+esc(sv.n)+"</b></div><div class=\"kv\"><span>Одержувач</span><b>"+esc(sv.org)+"</b></div><div class=\"kv\"><span>IBAN</span><b>"+sv.iban+"</b></div><div class=\"kv\"><span>Особовий рахунок</span><b>"+P.acc+"</b></div><div class=\"kv\"><span>Період</span><b>"+MONTHS[new Date().getMonth()]+" "+new Date().getFullYear()+"</b></div><div class=\"kv tot\"><span>До сплати</span><b>"+fmt(P.U)+" грн</b></div></div><p class=\"note\">Квитанцію придумано для навчання, реквізити не існують.</p>"}),
+  el("div",{c:"card",h:"<h3>Записуйте одразу</h3><p class=\"sub\">Після кожної операції перейдіть на вкладку «Звіт» і внесіть суму, комісію й суму до списання — так, як їх показав екран підтвердження.</p>"}));
+ var rs=el("button",{c:"btn alt",type:"button",t:"Почати симуляцію спочатку"});rs.onclick=function(){if(confirm("Скинути навчальний банк? Баланс і операції повернуться до початку, записи у звіті залишаться.")){st.sim=newSim();upd()}};
+ left.append(rs);
+ var pw=el("div",{c:"phonewrap"},el("div",{c:"phone",id:"phone","aria-live":"polite"}));
+ g.append(left,pw);p.append(g);
+ $("phone").addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;act(b.dataset.a,b.dataset.v)});
+ navBtns(p,2)}
+function buildReal(p){
+ p.append(el("h2",{t:"Робота у власному банку"}),el("div",{c:"warn",h:"<b>Лише разом із батьками.</b> Платежі можна не проводити: достатньо дійти до екрана підтвердження, де банк показує суму й комісію, і записати їх. Ніколи не надсилайте нікому знімки екрана з повним номером картки."}));
+ var steps=[["s1","Крок 1. Перевірка балансу та налаштувань","Відкрийте мобільний застосунок або інтернет-банкінг. Запишіть початковий залишок коштів і встановлений ліміт на інтернет-оплати."],
+  ["s2","Крок 2. Поповнення мобільного","Створіть платіж на поповнення мобільного на 10 грн. Перевірте повну суму списання та наявність комісії."],
+  ["s3","Крок 3. Комунальний платіж","Створіть платіж за будь-яку комунальну послугу. Перевірте реквізити одержувача, суму списання та комісію."],
+  ["s4","Крок 4. Переказ P2P","Створіть переказ 10 грн на картку однокласника чи когось із рідних. Зафіксуйте суму комісії."],
+  ["s5","Крок 5. Виписка й тарифи","Відкрийте історію операцій, перевірте зміну залишку й порівняйте списані комісії з тарифами договору обслуговування."]];
+ var c=el("div",{c:"card"});steps.forEach(function(s){var cb=el("input",{type:"checkbox"});cb.checked=!!st.real[s[0]];cb.onchange=function(){st.real[s[0]]=cb.checked;save()};
+  c.append(el("label",{c:"contact"},cb,el("span",{},el("b",{t:s[1]}),el("br"),document.createTextNode(s[2]))))});
+ p.append(c);
+ var ph=el("div",{c:"card"});ph.append(el("h3",{t:"Ситуація з кібербезпеки"}));phishBlock(ph,true);p.append(ph);
+ navBtns(p,2)}
+var PH_TXT="Навчальний банк: на вашій картці помічено підозрілу операцію. Щоб її скасувати, перейдіть за посиланням bank-zahyst.example і введіть номер картки, термін дії та CVV2 або передзвоніть на цей номер.";
+var PH_OPT=[["a","Перейти за посиланням і ввести дані картки, щоб скасувати операцію"],["b","Передзвонити на номер, з якого надійшло SMS"],["c","Не відповідати; перевірити операції в застосунку банку й за потреби зателефонувати за номером на звороті картки"]];
+function phishBlock(box,real){var cur=real?st.v.phishReal:sim().phish;
+ box.append(el("div",{c:"sms",h:"<small>SMS від +380 93 *** ** 17</small><br>"+esc(PH_TXT)}),el("p",{c:"sub",t:"Що ви зробите?"}));
+ PH_OPT.forEach(function(o){var b=el("button",{c:"opt"+(cur?(o[0]==="c"?" right":o[0]===cur?" wrong":""):""),type:"button",t:o[1]});b.disabled=!!cur;
+  b.onclick=function(){if(real){st.v.phishReal=o[0];build();upd()}else{sim().phish=o[0];upd()}};box.append(b)});
+ if(cur)box.append(el("div",{c:cur==="c"?"pinfo":"perr",t:cur==="c"?"Правильно! Це шахраї: банк не надсилає посилань для введення даних картки й не просить CVV2. Номер банку беріть лише з картки або офіційного застосунку.":"Це шахрайське повідомлення! Перейшовши за посиланням або передзвонивши, ви віддали б дані картки злочинцям. Правильно: не реагувати й перевірити операції в застосунку, а телефонувати лише за номером на звороті картки."}))}
+function opsDone(){var s=sim();return OPS.filter(function(o){return s.ops[o]}).length}
+function act(a,v){var s=sim(),P=par(),q=function(i){var e=$(i);return e?e.value:""};s.err="";
+ if(a==="go"){s.scr=v;s.info="";s.push=null;if(v==="home"){s.seen.bal=true;if(opsDone()>=2&&!s.phish&&!s.phishShown){s.phishShown=true;s.scr="phish"}}if(s.scr!=="phish"&&s.after){s.push=s.after;s.after=null}if(v==="settings")s.seen.lim=true;if(v==="hist"){s.seen.hist=true;if(opsDone()===3)s.seen.hist3=true}if(v==="tariffs"){s.seen.tar=true;if(opsDone()===3)s.seen.tar3=true}}
+ else if(a==="closepush"){s.push=null}
+ else if(a==="cancel"){s.pending=null;s.code=null;s.push=null;s.scr="home"}
+ else if(a==="mobNext"){var ph=q("f_phone").replace(/[\s()-]/g,""),am=num(q("f_amt"));s.form={phone:q("f_phone"),amt:q("f_amt")};
+  if(!/^\+?380\d{9}$/.test(ph)){s.err="Введіть номер у форматі +380 XX XXX XX XX.";}else if(!(am>0)){s.err="Введіть суму поповнення.";}
+  else{s.pending={type:"mob",to:"+380 •• ••• •• "+ph.slice(-2),amt:r2(am),fee:feeOf("mob",am)};s.scr="confirm"}}
+ else if(a==="utilNext"){var sv=+q("f_serv"),ac=q("f_acc").replace(/\s/g,""),au=num(q("f_amt"));s.form={serv:q("f_serv"),acc:q("f_acc"),amt:q("f_amt")};
+  if(q("f_serv")===""){s.err="Оберіть послугу."}else if(sv!==P.serv||ac!==P.acc){s.err="За цим особовим рахунком у вибраній послузі нарахувань не знайдено. Звірте послугу й особовий рахунок із квитанцією."}
+  else if(!(au>0)){s.err="Введіть суму платежу."}else{var S=SERV[sv];s.pending={type:"util",to:S.org+", о/р "+ac,org:S.org,iban:S.iban,acc:ac,amt:r2(au),fee:feeOf("util",au)};s.scr="confirm"}}
+ else if(a==="p2pNext"){var cs=document.querySelector('input[name="f_ct"]:checked'),ap=num(q("f_amt"));s.form={ct:cs?cs.value:"",amt:q("f_amt")};
+  if(!cs){s.err="Оберіть одержувача."}else if(!(ap>0)){s.err="Введіть суму переказу."}else{var same=cs.value==="mom";s.pending={type:"p2p",to:(same?"Мама, картка Навчального банку •••• "+P.mom:"Однокласник(ця), картка іншого банку •••• "+P.fr),same:same,amt:r2(ap),fee:feeOf("p2p",ap,same)};s.scr="confirm"}}
+ else if(a==="confirm"){var p=s.pending,tot=r2(p.amt+p.fee);
+  if(tot>s.limit){s.scr="err";s.err="Операцію відхилено: сума до списання "+fmt(tot)+" грн перевищує ліміт на інтернет-операції ("+fmt(s.limit)+" грн). Ліміт можна змінити в налаштуваннях картки."}
+  else if(tot>s.bal){s.scr="err";s.err="Недостатньо коштів на рахунку."}
+  else{s.code=String(1000+Math.floor(Math.random()*9000));s.tries=0;s.push={h:"Навчальний банк · зараз",t:"Код "+s.code+" для підтвердження операції на "+fmt(tot)+" грн. Нікому не повідомляйте цей код!"};s.scr="code"}}
+ else if(a==="limNext"){var nl=num(q("f_lim"));if(!(nl>0&&nl<=50000)){s.err="Введіть ліміт від 1 до 50 000 грн."}else{s.pending={type:"limit",lim:Math.round(nl)};s.code=String(1000+Math.floor(Math.random()*9000));s.tries=0;s.push={h:"Навчальний банк · зараз",t:"Код "+s.code+" для зміни ліміту на інтернет-операції. Нікому не повідомляйте цей код!"};s.scr="code"}}
+ else if(a==="code"){if(q("f_code").trim()===s.code){s.push=null;s.code=null;
+   if(s.pending.type==="limit"){s.limit=s.pending.lim;s.pending=null;s.scr="settings";s.info="Ліміт змінено: "+fmt(s.limit)+" грн на одну операцію."}else exec()}
+  else{s.tries++;if(s.tries>=3){s.pending=null;s.code=null;s.push=null;s.scr="err";s.err="Тричі введено неправильний код. Операцію скасовано з міркувань безпеки."}else s.err="Неправильний код. Залишилося спроб: "+(3-s.tries)+"."}}
+ else if(a==="phish"){s.phish=v}
+ upd()}
+function exec(){var s=sim(),P=par(),p=s.pending,t=now(),tot=r2(p.amt+p.fee),d={mob:"Поповнення мобільного "+p.to,util:"Оплата: "+p.org+", о/р "+p.acc,p2p:"Переказ на картку •••• "+(p.same?P.mom:P.fr)}[p.type];
+ s.bal=r2(s.bal-p.amt);s.stmt.push({t:t,d:d,a:-p.amt,b:s.bal});
+ if(p.fee>0){s.bal=r2(s.bal-p.fee);s.stmt.push({t:t,d:"Комісія за операцію: "+OPN[p.type].toLowerCase(),a:-p.fee,b:s.bal})}
+ s.ops[p.type]={type:p.type,to:p.to,amt:p.amt,fee:p.fee,tot:tot,bal:s.bal,t:t,same:!!p.same};s.last=s.ops[p.type];s.pending=null;s.scr="ok";
+ if(opsDone()===2&&!s.smsDone){s.smsDone=true;s.bal=r2(s.bal-P.sms);s.stmt.push({t:now(),d:"Плата за SMS-інформування",a:-P.sms,b:s.bal});s.after={h:"Навчальний банк · зараз",t:"Списано "+fmt(P.sms)+" грн: плата за SMS-інформування. Доступно "+fmt(s.bal)+" грн."}}}
+function stmtTable(){var s=sim(),P=par(),h='<table class="stm"><thead><tr><th>Дата</th><th>Операція</th><th>Сума</th><th>Залишок</th></tr></thead><tbody>';
+ s.stmt.slice().reverse().forEach(function(r){h+="<tr><td>"+esc(r.t)+"</td><td>"+esc(r.d)+'</td><td class="neg">−'+fmt(-r.a)+"</td><td>"+fmt(r.b)+"</td></tr>"});
+ return h+'<tr><td></td><td>Залишок на початок</td><td></td><td>'+fmt(P.B0)+'</td></tr></tbody></table>'}
+function kv(k,v,c){return'<div class="kv'+(c?" "+c:"")+'"><span>'+k+"</span><b>"+v+"</b></div>"}
+function renderPhone(){var s=sim(),P=par(),f=s.form||{},h="",back='<button data-a="go" data-v="home" aria-label="На головну">←</button>',title="Навчальний банк",scr=s.scr,err=s.err?'<div class="perr" role="alert">'+esc(s.err)+"</div>":"",info=s.info?'<div class="pinfo">'+esc(s.info)+"</div>":"";
+ if(scr==="home"){s.seen.bal=true;
+  h='<div class="plastic"><small>Дебетова картка •••• '+P.card+'</small><div class="sum">'+fmt(s.bal)+' грн</div><small>Доступний залишок</small></div><div class="tiles">'+
+  [["mob","📱","Поповнити мобільний"],["util","🏠","Комунальні платежі"],["p2p","💳","Переказ на картку"],["hist","📄","Історія операцій"],["settings","⚙️","Налаштування картки"],["tariffs","📋","Тарифи"]].map(function(t){var dn=OPS.indexOf(t[0])>-1&&s.ops[t[0]];return'<button class="tile'+(dn?" done":"")+'" data-a="go" data-v="'+t[0]+'"'+(dn?" disabled":"")+'><i aria-hidden="true">'+t[1]+"</i>"+t[2]+"</button>"}).join("")+"</div>";back=""}
+ else if(scr==="mob"){title="Поповнення мобільного";h=err+'<div class="pcard"><label for="f_phone">Номер телефону</label><input type="tel" id="f_phone" value="'+esc(f.phone||"+380 ")+'" autocomplete="off"><label for="f_amt">Сума, грн</label><input type="text" id="f_amt" inputmode="decimal" value="'+esc(f.amt||"")+'" autocomplete="off"><p class="note">Можна вписати вигаданий номер: це навчальний банк.</p><button class="pbtn" data-a="mobNext">Далі</button></div>'}
+ else if(scr==="util"){title="Комунальні платежі";h=err+'<div class="pcard"><label for="f_serv">Послуга</label><select id="f_serv"><option value="">— оберіть —</option>'+SERV.map(function(x,i){return'<option value="'+i+'"'+(String(f.serv)===String(i)?" selected":"")+">"+esc(x.n)+"</option>"}).join("")+'</select><label for="f_acc">Особовий рахунок</label><input type="text" id="f_acc" inputmode="numeric" value="'+esc(f.acc||"")+'" autocomplete="off"><label for="f_amt">Сума, грн</label><input type="text" id="f_amt" inputmode="decimal" value="'+esc(f.amt||"")+'" autocomplete="off"><button class="pbtn" data-a="utilNext">Далі</button></div>'}
+ else if(scr==="p2p"){title="Переказ на картку";h=err+'<div class="pcard"><label>Одержувач</label>'+
+  [["mom","Мама","картка Навчального банку •••• "+P.mom],["fr","Однокласник(ця)","картка іншого банку •••• "+P.fr]].map(function(c){return'<label class="contact"><input type="radio" name="f_ct" value="'+c[0]+'"'+(f.ct===c[0]?" checked":"")+'><span><b>'+c[1]+'</b><br><span class="note">'+c[2]+"</span></span></label>"}).join("")+
+  '<label for="f_amt">Сума, грн</label><input type="text" id="f_amt" inputmode="decimal" value="'+esc(f.amt||"")+'" autocomplete="off"><button class="pbtn" data-a="p2pNext">Далі</button></div>'}
+ else if(scr==="confirm"){var p=s.pending,tot=r2(p.amt+p.fee);title="Підтвердження";back="";
+  h='<div class="pcard"><p style="margin:0 0 6px"><b>'+esc(OPN[p.type])+"</b></p>"+kv("Одержувач",esc(p.to))+(p.iban?kv("IBAN",p.iban):"")+kv("Сума",fmt(p.amt)+" грн")+kv("Комісія банку",fmt(p.fee)+" грн")+kv("Разом до списання",fmt(tot)+" грн","tot")+kv("Залишок після операції",fmt(r2(s.bal-tot))+" грн")+
+  '<p class="note">Перевірте одержувача, суму й комісію до підтвердження.</p><button class="pbtn" data-a="confirm">Підтвердити</button><button class="pbtn alt" data-a="cancel">Скасувати</button></div>'}
+ else if(scr==="code"){title="Підтвердження кодом";back="";h=err+'<div class="pcard"><p style="margin-top:0">Ми надіслали код підтвердження в пуш-сповіщенні (3D Secure). Введіть його:</p><label for="f_code">Код</label><input type="text" id="f_code" inputmode="numeric" maxlength="4" autocomplete="off"><button class="pbtn" data-a="code">Підтвердити</button><button class="pbtn alt" data-a="cancel">Скасувати</button></div>'}
+ else if(scr==="ok"){var o=s.last;title="Готово";back="";h='<div class="pcard"><p class="chkst" style="font-size:1.1rem;margin-top:0">✓ Операцію виконано</p>'+kv("Операція",esc(OPN[o.type]))+kv("Одержувач",esc(o.to))+kv("Сума",fmt(o.amt)+" грн")+kv("Комісія",fmt(o.fee)+" грн")+kv("Списано",fmt(o.tot)+" грн","tot")+kv("Час",o.t)+'<p class="note">Запишіть ці дані у звіт.</p><button class="pbtn" data-a="go" data-v="home">На головну</button></div>'}
+ else if(scr==="err"){title="Помилка";h='<div class="perr" role="alert">'+esc(s.err)+'</div><button class="pbtn" data-a="go" data-v="settings">Налаштування картки</button><button class="pbtn alt" data-a="go" data-v="home">На головну</button>';err=""}
+ else if(scr==="settings"){title="Налаштування картки";h=info+err+'<div class="pcard">'+kv("Картка","дебетова •••• "+P.card)+kv("Ліміт на інтернет-операції",fmt(s.limit)+" грн")+'<p class="note">Ліміт — найбільша сума однієї операції в інтернеті та застосунку.</p><label for="f_lim">Новий ліміт, грн</label><input type="text" id="f_lim" inputmode="numeric" autocomplete="off"><button class="pbtn" data-a="limNext">Змінити ліміт</button></div>'}
+ else if(scr==="hist"){title="Історія операцій";h=s.stmt.length?'<div class="pcard">'+stmtTable()+"</div>":'<div class="pcard"><p class="note">Операцій ще не було.</p>'+kv("Залишок на початок",fmt(P.B0)+" грн")+"</div>"}
+ else if(scr==="tariffs"){title="Тарифи";h='<div class="pcard"><p class="note" style="margin-top:0">Договір обслуговування дебетової картки</p>'+tariffs().map(function(t){return kv(esc(t[0]),esc(t[1]))}).join("")+"</div>"}
+ else if(scr==="phish"){title="Повідомлення";back="";h="";}
+ var push=s.push?'<div class="push"><button data-a="closepush" aria-label="Закрити">×</button><b>'+esc(s.push.h)+"</b>"+esc(s.push.t)+"</div>":"";
+ $("phone").innerHTML=push+'<div class="ptop">'+(back||"<span></span>")+"<b>"+esc(title)+'</b><span style="width:28px"></span></div><div class="pbody" id="pbody">'+h+"</div>";
+ if(scr==="phish"){var b=$("pbody");phishBlock(b,false);var nx=el("button",{c:"pbtn",type:"button","data-a":"go","data-v":"home",t:"На головну"});if(!s.phish)nx.disabled=true;b.append(nx)}
+ var ti=$("tasks");if(ti){var T=[[s.seen.bal&&s.seen.lim,"<b>Крок 1.</b> Визначте початковий залишок на картковому рахунку й ліміт на інтернет-оплати (Налаштування картки). Запишіть їх у звіт."],
+  [s.ops.mob,"<b>Крок 2.</b> Поповніть мобільний на 10 грн. Перевірте повну суму списання й наявність комісії."],
+  [s.ops.util,"<b>Крок 3.</b> Оплатіть комунальну послугу за квитанцією нижче. Перевірте реквізити одержувача, суму й комісію."],
+  [s.ops.p2p,"<b>Крок 4.</b> Перекажіть 10 грн на картку рідних або однокласника. Зафіксуйте комісію за переказ."],
+  [s.seen.hist3&&s.seen.tar3,"<b>Крок 5.</b> Після всіх операцій відкрийте історію операцій і тарифи. Перевірте зміну залишку й порівняйте комісії з тарифами."]];
+  if(s.phishShown||s.phish)T.push([s.phish,"<b>Кібербезпека.</b> Дайте відповідь на підозріле SMS"+(s.phish?"":" (відкрийте головний екран банку)")+"."]);
+  ti.innerHTML=T.map(function(x){return'<li class="'+(x[0]?"ok":"")+'">'+x[1]+(x[0]?' <span class="chkst">✓</span>':"")+"</li>"}).join("")}}
+
+/* ---------- Звіт ---------- */
+function numField(k,lab,o){o=o||{};var w=el("div",{c:"fld nf"}),i=el("input",{type:"text",id:"i_"+k,inputmode:o.sign?"text":"decimal",autocomplete:"off"}),mk=el("span",{c:"mk","aria-hidden":"true"}),pw=el("div",{c:"pw",role:"status"});
+ i.value=st.v[k]||"";guard(i,pw,{num:true});i.addEventListener("input",function(){st.v[k]=i.value;upd()});w.append(el("label",{"for":"i_"+k,t:lab}),i,mk,pw);return w}
+function selField(k,lab,opts){var w=el("div",{c:"fld"}),s=el("select",{id:"i_"+k});s.append(el("option",{value:"",t:"— оберіть —"}));opts.forEach(function(o){s.append(el("option",{value:o[0],t:o[1]}))});s.value=st.v[k]||"";
+ s.onchange=function(){st.v[k]=s.value;upd()};w.append(el("label",{"for":"i_"+k,t:lab}),s);return w}
+function textField(k,lab,hint){var w=el("div",{c:"fld"}),i=el("input",{type:"text",id:"i_"+k,autocomplete:"off"}),pw=el("div",{c:"pw",role:"status"});i.value=st.v[k]||"";
+ guard(i,pw,{noFull:true});i.addEventListener("input",function(){st.v[k]=i.value;upd()});w.append(el("label",{"for":"i_"+k,t:lab}),i);if(hint)w.append(el("div",{c:"hintline",t:hint}));w.append(pw);return w}
+function buildReport(){var p=$("p3");
+ p.append(el("h2",{t:"Розрахунково-звітна таблиця"}),el("p",{c:"sub",t:isSim()?"Дані беріть з екранів підтвердження та історії операцій навчального банку. Кожне число перевіряється одразу: ✓ — правильно, ✗ — не збігається з банком.":"Дані беріть з екранів свого банку. Застосунок перевіряє арифметику: сума + комісія = разом до списання."}));
+ var c1=el("div",{c:"card"});c1.append(el("h3",{t:"Крок 1. Стан рахунку на початок"}),el("div",{c:"grid4"},numField("r_bal","Початковий залишок, грн"),numField("r_lim","Ліміт на інтернет-оплати, грн")));p.append(c1);
+ var c2=el("div",{c:"card"});c2.append(el("h3",{t:"Кроки 2–4. Операції"}));
+ var hints={mob:["Номер телефону","лише останні 2 цифри, наприклад: +380 •• ••• •• 45"],util:["Отримувач / реквізити","назва одержувача й особовий рахунок"],p2p:["Отримувач","кому та останні 4 цифри картки, наприклад: мама •••• 1234"]};
+ OPS.forEach(function(o,i){var d=el("div",{c:"op"});d.append(el("b",{t:(i+1)+". "+OPN[o]+(o!=="util"?" (10 грн)":"")}),textField("r_to_"+o,hints[o][0],hints[o][1]),
+  el("div",{c:"grid4"},numField("r_amt_"+o,"Сума платежу, грн"),numField("r_fee_"+o,"Комісія банку, грн"),numField("r_tot_"+o,"Разом до списання, грн"),selField("r_chg_"+o,"Зміна балансу",[["dec","Зменшився"],["inc","Збільшився"],["same","Не змінився"]])),el("div",{c:"note",id:"opn_"+o}));c2.append(d)});
+ p.append(c2);
+ var c3=el("div",{c:"card"});c3.append(el("h3",{t:"Крок 5. Контроль виписки та звірка з тарифами"}),
+  el("p",{c:"sub",t:isSim()?"Відкрийте в банку «Історію операцій» і «Тарифи». Обчисліть комісію за формулою з тарифу й порівняйте з тим, що списав банк.":"Відкрийте виписку й тарифи свого банку (договір обслуговування) і порівняйте списані комісії з тарифами."}));
+ OPS.forEach(function(o,i){c3.append(el("div",{c:"grid4"},el("div",{style:"grid-column:span 2;align-self:center;font-weight:600",t:(i+1)+". "+OPN[o]}),numField("r_tar_"+o,"Комісія за тарифом, грн"),selField("r_match_"+o,"Збігається з випискою?",[["yes","Так"],["no","Ні"]])))});
+ c3.append(el("div",{c:"grid4",style:"margin-top:8px"},numField("r_fin","Кінцевий залишок, грн"),numField("r_spent","Усього списано за час роботи, грн"),numField("r_other","Списання, яких немає в таблиці, грн")),
+  el("label",{t:"Що це за списання і чи передбачене воно тарифами? Якщо таких немає — так і напишіть."}),area("r_expl",20,2,"Пояснення інших списань"));
+ if(isSim()){var dt=el("details",{});dt.append(el("summary",{t:"Показати історію операцій навчального банку"}),el("div",{id:"repStmt"}));c3.append(dt)}
+ p.append(c3,el("div",{c:"st",id:"repSt"}));navBtns(p,3)}
+function buildConcl(){var p=$("p4");
+ p.append(el("h2",{t:"Підсумок і висновок до роботи"}),el("p",{c:"sub",t:"Дайте відповіді своїми словами (щонайменше "+MINC+" знаків). Спирайтеся на те, що побачили під час роботи."}));
+ var c=el("div",{c:"card"});CON.forEach(function(q,i){c.append(el("label",{t:(i+1)+". "+q.q}),area(q.k,MINC,4,"Відповідь на запитання "+(i+1)))});p.append(c);navBtns(p,4)}
+
+function upd(){var s=stats(),tabs=$("tabs").children,S=sim();
+ var sub=[isSim()?"навчальний банк":"мій банк",s.quiz+" з "+s.quizT,isSim()?opsDone()+" з 3 операцій":"кроки 1–5",(s.k1+s.op)+" з 14",s.con+" з 3","оцінка і PDF"];
+ TABS.forEach(function(t,k){tabs[k].innerHTML=esc(t.t)+"<span>"+esc(sub[k])+"</span>";tabs[k].setAttribute("aria-selected",String(k===st.tab));$("p"+k).hidden=k!==st.tab});
+ /* розминка */
+ QZ.forEach(function(q,i){var a=st.quiz[i];[].forEach.call(document.querySelectorAll('.opt[data-q="'+i+'"]'),function(b){var o=+b.dataset.o;b.disabled=a!=null;b.className="opt"+(a!=null?(o===0?" right":o===a?" wrong":""):"")});$("qe"+i).textContent=a!=null?(a===0?"✓ Правильно. ":"✗ Неправильно. ")+q.e:""});
+ renderFlow();
+ if(isSim()&&$("phone"))renderPhone();
+ /* звіт */
+ K1.concat(KOP,KREC).forEach(function(k){var i=$("i_"+k);if(!i)return;var z=chk(k);i.className=z==="ok"?"ok":z==="bad"?"bad":"";var mk=i.parentNode.querySelector(".mk");if(mk){mk.className="mk "+z;mk.textContent=z==="ok"?"✓":z==="bad"?"✗":""}});
+ OPS.forEach(function(o){var n=$("opn_"+o);if(n)n.textContent=isSim()&&!S.ops[o]?"Цю операцію ще не виконано в навчальному банку.":""});
+ if($("repStmt"))$("repStmt").innerHTML=S.stmt.length?stmtTable():'<p class="note">Операцій ще не було.</p>';
+ var rs=$("repSt");if(rs){var a=s.k1+s.op,rr=s.rec;rs.className=a===14&&rr===s.recT?"st ok":"st info";rs.textContent="Правильно заповнено: кроки 1–4 — "+a+" з 14, крок 5 — "+rr+" з "+s.recT+"."}
+ [].forEach.call(document.querySelectorAll("[data-k]"),function(w){var n=len(w.dataset.k),m=+w.dataset.min,cn=w.querySelector(".cnt");w.classList.toggle("ok",n>=m);cn.className="cnt"+(n>=m?" ok":"");cn.textContent=n>=m?"✓ "+n+" зн.":"Написано "+n+" зн. з потрібних щонайменше "+m});
+ /* підсумок */
+ var parts=[["Розминка",s.quiz,s.quizT,2,s.pts[0]],["Крок 1. Стан рахунку",s.k1,2,1,s.pts[1]],["Кроки 2–4. Операції",s.op,12,3,s.pts[2]],["Крок 5. Звірка з випискою й тарифами",s.rec,s.recT,2,s.pts[3]],["Кібербезпека: підозріле SMS",s.phish,1,1,s.pts[4]],["Висновки",s.con,s.conT,3,s.pts[5]]];
+ var h='<h2>Підсумок</h2><div class="card"><p class="sub">Режим: <b>'+(isSim()?"навчальний банк, варіант "+st.variant:"власний банк")+"</b></p>";
+ parts.forEach(function(x){h+='<div class="row"><span>'+x[0]+" · "+x[1]+" з "+x[2]+"</span><b>"+fmtP(Math.round(x[4]*4)/4)+" / "+x[3]+'</b></div><div class="bar"><i style="width:'+Math.round(x[1]/x[2]*100)+'%"></i></div>'});
+ h+='<p class="sub" style="margin-top:10px">Заповнено: '+s.pct+" %"+(st.paste?" · спроб вставити текст: "+st.paste:"")+'</p></div><div class="card"><div class="sub">Попередня оцінка</div><div class="mark">'+fmtP(s.total)+' / 12</div><p class="sub">'+(isSim()?"":"У режимі «Мій банк» застосунок перевіряє лише арифметику, правильність сум оцінює вчитель. ")+"Зміст висновків оцінює вчитель. PDF можна завантажити будь-коли, але прізвище, імʼя та клас обовʼязкові.</p></div>";
+ var sm=$("sum");sm.innerHTML=h;var d=el("button",{c:"btn",type:"button",t:"Завантажити PDF"});d.onclick=dl;var r=el("button",{c:"btn alt",type:"button",t:"Почати заново"});
+ r.onclick=function(){if(confirm("Видалити всі введені дані?")){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
+ sm.append(el("div",{c:"nav"},r,d),RES);save()}
+
+/* ---------- PDF-звіт ---------- */
+const PW=595,PH=842,SC=2.5,ML=42,MT=44,MB=50,CWD=PW-2*ML,LH=1.3;
+const FAM='Calibri,"Segoe UI",Arial,"Liberation Sans","DejaVu Sans",sans-serif';
+const INK='#111',ANS='#0b3d91',GREY='#6b7585';
+class Doc{
+  constructor(){this.pages=[];this.add()}
+  add(){
+    const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;
+    const x=c.getContext('2d');x.setTransform(SC,0,0,SC,0,0);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.textBaseline='alphabetic';
+    this.cur={c,x,runs:[]};this.pages.push(this.cur);this.y=MT;
+  }
+  font(x,s,b,i){x.font=(i?'italic ':'')+(b?'bold ':'')+s+'px '+FAM}
+  layout(segs,width,size){
+    const x=this.cur.x,toks=[];
+    for(const sg of segs){
+      const s=sg.s||size;this.font(x,s,sg.b,sg.i);
+      for(const p of String(sg.t).split(/(\n|[ \t]+)/)){
+        if(p==='')continue;
+        if(p==='\n'){toks.push({nl:1,s});continue}
+        const sp=/^[ \t]+$/.test(p);
+        if(!sp&&x.measureText(p).width>width){
+          let buf='';
+          for(const ch of p){if(x.measureText(buf+ch).width>width&&buf){toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s,hard:1});buf=''}buf+=ch}
+          if(buf)toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s});
+        } else toks.push({t:p,sp,w:x.measureText(p).width,sg,s});
+      }
+    }
+    const lines=[];let cur={it:[],w:0,h:0};
+    const push=()=>{lines.push(cur);cur={it:[],w:0,h:0}};
+    for(const k of toks){
+      if(k.nl){cur.h=Math.max(cur.h,k.s*LH);push();continue}
+      if(k.sp&&!cur.it.length)continue;
+      if(!k.sp&&cur.w+k.w>width&&cur.it.length){
+        while(cur.it.length&&cur.it[cur.it.length-1].sp){cur.w-=cur.it.pop().w}
+        push();
+      }
+      cur.it.push(k);cur.w+=k.w;cur.h=Math.max(cur.h,k.s*LH);
+    }
+    if(cur.it.length||!lines.length)push();
+    for(const l of lines){while(l.it.length&&l.it[l.it.length-1].sp){l.w-=l.it.pop().w}if(!l.h)l.h=size*LH}
+    return lines;
+  }
+  drawLines(lines,x0,y,width,align,x){
+    x=x||this.cur.x;
+    for(const l of lines){
+      const sz=l.h/LH,base=y+sz*1.0;let xx=x0;
+      if(align==='c')xx=x0+(width-l.w)/2;else if(align==='r')xx=x0+width-l.w;
+      const startX=xx;let str='';
+      for(const k of l.it){
+        this.font(x,k.s,k.sg.b,k.sg.i);
+        x.fillStyle=k.sg.c||INK;x.fillText(k.t,xx,base);
+        xx+=k.w;str+=k.t;
+      }
+      if(str.trim())this.cur.runs.push({t:str,x:startX,base,size:sz,w:l.w});
+      y+=l.h;
+    }
+    return y;
+  }
+  para(segs,o){
+    o=o||{};const size=o.size||10.5,x0=o.x==null?ML:o.x,w=o.w||CWD;
+    const lines=this.layout(segs,w,size);
+    for(const l of lines){
+      if(this.y+l.h>PH-MB)this.add();
+      this.y=this.drawLines([l],x0,this.y,w,o.align);
+    }
+    this.y+=(o.after==null?4:o.after);
+  }
+  need(h){if(this.y+h>PH-MB)this.add()}
+  table(colW,rows){
+    const pad=4,laid=rows.map(r=>r.map((c,i)=>this.layout(c.segs,colW[i]-2*pad,c.size||10)));
+    const hs=laid.map(r=>Math.max(...r.map(ls=>ls.reduce((a,l)=>a+l.h,0)))+2*pad);
+    const total=hs.reduce((a,b)=>a+b,0);
+    if(this.y+total>PH-MB&&total<PH-MT-MB)this.add();
+    rows.forEach((r,ri)=>{
+      if(this.y+hs[ri]>PH-MB)this.add();
+      let x=ML;const x0=this.cur.x;
+      r.forEach((c,i)=>{
+        if(c.fill){x0.fillStyle=c.fill;x0.fillRect(x,this.y,colW[i],hs[ri])}
+        x0.strokeStyle='#555';x0.lineWidth=.6;x0.strokeRect(x,this.y,colW[i],hs[ri]);
+        const th=laid[ri][i].reduce((a,l)=>a+l.h,0);
+        const yy=c.mid?this.y+(hs[ri]-th)/2:this.y+pad;
+        this.drawLines(laid[ri][i],x+pad,yy,colW[i]-2*pad,c.al);
+        x+=colW[i];
+      });
+      this.y+=hs[ri];
+    });
+    this.y+=6;
+  }
+  // Малюнок висотою h: fn(ctx, x, y, w)
+  box(h,fn){this.need(h);fn(this.cur.x,ML,this.y,CWD);this.y+=h}
+}
+function buildPDF(d,title){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=u=>{chunks.push(u);len+=u.length};
+  const s=str=>enc.encode(str);
+  function obj(id,...parts){offs[id]=len;put(s(id+' 0 obj\n'));parts.forEach(p=>put(typeof p==='string'?s(p):p));put(s('\nendobj\n'))}
+  const map=new Map();let next=128;
+  const code=ch=>{const cp=ch.codePointAt(0);if(cp>=32&&cp<127)return cp;if(map.has(ch))return map.get(ch);if(next>255)return 63;map.set(ch,next);return next++};
+  const mc=document.createElement('canvas').getContext('2d');mc.font='1000px '+FAM;
+  const wOf={};const widthOf=c=>{if(wOf[c]!=null)return wOf[c];let ch=c<128?String.fromCharCode(c):null;if(ch==null)for(const[k,v]of map)if(v===c){ch=k;break}wOf[c]=ch?mc.measureText(ch).width:500;return wOf[c]};
+  const pages=d.pages.map(p=>{
+    const ops=[];
+    for(const r of p.runs){
+      const codes=[];for(const ch of r.t){if(ch==='\n')continue;codes.push(code(ch))}
+      if(!codes.length)continue;
+      let pw=0;codes.forEach(c=>pw+=widthOf(c)*r.size/1000);
+      const tz=pw>0?Math.max(30,Math.min(300,100*r.w/pw)):100;
+      ops.push(`BT /F1 ${r.size.toFixed(2)} Tf 3 Tr ${tz.toFixed(1)} Tz ${r.x.toFixed(2)} ${(PH-r.base).toFixed(2)} Td <${codes.map(c=>c.toString(16).padStart(2,'0')).join('')}> Tj ET`);
+    }
+    const url=p.c.toDataURL('image/jpeg',.9),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return{ops:ops.join('\n'),jpg:u8,w:p.c.width,h:p.c.height};
+  });
+  const n=pages.length;
+  put(s('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(6+3*i)+' 0 R').join(' ')+'] >>');
+  const ws=[];for(let c=32;c<=255;c++)ws.push(Math.round(widthOf(c)));
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 255 /Widths ['+ws.join(' ')+'] /ToUnicode 4 0 R >>');
+  const bf=[];for(let c=32;c<=126;c++)bf.push([c,c]);for(const[ch,c]of map)bf.push([c,ch.codePointAt(0)]);
+  const hex4=n=>n.toString(16).padStart(4,'0'),blocks=[];
+  for(let i=0;i<bf.length;i+=100){const part=bf.slice(i,i+100);blocks.push(part.length+' beginbfchar\n'+part.map(([c,u])=>'<'+c.toString(16).padStart(2,'0')+'> <'+(u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u))+'>').join('\n')+'\nendbfchar')}
+  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+blocks.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+  obj(4,'<< /Length '+cmap.length+' >>\nstream\n',cmap,'\nendstream');
+  const t16='FEFF'+Array.from(title).map(ch=>{const u=ch.codePointAt(0);return u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u)}).join('');
+  obj(5,'<< /Title <'+t16+'> /Producer (SimCraft Labs) >>');
+  pages.forEach((p,i)=>{
+    const pid=6+3*i,cid=7+3*i,iid=8+3*i;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${cid} 0 R >>`);
+    const content=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q\n`+p.ops;
+    obj(cid,'<< /Length '+content.length+' >>\nstream\n',content,'\nendstream');
+    obj(iid,`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream');
+  });
+  const total=6+3*n,xo=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  x+='trailer\n<< /Size '+total+' /Root 1 0 R /Info 5 0 R >>\nstartxref\n'+xo+'\n%%EOF';
+  put(s(x));
+  return new Blob(chunks,{type:'application/pdf'});
+}
+
+let lastUrl=null;
+function nameOk(n){return String(n).trim().split(/\s+/).filter(function(w){return w.replace(/[^\p{L}]/gu,"").length>=2}).length>=2}
+function dmy(v){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");return m?m[3]+"."+m[2]+"."+m[1]:(v||"")}
+function buildDoc(n,cl){
+ var d=new Doc(),s=stats(),S=sim(),P=par(),t=function(x,o){return Object.assign({t:String(x)},o||{})},
+  ans=function(v){v=v==null?"":String(v).trim();return v?[t(v,{c:ANS})]:[t("—",{c:"#999"})]},
+  mark=function(k){var z=chk(k);return z==="ok"?[t("  ✓",{c:"#1b8a3a",b:1})]:z==="bad"?[t("  ✗",{c:"#b3261e",b:1})]:[]},
+  sel=function(k,m){return m[st.v[k]]||""},
+  H=function(x){d.need(70);d.para([t(x,{b:1})],{size:13,after:5})},HD="#eef0f8";
+ d.para([t("Практична робота № 7",{b:1})],{size:16,align:"c",after:2});
+ d.para([t("Оплата з карткового рахунку, здійснення контролю за операціями та залишком коштів на рахунку",{b:1})],{size:11.5,align:"c",after:2});
+ d.para([t("Підприємництво та фінансова грамотність, 8 клас",{c:GREY})],{size:10,align:"c",after:12});
+ d.para([t("Учень / учениця: ",{b:1}),t(n,{c:ANS}),t("     Клас: ",{b:1}),t(cl,{c:ANS}),t("     Дата: ",{b:1}),t(dmy($("date").value),{c:ANS})],{after:4});
+ d.para([t("Режим: ",{b:1}),t(isSim()?"навчальний банк, варіант "+st.variant:"власний банк (перевірено лише арифметику)",{c:ANS}),t("   ·   Заповнено: ",{b:1}),t(s.pct+" %"),t("   ·   Попередня оцінка: ",{b:1}),t(fmtP(s.total)+" / 12")],{size:9.5,after:3});
+ d.para([t("Спроб вставити текст із буфера обміну: ",{b:1}),t(String(st.paste))],{size:9.5,after:6});
+ d.para([t("Оцінка вчителя: ____________          Підпис: ____________",{c:GREY})],{size:10.5,after:12});
+ H("Розминка: "+s.quiz+" з "+s.quizT);
+ QZ.forEach(function(q,i){var a=st.quiz[i];d.para([t((i+1)+". "+q.q+" ")].concat(a==null?[t("— без відповіді",{c:"#999"})]:[t(q.o[a],{c:ANS}),t(a===0?"  ✓":"  ✗",{c:a===0?"#1b8a3a":"#b3261e",b:1})]),{size:9.5,after:2})});
+ d.para([t((QZ.length+1)+". Порядок етапів платежу: ",{}),t(flowOk()?"правильний  ✓":"неправильний  ✗",{c:flowOk()?"#1b8a3a":"#b3261e",b:1})],{size:9.5,after:10});
+ H("Крок 1. Стан рахунку на початок");
+ d.para([t("Початковий залишок: ",{b:1})].concat(ans(st.v.r_bal),[t(" грн")],mark("r_bal"),[t("      Ліміт на інтернет-оплати: ",{b:1})],ans(st.v.r_lim),[t(" грн")],mark("r_lim")),{size:10.5,after:10});
+ H("Кроки 2–4. Розрахунково-звітна таблиця");
+ var CH={dec:"Зменшився",inc:"Збільшився",same:"Не змінився"};
+ d.table([20,78,125,66,70,78,74],[["№","Тип операції","Отримувач / реквізити","Сума платежу, грн","Комісія банку, грн","Разом до списання, грн","Зміна балансу"].map(function(x){return{segs:[t(x,{b:1})],size:9,fill:HD,al:"c"}})].concat(
+  OPS.map(function(o,i){return[{segs:[t(i+1)],al:"c",mid:1},{segs:[t(OPN[o])],size:9.5},{segs:ans(st.v["r_to_"+o]),size:9.5},
+   {segs:ans(st.v["r_amt_"+o]).concat(mark("r_amt_"+o)),al:"c",mid:1},{segs:ans(st.v["r_fee_"+o]).concat(mark("r_fee_"+o)),al:"c",mid:1},{segs:ans(st.v["r_tot_"+o]).concat(mark("r_tot_"+o)),al:"c",mid:1},{segs:ans(sel("r_chg_"+o,CH)).concat(mark("r_chg_"+o)),al:"c",mid:1,size:9.5}]})));
+ H("Крок 5. Контроль виписки та звірка з тарифами");
+ d.table([231,140,140],[["Операція","Комісія за тарифом, грн","Збігається з випискою?"].map(function(x){return{segs:[t(x,{b:1})],size:9.5,fill:HD,al:"c"}})].concat(
+  OPS.map(function(o){return[{segs:[t(OPN[o])]},{segs:ans(st.v["r_tar_"+o]).concat(mark("r_tar_"+o)),al:"c"},{segs:ans(sel("r_match_"+o,{yes:"Так",no:"Ні"})).concat(mark("r_match_"+o)),al:"c"}]})));
+ d.para([t("Кінцевий залишок: ",{b:1})].concat(ans(st.v.r_fin),[t(" грн")],mark("r_fin"),[t("    Усього списано: ",{b:1})],ans(st.v.r_spent),[t(" грн")],mark("r_spent"),[t("    Інші списання: ",{b:1})],ans(st.v.r_other),[t(" грн")],mark("r_other")),{size:10,after:3});
+ d.para([t("Пояснення: ",{b:1})].concat(ans(st.v.r_expl)),{size:10,after:10});
+ if(isSim()){d.need(Math.min(700,60+19*(S.stmt.length+2)));H("Історія операцій навчального банку");
+  d.table([70,281,80,80],[["Дата","Операція","Сума, грн","Залишок, грн"].map(function(x){return{segs:[t(x,{b:1})],size:9.5,fill:HD,al:"c"}})].concat(
+   S.stmt.map(function(r){return[{segs:[t(r.t)],size:9},{segs:[t(r.d)],size:9},{segs:[t("−"+fmt(-r.a))],al:"r",size:9},{segs:[t(fmt(r.b))],al:"r",size:9}]}),[[{segs:[t("")]},{segs:[t("Залишок на початок",{i:1})],size:9},{segs:[t("")]},{segs:[t(fmt(P.B0))],al:"r",size:9}]]));
+  d.para([t("Тарифи варіанта: ",{b:1}),t(tariffs().map(function(x){return x[0]+" — "+x[1]}).join("; "),{c:GREY})],{size:8.5,after:10})}
+ H("Кібербезпека: підозріле SMS");
+ var ph=isSim()?S.phish:st.v.phishReal,po=PH_OPT.filter(function(o){return o[0]===ph})[0];
+ d.para(po?[t(po[1],{c:ANS}),t(ph==="c"?"  ✓":"  ✗",{c:ph==="c"?"#1b8a3a":"#b3261e",b:1})]:[t("— без відповіді",{c:"#999"})],{size:10,after:10});
+ H("Висновки");
+ CON.forEach(function(q,i){d.need(40);d.para([t((i+1)+". "+q.q,{b:1})],{size:10.5,after:3});d.para(ans(st.v[q.k]),{size:10.5,after:8})});
+ return d}
+function dl(){var n=$("name").value.trim(),c=$("cls").value.trim(),m=$("msg"),r=RES;
+ r.innerHTML="";r.className="st";
+ if(!nameOk(n)||!c){m.textContent=!nameOk(n)?"Спочатку впишіть прізвище та імʼя (наприклад, Петренко Оксана) — без них PDF не завантажиться.":"Спочатку впишіть клас — без нього PDF не завантажиться.";scrollTo(0,0);$(nameOk(n)?"cls":"name").focus();return}m.textContent="";
+ try{
+  var d=buildDoc(n,c),blob=buildPDF(d,"Практична робота № 7 — "+n),fname=("ПР7_Оплата_карткою_"+n+"_"+c).replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g,"_")+".pdf";
+  if(lastUrl)URL.revokeObjectURL(lastUrl);var url=URL.createObjectURL(blob);lastUrl=url;
+  var a=el("a",{href:url,download:fname});a.style.display="none";document.body.append(a);a.click();setTimeout(function(){a.remove()},1500);
+  r.className="st ok";r.innerHTML="✓ PDF сформовано: <b></b> ("+Math.round(blob.size/1024)+" КБ, сторінок: "+d.pages.length+"). Якщо файл не з’явився у «Завантаженнях»: <a id=\"lnkDl\" href=\""+url+"\">натисніть тут</a> або <a href=\""+url+"\" target=\"_blank\" rel=\"noopener\">відкрийте PDF у новій вкладці</a> і збережіть його звідти.";
+  r.querySelector("b").textContent=fname;r.querySelector("#lnkDl").setAttribute("download",fname);
+  window.__lastPdf={blob:blob,fname:fname,pages:d.pages.length};
+ }catch(e){r.className="st bad";r.textContent="Не вдалося сформувати PDF: "+(e&&e.message?e.message:e);console.error(e)}}
+var RES=el("div",{c:"st",id:"pdfRes"});
+if(!st.mode)st.mode="sim";
+build();
+var di=st.id||{};$("name").value=di.n||"";$("cls").value=di.c||"";$("date").value=di.d||new Date().toISOString().slice(0,10);$("var").value=st.variant;
+["name","cls","date"].forEach(function(i){$(i).addEventListener("input",save)});
+$("var").addEventListener("change",function(){var v=parseInt($("var").value,10);
+ if(!(v>=1&&v<=99)){$("var").value=st.variant;alert("Варіант — число від 1 до 99.");return}
+ if(v===st.variant)return;
+ if((opsDone()||Object.keys(st.quiz).length)&&!confirm("Змінити варіант? Навчальний банк і розминка почнуться спочатку, записи у звіті залишаться.")){$("var").value=st.variant;return}
+ st.variant=v;st.quiz={};initRandom();st.sim=newSim();build();upd()});
+upd();
+</script>
+</body>
+</html>
