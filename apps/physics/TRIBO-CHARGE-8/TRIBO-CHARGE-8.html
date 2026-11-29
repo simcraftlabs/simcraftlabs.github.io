@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<!--
+  Електризація тертям. Трибоелектричний ряд
+  ==========================================
+  Віртуальна лабораторія до заняття 1 дистанційного курсу з фізики (8 клас)
+  «Електричний заряд. Електричне поле. Електричний струм».
+
+  Що показує:
+    • учень обирає, ЩО натираємо (тверде тіло) і ЧИМ натираємо (м'який матеріал);
+    • під час тертя електрони переходять від речовини, ближчої до «+» у трибоелектричному
+      ряду, до речовини, ближчої до «−»;
+    • сума зарядів двох тіл весь час дорівнює нулю (закон збереження заряду).
+
+  Модель спрощена: кількість перенесених «кружечків» залежить лише від відстані між
+  речовинами в ряду (за підручником Бар'яхтара, рис. 27.2). Один кружечок = 1 нКл.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень.
+  Усі малюнки речовин — векторні (SVG), хутро, волосся, гребінець і складки пакета
+  генеруються скриптом.
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/TRIBO-CHARGE-8/TRIBO-CHARGE-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/TRIBO-CHARGE-8/TRIBO-CHARGE-8.html?lang=uk&theme=light"
+            width="100%" height="900" style="border:0" loading="lazy" title="Електризація тертям"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Електризація тертям. Трибоелектричний ряд</title>
+<style>
+  /* ===== Кольори тем =====
+     Світла тема — типова. Темна змінює фон сторінки, панелі й текст,
+     а картки речовин і сцена лишаються світлими «плашками»: так малюнки
+     (скло, папір, ебоніт) виглядають однаково в обох темах. */
+  :root{
+    --bg:#f6f1e7; --ink:#2b2a33; --muted:#6f6a76; --card:#fffdf8; --line:#e6dfd0;
+    --pos:#e2522f; --neg:#2b74d8; --accent:#7a5af8; --ok:#2e9d62;
+    --msg-bg:#fff7e6; --msg-line:#f0dfb8; --ghost:#efe9dd; --foot:#9a948a;
+    --plate:#f8f4ec; --plate-ink:#2b2a33; --dlg:#fff; --x-bg:#f1ece3; --insim-bg:#efeaff;
+    --stage1:#fdfaf3; --stage2:#f1e8d8; --spot:.9; --floor:#e2d6c1;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#18171c; --ink:#ecebf0; --muted:#a49fae; --card:#24222a; --line:#37343e;
+    --pos:#ff6b47; --neg:#5b9bff; --accent:#9478ff; --ok:#4cc38a;
+    --msg-bg:#30281a; --msg-line:#5a4826; --ghost:#35323c; --foot:#85808f;
+    --plate:#f1ece3; --plate-ink:#2b2a33; --dlg:#24222a; --x-bg:#35323c; --insim-bg:#3a3160;
+    --stage1:#ece5d7; --stage2:#dad0be; --spot:.35; --floor:#c9bca5;
+    color-scheme:dark;
+  }
+
+  /* ===== Загальне ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);transition:background .25s,color .25s;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:14px 14px 10px}
+
+  /* Заголовок і перемикачі мови й теми */
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:20px;margin:0 0 2px;font-weight:650;letter-spacing:.1px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ===== Трибоелектричний ряд (картки речовин) ===== */
+  .series{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+  .series-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;
+    font-size:13px;color:var(--muted);margin:0 4px 8px}
+  .series-head b{color:var(--ink);font-weight:600}
+  .cards{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
+  .card{appearance:none;position:relative;border:2px solid transparent;background:var(--plate);color:var(--plate-ink);
+    border-radius:12px;padding:4px 2px 5px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;
+    transition:transform .14s, border-color .14s, background .14s, box-shadow .14s}
+  .card:hover{transform:translateY(-2px);background:#fff;box-shadow:0 4px 12px rgba(80,60,30,.10)}
+  .card:focus-visible{outline:3px solid #b9a6ff;outline-offset:1px}
+  .card svg{width:100%;height:auto;aspect-ratio:3/2;display:block}
+  .card span{font-size:12px;line-height:1.15;text-align:center;min-height:2.3em;display:flex;align-items:center}
+  .card.sel{border-color:var(--accent);background:#fff}
+  .badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;
+    font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px;font-style:normal;
+    box-shadow:0 2px 6px rgba(60,30,140,.3)}
+  .card.sel .badge{display:flex}
+  /* Мітки груп: «що натираємо» (тверді тіла) і «чим натираємо» (м'які матеріали) */
+  .tag{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:8px;font-style:normal;font-weight:600}
+  .tag.obj{background:#e4ecf7;color:#2f5684}
+  .tag.rub{background:#f6e6d8;color:#8a4b1c}
+  .card .tag{margin-top:1px}
+  /* Шкала під картками: від «+» до «−» */
+  .bar{position:relative;height:8px;border-radius:4px;margin:10px 18px 2px;
+    background:linear-gradient(90deg,var(--pos),#d9d2c5 50%,var(--neg))}
+  .bar::before,.bar::after{position:absolute;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;
+    color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .bar::before{content:"+";left:-18px;background:var(--pos)}
+  .bar::after{content:"−";right:-18px;background:var(--neg)}
+
+  /* ===== Сцена досліду ===== */
+  .stage{margin-top:10px;background:var(--stage2);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+  .stage svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  .mover{cursor:grab}               /* тіло, яке можна тягнути */
+  .mover.drag{cursor:grabbing}
+
+  /* ===== Показники зарядів ===== */
+  .panel{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-top:10px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
+  .tile .t{font-size:12.5px;color:var(--muted)}
+  .tile .q{font-size:22px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
+  .tile .n{font-size:12.5px;color:var(--muted);margin-top:2px;min-height:1.3em}
+  .q.pos{color:var(--pos)} .q.neg{color:var(--neg)}
+  .eq{font-size:17px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+  .eq .zero{color:var(--ok)}
+
+  /* ===== Пояснення і кнопки ===== */
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .msg{flex:1 1 320px;min-height:44px;background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;
+    padding:8px 12px;font-size:14px;line-height:1.35}
+  .msg .p{color:var(--pos)} .msg .m{color:var(--neg)} .msg .note{color:var(--muted)}
+  .btn{appearance:none;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:650;font-size:15px;cursor:pointer;
+    transition:transform .1s, filter .1s}
+  .btn:active{transform:translateY(1px)}
+  .btn.main{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(90,60,220,.28)}
+  .btn.ghost{background:var(--ghost);color:var(--ink)}
+  .btn:disabled{filter:grayscale(.6) opacity(.6);cursor:default}
+  .legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-flex;width:18px;height:18px;border-radius:50%;color:#fff;font-style:normal;font-weight:800;
+    align-items:center;justify-content:center;font-size:13px;margin-right:5px;vertical-align:-3px}
+  .legend .lp{background:var(--pos)} .legend .ln{background:var(--neg)}
+  .foot{font-size:11.5px;color:var(--foot);margin-top:8px}
+
+  /* ===== Довідка «Повний ряд з підручника» ===== */
+  .link{appearance:none;border:0;background:none;padding:0 0 0 6px;font:inherit;font-size:13px;color:var(--accent);
+    text-decoration:underline;cursor:pointer}
+  dialog.ref{border:1px solid var(--line);border-radius:14px;padding:18px 22px 16px;max-width:440px;width:calc(100% - 24px);
+    max-height:calc(100vh - 24px);color:var(--ink);background:var(--dlg);box-shadow:0 20px 60px rgba(20,15,5,.3)}
+  dialog.ref::backdrop{background:rgba(30,24,15,.4)}
+  .ref h2{font-size:16px;margin:0 0 2px;font-weight:650}
+  .ref .src{font-size:12px;color:var(--muted);margin:0 0 12px;padding-right:30px}
+  .ref .x{position:absolute;top:10px;right:12px;appearance:none;border:0;background:var(--x-bg);border-radius:50%;
+    width:30px;height:30px;font-size:18px;cursor:pointer;color:var(--ink)}
+  .rs{display:grid;grid-template-columns:20px 1fr;column-gap:10px}
+  .rs .scale{display:flex;flex-direction:column;align-items:center}
+  .rs .scale b{font-size:18px;line-height:1;font-weight:800}
+  .rs .scale b.p{color:var(--pos)} .rs .scale b.m{color:var(--neg)}
+  .rs .scale i{flex:1;width:6px;border-radius:3px;margin:4px 0;background:linear-gradient(180deg,var(--pos),#d9d2c5 50%,var(--neg))}
+  .rs ol{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.45}
+  .rs li.on{font-weight:700}
+  .insim{font-weight:500;font-size:10.5px;font-style:normal;color:var(--accent);background:var(--insim-bg);border-radius:6px;
+    padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+  .rs .grp{position:relative}       /* група пластиків під фігурною дужкою */
+  .rs .brace{position:absolute;left:150px;top:2px;bottom:2px;border:1.5px solid var(--muted);border-left:0;
+    border-radius:0 8px 8px 0;width:10px}
+  .rs .brace span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:13px;white-space:nowrap;color:var(--muted)}
+  .rs .brace .insim{display:block;margin:2px 0 0}   /* позначка під словом «Пластик», щоб не виходила за край */
+  .ref .note{font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.4}
+
+  /* Поява кружечка заряду */
+  @keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+  .pop{animation:pop .32s ease-out;transform-box:fill-box;transform-origin:center}
+
+  /* ===== Вузькі екрани (телефон) ===== */
+  @media (max-width:700px){
+    .cards{grid-template-columns:repeat(5,1fr)}
+    .panel{grid-template-columns:1fr 1fr}
+    .panel .sys{grid-column:1 / -1}
+    h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Заголовок, завдання для учня, перемикачі мови й теми -->
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Електризація тертям</h1>
+      <p class="sub" data-i18n-html="sub"></p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <!-- Трибоелектричний ряд: картки речовин (заповнює скрипт) -->
+  <section class="series" data-i18n-aria="seriesTitle">
+    <div class="series-head">
+      <span><b data-i18n="seriesTitle"></b> <span data-i18n="seriesNote"></span>
+        <button class="link" id="openSeries" type="button" data-i18n="openSeries"></button></span>
+      <span><span class="tag obj" data-i18n="tagObj"></span> <span class="tag rub" data-i18n="tagRub"></span></span>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="bar" aria-hidden="true"></div>
+  </section>
+
+  <!-- Сцена: ліворуч — що натираємо (B), праворуч — чим натираємо (A) -->
+  <section class="stage">
+    <svg id="stage" viewBox="0 0 900 340" data-i18n-aria="stageAria">
+      <defs>
+        <linearGradient id="bgStage" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--stage1)"/><stop offset="1" style="stop-color:var(--stage2)"/>
+        </linearGradient>
+        <radialGradient id="spot" cx=".5" cy=".35" r=".7">
+          <stop offset="0" style="stop-color:#fff;stop-opacity:var(--spot)"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="900" height="340" fill="url(#bgStage)"/>
+      <ellipse cx="450" cy="120" rx="520" ry="200" fill="url(#spot)"/>
+      <path d="M0 292 H900" style="stroke:var(--floor)" stroke-width="2"/>
+
+      <!-- Рамки місць і підписи -->
+      <g id="slotA">
+        <rect x="510" y="34" width="360" height="266" rx="22" fill="none" stroke="#d1c6b1" stroke-width="2" stroke-dasharray="7 7"/>
+        <g transform="translate(526,20)">
+          <rect width="300" height="28" rx="14" fill="#f6e6d8"/>
+          <text class="lbl" x="14" y="19" font-size="14" font-weight="650" fill="#2b2a33"></text>
+        </g>
+      </g>
+      <g id="slotB">
+        <rect x="30" y="34" width="360" height="266" rx="22" fill="none" stroke="#d1c6b1" stroke-width="2" stroke-dasharray="7 7"/>
+        <g transform="translate(46,20)">
+          <rect width="300" height="28" rx="14" fill="#e4ecf7"/>
+          <text class="lbl" x="14" y="19" font-size="14" font-weight="650" fill="#2b2a33"></text>
+        </g>
+      </g>
+
+      <!-- Тіла: малюнок речовини + шар кружечків заряду. Порядок у DOM задає, хто зверху. -->
+      <g id="objB"><use id="useB" href="#m-glass" width="300" height="200" filter="url(#shadow)"/><g id="chB"></g></g>
+      <g id="objA"><use id="useA" href="#m-silk" width="300" height="200" filter="url(#shadow)"/><g id="chA"></g></g>
+      <g id="fly"></g><!-- електрони в польоті -->
+      <text id="dragHint" x="450" y="325" text-anchor="middle" font-size="13" fill="#7d766a" data-i18n="dragHint"></text>
+    </svg>
+  </section>
+
+  <!-- Показники: q₁ — що натираємо, q₂ — чим натираємо, і сума -->
+  <section class="panel" aria-live="polite">
+    <div class="tile"><div class="t" id="tB"></div><div class="q" id="qB"></div><div class="n" id="nB"></div></div>
+    <div class="tile"><div class="t" id="tA"></div><div class="q" id="qA"></div><div class="n" id="nA"></div></div>
+    <div class="tile sys"><div class="t" data-i18n="sysTitle"></div><div class="eq" id="eq"></div><div class="n" data-i18n="sysNote"></div></div>
+  </section>
+
+  <div class="row">
+    <div class="msg" id="msg"></div>
+    <button class="btn main" id="rub" data-i18n="btnRub"></button>
+    <button class="btn ghost" id="reset" data-i18n="btnReset"></button>
+  </div>
+  <div class="legend">
+    <span><i class="ln">−</i><span data-i18n="legendNeg"></span></span>
+    <span><i class="lp">+</i><span data-i18n="legendPos"></span></span>
+    <span data-i18n="legendScale"></span>
+  </div>
+
+  <!-- Довідка: повний трибоелектричний ряд, як у підручнику -->
+  <dialog class="ref" id="seriesDlg" aria-labelledby="seriesDlgTitle">
+    <button class="x" type="button" id="closeSeries" data-i18n-aria="close">×</button>
+    <h2 id="seriesDlgTitle" data-i18n="seriesTitle"></h2>
+    <p class="src" data-i18n="dlgSrc"></p>
+    <div class="rs"><div class="scale"><b class="p">+</b><i></i><b class="m">−</b></div><ol id="fullSeries"></ol></div>
+    <p class="note" data-i18n="dlgNote"></p>
+  </dialog>
+
+  <div class="foot" data-i18n="foot"></div>
+</div>
+
+<!-- ================= Малюнки речовин =================
+     Кожна речовина — <symbol> 300×200. Його використовують і картки ряду, і сцена (<use>).
+     Градієнти тут, а не всередині символів, щоб їх можна було перевикористати. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Спільні ефекти: тінь тіла, світіння електрона, кульки «+» і «−» -->
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="9" stdDeviation="7" flood-color="#5a4630" flood-opacity=".22"/>
+    </filter>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="gPos" cx=".35" cy=".3" r=".75">
+      <stop offset="0" stop-color="#ffb08f"/><stop offset=".55" stop-color="#e2522f"/><stop offset="1" stop-color="#a8351a"/>
+    </radialGradient>
+    <radialGradient id="gNeg" cx=".35" cy=".3" r=".75">
+      <stop offset="0" stop-color="#a9d0ff"/><stop offset=".55" stop-color="#2b74d8"/><stop offset="1" stop-color="#174a96"/>
+    </radialGradient>
+
+    <!-- Скло: прозора паличка з відблисками -->
+    <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6eefb" stop-opacity=".95"/>
+      <stop offset=".16" stop-color="#ffffff" stop-opacity=".98"/>
+      <stop offset=".34" stop-color="#bfe2f3" stop-opacity=".55"/>
+      <stop offset=".68" stop-color="#93c8e0" stop-opacity=".45"/>
+      <stop offset=".88" stop-color="#5f9dbf" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#3f7594" stop-opacity=".9"/>
+    </linearGradient>
+    <symbol id="m-glass" viewBox="0 0 300 200">
+      <rect x="22" y="78" width="256" height="44" rx="22" fill="url(#gGlass)" stroke="#6aa6c4" stroke-opacity=".55" stroke-width="1.2"/>
+      <rect x="42" y="85" width="210" height="5" rx="2.5" fill="#fff" opacity=".9"/>
+      <rect x="60" y="111" width="170" height="3" rx="1.5" fill="#2f6584" opacity=".22"/>
+      <ellipse cx="260" cy="100" rx="8" ry="18" fill="#fff" opacity=".35"/>
+      <ellipse cx="40" cy="100" rx="7" ry="17" fill="#3f7594" opacity=".18"/>
+      <path d="M120 95 q30 -3 60 0" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>
+    </symbol>
+
+    <!-- Ебоніт: чорна глянцева паличка -->
+    <linearGradient id="gEbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b4b57"/><stop offset=".18" stop-color="#a3a3b2"/><stop offset=".32" stop-color="#2c2c35"/>
+      <stop offset=".75" stop-color="#121218"/><stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <symbol id="m-ebonite" viewBox="0 0 300 200">
+      <rect x="22" y="78" width="256" height="44" rx="22" fill="url(#gEbon)"/>
+      <rect x="46" y="85" width="204" height="4" rx="2" fill="#fff" opacity=".55"/>
+      <rect x="70" y="115" width="150" height="2" rx="1" fill="#6b6b80" opacity=".5"/>
+      <ellipse cx="263" cy="98" rx="5" ry="10" fill="#fff" opacity=".12"/>
+    </symbol>
+
+    <!-- Дерево: паличка з волокнами і сучком -->
+    <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d79d62"/><stop offset=".22" stop-color="#f3c991"/><stop offset=".55" stop-color="#c0803f"/><stop offset="1" stop-color="#7c4a20"/>
+    </linearGradient>
+    <symbol id="m-wood" viewBox="0 0 300 200">
+      <rect x="22" y="78" width="256" height="44" rx="12" fill="url(#gWood)"/>
+      <g fill="none" stroke="#8a5428" stroke-linecap="round" opacity=".45">
+        <path d="M30 92 C80 89 110 95 160 92 S240 88 272 91" stroke-width="1.2"/>
+        <path d="M30 100 C70 98 100 104 135 101 C150 96 170 96 185 101 S250 104 272 100" stroke-width="1.4"/>
+        <path d="M30 108 C90 110 120 105 170 108 S240 112 272 109" stroke-width="1.1"/>
+        <path d="M30 113 C90 115 160 111 272 114" stroke-width="1"/>
+        <ellipse cx="160" cy="99" rx="11" ry="4" stroke-width="1.4"/>
+        <ellipse cx="160" cy="99" rx="5" ry="1.8" stroke-width="1.1"/>
+      </g>
+      <rect x="30" y="83" width="236" height="3" rx="1.5" fill="#fff" opacity=".35"/>
+      <rect x="22" y="78" width="14" height="44" rx="7" fill="#a8692f" opacity=".5"/>
+    </symbol>
+
+    <!-- Мідь: стрижень на ізолюючій ручці (інакше заряд стік би через руку) -->
+    <linearGradient id="gCu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a4222"/><stop offset=".2" stop-color="#ffc49c"/><stop offset=".4" stop-color="#d0743f"/>
+      <stop offset=".72" stop-color="#934622"/><stop offset="1" stop-color="#5a2810"/>
+    </linearGradient>
+    <linearGradient id="gHandle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#55606d"/><stop offset=".25" stop-color="#8d98a6"/><stop offset=".5" stop-color="#3c444e"/><stop offset="1" stop-color="#1e2329"/>
+    </linearGradient>
+    <symbol id="m-copper" viewBox="0 0 300 200">
+      <rect x="104" y="84" width="176" height="32" rx="16" fill="url(#gCu)"/>
+      <rect x="118" y="89" width="148" height="3.5" rx="1.75" fill="#fff" opacity=".7"/>
+      <rect x="18" y="80" width="98" height="40" rx="14" fill="url(#gHandle)"/>
+      <g fill="#000" opacity=".25"><rect x="36" y="80" width="5" height="40"/><rect x="52" y="80" width="5" height="40"/><rect x="68" y="80" width="5" height="40"/></g>
+      <rect x="24" y="85" width="86" height="4" rx="2" fill="#fff" opacity=".25"/>
+    </symbol>
+
+    <!-- Бурштин: напівпрозорий камінь із гранями й бульбашками -->
+    <radialGradient id="gAmber" cx=".42" cy=".4" r=".7">
+      <stop offset="0" stop-color="#ffe9a3"/><stop offset=".35" stop-color="#ffbf3c"/><stop offset=".7" stop-color="#df7a0e"/><stop offset="1" stop-color="#8f3d06"/>
+    </radialGradient>
+    <symbol id="m-amber" viewBox="0 0 300 200">
+      <path d="M72 112 C60 74 98 46 150 47 C204 48 242 70 236 108 C231 142 196 160 150 158 C106 157 82 146 72 112 Z" fill="url(#gAmber)"/>
+      <path d="M150 47 L165 92 L236 108 M165 92 L150 158 M165 92 L72 112 M98 62 L165 92" stroke="#fff3c4" stroke-width="1.2" fill="none" opacity=".35"/>
+      <path d="M96 78 C108 60 136 54 158 58 C138 64 116 72 104 88 Z" fill="#fff" opacity=".55"/>
+      <g fill="#fff6d6" opacity=".55"><circle cx="186" cy="118" r="3.2"/><circle cx="194" cy="110" r="1.8"/><circle cx="128" cy="128" r="2.4"/><circle cx="176" cy="132" r="1.4"/></g>
+      <path d="M190 132 C200 128 214 116 218 104" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".25"/>
+    </symbol>
+
+    <!-- Шовк: тканина зі складками; смуги градієнта імітують блиск -->
+    <linearGradient id="gSilk" x1="0" y1="0" x2="1" y2=".25">
+      <stop offset="0" stop-color="#7a0f33"/><stop offset=".13" stop-color="#c2185b"/><stop offset=".22" stop-color="#f59ac0"/>
+      <stop offset=".33" stop-color="#b0145a"/><stop offset=".47" stop-color="#6e0e2c"/><stop offset=".6" stop-color="#d81b60"/>
+      <stop offset=".7" stop-color="#ffc2da"/><stop offset=".82" stop-color="#b3155a"/><stop offset="1" stop-color="#7c0f37"/>
+    </linearGradient>
+    <linearGradient id="gSilk2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5e0b27"/><stop offset=".4" stop-color="#a0124d"/><stop offset=".55" stop-color="#e86b9d"/><stop offset=".7" stop-color="#9a1149"/><stop offset="1" stop-color="#5a0a25"/>
+    </linearGradient>
+    <symbol id="m-silk" viewBox="0 0 300 200">
+      <path d="M40 132 C80 150 130 128 170 150 S250 160 272 140 L268 166 C230 186 180 168 140 176 S60 178 38 160 Z" fill="url(#gSilk2)"/>
+      <path d="M28 68 C78 38 132 92 188 58 S262 44 282 78 L272 148 C226 170 176 128 124 158 S44 162 24 140 Z" fill="url(#gSilk)"/>
+      <g fill="none" stroke="#fff" stroke-linecap="round">
+        <path d="M70 64 C92 92 96 120 84 150" stroke-width="3" opacity=".22"/>
+        <path d="M150 74 C168 100 170 126 158 156" stroke-width="4" opacity=".2"/>
+        <path d="M220 58 C238 86 236 118 226 150" stroke-width="3" opacity=".22"/>
+      </g>
+      <g fill="none" stroke="#4a0619" stroke-linecap="round" opacity=".25">
+        <path d="M110 70 C124 98 124 128 112 156" stroke-width="3"/>
+        <path d="M192 64 C206 92 206 122 196 150" stroke-width="3"/>
+      </g>
+    </symbol>
+
+    <!-- Папір: аркуш у лінійку із загнутим кутом -->
+    <linearGradient id="gPaper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efeadc"/>
+    </linearGradient>
+    <linearGradient id="gCurl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6dfcc"/><stop offset=".6" stop-color="#fffdf6"/><stop offset="1" stop-color="#d8cfb8"/>
+    </linearGradient>
+    <symbol id="m-paper" viewBox="0 0 300 200">
+      <g transform="rotate(-6 150 100)">
+        <path d="M62 42 H248 V144 L220 172 H62 Z" fill="#6b5a3a" opacity=".12"/>
+        <path d="M58 36 H244 V138 L216 166 H58 Z" fill="url(#gPaper)" stroke="#c9bea5" stroke-width="1.4"/>
+        <g stroke="#7aa7d6" stroke-width="1" opacity=".45">
+          <path d="M58 56 H244"/><path d="M58 72 H244"/><path d="M58 88 H244"/><path d="M58 104 H244"/><path d="M58 120 H244"/><path d="M58 136 H240"/><path d="M58 152 H228"/>
+        </g>
+        <path d="M80 36 V166" stroke="#e57373" stroke-width="1.2" opacity=".6"/>
+        <path d="M244 138 L216 166 C222 152 226 146 244 138 Z" fill="url(#gCurl)" stroke="#d6ccb4" stroke-width="1"/>
+      </g>
+    </symbol>
+
+    <!-- Поліетилен: прозорий пакет; складки додає скрипт (buildBag) -->
+    <linearGradient id="gBag" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e6f2fa" stop-opacity=".75"/><stop offset=".3" stop-color="#ffffff" stop-opacity=".85"/>
+      <stop offset=".55" stop-color="#d3e6f2" stop-opacity=".6"/><stop offset="1" stop-color="#b7d2e4" stop-opacity=".8"/>
+    </linearGradient>
+    <symbol id="m-pe" viewBox="0 0 300 200">
+      <g fill="none" stroke="#c5dbea" stroke-width="9" stroke-linecap="round" opacity=".9">
+        <path d="M104 50 C102 14 136 14 134 50"/><path d="M166 50 C164 14 198 14 196 50"/>
+      </g>
+      <g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8">
+        <path d="M106 46 C105 20 132 20 132 46"/><path d="M168 46 C167 20 194 20 194 46"/>
+      </g>
+      <path d="M92 46 H208 C212 92 214 140 218 186 C180 194 120 194 82 186 C86 140 88 92 92 46 Z" fill="url(#gBag)" stroke="#9db8ca" stroke-width="1.2"/>
+      <g id="pe-crinkle"></g>
+      <path d="M118 60 C114 100 116 150 112 182" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".55"/>
+    </symbol>
+
+    <!-- Пластмасовий гребінець: зубці малює скрипт (buildComb) -->
+    <linearGradient id="gComb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4fc4ba"/><stop offset=".22" stop-color="#c4f3ee"/><stop offset=".42" stop-color="#22a397"/><stop offset="1" stop-color="#0d625b"/>
+    </linearGradient>
+    <linearGradient id="gTooth" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#127a71"/><stop offset=".35" stop-color="#7fdcd2"/><stop offset="1" stop-color="#0f6a62"/>
+    </linearGradient>
+    <symbol id="m-comb" viewBox="0 0 300 200"><g id="comb-art"></g></symbol>
+
+    <!-- Хутро кролика і волосся: тисячі волосинок генерує скрипт (buildFur, buildHair) -->
+    <radialGradient id="gFurBase" cx=".45" cy=".35" r=".75">
+      <stop offset="0" stop-color="#f4eee5"/><stop offset=".6" stop-color="#d9ccba"/><stop offset="1" stop-color="#a8957d"/>
+    </radialGradient>
+    <radialGradient id="gFurShade" cx=".4" cy=".25" r=".85">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#4d3d2a" stop-opacity=".28"/>
+    </radialGradient>
+    <symbol id="m-fur" viewBox="0 0 300 200"><g id="fur-art"></g></symbol>
+
+    <linearGradient id="gHair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8e5a2c"/><stop offset=".5" stop-color="#5b3317"/><stop offset="1" stop-color="#3b200d"/>
+    </linearGradient>
+    <linearGradient id="gBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a6b"/><stop offset=".45" stop-color="#d63a2f"/><stop offset="1" stop-color="#8e1d16"/>
+    </linearGradient>
+    <symbol id="m-hair" viewBox="0 0 300 200"><g id="hair-art"></g></symbol>
+  </defs>
+</svg>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. ТЕКСТИ ІНТЕРФЕЙСУ (українська / англійська)
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle: 'Електризація тертям. Трибоелектричний ряд',
+      title: 'Електризація тертям',
+      sub: 'Оберіть, <b>що</b> натираємо і <b>чим</b> натираємо, а потім потріть. Спробуйте з\'ясувати: чи завжди скло заряджається позитивно?',
+      seriesTitle: 'Трибоелектричний ряд',
+      seriesNote: '(вибрані речовини)',
+      openSeries: 'Повний ряд з підручника',
+      tagObj: 'що натираємо', tagRub: 'чим натираємо',
+      cardObj: 'що', cardRub: 'чим',
+      slotObj: 'Що натираємо', slotRub: 'Чим натираємо',
+      stageAria: 'Сцена досліду',
+      dragHint: 'Потріть одне тіло об інше: перетягніть його мишею або пальцем, або натисніть «Потерти»',
+      sysTitle: 'Система двох тіл (вважаємо замкненою)',
+      sysNote: 'Заряд не виникає і не зникає, а лише переходить від тіла до тіла.',
+      neutral: 'електрони й протони в рівновазі',
+      missing: 'бракує {n} електронів',
+      extra: 'зайвих {n} електронів',
+      unit: 'нКл',
+      msgStart: 'Обидва тіла нейтральні: у кожному стільки ж електронів, скільки протонів.',
+      explain: '<b>{d}</b> у ряді ближче до «+», тому віддає електрони і заряджається <b class="p">позитивно</b>. ' +
+               '<b>{a}</b> ближче до «−»: отримує електрони і заряджається <b class="m">негативно</b>.',
+      saturated: 'Далі тертя для цієї пари майже не додає заряду. Спробуйте пару, де речовини розташовані в ряду далі одна від одної.',
+      btnRub: 'Потерти', btnReset: 'Почати знову',
+      legendNeg: 'зайві електрони', legendPos: 'місця, де бракує електронів',
+      legendScale: 'Один кружечок = 1 нКл ≈ 6,25·10⁹ електронів',
+      close: 'Закрити',
+      dlgSrc: 'За підручником: Фізика. 8 клас / Бар\'яхтар В. Г. та ін. Ранок, 2025, рис. 27.2',
+      dlgNote: 'Під час тертя речовина, яка в ряду ближча до «+», заряджається позитивно, а ближча до «−» — негативно. Чим далі одна від одної речовини в ряду, тим більший заряд вони отримують. У різних довідниках порядок дещо відрізняється: результат залежить від чистоти поверхні та вологості повітря.',
+      inSim: 'у симуляції', plastic: 'Пластик', combInSim: 'гребінець у симуляції',
+      foot: 'Трибоелектричний ряд за підручником: Фізика. 8 клас / Бар\'яхтар В. Г. та ін. Ранок, 2025, рис. 27.2. У ряді можна порівнювати будь-які дві речовини; тут, як і в справжньому досліді, тверде тіло натирають м\'яким матеріалом. Модель спрощена: справжній заряд залежить і від стану поверхні, і від вологості повітря.',
+      toDark: 'Увімкнути темну тему', toLight: 'Увімкнути світлу тему',
+      full: ['Долоні людини (якщо дуже сухі)','Шкіра','Хутро кролика','Скло','Волосся','Нейлон','Шерсть кота','Шовк',
+             'Алюміній','Папір','Бавовна','Сталь','Дерево','Бурштин','Ебоніт','Нікель, мідь','Бронза, срібло','Золото, платина',
+             'Поліестер','Поліуретан','Поліетилен','Кремній','Тефлон'],
+    },
+    en: {
+      docTitle: 'Charging by friction. Triboelectric series',
+      title: 'Charging by friction',
+      sub: 'Choose <b>what</b> to rub and <b>what to rub it with</b>, then rub. Find out: does glass always become positively charged?',
+      seriesTitle: 'Triboelectric series',
+      seriesNote: '(selected materials)',
+      openSeries: 'Full series from the textbook',
+      tagObj: 'what we rub', tagRub: 'what we rub with',
+      cardObj: 'what', cardRub: 'with',
+      slotObj: 'What we rub', slotRub: 'Rubbed with',
+      stageAria: 'Experiment scene',
+      dragHint: 'Rub one body against the other: drag it with the mouse or a finger, or press “Rub”',
+      sysTitle: 'System of two bodies (treated as closed)',
+      sysNote: 'Charge is neither created nor destroyed: it only moves from one body to the other.',
+      neutral: 'electrons and protons are balanced',
+      missing: '{n} electrons missing',
+      extra: '{n} extra electrons',
+      unit: 'nC',
+      msgStart: 'Both bodies are neutral: each has as many electrons as protons.',
+      explain: '<b>{d}</b> is closer to “+” in the series, so it gives away electrons and becomes <b class="p">positively</b> charged. ' +
+               '<b>{a}</b> is closer to “−”: it gains electrons and becomes <b class="m">negatively</b> charged.',
+      saturated: 'Further rubbing adds almost no charge for this pair. Try a pair that is farther apart in the series.',
+      btnRub: 'Rub', btnReset: 'Start over',
+      legendNeg: 'extra electrons', legendPos: 'places that lack electrons',
+      legendScale: 'One circle = 1 nC ≈ 6.25·10⁹ electrons',
+      close: 'Close',
+      dlgSrc: 'After the textbook: Physics. Grade 8 / V. G. Bar\'yakhtar et al. Ranok, 2025, Fig. 27.2',
+      dlgNote: 'When two materials are rubbed, the one closer to “+” becomes positively charged and the one closer to “−” negatively. The farther apart they are in the series, the larger the charge. Reference books give slightly different orders: the result depends on surface cleanliness and air humidity.',
+      inSim: 'in the simulation', plastic: 'Plastic', combInSim: 'comb in the simulation',
+      foot: 'Triboelectric series after the textbook: Physics. Grade 8 / V. G. Bar\'yakhtar et al. Ranok, 2025, Fig. 27.2. Any two materials in the series can be compared; here, as in a real experiment, a solid body is rubbed with a soft material. The model is simplified: the real charge also depends on the surface condition and air humidity.',
+      toDark: 'Switch to dark theme', toLight: 'Switch to light theme',
+      full: ['Human hands (if very dry)','Skin, leather','Rabbit fur','Glass','Human hair','Nylon','Cat fur','Silk',
+             'Aluminium','Paper','Cotton','Steel','Wood','Amber','Ebonite','Nickel, copper','Bronze, silver','Gold, platinum',
+             'Polyester','Polyurethane','Polyethylene','Silicon','Teflon'],
+    },
+  };
+
+  /* =====================================================================
+     2. ДАНІ ПРО РЕЧОВИНИ
+     g   — група: 'obj' (що натираємо, тверде тіло) або 'rub' (чим натираємо);
+     pos — місце в повному ряді з 23 речовин (0 — долоні, 22 — тефлон);
+     reg — ділянка малюнка для кружечків заряду: [cx, cy, rx, ry] у координатах 300×200;
+     rod — паличка: кружечки ставляться двома рядками вздовж неї;
+     plastic — речовина з групи «Пластик» (у довідці позначається біля дужки).
+     ===================================================================== */
+  const MATS = [
+    {id:'fur',     g:'rub', pos:2,  reg:[150,100,92,42],  name:{uk:'Хутро кролика', en:'Rabbit fur'}},
+    {id:'glass',   g:'obj', pos:3,  reg:[150,100,112,0],  name:{uk:'Скло',          en:'Glass'}, rod:true},
+    {id:'hair',    g:'rub', pos:4,  reg:[150,98,80,20],   name:{uk:'Волосся',       en:'Hair'}},
+    {id:'silk',    g:'rub', pos:7,  reg:[152,108,96,30],  name:{uk:'Шовк',          en:'Silk'}},
+    {id:'paper',   g:'rub', pos:9,  reg:[150,100,78,40],  name:{uk:'Папір',         en:'Paper'}},
+    {id:'wood',    g:'obj', pos:12, reg:[150,100,112,0],  name:{uk:'Дерево',        en:'Wood'}, rod:true},
+    {id:'amber',   g:'obj', pos:13, reg:[154,104,56,32],  name:{uk:'Бурштин',       en:'Amber'}},
+    {id:'ebonite', g:'obj', pos:14, reg:[150,100,112,0],  name:{uk:'Ебоніт',        en:'Ebonite'}, rod:true},
+    {id:'copper',  g:'obj', pos:15, reg:[192,100,76,0],   name:{uk:'Мідь',          en:'Copper'}, rod:true},
+    {id:'comb',    g:'obj', pos:19, reg:[150,82,110,0],   name:{uk:'Гребінець',     en:'Comb'}, rod:true, plastic:true},
+    {id:'pe',      g:'rub', pos:20, reg:[150,120,44,52],  name:{uk:'Поліетилен',    en:'Polyethylene'}},
+  ];
+  const byId = Object.fromEntries(MATS.map(m => [m.id, m]));
+
+  /* =====================================================================
+     3. ГЕОМЕТРІЯ СЦЕНИ
+     A — «чим натираємо» (праворуч), B — «що натираємо» (ліворуч).
+     ===================================================================== */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const S = 1.1;                                     // масштаб малюнка 300×200 на сцені
+  const HOME = {A:{x:525, y:58}, B:{x:45, y:58}};    // початкові місця тіл
+  const R = 8;                                       // радіус кружечка заряду
+  const E_PER_NC = 6.25e9;                           // електронів в 1 нКл
+
+  /* =====================================================================
+     4. ДОПОМІЖНЕ
+     ===================================================================== */
+  const $ = id => document.getElementById(id);
+  const f1 = n => n.toFixed(1);                      // округлення координат у шляхах SVG
+  const other = k => k === 'A' ? 'B' : 'A';
+
+  // Генератор псевдовипадкових чисел із зерном: малюнки однакові при кожному відкритті
+  function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // Плавний замкнений контур через точки (сплайн Катмулла — Рома → криві Безьє)
+  function smoothClosed(pts){
+    let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+    for (let i = 0; i < pts.length; i++){
+      const p0 = pts[(i-1+pts.length)%pts.length], p1 = pts[i], p2 = pts[(i+1)%pts.length], p3 = pts[(i+2)%pts.length];
+      const c1 = [p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6], c2 = [p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6];
+      d += `C${f1(c1[0])} ${f1(c1[1])} ${f1(c2[0])} ${f1(c2[1])} ${f1(p2[0])} ${f1(p2[1])}`;
+    }
+    return d + 'Z';
+  }
+
+  // Безпечне сховище: у вбудованому iframe localStorage може бути заборонено
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  /* =====================================================================
+     5. ГЕНЕРОВАНІ МАЛЮНКИ
+     ===================================================================== */
+
+  // Хутро кролика: світла основа + ~900 коротких вигнутих волосинок + пухнастий край.
+  // Волосинки згруповано за кольором в один <path>, щоб не створювати тисячі елементів.
+  function buildFur(){
+    const r = rng(7), cx = 150, cy = 100, rx = 118, ry = 60;
+    const outline = [];
+    for (let i = 0; i < 26; i++){ const a = i/26*Math.PI*2, k = 1 + (r()-.5)*.1; outline.push([cx+Math.cos(a)*rx*k, cy+Math.sin(a)*ry*k]); }
+    const cols = ['#fbf7f0','#eee5d8','#dacdbb','#c2b19a','#9c8a73'];   // від світлого до тіні
+    const groups = cols.map(() => '');
+    const add = (x, y, ang, len, ci) => {
+      const ex = x + Math.cos(ang)*len, ey = y + Math.sin(ang)*len;
+      const mx = (x+ex)/2 - Math.sin(ang)*len*.18, my = (y+ey)/2 + Math.cos(ang)*len*.18;
+      groups[ci] += `M${f1(x)} ${f1(y)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}`;
+    };
+    for (let i = 0; i < 900; i++){                    // волосинки всередині: вгорі світліші, внизу темніші
+      const a = r()*Math.PI*2, d = Math.sqrt(r());
+      const x = cx + Math.cos(a)*rx*d*.97, y = cy + Math.sin(a)*ry*d*.95;
+      const t = (y - (cy-ry)) / (2*ry);
+      const ci = Math.min(4, Math.max(0, Math.floor(t*3.2 + (r()-.5)*1.8)));
+      add(x, y, -0.45 + (r()-.5)*.9 + (x-cx)/rx*.35, 7 + r()*11, ci);
+    }
+    for (let i = 0; i < 170; i++){                    // волосинки по краю стирчать назовні
+      const a = r()*Math.PI*2, x = cx + Math.cos(a)*rx*.98, y = cy + Math.sin(a)*ry*.98;
+      const n = Math.atan2(Math.sin(a)/ry, Math.cos(a)/rx);
+      add(x, y, n + (r()-.5)*.7, 5 + r()*9, Math.sin(a) > .3 ? 3 : (r() < .5 ? 1 : 2));
+    }
+    const widths = [1.6,1.5,1.5,1.4,1.3];
+    $('fur-art').innerHTML =
+      `<path d="${smoothClosed(outline)}" fill="url(#gFurBase)"/>` +
+      groups.map((d,i) => `<path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="${widths[i]}" stroke-linecap="round" opacity=".9"/>`).join('') +
+      `<path d="${smoothClosed(outline)}" fill="url(#gFurShade)"/>`;
+  }
+
+  // Волосся: хвостик, зібраний гумкою. Пасма йдуть уздовж хвилястої осьової лінії,
+  // товщина хвоста спершу росте, потім звужується; кінчики пасом різної довжини.
+  function buildHair(){
+    const r = rng(21);
+    const cl = t => [58 + t*224, 100 + 15*Math.sin(t*Math.PI*1.5 - .4)*Math.min(1, t*2.2)];  // осьова лінія
+    const w  = t => 4 + 30*Math.sin(Math.PI*Math.pow(t, .62))*(1 - .25*t);                   // півширина
+    const pt = (t, s, j) => { const [x, y] = cl(t); return [x, y + s*w(t) + j*Math.pow(t, 4)*10]; };
+    const curve = (s, j, ph, te) => {                 // одне пасмо: s — положення поперек, te — довжина
+      let d = '', prev = null;
+      for (let i = 0; i <= 18; i++){
+        const t = i/18*te, p = pt(t, s, j); p[1] += Math.sin(t*9 + ph)*1.4*t;
+        if (!prev) d = `M${f1(p[0])} ${f1(p[1])}`;
+        else d += `Q${f1(prev[0])} ${f1(prev[1])} ${f1((prev[0]+p[0])/2)} ${f1((prev[1]+p[1])/2)}`;
+        prev = p;
+      }
+      return d + `L${f1(prev[0])} ${f1(prev[1])}`;
+    };
+    const top = [], bot = [];                         // темний силует під пасмами
+    for (let i = 0; i <= 24; i++){ const t = i/24*.86; top.push(pt(t, -1, 0)); bot.unshift(pt(t, 1, 0)); }
+    const body = 'M' + top.concat(bot).map(p => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
+    const cols = ['#2e170a','#4a2812','#6a3c1c','#8d5a2e','#b98149','#e0b07a'];
+    const groups = cols.map(() => '');
+    for (let i = 0; i < 170; i++){
+      const s = (r()*2 - 1)*.96, j = (r() - .5)*2, ph = r()*6;
+      let ci = 3 - Math.max(0, Math.min(3, Math.round((s + 1)*1.4 + (r() - .5)*1.6)));  // знизу темніше
+      if (s > -.65 && s < -.15 && r() < .35) ci = r() < .4 ? 5 : 4;                     // відблиск угорі
+      groups[ci] += curve(s, j, ph, .84 + r()*.16*(1 - Math.abs(s)*.5));
+    }
+    const widths = [1.9,1.7,1.5,1.3,1.1,.9];
+    $('hair-art').innerHTML =
+      `<path d="${body}" fill="url(#gHair)"/>` +
+      groups.map((d,i) => `<path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="${widths[i]}" stroke-linecap="round" opacity=".9"/>`).join('') +
+      `<rect x="42" y="88" width="22" height="26" rx="8" fill="url(#gBand)"/>` +
+      `<rect x="46" y="92" width="14" height="4" rx="2" fill="#fff" opacity=".45"/>`;
+  }
+
+  // Складки поліетиленового пакета: світлі й темні ламані лінії
+  function buildBag(){
+    const r = rng(5); let light = '', dark = '';
+    for (let i = 0; i < 16; i++){
+      let x = 96 + r()*108, y = 58 + r()*120, p = `M${f1(x)} ${f1(y)}`;
+      for (let k = 0; k < 3; k++){ x += (r()-.5)*30; y += 6 + r()*16; p += `L${f1(x)} ${f1(y)}`; }
+      if (i % 2) light += p; else dark += p;
+    }
+    $('pe-crinkle').innerHTML =
+      `<path d="${light}" stroke="#fff" stroke-width="1.6" fill="none" opacity=".9" stroke-linejoin="round"/>` +
+      `<path d="${dark}" stroke="#7f9fb5" stroke-width="1" fill="none" opacity=".35" stroke-linejoin="round"/>`;
+  }
+
+  // Гребінець: зліва рідкі товсті зубці, справа часті тонкі
+  function buildComb(){
+    let teeth = '';
+    for (let x = 38; x < 262; ){
+      const fine = x > 150, w = fine ? 3.6 : 6, gap = fine ? 3.2 : 5, h = fine ? 40 : 46;
+      teeth += `<rect x="${f1(x)}" y="94" width="${w}" height="${h}" rx="${w/2}" fill="url(#gTooth)"/>`;
+      x += w + gap;
+    }
+    $('comb-art').innerHTML = teeth +
+      `<rect x="26" y="64" width="248" height="36" rx="12" fill="url(#gComb)"/>` +
+      `<rect x="38" y="69" width="224" height="4" rx="2" fill="#fff" opacity=".7"/>` +
+      `<rect x="40" y="94" width="220" height="2" rx="1" fill="#0b4f49" opacity=".35"/>`;
+  }
+
+  buildFur(); buildHair(); buildBag(); buildComb();
+
+  /* =====================================================================
+     6. СТАН
+     ===================================================================== */
+  const st = {
+    A: 'silk', B: 'glass',      // обрані речовини: A — чим натираємо, B — що натираємо
+    sent: 0,                    // скільки електронів (кружечків) вилетіло
+    arrived: 0,                 // скільки вже долетіло (за цим рахуються заряди)
+    donor: null,                // тіло, що віддає електрони: 'A' або 'B'
+    busy: false,                // іде анімація — кліки ігноруємо
+  };
+  let lang = 'uk';
+  let msgState = {key: 'msgStart'};                  // що зараз показано в рамці пояснення
+  const pos = {A: {...HOME.A}, B: {...HOME.B}};      // поточні координати тіл
+  const svg = $('stage'), fly = $('fly'), dlg = $('seriesDlg');
+  const obj = {A: $('objA'), B: $('objB')};
+  const ch  = {A: $('chA'),  B: $('chB')};          // шари з кружечками заряду
+
+  /* =====================================================================
+     7. МОВА
+     ===================================================================== */
+  const t = (key, p = {}) => String(I18N[lang][key] ?? I18N.uk[key]).replace(/\{(\w+)\}/g, (_, k) => p[k]);
+  const nm = id => byId[id].name[lang];
+
+  // Оновлює всі тексти на сторінці. Стан досліду (заряди) при цьому не скидається.
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    renderCards(); renderSeries(); update(); renderMsg(); renderThemeBtn();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('trybo-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  /* =====================================================================
+     8. ТЕМА
+     ===================================================================== */
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const theme = () => document.documentElement.dataset.theme;
+  function renderThemeBtn(){
+    const dark = theme() === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;         // іконка показує, куди перемкнемо
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(th){
+    document.documentElement.dataset.theme = th === 'dark' ? 'dark' : 'light';
+    store.set('trybo-theme', theme()); renderThemeBtn();
+  }
+  $('themeBtn').addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
+
+  /* =====================================================================
+     9. КАРТКИ РЕЧОВИН І ВИБІР ПАРИ
+     ===================================================================== */
+  const cardsEl = $('cards');
+  MATS.forEach(m => {                                 // картки створюються один раз, тексти — у renderCards
+    const b = document.createElement('button');
+    b.className = 'card'; b.dataset.id = m.id; b.type = 'button';
+    b.innerHTML = `<svg viewBox="0 0 300 200" aria-hidden="true"><use href="#m-${m.id}" width="300" height="200"/></svg>` +
+                  `<span class="nm"></span><em class="tag ${m.g}"></em><em class="badge">✓</em>`;
+    b.addEventListener('click', () => choose(m.id));
+    cardsEl.appendChild(b);
+  });
+
+  function renderCards(){
+    cardsEl.querySelectorAll('.card').forEach(c => {
+      const m = byId[c.dataset.id];
+      c.querySelector('.nm').textContent = nm(m.id);
+      c.querySelector('.tag').textContent = t(m.g === 'obj' ? 'cardObj' : 'cardRub');
+      c.setAttribute('aria-label', nm(m.id));
+      c.classList.toggle('sel', st.A === m.id || st.B === m.id);
+    });
+    $('slotA').querySelector('.lbl').textContent = `${t('slotRub')}: ${nm(st.A)}`;
+    $('slotB').querySelector('.lbl').textContent = `${t('slotObj')}: ${nm(st.B)}`;
+    $('tA').textContent = `${t('slotRub')}: ${nm(st.A)}`;
+    $('tB').textContent = `${t('slotObj')}: ${nm(st.B)}`;
+    $('useA').setAttribute('href', '#m-' + st.A);
+    $('useB').setAttribute('href', '#m-' + st.B);
+    setMover();
+  }
+
+  // Клік по картці: тверде тіло стає «що натираємо», м'який матеріал — «чим натираємо»
+  function choose(id){
+    if (st.busy) return;
+    if (byId[id].g === 'obj') st.B = id; else st.A = id;
+    resetCharges();
+    renderCards();
+  }
+
+  // Хто рухається під час тертя. Зазвичай — те, чим натираємо (хутро, шовк…).
+  // Але волосся лишається на голові: тоді рухається предмет (гребінець, паличка).
+  const mover = () => st.A === 'hair' ? 'B' : 'A';
+  function setMover(){
+    const m = mover();
+    obj[m].classList.add('mover'); obj[other(m)].classList.remove('mover');
+    svg.insertBefore(obj[m], fly);                    // рухоме тіло малюємо поверх нерухомого
+  }
+
+  /* =====================================================================
+     10. ФІЗИКА: ПЕРЕНЕСЕННЯ ЕЛЕКТРОНІВ
+     ===================================================================== */
+
+  // Місця для кружечків на малюнку речовини (у координатах 300×200).
+  // Палички: два рядки від центру до країв. Інші тіла: «соняшникова» спіраль в еліпсі.
+  function anchors(m){
+    const [cx, cy, rx, ry] = m.reg, out = [];
+    if (m.rod){
+      const step = 21, cols = [0];
+      for (let c = 1; c*step <= rx; c++) cols.push(c, -c);
+      cols.forEach(c => { out.push([cx + c*step, cy - 8]); out.push([cx + c*step, cy + 8]); });
+    } else {
+      for (let i = 0; i < 16; i++){ const rr = Math.sqrt((i+1.5)/17.5), a = i*2.39996; out.push([cx + rx*rr*Math.cos(a), cy + ry*rr*Math.sin(a)]); }
+    }
+    return out;
+  }
+
+  // Найбільша кількість кружечків для пари: що далі речовини в ряду, то більший заряд.
+  // Скло–шовк (4 позиції) → 5; хутро–поліетилен (18 позицій) → 14.
+  const maxFor = () => { const d = Math.abs(byId[st.A].pos - byId[st.B].pos); return d === 0 ? 0 : Math.min(14, 2 + Math.round(d*.75)); };
+
+  // Точка малюнка тіла k → координати сцени (з урахуванням поточного зсуву тіла)
+  const stagePt = (k, p) => [pos[k].x + S*p[0], pos[k].y + S*p[1]];
+
+  // Кружечок заряду: червоний «+» або синій «−»
+  function marker(sign, x, y){
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'pop');
+    g.innerHTML = `<circle cx="${f1(x)}" cy="${f1(y)}" r="${R}" fill="url(#${sign > 0 ? 'gPos' : 'gNeg'})" stroke="#fff" stroke-width="1.6"/>` +
+      `<rect x="${f1(x-4.5)}" y="${f1(y-1.2)}" width="9" height="2.4" rx="1" fill="#fff"/>` +
+      (sign > 0 ? `<rect x="${f1(x-1.2)}" y="${f1(y-4.5)}" width="2.4" height="9" rx="1" fill="#fff"/>` : '');
+    return g;
+  }
+
+  function resetCharges(){
+    ch.A.innerHTML = ''; ch.B.innerHTML = ''; fly.innerHTML = '';
+    st.sent = 0; st.arrived = 0; st.donor = null;
+    update(); say('msgStart');
+  }
+
+  // Один «хід» тертя: один електрон перелітає з донора на акцептора.
+  // На донорі одразу з'являється «+» (протон, що лишився без пари),
+  // на акцепторі «−» — коли електрон долетить.
+  function stroke(){
+    const mx = maxFor();
+    if (mx === 0) return;
+    if (st.sent >= mx){ say('explain', {sat: true}); return; }
+    st.donor = byId[st.A].pos < byId[st.B].pos ? 'A' : 'B';   // донор — той, хто ближче до «+»
+    const acc = other(st.donor), i = st.sent++;
+    const from = anchors(byId[st[st.donor]])[i], to = anchors(byId[st[acc]])[i];
+    ch[st.donor].appendChild(marker(+1, from[0], from[1]));
+
+    const e = document.createElementNS(SVGNS, 'g');            // електрон у польоті
+    e.innerHTML = `<circle r="${R*S}" fill="url(#gNeg)" filter="url(#glow)"/><rect x="-5" y="-1.3" width="10" height="2.6" rx="1" fill="#fff"/>`;
+    fly.appendChild(e);
+    const t0 = performance.now(), dur = 520;
+    const tick = now => {
+      const tt = Math.min(1, (now - t0)/dur), k = tt < .5 ? 2*tt*tt : 1 - Math.pow(-2*tt + 2, 2)/2;  // плавний старт і фініш
+      const a = stagePt(st.donor, from), b = stagePt(acc, to);  // тіла можуть рухатися — рахуємо щокадру
+      const x = a[0] + (b[0]-a[0])*k, y = a[1] + (b[1]-a[1])*k - Math.sin(Math.PI*k)*40;  // дуга
+      e.setAttribute('transform', `translate(${f1(x)},${f1(y)})`);
+      if (tt < 1) requestAnimationFrame(tick);
+      else { e.remove(); ch[acc].appendChild(marker(-1, to[0], to[1])); st.arrived++; update(); say('explain'); }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* =====================================================================
+     11. ЧИСЛА І ПОЯСНЕННЯ
+     ===================================================================== */
+  const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+  // Число в стандартному вигляді: 31250000000 → «3,13·10¹⁰» (укр.) або «3.13·10¹⁰» (англ.)
+  function sci(n){
+    if (n === 0) return '0';
+    const k = Math.floor(Math.log10(n)), m = Math.round(n / Math.pow(10, k) * 100) / 100;
+    const ms = lang === 'uk' ? String(m).replace('.', ',') : String(m);
+    return `${ms}·10${String(k).split('').map(c => SUP[c]).join('')}`;
+  }
+  const qStr = q => q === 0 ? '0' : `${q > 0 ? '+' : '−'}${Math.abs(q)} ${t('unit')}`;
+
+  // Заряди тіл і рядок закону збереження. q₁ — що натираємо (B), q₂ — чим натираємо (A).
+  function update(){
+    const n = st.arrived;
+    const q = {A: st.donor === 'A' ? n : st.donor === 'B' ? -n : 0};
+    q.B = -q.A;
+    [['A', '₂'], ['B', '₁']].forEach(([k, sub]) => {
+      const el = $('q' + k);
+      el.textContent = `q${sub} = ${qStr(q[k])}`;
+      el.className = 'q' + (q[k] > 0 ? ' pos' : q[k] < 0 ? ' neg' : '');
+      $('n' + k).textContent = q[k] === 0 ? t('neutral') : t(q[k] > 0 ? 'missing' : 'extra', {n: sci(n*E_PER_NC)});
+    });
+    const br = v => v === 0 ? '0' : `(${qStr(v)})`;
+    $('eq').innerHTML = `q₁ + q₂ = ${br(q.B)} + ${br(q.A)} = <span class="zero">0</span>`;
+  }
+
+  // Рамка пояснення. Зберігаємо ключ, а не готовий текст, щоб перемкнути мову без втрати змісту.
+  function say(key, p = {}){ msgState = {key, p}; renderMsg(); }
+  function renderMsg(){
+    const {key, p = {}} = msgState;
+    let html;
+    if (key === 'explain' && st.donor){
+      html = t('explain', {d: nm(st[st.donor]), a: nm(st[other(st.donor)])});
+      if (p.sat || st.arrived >= maxFor()) html += `<br><span class="note">${t('saturated')}</span>`;
+    } else html = t('msgStart');
+    $('msg').innerHTML = html;
+  }
+
+  /* =====================================================================
+     12. АНІМАЦІЯ «ПОТЕРТИ»
+     ===================================================================== */
+  // Плавно пересуває тіло k у точку to за dur мс
+  const tween = (k, to, dur) => new Promise(res => {
+    const P = pos[k], from = {...P}, t0 = performance.now();
+    const f = now => {
+      const tt = Math.min(1, (now - t0)/dur), e = .5 - Math.cos(Math.PI*tt)/2;
+      P.x = from.x + (to.x - from.x)*e; P.y = from.y + (to.y - from.y)*e; place();
+      tt < 1 ? requestAnimationFrame(f) : res();
+    };
+    requestAnimationFrame(f);
+  });
+  function place(){
+    ['A','B'].forEach(k => obj[k].setAttribute('transform', `translate(${f1(pos[k].x)},${f1(pos[k].y)}) scale(${S})`));
+  }
+
+  // Кнопка «Потерти»: рухоме тіло наїжджає на нерухоме і 4 рази ходить туди-сюди
+  async function rub(){
+    if (st.busy) return;
+    st.busy = true; $('rub').disabled = true; $('reset').disabled = true;
+    const m = mover(), T = HOME[other(m)];
+    const L = {x: T.x + 80, y: T.y - 6}, Rr = {x: T.x - 80, y: T.y + 8};
+    await tween(m, L, 450);
+    for (let i = 0; i < 4; i++){ await tween(m, Rr, 300); stroke(); await tween(m, L, 300); stroke(); }
+    await tween(m, HOME[m], 500);
+    st.busy = false; $('rub').disabled = false; $('reset').disabled = false;
+  }
+  $('rub').addEventListener('click', rub);
+  $('reset').addEventListener('click', () => { if (!st.busy) resetCharges(); });
+
+  /* =====================================================================
+     13. ПЕРЕТЯГУВАННЯ МИШЕЮ АБО ПАЛЬЦЕМ
+     Кожна зміна напрямку руху над іншим тілом (після ≥ 35 одиниць шляху) —
+     один «хід» тертя. Після відпускання тіло повертається на місце.
+     ===================================================================== */
+  let drag = null;
+  const toSvg = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  ['A','B'].forEach(k => {
+    const el = obj[k];
+    el.addEventListener('pointerdown', ev => {
+      if (st.busy || k !== mover()) return;            // тягнути можна лише рухоме тіло
+      const p = toSvg(ev);
+      drag = {k, dx: p.x - pos[k].x, dy: p.y - pos[k].y, sx: p.x, sy: p.y, moved: false, lastX: p.x, dir: 0, travel: 0};
+      el.setPointerCapture(ev.pointerId); el.classList.add('drag');
+    });
+    el.addEventListener('pointermove', ev => {
+      if (!drag || drag.k !== k) return;
+      const p = toSvg(ev), P = pos[k], T = HOME[other(k)];
+      if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 6) drag.moved = true;
+      P.x = Math.max(-100, Math.min(660, p.x - drag.dx));
+      P.y = Math.max(-20, Math.min(140, p.y - drag.dy));
+      place();
+      const over = Math.abs(P.x - T.x) < 240 && Math.abs(P.y - T.y) < 140;   // тіла перекриваються
+      const dx = p.x - drag.lastX;
+      if (over && Math.abs(dx) > .5){
+        const dir = Math.sign(dx);
+        if (dir !== drag.dir){ if (drag.travel > 35) stroke(); drag.dir = dir; drag.travel = 0; }
+        drag.travel += Math.abs(dx);
+      }
+      if (!over){ drag.travel = 0; drag.dir = 0; }
+      drag.lastX = p.x;
+    });
+    const end = async () => {
+      if (!drag || drag.k !== k) return;
+      const moved = drag.moved; drag = null; el.classList.remove('drag');
+      if (!moved) return;
+      st.busy = true; await tween(k, HOME[k], 450); st.busy = false;
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  });
+
+  /* =====================================================================
+     14. ДОВІДКА: ПОВНИЙ РЯД З ПІДРУЧНИКА
+     Речовини, що є в симуляції, — жирним. Поліестер, поліуретан і поліетилен
+     об'єднані дужкою «Пластик», як на рис. 27.2.
+     ===================================================================== */
+  function renderSeries(){
+    const full = I18N[lang].full;
+    const used = new Set(MATS.filter(m => !m.plastic).map(m => m.pos));
+    const li = i => used.has(i) ? `<li class="on">${full[i]}<em class="insim">${t('inSim')}</em></li>` : `<li>${full[i]}</li>`;
+    let html = '';
+    for (let i = 0; i < full.length; i++){
+      if (i === 18){
+        html += `<li class="grp"><ol>${li(18)}${li(19)}${li(20)}</ol>` +
+                `<div class="brace"><span>${t('plastic')} <em class="insim">${t('combInSim')}</em></span></div></li>`;
+        i = 20; continue;
+      }
+      html += li(i);
+    }
+    $('fullSeries').innerHTML = html;
+    if (dlg.open) placeBrace();
+  }
+  // Дужку ставимо праворуч від найдовшого рядка групи (довжина залежить від мови)
+  function placeBrace(){
+    const grp = $('fullSeries').querySelector('.grp'); if (!grp) return;
+    const w = Math.max(...[...grp.querySelectorAll('li')].map(li => {
+      const r = document.createRange(); r.selectNodeContents(li); return r.getBoundingClientRect().width;
+    }));
+    grp.querySelector('.brace').style.left = Math.ceil(w + 8) + 'px';
+  }
+  $('openSeries').addEventListener('click', () => { dlg.showModal(); placeBrace(); });
+  $('closeSeries').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // клік по фону закриває
+
+  /* =====================================================================
+     15. СТАРТ
+     Мова й тема: спершу з адреси (?lang=en&theme=dark), потім збережені, інакше типові.
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('trybo-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('trybo-lang')] ? store.get('trybo-lang') : 'uk');
+  place();
+  applyLang();
+})();
+</script>
+</body>
+</html>
