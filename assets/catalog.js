@@ -161,6 +161,48 @@ window.SIMCRAFT = {
       added: "2026-11-22"
     },
     {
+      id: "internet-how-it-works-5",
+      title: "Як працює глобальна мережа",
+      subject: "informatics",
+      grades: [5],
+      topic: "Комп'ютерні мережі",
+      type: "simulation",
+      summary: "Що відбувається, коли вводиш адресу сайту: запит мандрує від комп'ютера до сервера й назад, пакет за пакетом.",
+      features: [
+        "Анімований шлях запиту й відповіді через роутер, провайдера, DNS і сервер",
+        "Покроково або автоматично",
+        "Клік на пристрій пояснює, що він робить",
+        "Світла й темна теми"
+      ],
+      open: "apps/informatics/INTERNET-HOW-IT-WORKS-5/INTERNET-HOW-IT-WORKS-5.html",
+      download: "archives/INTERNET-HOW-IT-WORKS-5.zip",
+      size: "8 КБ",
+      thumb: "assets/thumbs/internet-how-it-works-5.png",
+      mobile: true,
+      added: "2026-11-30"
+    },
+    {
+      id: "slide-objects-6",
+      title: "Об'єкти комп'ютерної презентації: конструктор слайда",
+      subject: "informatics",
+      grades: [6],
+      topic: "Комп'ютер і програми",
+      type: "builder",
+      summary: "Учень збирає слайд з об'єктів: обирає макет, додає написи й фігури, змінює їхні властивості й виконує місії.",
+      features: [
+        "П'ять макетів і шість типів об'єктів: текст, зображення, фігура, таблиця, аудіо, відео",
+        "Перетягування, зміна розміру й панель властивостей: розміри, положення, заливка, межа",
+        "Випадкові місії для закріплення",
+        "Працює з мишею та на сенсорному екрані"
+      ],
+      open: "apps/informatics/SLIDE-OBJECTS-6/SLIDE-OBJECTS-6.html",
+      download: "archives/SLIDE-OBJECTS-6.zip",
+      size: "7 КБ",
+      thumb: "assets/thumbs/slide-objects-6.png",
+      mobile: true,
+      added: "2026-11-30"
+    },
+    {
       id: "heat-transfer-8",
       title: "Передача теплоти",
       subject: "physics",

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Як працює глобальна мережа</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== СТИЛІ ===== */
+/* Кольори світлої теми. --req: колір запиту, --res: колір відповіді, --acc: акцент (світлодіоди).
+   Відступи safe-area потрібні, щоб на телефоні вміст не ховався під системними панелями */
+:root{--bg:#f1f5f4;--card:#ffffff;--ink:#14272b;--mute:#566b6f;--line:#b7c6c9;--req:#1769d1;--res:#12895a;--acc:#e8871e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+/* Темна тема: вмикається автоматично за налаштуванням пристрою (або атрибутом data-theme="dark") */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1d;--card:#182629;--ink:#e6f0f0;--mute:#9bb0b4;--line:#3b5156;--req:#5aa2ff;--res:#46c993;--acc:#f3a24c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1d;--card:#182629;--ink:#e6f0f0;--mute:#9bb0b4;--line:#3b5156;--req:#5aa2ff;--res:#46c993;--acc:#f3a24c;color-scheme:dark}
+/* Загальна розмітка сторінки */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 28px}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px;font-weight:700}
+.sub{margin:0 0 16px;color:var(--mute)}
+/* Панель керування: адреса сайту та кнопки */
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.addr{flex:1 1 200px;min-width:180px;max-width:320px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600}
+.addr span{color:var(--mute);font-weight:400;margin-right:8px}
+button{font:inherit;font-weight:600;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--req);border-color:var(--req);color:#fff}
+:root:not([data-theme="light"]) button.main{color:#06131f}
+button[aria-pressed="true"]{border-color:var(--res);box-shadow:inset 0 0 0 1px var(--res)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.node:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+/* Контейнер схеми. На вузьких екранах схема гортається вбік, щоб підписи лишалися читабельними */
+.map{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+svg{display:block;width:100%;min-width:640px;height:auto}
+/* Лінії-з’єднання між пристроями: .wifi — пунктир (бездротове), .on — активний шлях пакета */
+.lk{stroke:var(--line);stroke-width:3;fill:none}
+.lk.wifi{stroke-dasharray:1 8;stroke-linecap:round;stroke-width:4}
+.lk.on{stroke-width:5}
+.lk.on.req{stroke:var(--req)}.lk.on.res{stroke:var(--res)}
+/* Іконки пристроїв: однаковий контур, світлодіоди (.led) та екран комп’ютера (.scr) */
+.ic{fill:var(--card);stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic path{fill:none}
+.ic .led{fill:var(--acc);stroke:none}
+.ic .scr{fill:var(--bg)}
+.ic .scr.on{fill:var(--res)}
+/* Підписи пристроїв: назва та IP-адреса. paint-order робить обводку, щоб лінії не перекривали текст */
+.node{cursor:pointer}
+.nm{font-size:14px;font-weight:600;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.nm .ip{font-size:12px;font-weight:400;fill:var(--mute)}
+/* Номер на пакеті (кроку 4) */
+.pk text{font:700 12px Onest,system-ui,sans-serif;fill:#fff;text-anchor:middle}
+/* Нижні панелі: пояснення кроку та інформація про пристрій */
+.panels{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px;min-height:150px}
+.card h2,.card h3{margin:0 0 6px;font-size:18px;line-height:1.3}
+.card p{margin:0 0 6px;max-width:68ch}
+.mute{color:var(--mute);font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+@media (max-width:680px){.panels{grid-template-columns:1fr}h1{font-size:24px}}
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main>
+<h1>Як працює глобальна мережа</h1>
+<p class="sub">Що відбувається, коли ти вводиш адресу сайту в браузері</p>
+<!-- Панель керування: адреса сайту, кнопки «Почати/Далі», «Автоматично», «Скинути» -->
+<div class="ctl">
+  <div class="addr"><span>Адреса</span>school.ua</div>
+  <button class="main" id="go">Почати</button>
+  <button id="auto" aria-pressed="false">Автоматично</button>
+  <button id="rst">Скинути</button>
+</div>
+<!-- Схема мережі: SVG-елементи малюються скриптом нижче -->
+<div class="map"><svg id="svg" viewBox="0 0 760 400" role="group" aria-label="Схема мережі: комп’ютер, роутер, провайдер, маршрутизатори, DNS-сервер і веб-сервер"></svg></div>
+<div class="legend"><span><i style="background:var(--req)"></i>запит</span><span><i style="background:var(--res)"></i>відповідь</span><span>Клікни на пристрій, щоб дізнатися, що він робить</span></div>
+<!-- Ліва панель — пояснення поточного кроку, права — опис пристрою, на який клікнули -->
+<div class="panels">
+  <section class="card" aria-live="polite">
+    <p class="mute" id="stn">Натисни «Почати» і простеж шлях запиту.</p>
+    <h2 id="stt">Із чого складається мережа</h2>
+    <p id="std">Пристрої з’єднані кабелями й Wi-Fi. Дані мандрують між ними маленькими порціями — пакетами. Кожен пристрій знає, кому передати пакет далі.</p>
+  </section>
+  <section class="card" id="info"><h3>Пристрої</h3><p>Клікни на будь-який пристрій на схемі.</p></section>
+</div>
+</main>
+<script>
+// ===== СКРИПТ =====
+// $ — скорочення для пошуку елемента; NS — простір імен SVG; SPEED — швидкість пакета (пікселів за мілісекунду)
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',SPEED=0.25;
+// Пристрої мережі. x, y — координати на схемі (область 760×400); t — тип іконки;
+// n — назва; ip — адреса (IP-адреси умовні, з діапазонів для прикладів); d — опис для правої панелі
+const N={
+ phone:{x:70,y:90,t:'phone',n:'Смартфон',ip:'192.168.0.7',d:'Смартфон підключається до домашнього роутера по Wi-Fi і теж отримує власну IP-адресу.'},
+ pc:{x:70,y:300,t:'pc',n:'Комп’ютер',ip:'192.168.0.5',d:'Пристрій користувача. Тут працює браузер, який надсилає запити в мережу.'},
+ router:{x:210,y:195,t:'router',n:'Роутер',ip:'192.168.0.1',d:'Домашній роутер об’єднує всі пристрої вдома в одну мережу й передає їхні запити провайдеру.'},
+ isp:{x:360,y:195,t:'isp',n:'Провайдер',ip:'',d:'Компанія, що надає доступ до інтернету. Її обладнання з’єднує твою домівку з рештою світу.'},
+ r1:{x:510,y:95,t:'core',n:'Маршрутизатор',ip:'',d:'Дивиться на адресу одержувача в пакеті й вирішує, до якого сусіда передати пакет далі.'},
+ r2:{x:510,y:305,t:'core',n:'Маршрутизатор',ip:'',d:'Таких маршрутизаторів в інтернеті мільйони. Між двома точками є багато шляхів, і пакети можуть обирати різні.'},
+ dns:{x:680,y:95,t:'server',n:'DNS-сервер',ip:'198.51.100.53',d:'«Телефонна книга» інтернету: за назвою сайту (school.ua) повідомляє його IP-адресу.'},
+ web:{x:680,y:305,t:'server',n:'Веб-сервер',ip:'203.0.113.10',d:'Зберігає сайт school.ua. Отримавши запит, надсилає назад сторінку.'}
+};
+// З’єднання між пристроями: [звідки, куди, 'wifi' — якщо без кабелю]
+const L=[['pc','router'],['phone','router','wifi'],['router','isp'],['isp','r1'],['isp','r2'],['r1','r2'],['r1','dns'],['r2','web']];
+// Маленький світлодіод на іконці пристрою
+const led=(x,y)=>`<circle class="led" cx="${x}" cy="${y}" r="2.2"/>`;
+// Іконки пристроїв намальовано SVG-фігурами з центром у точці (0,0)
+const ICON={
+ pc:'<rect x="-24" y="-22" width="48" height="32" rx="3"/><rect id="scr" class="scr" x="-19" y="-17" width="38" height="22" rx="1"/><path d="M-5 10v8h10v-8M-14 18h28"/>',
+ phone:'<rect x="-12" y="-24" width="24" height="46" rx="5"/><path d="M-5 -17h10"/><circle cx="0" cy="16" r="2"/>',
+ router:'<rect x="-28" y="0" width="56" height="18" rx="4"/><path d="M-18 0v-12M18 0v-12M-9 -18a13 13 0 0 1 18 0M-5 -12a6 6 0 0 1 10 0"/>'+led(-14,9)+led(-6,9)+'<circle cx="2" cy="9" r="2.2"/>',
+ isp:'<rect x="-22" y="-22" width="44" height="42" rx="3"/><path d="M-12 -12h6M6 -12h6M-12 -2h6M6 -2h6"/><rect x="-6" y="8" width="12" height="12"/>',
+ core:'<circle r="22"/><path d="M-13 0h26M-13 0l5-4M-13 0l5 4M13 0l-5-4M13 0l-5 4M0 -13v26M0 -13l-4 5M0 -13l4 5M0 13l-4 -5M0 13l4 -5"/>',
+ server:'<rect x="-22" y="-24" width="44" height="14" rx="3"/><rect x="-22" y="-7" width="44" height="14" rx="3"/><rect x="-22" y="10" width="44" height="14" rx="3"/>'+led(-14,-17)+led(-14,0)+led(-14,17)+'<path d="M2 -17h14M2 0h14M2 17h14"/>'
+};
+// Ключ лінії між двома пристроями (не залежить від порядку: pc-router = router-pc)
+const key=(a,b)=>[a,b].sort().join('-');
+// Будуємо схему: спочатку лінії, потім пристрої з підписами, зверху — шар для пакетів
+let h='';
+L.forEach(([a,b,c])=>h+=`<line class="lk ${c||''}" id="l-${key(a,b)}" x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}"/>`);
+for(const id in N){const n=N[id];
+ h+=`<g class="node" tabindex="0" role="button" aria-label="${n.n}" data-id="${id}" transform="translate(${n.x} ${n.y})"><g class="ic">${ICON[n.t]}</g><text class="nm" y="42">${n.n}${n.ip?`<tspan class="ip" x="0" dy="16">${n.ip}</tspan>`:''}</text></g>`;}
+h+='<g id="pk" class="pk"></g>'; // шар, у якому рухаються пакети
+$('#svg').innerHTML=h;
+const pk=$('#pk');
+// Показує опис пристрою в правій панелі
+function info(id){const n=N[id];$('#info').innerHTML=`<h3>${n.n}</h3><p>${n.d}</p>${n.ip?`<p class="mute">IP-адреса: ${n.ip}</p>`:''}`}
+// Клік мишею або Enter/Пробіл на пристрої відкриває його опис
+$('#svg').addEventListener('click',e=>{const g=e.target.closest('.node');if(g)info(g.dataset.id)});
+$('#svg').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.node');if(g){e.preventDefault();info(g.dataset.id)}}});
+// Пакет: path — список пристроїв, якими він пройде; delay — затримка старту (мс); label — номер на пакеті
+const P=(path,delay=0,label='')=>({path,delay,label});
+// Чотири кроки сценарію. k: 'req' — запит (синій), 'res' — відповідь (зелений); t — заголовок; d — пояснення.
+// На кроці 4 три пакети йдуть різними шляхами (другий — через додатковий маршрутизатор)
+const STEPS=[
+ {k:'req',t:'Де живе сайт school.ua?',d:'Комп’ютер знає лише назву сайту, а для пересилання потрібна IP-адреса. Тому він питає DNS-сервер. Запит іде через роутер, провайдера й маршрутизатор інтернету.',p:[P(['pc','router','isp','r1','dns'])]},
+ {k:'res',t:'DNS-сервер відповідає',d:'Знайшовши назву в своїй «книзі», сервер надсилає адресу назад: school.ua — це 203.0.113.10.',p:[P(['dns','r1','isp','router','pc'])]},
+ {k:'req',t:'Запит до веб-сервера',d:'Тепер браузер знає адресу й просить: «Надішли головну сторінку». Кожен маршрутизатор читає адресу одержувача й передає пакет далі.',p:[P(['pc','router','isp','r2','web'])]},
+ {k:'res',t:'Сторінка приходить пакетами',d:'Сервер ділить сторінку на частини — пакети. Вони мандрують різними шляхами, тому можуть прийти не по черзі (подивись, який пакет прибуде раніше). Комп’ютер збере їх у правильному порядку, і браузер покаже сторінку.',p:[P(['web','r2','isp','router','pc'],0,'1'),P(['web','r2','r1','isp','router','pc'],500,'2'),P(['web','r2','isp','router','pc'],1000,'3')]}
+];
+// Стан: cur — номер поточного кроку (-1, поки не почали); running — триває анімація;
+// auto — режим «Автоматично»; items — пакети, що зараз рухаються
+let cur=-1,running=false,auto=false,raf=0,timer=0,items=[],t0=0;
+// Оновлює підпис і доступність головної кнопки
+function ui(){const m=$('#go');m.textContent=cur<0?'Почати':cur<3?'Далі':'Спочатку';m.disabled=running&&cur<3||running}
+// Знімає підсвічування зі всіх ліній
+function clearLinks(){document.querySelectorAll('.lk').forEach(l=>l.setAttribute('class','lk'+(l.id==='l-phone-router'?' wifi':'')))}
+// Повертає схему та тексти до початкового стану
+function reset(){clearTimeout(timer);cancelAnimationFrame(raf);running=false;auto=false;cur=-1;pk.innerHTML='';clearLinks();$('#scr').classList.remove('on');
+ $('#auto').setAttribute('aria-pressed','false');
+ $('#stn').textContent='Натисни «Почати» і простеж шлях запиту.';$('#stt').textContent='Із чого складається мережа';
+ $('#std').textContent='Пристрої з’єднані кабелями й Wi-Fi. Дані мандрують між ними маленькими порціями — пакетами. Кожен пристрій знає, кому передати пакет далі.';ui()}
+// Запускає крок i: оновлює текст, підсвічує лінії шляху, створює пакети й починає анімацію
+function run(i){
+ cur=i;running=true;const S=STEPS[i];clearLinks();pk.innerHTML='';
+ $('#stn').textContent=`Крок ${i+1} з 4`;$('#stt').textContent=S.t;$('#std').textContent=S.d;
+ // Для кожного пакета рахуємо довжину шляху від пристрою до пристрою (cum — накопичені відстані)
+ items=S.p.map(({path,delay,label})=>{
+  const pts=path.map(id=>[N[id].x,N[id].y]),cum=[0];
+  for(let j=1;j<pts.length;j++)cum.push(cum[j-1]+Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]));
+  for(let j=1;j<path.length;j++){const l=$('#l-'+key(path[j-1],path[j]));l.setAttribute('class',l.getAttribute('class')+' on '+S.k)}
+  // Сам пакет — кольорове коло (з номером, якщо він заданий)
+  const g=document.createElementNS(NS,'g');
+  g.innerHTML=`<circle r="${label?11:8}" fill="var(--${S.k})" stroke="var(--card)" stroke-width="2"/>${label?`<text y="4">${label}</text>`:''}`;
+  g.style.display='none';pk.appendChild(g);
+  return{pts,cum,total:cum[cum.length-1],delay,g};
+ });
+ ui();t0=performance.now();raf=requestAnimationFrame(frame);
+}
+// Один кадр анімації: рахуємо, яку відстань пакет уже пройшов, і ставимо його в потрібну точку
+function frame(now){
+ const t=now-t0;let done=true;
+ items.forEach(it=>{
+  const d=(t-it.delay)*SPEED;
+  if(d<0){done=false;return}
+  if(d>=it.total){it.g.style.display='none';return}
+  done=false;it.g.style.display='';
+  // знаходимо відрізок шляху, на якому зараз пакет, і його положення f (0…1) на цьому відрізку
+  let j=1;while(it.cum[j]<d)j++;
+  const f=(d-it.cum[j-1])/(it.cum[j]-it.cum[j-1]),a=it.pts[j-1],b=it.pts[j];
+  it.g.setAttribute('transform',`translate(${a[0]+(b[0]-a[0])*f} ${a[1]+(b[1]-a[1])*f})`);
+ });
+ if(done)finish();else raf=requestAnimationFrame(frame);
+}
+// Усі пакети прибули: після кроку 4 «вмикаємо» екран; в автоматичному режимі йдемо до наступного кроку
+function finish(){
+ running=false;
+ if(cur===3){$('#scr').classList.add('on');$('#stn').textContent='Готово! Сторінка завантажилась.'}
+ ui();
+ if(auto&&cur<3)timer=setTimeout(()=>run(cur+1),1000);
+}
+// Кнопки керування: головна (Почати/Далі/Спочатку), «Скинути» та «Автоматично»
+$('#go').onclick=()=>{if(running)return;if(cur===3)reset();else run(cur+1)};
+$('#rst').onclick=reset;
+$('#auto').onclick=e=>{auto=!auto;e.currentTarget.setAttribute('aria-pressed',auto);if(auto&&!running&&cur<3)run(cur+1);else if(!auto)clearTimeout(timer)};
+ui();
+</script>
+</body>
+</html>

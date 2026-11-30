@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практична робота № 6 — Ануїтетна та стандартна схеми виплати кредиту</title>
+<style>
+/* Кольори теми (світла). Нижче [data-theme=dark] перевизначає їх для темної теми. */
+:root{--bg:#f3f5fa;--card:#fff;--ink:#1c2333;--mute:#5a6578;--line:#d3dae7;--accent:#2457c5;--accent-ink:#fff;
+--ok:#1b8a4b;--okbg:#e2f5e9;--bad:#c42d2d;--badbg:#fde6e6;--given:#edf1fa;--star:#b26a00}
+[data-theme=dark]{--bg:#11151e;--card:#1a2030;--ink:#e7ebf4;--mute:#9ba7be;--line:#2e3750;--accent:#6e9cff;--accent-ink:#0c1221;
+--ok:#5ad489;--okbg:#17372a;--bad:#ff7d7d;--badbg:#3c1d22;--given:#222a40;--star:#f2b85c}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:1.5rem}
+.top{position:sticky;top:0;z-index:15;background:var(--card);border-bottom:1px solid var(--line)}
+.topin{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:.7rem;padding:.45rem .9rem}
+.topin b{white-space:nowrap}
+.prog{flex:1;height:.7rem;background:var(--given);border-radius:1rem;overflow:hidden;border:1px solid var(--line)}
+.prog>div{height:100%;width:0;background:var(--accent);transition:width .25s}
+#pct{min-width:3.2rem;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:.2rem .55rem}
+.wrap{max-width:1000px;margin:0 auto;padding:.9rem}
+h1{font-size:1.5rem;line-height:1.25;margin:.4rem 0 1rem}
+h1 small{display:block;font-size:1.05rem;font-weight:500;color:var(--mute);margin-top:.2rem}
+h2{font-size:1.15rem;margin:0 0 .7rem;display:flex;gap:.6rem;align-items:center}
+h2 .n{background:var(--accent);color:var(--accent-ink);border-radius:50%;min-width:1.9rem;height:1.9rem;display:inline-flex;align-items:center;justify-content:center;font-size:1rem}
+h3{font-size:1.05rem;margin:1rem 0 .4rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1rem}
+.who{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.7rem}
+@media(max-width:640px){.who{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:.2rem;font-size:.9rem;color:var(--mute)}
+input.t,input.cell,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:.5rem .6rem;width:100%}
+input:focus,textarea:focus,select:focus{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+textarea{resize:vertical;min-height:5.2rem}
+ul.terms{margin:.2rem 0;padding-left:1.2rem}
+ul.terms li{margin:.35rem 0}
+.formula{background:var(--given);border-left:4px solid var(--accent);border-radius:8px;padding:.6rem .9rem;margin:.6rem 0;font-size:1.1rem}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .2rem}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .3rem}
+.frac>span:last-child{padding:0 .3rem}
+.chips{display:flex;flex-wrap:wrap;gap:.6rem}
+.chip{background:var(--given);border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem}
+.chip b{font-size:1.1rem}
+.tw{overflow-x:auto;margin:.5rem 0}
+table{border-collapse:collapse;width:100%;min-width:600px;table-layout:fixed}
+table td:first-child,table th:first-child{width:4.2rem}
+.c input,.c select{min-width:0;width:100%}
+table.wide1 td:first-child,table.wide1 th:first-child{width:34%}
+caption{text-align:left;font-weight:700;padding:.3rem 0}
+th,td{border:1px solid var(--line);padding:.35rem .4rem;text-align:center;vertical-align:middle}
+th{background:var(--given);font-size:.88rem}
+td.l{text-align:left}
+tr.tot td{background:var(--given);font-weight:700}
+td.given,span.given{color:var(--mute);background:var(--given)}
+/* Обгортка клітинки таблиці: data-state="ok"/"bad" фарбує поле і показує ✓ / ✗ (через ::before). */
+.c{position:relative;display:block}
+.c input,.c select{text-align:right;font-variant-numeric:tabular-nums;padding-left:1.5rem}
+.c select{text-align:left}
+.c[data-state=ok] input,.c[data-state=ok] select{border-color:var(--ok);background:var(--okbg)}
+.c[data-state=bad] input,.c[data-state=bad] select{border-color:var(--bad);background:var(--badbg)}
+.c[data-state]::before{position:absolute;left:.45rem;top:50%;transform:translateY(-50%);font-weight:800;pointer-events:none;z-index:1}
+.c[data-state=ok]::before{content:"✓";color:var(--ok)}
+.c[data-state=bad]::before{content:"✗";color:var(--bad)}
+.inl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}
+.inl .c{width:10.5rem}
+.stat{margin:.3rem 0;color:var(--mute);font-size:.9rem}
+.hintline{margin:.3rem 0;min-height:1.4rem;color:var(--bad);font-size:.92rem}
+details{background:var(--given);border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem;margin:.6rem 0}
+summary{cursor:pointer;font-weight:600}
+code.k{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.1rem .4rem;font-size:.95rem;word-break:break-word}
+.star{color:var(--star);font-weight:600}
+.note{font-size:.9rem;color:var(--mute)}
+.cnt{text-align:right;font-size:.8rem;color:var(--mute)}
+.qa{margin-bottom:.9rem}
+.qa p{margin:.2rem 0;font-weight:600}
+.concl{padding:.6rem .8rem;background:var(--given);border-radius:8px;margin-bottom:.5rem}
+.actions{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:.7rem 1.2rem;font-weight:700}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn:disabled{opacity:.5}
+#msg{margin:.5rem 0;font-size:.95rem}
+#msg.err{color:var(--bad)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1.5rem;background:#222;color:#fff;padding:.5rem .9rem;border-radius:10px;font-size:.92rem;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:.95}
+.confirm{display:none;background:var(--badbg);border:1px solid var(--bad);border-radius:10px;padding:.6rem .8rem;margin:.5rem 0}
+.confirm.on{display:block}
+/* Калькулятор */
+/* Калькулятор (горизонтальний): зліва дисплей, справа клавіші 3 ряди × 7 + висока кнопка «=». */
+.calcbox{border:2px solid var(--accent);border-radius:12px;padding:.5rem .8rem .8rem;margin:.6rem 0;background:var(--card)}
+.ctitle{font-weight:700;margin-bottom:.4rem}
+.calc{display:flex;gap:.7rem}
+@media(max-width:719px){.calc{flex-direction:column;gap:.45rem}}
+.cdisp{flex:0 0 36%;display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.cexpr{min-height:2.1rem;background:var(--given);border:1px solid var(--line);border-radius:8px;padding:.35rem .6rem;text-align:right;font:600 1.05rem ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.cres{min-height:1.7rem;text-align:right;font:700 1.25rem ui-monospace,Menlo,Consolas,monospace;color:var(--accent)}
+.cact{display:flex;gap:.4rem;flex-wrap:wrap}
+.cact button{flex:1;background:var(--given);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:.35rem .4rem;font-size:.85rem;white-space:nowrap}
+.ckeys{flex:1;display:grid;grid-template-columns:repeat(7,1fr) 1.5fr;grid-template-rows:repeat(3,2.7rem);gap:.35rem}
+.ckeys button{background:var(--given);border:1px solid var(--line);color:var(--ink);border-radius:8px;font-size:1.1rem;font-weight:600;padding:0;touch-action:manipulation}
+.ckeys button.op{background:color-mix(in srgb,var(--accent) 18%,var(--card))}
+.ckeys button.eq{grid-column:8;grid-row:1/4;background:var(--accent);color:var(--accent-ink);font-size:1.6rem}
+.ckeys button:active{filter:brightness(.88)}
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="top"><div class="topin">
+ <b>ПР № 6</b>
+ <div class="prog" aria-hidden="true"><div id="bar"></div></div>
+ <span id="pct" aria-live="polite">0 %</span>
+ <button class="ghost" id="themeBtn" title="Світла / темна тема" aria-label="Змінити тему">🌓</button>
+</div></header>
+
+<main class="wrap">
+<h1>Практична робота № 6<small>Ануїтетна та стандартна схеми виплати кредиту</small></h1>
+
+<section class="card" aria-label="Дані учня">
+ <div class="who">
+  <label class="f">Прізвище та ім’я учня / учениці<input class="t" id="pName" autocomplete="off"></label>
+  <label class="f">Клас<input class="t" id="pClass" autocomplete="off" placeholder="напр., 9-А"></label>
+  <label class="f">Дата виконання<input class="t" id="pDate" type="date"></label>
+ </div>
+</section>
+
+<section class="card">
+ <h2><span class="n">1</span>Мета та обладнання</h2>
+ <p><b>Мета роботи:</b> навчитися розраховувати та порівнювати щомісячні платежі за кредитом за стандартною (диференційованою) та ануїтетною схемами погашення; проаналізувати зміну структури щомісячного внеску (тіло кредиту та нараховані відсотки); визначити загальну переплату та обґрунтувати вибір оптимальної схеми кредитування для сімейного бюджету (ГР 3).</p>
+ <p><b>Обладнання та матеріали:</b> калькулятор у цьому застосунку (кнопка внизу екрана) або табличний процесор (MS Excel / Google Таблиці).</p>
+</section>
+
+<section class="card">
+ <h2><span class="n">2</span>Опорний теоретичний конспект</h2>
+ <ul class="terms">
+  <li><b>Тіло кредиту (S):</b> сума коштів, яку позичальник отримує в банку в борг.</li>
+  <li><b>Щомісячний внесок:</b> складається з двох частин: повернення частини основного боргу (тіла) + нараховані відсотки.</li>
+  <li><b>Стандартна (диференційована) схема:</b> погашення тіла кредиту є фіксованим щомісяця (Тіло = S ÷ n). Відсотки нараховуються на залишок боргу, тому загальний платіж щомісяця зменшується.</li>
+  <li><b>Ануїтетна схема:</b> щомісячний внесок є абсолютно однаковим (фіксованим). Спочатку більшу частку складають відсотки банку, а повернення тіла мінімальне; до кінця строку частка тіла зростає.</li>
+  <li><b>Сума переплати за кредитом:</b> Переплата = Загальна сума виплачених коштів − Сума отриманого кредиту (тіло).</li>
+  <li><b>Ануїтетний платіж (A)</b> обчислюють за формулою:
+   <div class="formula">A = S · r ⁄ (1 − (1 + r)<sup>−n</sup>)
+    &nbsp;=&nbsp; <span class="frac"><span>S · r</span><span>1 − (1 + r)<sup>−n</sup></span></span>
+    <div class="note">де r — ставка за місяць (у вигляді десяткового дробу), n — кількість місяців.</div></div></li>
+  <li><b>Правила округлення:</b>
+   <ul class="terms">
+    <li><b>Проміжні результати не округлюйте.</b> Рахуйте одним виразом із дужками або використовуйте кнопку <b>ANS</b>: інакше A вийде неточним (наприклад, 0,112 замість 0,112029…).</li>
+    <li><b>Суми в гривнях округлюйте до копійок</b> (2 цифри після коми) за звичайним правилом: 5 і більше — вгору.</li>
+    <li>Відсотки за місяць теж до копійок, далі залишок рахуйте від округлених сум. Різниця в 1–3 копійки в підсумках припустима.</li>
+   </ul></li>
+ </ul>
+</section>
+
+<section class="card">
+ <h2><span class="n">3</span>Вихідні умови навчального кейсу</h2>
+ <p>Родина учня планує оформити кредит на придбання комп’ютерної техніки для навчання на таких умовах:</p>
+ <div class="chips">
+  <div class="chip">Сума кредиту (тіло, S):<br><b>60 000 грн</b></div>
+  <div class="chip">Термін кредитування (n):<br><b>6 місяців</b></div>
+  <div class="chip">Відсоткова ставка:<br><b>24 % річних</b> (2 % на місяць, r = 0,02)</div>
+ </div>
+</section>
+
+<section class="card" data-block="t1">
+ <h2><span class="n">4</span>Хід роботи та практичні розрахунки</h2>
+<!-- Місце для калькулятора: JS вставляє сюди однаковий калькулятор (усього 3 місця: завдання 1, завдання 2, розділ 5). -->
+ <div class="calcslot"></div>
+ <h3>Завдання 1. Графік виплат за стандартною (диференційованою) схемою</h3>
+ <p>Щомісячне погашення тіла = S ÷ n. Відсотки за місяць = залишок боргу на початок місяця × 0,02. Загальний платіж = тіло + відсотки. Заповніть таблицю 1.</p>
+ <div class="tw"><table id="tb1"><caption>Таблиця 1. Стандартна схема</caption></table></div>
+ <div class="inl"><span><b>Переплата за стандартною схемою</b> = всього сплачено − S =</span><div id="slot-over1"></div><span>грн</span></div>
+ <p class="hintline" id="hl-t1" aria-live="polite"></p>
+ <p class="stat" id="st-t1"></p>
+ <label class="f">Розрахунки (за бажанням: запишіть, як ви рахували)
+  <textarea id="notes1" data-sec="t1" maxlength="600" rows="3" placeholder="Наприклад: відсотки 1-го місяця: 60000 × 0,02 = 1200"></textarea></label>
+ <div class="cnt"><span id="nc1">0</span> / 600</div>
+
+ <h3 style="margin-top:1.4rem">Завдання 2. Графік виплат за ануїтетною схемою</h3>
+ <p>Спочатку обчисліть щомісячний ануїтетний платіж A за формулою з конспекту (результат округліть до копійок). Далі: відсотки = залишок боргу × 0,02; погашення тіла = A − відсотки. У останньому місяці платіж коригується на копійки, щоб борг закрився точно в нуль: останній платіж = залишок боргу + відсотки.</p>
+ <div class="calcslot"></div>
+ <div class="inl"><span><b>Ануїтетний платіж A =</b></span><div id="slot-A"></div><span>грн</span></div>
+ <details id="hintA"><summary>Підказка: як записати формулу на калькуляторі (її використання буде позначено в PDF)</summary>
+  <p style="margin:.5rem 0 0">Підставте числа й використайте дужки та кнопку <b>^</b> (степінь):<br>
+  <code class="k">60000 × 0,02 ÷ ( 1 − ( 1 + 0,02 ) ^ ( − 6 ) )</code></p>
+  </details>
+ <div class="tw"><table id="tb2"><caption>Таблиця 2. Ануїтетна схема</caption></table></div>
+ <div class="inl"><span><b>Переплата за ануїтетною схемою</b> = всього сплачено − S =</span><div id="slot-over2"></div><span>грн</span></div>
+ <p class="hintline" id="hl-t2" aria-live="polite"></p>
+ <p class="stat" id="st-t2"></p>
+ <label class="f">Розрахунки (за бажанням)
+  <textarea id="notes2" data-sec="t2" maxlength="600" rows="3" placeholder="Наприклад: A = 60000 × 0,02 ÷ (1 − (1 + 0,02)^(−6)) = …"></textarea></label>
+ <div class="cnt"><span id="nc2">0</span> / 600</div>
+</section>
+
+<section class="card" data-block="cmp">
+ <h2><span class="n">5</span>Порівняльний аналіз схем кредитування</h2>
+ <p>Заповніть порівняльну таблицю за результатами таблиць 1 і 2.</p>
+ <div class="calcslot"></div>
+ <div class="tw"><table id="tb3" class="wide1"><caption>Таблиця 3. Порівняння</caption></table></div>
+ <p class="hintline" id="hl-cmp" aria-live="polite"></p>
+ <p class="stat" id="st-cmp"></p>
+</section>
+
+<section class="card" data-block="q">
+ <h2><span class="n">6</span>Контрольні аналітичні запитання</h2>
+ <div id="qbox"></div>
+ <p class="note">Відповідайте власними словами: вставка тексту вимкнена.</p>
+</section>
+
+<section class="card" data-block="c">
+ <h2><span class="n">7</span>Підсумковий висновок до роботи</h2>
+ <p>Сформулюйте висновок за результатами практичної роботи. У висновку вкажіть:</p>
+ <ul class="terms">
+  <li>як змінюється щомісячний платіж за кожною схемою та яка переплата вийшла (числа з ваших таблиць);</li>
+  <li>яка схема вигідніша за підсумковою переплатою, а яка зручніша для планування сімейного бюджету;</li>
+  <li>що обов’язково потрібно перевіряти перед підписанням кредитного договору.</li>
+ </ul>
+ <div class="concl">У процесі виконання практичної роботи № 6 я дослідив(ла) стандартну та ануїтетну схеми погашення кредиту.</div>
+ <textarea id="concl" maxlength="900" rows="6" aria-label="Продовження висновку" placeholder="Продовжіть висновок тут…"></textarea>
+ <div class="cnt"><span id="ncc">0</span> / 900</div>
+</section>
+
+<section class="card">
+ <div class="actions">
+  <button class="btn" id="pdfBtn">Завантажити PDF</button>
+  <button class="btn sec" id="resetBtn">Почати спочатку</button>
+ </div>
+ <div class="confirm" id="cf">Стерти всі ваші відповіді? <button class="btn sec" id="cfYes">Так, стерти</button> <button class="btn sec" id="cfNo">Ні</button></div>
+ <p id="msg" aria-live="polite"></p>
+ <p class="note">Перед завантаженням PDF впишіть прізвище, ім’я та клас. Роботу не буде оцінено автоматично — файл ви надсилаєте вчителю.</p>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ЗАСТОСУНОК ДО ПР № 6. Один файл без зовнішніх залежностей.
+// Структура: 1) еталонні розрахунки; 2) побудова таблиць; 3) перевірка клітинок; 4) прогрес;
+// 5) заборона вставки; 6) калькулятор; 7) скидання; 8) PDF (канвас → JPEG → PDF без друку).
+'use strict';
+// Вихідні дані кейсу: S — сума кредиту, N — місяців, R — ставка за місяць (24 % / 12).
+/* ========== Еталонні розрахунки ========== */
+const S=60000,N=6,R=0.02;
+// Округлення до копійок (звичайне математичне: 5 і більше — вгору).
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+// Стандартна схема: тіло = S / N щомісяця; відсотки = залишок × R; залишок зменшується на тіло.
+const std=[];{let b=S;const body=S/N;for(let m=1;m<=N;m++){const i=r2(b*R);std.push({m,bal:b,body,int:i,pay:r2(body+i)});b=r2(b-body);}}
+// Ануїтетний платіж A = S·R / (1 − (1+R)^−N), округлений до копійок.
+const A=r2(S*R/(1-Math.pow(1+R,-N)));
+// Ануїтетна схема: відсотки = залишок × R; тіло = A − відсотки.
+// Останній місяць: тіло = увесь залишок, платіж = залишок + відсотки (борг закривається точно в нуль).
+const ann=[];{let b=S;for(let m=1;m<=N;m++){const i=r2(b*R);let body=r2(A-i),pay=A;if(m===N){body=b;pay=r2(b+i);}ann.push({m,bal:b,pay,int:i,body});b=r2(b-body);}}
+// Підсумки стовпчиків (T1 — стандартна, T2 — ануїтетна) і переплата = усього сплачено − S.
+const sum=(a,k)=>r2(a.reduce((s,x)=>s+x[k],0));
+const T1={body:sum(std,'body'),int:sum(std,'int'),pay:sum(std,'pay')};T1.over=r2(T1.pay-S);
+const T2={body:sum(ann,'body'),int:sum(ann,'int'),pay:sum(ann,'pay')};T2.over=r2(T2.pay-S);
+const DYN_STD='Постійно спадає',DYN_ANN='Незмінний (однаковий)',DYNS=[DYN_STD,'Постійно зростає',DYN_ANN];
+
+const $=id=>document.getElementById(id);
+// REF — таблиця еталонів: id клітинки → {v: еталон, tol: допуск, hint: підказка, sec: розділ, label: назва для повідомлення}.
+// Допуск tol: 0,03–0,05 грн для клітинок (учень може округлити по-іншому на 1–3 коп.), 0,10 грн для підсумків і переплат.
+const REF={};
+// Створює поле для числа і записує його еталон у REF. Еталон учню не показується.
+function cell(id,v,tol,hint,sec,label){
+  REF[id]={v,tol,hint,sec,label};
+  return `<label class="c"><input class="cell" id="${id}" data-sec="${sec}" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${label}"></label>`;
+}
+// Те саме для списку, що випадає (динаміка платежу, вигідніша схема); еталон — текст варіанта.
+function sel(id,v,hint,sec,label){
+  REF[id]={s:v,hint,sec,label};
+  return `<label class="c"><select class="sel" id="${id}" data-sec="${sec}" aria-label="${label}"><option value="">— оберіть —</option>${DYNS.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
+}
+// Формат числа з пробілом тисяч і комою: 60000 → «60 000,00».
+const fm=x=>x.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/ | /g,' ');
+
+// Побудова таблиці 1 (стандартна схема): 6 місяців + рядок РАЗОМ. Перший залишок (60 000) заданий, решта клітинок — вводить учень.
+/* Таблиця 1 */
+(function(){
+ const H={bal:'Залишок = залишок попереднього місяця − погашення тіла.',body:'Тіло = S ÷ n.',int:'Відсотки = залишок на початок місяця × 0,02.',pay:'Платіж = тіло + відсотки.'};
+ let h='<tr><th>Місяць</th><th>Залишок боргу на початок місяця (грн)</th><th>Погашення тіла кредиту (грн)</th><th>Нараховані відсотки (2 %) (грн)</th><th>Загальний платіж позичальника (грн)</th></tr>';
+ std.forEach(r=>{const m=r.m;
+  h+=`<tr><td>${m}</td><td>${m===1?`<span class="given" id="g1">${fm(S)}</span>`:cell('t1-bal-'+m,r.bal,.03,H.bal,'t1',`Таблиця 1, місяць ${m}, залишок`)}</td>
+  <td>${cell('t1-body-'+m,r.body,.03,H.body,'t1',`Таблиця 1, місяць ${m}, тіло`)}</td>
+  <td>${cell('t1-int-'+m,r.int,.03,H.int,'t1',`Таблиця 1, місяць ${m}, відсотки`)}</td>
+  <td>${cell('t1-pay-'+m,r.pay,.03,H.pay,'t1',`Таблиця 1, місяць ${m}, платіж`)}</td></tr>`;});
+ h+=`<tr class="tot"><td>РАЗОМ</td><td>—</td><td>${cell('t1-sbody',T1.body,.1,'Підсумуйте стовпчик.','t1','Таблиця 1, разом тіло')}</td><td>${cell('t1-sint',T1.int,.1,'Підсумуйте стовпчик.','t1','Таблиця 1, разом відсотки')}</td><td>${cell('t1-spay',T1.pay,.1,'Підсумуйте стовпчик.','t1','Таблиця 1, разом платіж')}</td></tr>`;
+ $('tb1').insertAdjacentHTML('beforeend',h);
+ $('slot-over1').innerHTML=cell('t1-over',T1.over,.1,'Переплата = усього сплачено − S.','t1','Переплата за стандартною схемою');
+})();
+// Побудова таблиці 2 (ануїтетна схема). Стовпчик платежу для місяців 1–5 показує A, який учень ввів вище (updateFromA);
+// платіж останнього місяця рахується окремо.
+/* Таблиця 2 */
+(function(){
+ const H={bal:'Залишок = залишок попереднього місяця − погашення тіла.',int:'Відсотки = залишок на початок місяця × 0,02.',body:'Тіло = A − відсотки.',
+  lastbody:'В останньому місяці тіло = весь залишок боргу.',lastpay:'Останній платіж = залишок боргу + відсотки.'};
+ $('slot-A').innerHTML=cell('A',A,.02,'A = S · r ÷ (1 − (1 + r)^(−n)); округліть до копійок.','t2','Ануїтетний платіж A');
+ let h='<tr><th>Місяць</th><th>Залишок боргу на початок місяця (грн)</th><th>Загальний фіксований платіж (грн)</th><th>Нараховані відсотки (2 %) (грн)</th><th>Погашення тіла кредиту (грн)</th></tr>';
+ ann.forEach(r=>{const m=r.m;const last=m===N;
+  h+=`<tr><td>${m}</td><td>${m===1?`<span class="given" id="g2">${fm(S)}</span>`:cell('t2-bal-'+m,r.bal,.05,H.bal,'t2',`Таблиця 2, місяць ${m}, залишок`)}</td>
+  <td>${last?cell('t2-pay-'+m,r.pay,.05,H.lastpay,'t2',`Таблиця 2, місяць ${m}, платіж`):`<span class="given fromA" data-m="${m}">= A</span>`}</td>
+  <td>${cell('t2-int-'+m,r.int,.05,H.int,'t2',`Таблиця 2, місяць ${m}, відсотки`)}</td>
+  <td>${cell('t2-body-'+m,r.body,.05,last?H.lastbody:H.body,'t2',`Таблиця 2, місяць ${m}, тіло`)}</td></tr>`;});
+ h+=`<tr class="tot"><td>РАЗОМ</td><td>—</td><td>${cell('t2-spay',T2.pay,.1,'Сума платежів за 6 місяців: 5 однакових + останній.','t2','Таблиця 2, разом платіж')}</td><td>${cell('t2-sint',T2.int,.1,'Підсумуйте стовпчик.','t2','Таблиця 2, разом відсотки')}</td><td>${cell('t2-sbody',T2.body,.1,'Підсумуйте стовпчик (має вийти S).','t2','Таблиця 2, разом тіло')}</td></tr>`;
+ $('tb2').insertAdjacentHTML('beforeend',h);
+ $('slot-over2').innerHTML=cell('t2-over',T2.over,.1,'Переплата = усього сплачено − S.','t2','Переплата за ануїтетною схемою');
+})();
+// Таблиця порівняння: платежі, динаміка (списки), переплати, різниця та вигідніша схема.
+/* Таблиця 3 */
+(function(){
+ let h='<tr><th>Критерій порівняння</th><th>Стандартна (диференційована)</th><th>Ануїтетна схема</th></tr>';
+ h+=`<tr><td class="l">Розмір першого платежу (грн)</td><td>${cell('c-f-std',std[0].pay,.03,'Візьміть з таблиці 1.','cmp','Перший платіж, стандартна')}</td><td>${cell('c-f-ann',ann[0].pay,.05,'Візьміть з таблиці 2.','cmp','Перший платіж, ануїтетна')}</td></tr>`;
+ h+=`<tr><td class="l">Розмір останнього платежу (грн)</td><td>${cell('c-l-std',std[N-1].pay,.03,'Візьміть з таблиці 1.','cmp','Останній платіж, стандартна')}</td><td>${cell('c-l-ann',ann[N-1].pay,.05,'Візьміть з таблиці 2.','cmp','Останній платіж, ануїтетна')}</td></tr>`;
+ h+=`<tr><td class="l">Динаміка щомісячного платежу</td><td>${sel('c-d-std',DYN_STD,'Подивіться, як змінюється стовпчик «Загальний платіж» у таблиці 1.','cmp','Динаміка, стандартна')}</td><td>${sel('c-d-ann',DYN_ANN,'Подивіться на стовпчик платежів у таблиці 2.','cmp','Динаміка, ануїтетна')}</td></tr>`;
+ h+=`<tr><td class="l">Загальна переплата за відсотками (грн)</td><td>${cell('c-o-std',T1.over,.1,'Візьміть з таблиці 1.','cmp','Переплата, стандартна')}</td><td>${cell('c-o-ann',T2.over,.1,'Візьміть з таблиці 2.','cmp','Переплата, ануїтетна')}</td></tr>`;
+ h+=`<tr><td class="l">Різниця в переплаті (грн)</td><td colspan="2">${cell('c-diff',r2(T2.over-T1.over),.1,'Різниця = більша переплата − менша.','cmp','Різниця в переплаті')}</td></tr>`;
+ h+=`<tr><td class="l">Вигідніша за переплатою схема</td><td colspan="2">${selWho()}</td></tr>`;
+ $('tb3').insertAdjacentHTML('beforeend',h);
+ function selWho(){REF['c-who']={s:'Стандартна',hint:'Порівняйте дві переплати: менша — вигідніша.',sec:'cmp',label:'Вигідніша схема'};
+  return `<label class="c"><select class="sel" id="c-who" data-sec="cmp" aria-label="Вигідніша схема"><option value="">— оберіть —</option><option>Стандартна</option><option>Ануїтетна</option></select></label>`;}
+})();
+// Контрольні запитання: щоразу відкривається 2 випадкових із 4 (перемішування Фішера–Йейтса). QSEL зберігає, які саме.
+/* Запитання: 2 випадкових із 4 */
+const QUESTIONS=['Чому за стандартної схеми загальна сума переплати є завжди меншою, ніж за ануїтетної?',
+ 'Для яких родин зручнішою є ануїтетна схема виплати, незважаючи на дещо більшу переплату?',
+ 'Як дострокове часткове погашення кредиту в перші місяці впливає на суму подальших відсотків?',
+ 'Чому на довгострокових кредитах (іпотека на 10–20 років) різниця в переплаті стає критично великою?'];
+let QSEL=[];
+(function(){
+ const idx=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+ QSEL=idx.slice(0,2);
+ $('qbox').innerHTML=QSEL.map((qi,k)=>`<div class="qa"><p>Запитання ${k+1}. ${QUESTIONS[qi]}</p>
+  <textarea class="qta" id="qa${k}" maxlength="500" rows="4" aria-label="Відповідь на запитання ${k+1}" placeholder="Ваша відповідь…"></textarea>
+  <div class="cnt"><span id="qc${k}">0</span> / 500</div></div>`).join('');
+})();
+$('pDate').value=new Date().toISOString().slice(0,10);
+
+// Читання числа: пробіли прибираються, кома = крапка. Повертає NaN, якщо це не число.
+/* ========== Перевірка ========== */
+function parseNum(s){s=String(s).replace(/[\s  ]/g,'').replace(',','.');return /^\d+(\.\d+)?$/.test(s)?parseFloat(s):NaN;}
+// Ставить стан клітинки: "ok", "bad" або прибирає його.
+function setState(el,st){const w=el.closest('.c');if(st)w.dataset.state=st;else delete w.dataset.state;}
+// Перевіряє одну клітинку. final=false — під час набору (червоним не фарбуємо, зелений — одразу, якщо збіглося);
+// final=true — після виходу з клітинки (change): тоді неправильне стає червоним і з’являється підказка.
+function evalEl(el,final){
+ const ref=REF[el.id];if(!ref)return;
+ const v=el.value.trim();
+ if(!v){setState(el,'');return;}
+ let ok;
+ if(ref.s!==undefined)ok=(v===ref.s);
+ else{const n=parseNum(v);ok=!isNaN(n)&&Math.abs(n-ref.v)<=ref.tol+1e-9;}
+ if(ok)setState(el,'ok');else setState(el,final?'bad':'');
+ if(final)showHint(el,ok);
+}
+// Підказка під таблицею: показує повідомлення для останньої помилкової клітинки розділу (hintOwner — чия вона).
+// Для A додається порада не округлювати проміжні результати, якщо значення відхилилося менш ніж на 1 %.
+const hintOwner={};
+function showHint(el,ok){
+ const sec=REF[el.id].sec,hl=$('hl-'+sec);if(!hl)return;
+ if(!ok){hintOwner[sec]=el.id;let t='Перевірте: '+REF[el.id].label+'. '+REF[el.id].hint;
+  if(REF[el.id].v!==undefined){const n=parseNum(el.value);if(!isNaN(n)&&Math.abs(n-REF[el.id].v)/REF[el.id].v<0.01)t+=' Схоже, ви округлили проміжний результат. Не округлюйте до самого кінця: користуйтеся ANS або одним виразом із дужками.';}
+  hl.textContent=t;}
+ else if(hintOwner[sec]===el.id){hintOwner[sec]=null;hl.textContent='';}
+}
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.classList.contains('cell')){
+  const c=el.value.replace(/[^0-9.,\s]/g,'');if(c!==el.value)el.value=c;
+  if(el.id==='A')updateFromA();
+  evalEl(el,false);
+ }
+ if(el.tagName==='TEXTAREA'){const n=el.id.startsWith('notes')?'nc'+el.id.slice(5):el.id==='concl'?'ncc':el.id.startsWith('qa')?'qc'+el.id.slice(2):null;if(n)$(n).textContent=el.value.length;}
+ refresh();
+});
+document.addEventListener('change',e=>{const el=e.target;if(el.classList.contains('cell')||el.classList.contains('sel')){evalEl(el,true);refresh();}});
+// Підставляє введене учнем A у стовпчик платежу таблиці 2 (місяці 1–5), щоб не вводити те саме 5 разів.
+function updateFromA(){const t=$('A').value.trim();document.querySelectorAll('.fromA').forEach(s=>s.textContent=t?t:'= A');}
+
+// Підрахунок заповнення: [усього, заповнено, з помилками] для кожного розділу. Текстові поля рахуються окремо:
+// відповідь на запитання — від 15 символів, висновок — від 40.
+/* ========== Прогрес ========== */
+function counts(){
+ const out={t1:[0,0,0],t2:[0,0,0],cmp:[0,0,0]};// всього, заповнено, помилок
+ document.querySelectorAll('.cell,.sel').forEach(el=>{const s=el.dataset.sec;if(!out[s])return;out[s][0]++;if(el.value.trim())out[s][1]++;if(el.closest('.c').dataset.state==='bad')out[s][2]++;});
+ return out;
+}
+function textFilled(){let t=0,f=0;document.querySelectorAll('.qta').forEach(x=>{t++;if(x.value.trim().length>=15)f++;});t++;if($('concl').value.trim().length>=40)f++;return[t,f];}
+// Оновлює смугу прогресу, відсоток і рядки «Заповнено X з Y». Оцінки немає — лише ступінь заповнення.
+function refresh(){
+ const c=counts();let tot=0,fil=0;
+ for(const k in c){tot+=c[k][0];fil+=c[k][1];
+  const el=$('st-'+k);if(el)el.textContent=`Заповнено ${c[k][1]} з ${c[k][0]}`+(c[k][2]?` · потребують перевірки: ${c[k][2]}`:'');}
+ const[tt,tf]=textFilled();tot+=tt;fil+=tf;
+ const p=Math.round(100*fil/tot);$('bar').style.width=p+'%';$('pct').textContent=p+' %';
+ window._pct=p;
+}
+refresh();
+
+// Вставка й перетягування тексту заблоковані в усіх полях (учень має ввести відповідь сам).
+/* ========== Заборона вставки ========== */
+function noPaste(e){const t=e.target;if(t&&t.matches&&t.matches('input,textarea')){e.preventDefault();toast('Вставка вимкнена — введіть самостійно');}}
+['paste','drop'].forEach(ev=>document.addEventListener(ev,noPaste,true));
+document.addEventListener('beforeinput',e=>{if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop'){e.preventDefault();toast('Вставка вимкнена — введіть самостійно');}},true);
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200);}
+
+// hintUsed запам’ятовує, що учень відкривав підказку до A; у PDF з’являється позначка ★.
+/* ========== Підказка й тема ========== */
+let hintUsed=false;$('hintA').addEventListener('toggle',()=>{if($('hintA').open)hintUsed=true;});
+(function(){const dm=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dm?'dark':'light';})();
+$('themeBtn').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';};
+
+// Калькулятор. Стан спільний для всіх трьох копій: calc.expr — вираз, calc.ans — останній результат, calc.eq — щойно натиснуто «=».
+/* ========== Калькулятор ========== */
+const CALCHTML=`<div class="calcbox"><div class="ctitle">🧮 Калькулятор</div><div class="calc">
+  <div class="cdisp">
+   <div class="cexpr">0</div>
+   <div class="cres"></div>
+   <div class="cact">
+    <button type="button" data-act="cell">→ в клітинку</button>
+    <button type="button" data-act="notes">→ у розрахунки</button>
+   </div>
+  </div>
+  <div class="ckeys">
+   <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="÷">÷</button><button class="op" data-k="(">(</button><button class="op" data-k=")">)</button><button class="op" data-k="C">C</button>
+   <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="×">×</button><button class="op" data-k="^" title="Степінь">^</button><button class="op" data-k="ANS" title="Останній результат" style="font-size:.8rem">ANS</button><button class="op" data-k="BS" title="Стерти символ">⌫</button>
+   <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="−">−</button><button data-k="0">0</button><button data-k=",">,</button><button class="op" data-k="+">+</button>
+   <button class="eq" data-k="=">=</button>
+  </div></div></div>`;
+const calc={expr:'',ans:null,eq:false};
+// Безпечний обчислювач виразів без eval. Рекурсивний спуск: вираз → доданок → множник → степінь → число/дужки.
+// Підтримує +, −, ×, ÷, ^ (степінь, зокрема від’ємний: 1,02^(−6)), дужки, унарний мінус. Помилка → null.
+function evalExpr(s){
+ s=s.replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s+/g,'');
+ let i=0;
+ const num=()=>{const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0]);};
+ const prim=()=>{if(s[i]==='('){i++;const v=expr();if(s[i]!==')')throw 0;i++;return v;}return num();};
+ const pow=()=>{const b=prim();if(s[i]==='^'){i++;return Math.pow(b,unary());}return b;};
+ const unary=()=>{if(s[i]==='-'){i++;return -unary();}if(s[i]==='+'){i++;return unary();}return pow();};
+ const term=()=>{let v=unary();while(s[i]==='*'||s[i]==='/'){const o=s[i++];const r=unary();v=o==='*'?v*r:v/r;}return v;};
+ const expr=()=>{let v=term();while(s[i]==='+'||s[i]==='-'){const o=s[i++];const r=term();v=o==='+'?v+r:v-r;}return v;};
+ try{const v=expr();return(i===s.length&&isFinite(v))?v:null;}catch(e){return null;}
+}
+// Число для показу: до 12 значущих цифр, кома замість крапки.
+const fmt=v=>String(Number(v.toPrecision(12))).replace('.',',');
+// Оновлює дисплеї всіх калькуляторів: вираз і попередній результат (показується, коли вираз уже повний).
+function cshow(){
+ document.querySelectorAll('.cexpr').forEach(ce=>{ce.textContent=calc.expr||'0';ce.scrollLeft=ce.scrollWidth;});
+ let r='';
+ if(calc.expr){const v=evalExpr(calc.expr);if(v!==null&&/[+−×÷^]/.test(calc.expr.replace(/^−/,'')))r='= '+fmt(v);else if(v!==null&&calc.eq)r='= '+fmt(v);}
+ document.querySelectorAll('.cres').forEach(x=>x.textContent=calc.err?'Помилка':r);
+}
+const OPS='+−×÷^';
+// Обробка натискання клавіші: цифри, кома, оператори, дужки, C, ⌫, ANS, «=».
+// Захист від помилок: подвійна кома в числі, два оператори підряд (замінюється), зайва закрита дужка.
+function press(k){
+ calc.err=false;
+ if(/^\d$/.test(k)){if(calc.eq){calc.expr='';calc.eq=false;}calc.expr+=k;}
+ else if(k===','){if(calc.eq){calc.expr='';calc.eq=false;}const last=calc.expr.split(/[+−×÷^()]/).pop();if(last.includes(','))return;if(!last)calc.expr+='0';calc.expr+=',';}
+ else if(OPS.includes(k)){
+  if(calc.eq){calc.expr=fmt(calc.ans);calc.eq=false;}
+  else if(!calc.expr){if(calc.ans!==null)calc.expr=fmt(calc.ans);else if(k!=='−')return;}
+  const l=calc.expr.slice(-1);
+  if(OPS.includes(l)||l==='('){if(k==='−'&&(l==='×'||l==='÷'||l==='^'||l==='('))calc.expr+=k;else if(l!=='(')calc.expr=calc.expr.slice(0,-1)+k;else if(k==='−')calc.expr+=k;else return;}
+  else calc.expr+=k;
+ }
+ else if(k==='('){if(calc.eq){calc.expr='';calc.eq=false;}calc.expr+=k;}
+ else if(k===')'){const o=(calc.expr.match(/\(/g)||[]).length,c=(calc.expr.match(/\)/g)||[]).length;if(o>c&&!OPS.includes(calc.expr.slice(-1))&&calc.expr.slice(-1)!=='(')calc.expr+=k;}
+ else if(k==='C'){calc.expr='';calc.eq=false;}
+ else if(k==='BS'){if(calc.eq){calc.expr='';calc.eq=false;}else calc.expr=calc.expr.slice(0,-1);}
+ else if(k==='ANS'){if(calc.ans===null)return;if(calc.eq){calc.expr='';calc.eq=false;}calc.expr+=fmt(calc.ans);}
+ else if(k==='='){const v=evalExpr(calc.expr);if(v===null){if(calc.expr)calc.err=true;}else{calc.ans=v;calc.eq=true;}}
+ cshow();
+}
+document.addEventListener('mousedown',e=>{if(e.target.closest('.ckeys,.cact'))e.preventDefault();});
+document.addEventListener('click',e=>{const b=e.target.closest('.ckeys button');if(b)press(b.dataset.k);});
+/* куди писати */
+// Куди писати результат: lastCell — остання вибрана клітинка таблиці, lastSec — розділ (завдання 1 або 2) для «Розрахунків».
+let lastCell=null,lastSec=null;
+document.addEventListener('focusin',e=>{const el=e.target;if(el.classList&&el.classList.contains('cell'))lastCell=el;if(el.dataset&&(el.dataset.sec==='t1'||el.dataset.sec==='t2'))lastSec=el.dataset.sec;updNotesBtn();});
+function updNotesBtn(){document.querySelectorAll('.cact button[data-act=notes]').forEach(b=>b.textContent='→ у розрахунки'+(lastSec?` (завд. ${lastSec==='t1'?1:2})`:''));}
+// Кнопка «→ в клітинку»: записує результат, округлений до копійок, у вибрану клітинку і запускає її перевірку.
+function actCell(){
+ const v=calc.eq?calc.ans:evalExpr(calc.expr);
+ if(v===null||v===undefined){toast('Спочатку обчисліть вираз (=)');return;}
+ if(!lastCell){toast('Спочатку натисніть на клітинку таблиці');return;}
+ lastCell.value=v.toFixed(2).replace('.',',');
+ lastCell.dispatchEvent(new Event('input',{bubbles:true}));lastCell.dispatchEvent(new Event('change',{bubbles:true}));
+ toast('Записано в клітинку (до копійок)');
+}
+// Кнопка «→ у розрахунки»: дописує рядок «вираз = результат» у поле «Розрахунки» поточного завдання (до 600 символів).
+function actNotes(){
+ const v=calc.eq?calc.ans:evalExpr(calc.expr);
+ if(v===null||v===undefined||!calc.expr){toast('Спочатку обчисліть вираз (=)');return;}
+ if(!lastSec){toast('Спочатку натисніть у завданні 1 або 2');return;}
+ const ta=$(lastSec==='t1'?'notes1':'notes2');
+ const line=`${calc.expr} = ${fmt(v)}`;
+ const add=(ta.value&&!ta.value.endsWith('\n')?'\n':'')+line;
+ if(ta.value.length+add.length>ta.maxLength){toast('У розрахунках немає місця');return;}
+ ta.value+=add;ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Додано в розрахунки');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.cact button');if(!b)return;if(b.dataset.act==='cell')actCell();else actNotes();});
+/* клавіатура */
+document.addEventListener('keydown',e=>{
+ const t=document.activeElement;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const m={'+':'+','-':'−','*':'×','x':'×','х':'×','/':'÷',':':'÷','^':'^','(':'(',')':')',',':',','.':',','Enter':'=','=':'=','Backspace':'BS','Delete':'C','Escape':'C'};
+ let k=null;if(/^\d$/.test(e.key))k=e.key;else if(m[e.key])k=m[e.key];
+ if(k){e.preventDefault();press(k);}
+});
+document.querySelectorAll('.calcslot').forEach(sl=>sl.innerHTML=CALCHTML);cshow();
+
+// Кнопка «Почати спочатку» (з підтвердженням на сторінці): очищає всі поля та стани, прогрес і підказку.
+/* ========== Скидання ========== */
+$('resetBtn').onclick=()=>$('cf').classList.add('on');
+$('cfNo').onclick=()=>$('cf').classList.remove('on');
+$('cfYes').onclick=()=>{
+ document.querySelectorAll('.cell,.sel,textarea').forEach(el=>{el.value='';if(el.closest('.c'))setState(el,'');});
+ document.querySelectorAll('.hintline').forEach(h=>h.textContent='');updateFromA();hintUsed=false;$('hintA').open=false;
+ ['nc1','nc2','ncc','qc0','qc1'].forEach(i=>$(i).textContent='0');
+ $('cf').classList.remove('on');$('msg').textContent='';$('msg').className='';refresh();toast('Усі відповіді стерто');
+};
+window.addEventListener('beforeunload',e=>{if(window._pct>0&&!window._saved){e.preventDefault();e.returnValue='';}});
+
+// PDF без друку (друк у Google Sites не працює): сторінки малюються на канвасі A4 (1240×1754 px), стають JPEG
+// і пакуються у PDF вручну (buildPdf). Текст у PDF — зображення, не виділяється.
+/* ========== PDF (без друку: канвас → JPEG → PDF) ========== */
+const PW=1240,PH=1754,MX=80,MT=80,MB=110,CW=PW-2*MX;
+// Doc — мініредактор сторінок: para (абзац із перенесенням), heading (заголовок розділу), table (таблиця з кольорами станів і значками ✓/✗),
+// box (рамка для текстових відповідей). Якщо елемент не вміщається — автоматично починається нова сторінка.
+class Doc{
+ constructor(){this.pages=[];this.newPage();}
+ newPage(){const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.textBaseline='top';this.pages.push(c);this.c=x;this.y=MT;}
+ font(s,b,i){this.c.font=`${i?'italic ':''}${b?'bold ':''}${s}px Arial, Helvetica, sans-serif`;}
+ wrap(text,width){
+  const out=[];
+  for(const para of String(text).split('\n')){
+   const words=para.split(/\s+/).filter(Boolean);let line='';
+   if(!words.length){out.push('');continue;}
+   for(const w of words){
+    const t=line?line+' '+w:w;
+    if(this.c.measureText(t).width<=width){line=t;continue;}
+    if(line)out.push(line);
+    let word=w;
+    while(this.c.measureText(word).width>width){let k=word.length;while(k>1&&this.c.measureText(word.slice(0,k)).width>width)k--;out.push(word.slice(0,k));word=word.slice(k);}
+    line=word;
+   }
+   out.push(line);
+  }
+  return out;
+ }
+ room(h){if(this.y+h>PH-MB)this.newPage();}
+ para(text,o={}){
+  const{size=24,bold=false,italic=false,color='#111',x=MX,width=CW,lh=1.38,gap=10}=o;
+  this.font(size,bold,italic);const lines=this.wrap(text,width);const h=size*lh;
+  for(const ln of lines){this.room(h);this.font(size,bold,italic);this.c.fillStyle=color;this.c.textAlign='left';this.c.fillText(ln,x,this.y);this.y+=h;}
+  this.y+=gap;
+ }
+ heading(text){this.room(110);this.font(28,true);const h=46;this.c.fillStyle='#2457c5';this.c.fillRect(MX,this.y,CW,h);this.c.fillStyle='#fff';this.c.textAlign='left';this.c.fillText(text,MX+16,this.y+9);this.y+=h+14;}
+ mark(x,y,ok,s){const c=this.c;c.lineWidth=3.5;c.lineCap='round';c.strokeStyle=ok?'#1b8a4b':'#c42d2d';c.beginPath();
+  if(ok){c.moveTo(x,y+s*.55);c.lineTo(x+s*.38,y+s*.92);c.lineTo(x+s,y+s*.08);}else{c.moveTo(x,y+s*.1);c.lineTo(x+s*.85,y+s*.95);c.moveTo(x+s*.85,y+s*.1);c.lineTo(x,y+s*.95);}c.stroke();}
+ table(cols,head,rows,fs=22){
+  const pad=9,lh=fs*1.3;
+  const measure=(cells,isHead)=>{this.font(fs,isHead);const ls=cells.map((cl,i)=>{const t=cl&&typeof cl==='object'?cl.t:cl;return this.wrap(t==null?'':String(t),cols[i]-2*pad-(cl&&cl.st?30:0));});
+   return{ls,h:Math.max(1,...ls.map(l=>l.length))*lh+2*pad-2};};
+  const paint=(cells,isHead,m)=>{let x=MX;
+   cells.forEach((cl,i)=>{const o=cl&&typeof cl==='object'?cl:{t:cl};
+    let bg=isHead?'#dfe6f5':o.bg||'#fff';if(o.st==='ok')bg='#e2f5e9';if(o.st==='bad')bg='#fde6e6';
+    this.c.fillStyle=bg;this.c.fillRect(x,this.y,cols[i],m.h);this.c.strokeStyle='#aab3c5';this.c.lineWidth=1.5;this.c.strokeRect(x,this.y,cols[i],m.h);
+    this.font(fs,isHead||o.b);this.c.fillStyle='#111';this.c.textAlign=(i===0&&!isHead&&o.left!==false&&typeof o.t==='string'&&o.left)?'left':'center';
+    const cx=this.c.textAlign==='left'?x+pad:x+cols[i]/2+(o.st?12:0);
+    const top=this.y+pad+(m.h-2*pad-m.ls[i].length*lh)/2;
+    m.ls[i].forEach((ln,j)=>this.c.fillText(ln,cx,top+j*lh));
+    if(o.st)this.mark(x+10,this.y+m.h/2-10,o.st==='ok',20);
+    x+=cols[i];});
+   this.y+=m.h;};
+  if(head){const m=measure(head,true);this.room(m.h+80);paint(head,true,m);}
+  for(const r of rows){const m=measure(r,false);if(this.y+m.h>PH-MB){this.newPage();if(head){const hm=measure(head,true);paint(head,true,hm);}}paint(r,false,m);}
+  this.y+=16;
+ }
+ box(text,minLines=2,fs=22){
+  this.font(fs);const lines=this.wrap(text||'',CW-28);const lh=fs*1.4;const n=Math.max(minLines,lines.length);const h=n*lh+22;
+  this.room(Math.min(h,260));
+  // розбиваємо по сторінках
+  let i=0;while(i<Math.max(lines.length,1)||i===0){
+   const fit=Math.max(1,Math.floor((PH-MB-this.y-22)/lh));const part=lines.slice(i,i+fit);const rows=Math.max(part.length,i===0?minLines:1);const hh=rows*lh+22;
+   this.c.fillStyle='#fafbfd';this.c.fillRect(MX,this.y,CW,hh);this.c.strokeStyle='#aab3c5';this.c.lineWidth=1.5;this.c.strokeRect(MX,this.y,CW,hh);
+   this.font(fs,false,!text);this.c.fillStyle=text?'#111':'#888';this.c.textAlign='left';
+   if(!text)this.c.fillText('(не заповнено)',MX+14,this.y+11);else part.forEach((l,j)=>this.c.fillText(l,MX+14,this.y+11+j*lh));
+   this.y+=hh;i+=fit;if(i<lines.length)this.newPage();else break;
+  }
+  this.y+=14;
+ }
+}
+const val=id=>{const el=$(id);return el?el.value.trim():'';};
+const st=id=>{const el=$(id);return el?(el.closest('.c').dataset.state||''):'';};
+const C=(id,o={})=>({t:val(id),st:st(id),...o});
+function fmtDate(s){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s);return m?`${m[3]}.${m[2]}.${m[1]}`:s;}
+
+// Збирає зміст PDF зі стану сторінки: дані учня, відсоток заповнення, таблиці зі станами клітинок, відповіді, висновок; нумерація сторінок.
+function buildDoc(){
+ const d=new Doc();
+ d.font(38,true);d.c.fillStyle='#111';d.c.textAlign='left';d.c.fillText('ПРАКТИЧНА РОБОТА № 6',MX,d.y);d.y+=52;
+ d.para('Ануїтетна та стандартна схеми виплати кредиту',{size:28,bold:true,color:'#2457c5',gap:14});
+ d.para(`Прізвище та ім’я: ${val('pName')}`,{size:26,bold:true,gap:4});
+ d.para(`Клас: ${val('pClass')}  ·  Дата виконання: ${fmtDate(val('pDate'))}`,{size:26,gap:4});
+ d.para(`Ступінь заповнення: ${window._pct} %`,{size:24,gap:4});
+ if(hintUsed)d.para('★ Під час роботи відкривалася підказка до розрахунку A.',{size:22,color:'#b26a00',gap:4});
+ d.para('Позначки: ✓ — значення збігається з еталонним, ✗ — потребує перевірки.',{size:20,color:'#666',gap:10});
+ d.para('Вихідні умови: сума кредиту S = 60 000 грн; термін n = 6 місяців; ставка 24 % річних (2 % на місяць, r = 0,02).',{size:22,gap:14});
+
+ d.heading('Завдання 1. Стандартна (диференційована) схема');
+ const rows1=std.map(r=>{const m=r.m;return[String(m),m===1?{t:fm(S),bg:'#edf1fa'}:C('t1-bal-'+m),C('t1-body-'+m),C('t1-int-'+m),C('t1-pay-'+m)];});
+ rows1.push([{t:'РАЗОМ',b:true},'—',C('t1-sbody',{b:true}),C('t1-sint',{b:true}),C('t1-spay',{b:true})]);
+ d.table([110,250,240,240,240],['Місяць','Залишок боргу на початок місяця (грн)','Погашення тіла кредиту (грн)','Нараховані відсотки (2 %) (грн)','Загальний платіж (грн)'],rows1);
+ d.table([700,380],null,[[{t:'Переплата за стандартною схемою, грн',left:true},C('t1-over',{b:true})]]);
+ if(val('notes1')){d.para('Розрахунки:',{size:22,bold:true,gap:4});d.box(val('notes1'),1);}
+
+ d.heading('Завдання 2. Ануїтетна схема');
+ d.table([700,380],null,[[{t:'Щомісячний ануїтетний платіж A, грн',left:true},C('A',{b:true})]]);
+ const aT=val('A');
+ const rows2=ann.map(r=>{const m=r.m;return[String(m),m===1?{t:fm(S),bg:'#edf1fa'}:C('t2-bal-'+m),m===N?C('t2-pay-'+m):{t:aT||'= A',bg:'#edf1fa'},C('t2-int-'+m),C('t2-body-'+m)];});
+ rows2.push([{t:'РАЗОМ',b:true},'—',C('t2-spay',{b:true}),C('t2-sint',{b:true}),C('t2-sbody',{b:true})]);
+ d.table([110,250,240,240,240],['Місяць','Залишок боргу на початок місяця (грн)','Загальний фіксований платіж (грн)','Нараховані відсотки (2 %) (грн)','Погашення тіла кредиту (грн)'],rows2);
+ d.table([700,380],null,[[{t:'Переплата за ануїтетною схемою, грн',left:true},C('t2-over',{b:true})]]);
+ if(val('notes2')){d.para('Розрахунки:',{size:22,bold:true,gap:4});d.box(val('notes2'),1);}
+
+ d.heading('Порівняльний аналіз схем кредитування');
+ d.table([440,320,320],['Критерій порівняння','Стандартна (диференційована)','Ануїтетна схема'],[
+  [{t:'Розмір першого платежу (грн)',left:true},C('c-f-std'),C('c-f-ann')],
+  [{t:'Розмір останнього платежу (грн)',left:true},C('c-l-std'),C('c-l-ann')],
+  [{t:'Динаміка щомісячного платежу',left:true},C('c-d-std'),C('c-d-ann')],
+  [{t:'Загальна переплата (грн)',left:true},C('c-o-std'),C('c-o-ann')],
+  [{t:'Різниця в переплаті (грн)',left:true},C('c-diff'),{t:'',bg:'#edf1fa'}],
+  [{t:'Вигідніша за переплатою схема',left:true},C('c-who'),{t:'',bg:'#edf1fa'}]]);
+
+ d.heading('Контрольні аналітичні запитання');
+ QSEL.forEach((qi,k)=>{d.para(`Запитання ${k+1}. ${QUESTIONS[qi]}`,{size:23,bold:true,gap:6});d.box(val('qa'+k),3);});
+
+ d.heading('Підсумковий висновок');
+ d.para('У процесі виконання практичної роботи № 6 я дослідив(ла) стандартну та ануїтетну схеми погашення кредиту.',{size:23,gap:6});
+ d.box(val('concl'),4);
+
+ const n=d.pages.length;
+ d.pages.forEach((c,i)=>{const x=c.getContext('2d');x.textBaseline='top';x.font='18px Arial, Helvetica, sans-serif';x.fillStyle='#777';
+  x.textAlign='left';x.fillText(`ПР № 6 · ${val('pName')} · ${val('pClass')}`,MX,PH-70);x.textAlign='right';x.fillText(`${i+1} / ${n}`,PW-MX,PH-70);});
+ return d;
+}
+function b64bytes(u){const b=atob(u.split(',')[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+// Пакує JPEG-сторінки у PDF 1.4: каталог, сторінки, зображення (DCTDecode), таблиця зміщень xref.
+function buildPdf(canvases){
+ const enc=new TextEncoder(),parts=[],offs=[];let pos=0;
+ const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);pos+=b.length;};
+ const n=canvases.length;
+ push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+ const obj=(id,body)=>{offs[id]=pos;push(`${id} 0 obj\n${body}\nendobj\n`);};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,`<< /Type /Pages /Count ${n} /Kids [${canvases.map((_,i)=>`${3+3*i} 0 R`).join(' ')}] >>`);
+ canvases.forEach((cv,i)=>{
+  const pid=3+3*i,cid=4+3*i,iid=5+3*i;
+  const jpg=b64bytes(cv.toDataURL('image/jpeg',0.88));
+  obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
+  const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(cid,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  offs[iid]=pos;push(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push('\nendstream\nendobj\n');
+ });
+ const total=3+3*n;const xr=pos;
+ let x=`xref\n0 ${total}\n0000000000 65535 f \n`;
+ for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ x+=`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;push(x);
+ return new Blob(parts,{type:'application/pdf'});
+}
+// Кнопка «Завантажити PDF»: вимагає прізвище та клас, створює файл і запускає завантаження; поруч — запасне посилання.
+$('pdfBtn').onclick=()=>{
+ const msg=$('msg');msg.className='';msg.textContent='';
+ if(!val('pName')||!val('pClass')){msg.className='err';msg.textContent='Впишіть прізвище, ім’я та клас, щоб вчитель міг визначити, чия це робота.';(val('pName')?$('pClass'):$('pName')).focus();return;}
+ try{
+  const d=buildDoc();const blob=buildPdf(d.pages);
+  const url=URL.createObjectURL(blob);
+  const fn=('ПР6_'+val('pName')+'_'+val('pClass')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')+'.pdf';
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+  window._saved=true;
+  msg.textContent='PDF підготовлено. Якщо завантаження не почалося — ';
+  const l=document.createElement('a');l.href=url;l.target='_blank';l.rel='noopener';l.download=fn;l.textContent='натисніть тут';msg.appendChild(l);msg.appendChild(document.createTextNode('.'));
+ }catch(err){msg.className='err';msg.textContent='Не вдалося створити PDF: '+err.message;}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Конструктор слайда</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap&subset=cyrillic">
+<style>
+:root{--bg:#fff6e5;--bg2:#e6f3ff;--card:#fff;--tx:#2d2a4a;--mut:#6b668f;--ac:#6c5ce7;--acbg:#efecff;--ok:#12a87a;--okbg:#dcf8ee;--bd:#e4def8;--sh:rgba(108,92,231,.18);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1733;--bg2:#13243d;--card:#2a2348;--tx:#f1eeff;--mut:#b2abd9;--ac:#9a8cff;--acbg:#372f66;--ok:#4be0b0;--okbg:#17413a;--bd:#443b7a;--sh:rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--tx);font:16px/1.45 "Nunito","Segoe UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:14px}
+.hero{background:linear-gradient(120deg,#6c5ce7,#ff6b9d 60%,#ff9f43);color:#fff;border-radius:22px;padding:16px 20px;margin-bottom:14px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.hero h1{font-size:1.6rem;margin:0;font-weight:900;letter-spacing:.2px}
+.hero p{margin:4px 0 0;font-size:.98rem;opacity:.95}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:820px){.grid{grid-template-columns:1.6fr 1fr}}
+.card{background:var(--card);border:3px solid var(--bd);border-radius:20px;padding:14px;box-shadow:0 6px 0 var(--sh)}
+.card h2{font-size:1.05rem;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ac);color:#fff;font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button.b{--c:#6c5ce7;padding:9px 13px;border:2px solid var(--c);background:var(--card);color:var(--tx);border-radius:14px;cursor:pointer;font:inherit;font-weight:800;font-size:.92rem;box-shadow:0 4px 0 var(--c);transition:transform .08s,box-shadow .08s}
+button.b:hover{transform:translateY(-1px)}
+button.b:active{transform:translateY(3px);box-shadow:0 1px 0 var(--c)}
+button.b.on{background:var(--c);color:#fff}
+button.b.del{--c:#ff5e57;color:#ff5e57}
+button.b.del:hover{background:#ff5e57;color:#fff}
+.c-text{--c:#2e86de}.c-img{--c:#e84393}.c-shape{--c:#f39c12}.c-table{--c:#12a87a}.c-audio{--c:#8e44ad}.c-video{--c:#e55039}
+#cv{position:relative;width:100%;aspect-ratio:16/9;background:#fff;color:#2d2a4a;border:4px solid var(--ac);border-radius:14px;box-shadow:0 8px 0 var(--sh);overflow:hidden;container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none;margin-bottom:8px}
+.obj{position:absolute;cursor:move;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;border-radius:4px}
+.obj.sel{outline:3px dashed #ff6b9d;outline-offset:2px;overflow:visible}
+.obj .tx{width:100%;padding:0 1.2cqw;white-space:pre-wrap;overflow:hidden;pointer-events:none}
+.obj .ic{font-size:6cqw;pointer-events:none;text-align:center;line-height:1.1}
+.obj .ic small{display:block;font-size:1.8cqw;font-weight:700}
+.obj table{width:100%;height:100%;border-collapse:collapse;pointer-events:none}
+.obj td{border:1px solid var(--bc);font-size:2cqw;text-align:center}
+.hnd{display:none;position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;background:#ff6b9d;border:3px solid #fff;border-radius:50%;cursor:nwse-resize;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.obj.sel .hnd{display:block}
+.pf{display:grid;grid-template-columns:110px 1fr 42px;gap:8px 8px;align-items:center;font-size:.92rem}
+.pf label{color:var(--mut);font-weight:700}
+.pf input[type=range]{width:100%;accent-color:var(--ac);height:22px}
+.pf input[type=text]{grid-column:1/4;width:100%;padding:9px 11px;border:2px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-weight:700}
+.pf input[type=text]:focus{outline:none;border-color:var(--ac)}
+.pf input[type=color]{width:52px;height:32px;padding:0;border:2px solid var(--bd);border-radius:10px;background:none;cursor:pointer}
+.pf input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+.pf output{font-size:.82rem;color:var(--mut);font-weight:700}
+.hint{color:var(--mut);font-size:.95rem;background:var(--acbg);border-radius:14px;padding:12px}
+.pbar{height:14px;background:var(--acbg);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#feca57,#ff9f43,#ff6b9d);border-radius:8px;transition:width .4s}
+ul.m{list-style:none;margin:0;padding:0}
+ul.m li{padding:7px 11px;margin-bottom:6px;font-size:.95rem;font-weight:700;background:var(--acbg);border-radius:12px}
+ul.m li.d{background:var(--okbg);color:var(--ok)}
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="wrap">
+<div class="hero"><h1>🎨 Конструктор слайда</h1><p>Клацай на об’єкти, перетягуй їх, змінюй розмір (рожева крапка в куті) і властивості праворуч.</p></div>
+<div class="grid">
+<div>
+<div class="card">
+<h2><span class="n">1</span> Обери макет слайда</h2>
+<div class="row" id="lays"></div>
+<h2><span class="n">2</span> Додай об’єкти</h2>
+<div class="row" id="adds"></div>
+<div id="cv"></div>
+</div>
+</div>
+<div>
+<div class="card" style="margin-bottom:12px">
+<h2 id="ph">🎛️ Властивості об’єкта</h2>
+<div id="empty" class="hint">Клацни на будь-який об’єкт на слайді, і тут з’являться його властивості.</div>
+<div id="pf" class="pf" style="display:none">
+<input type="text" id="ptx" placeholder="Текст">
+<label>Ширина</label><input type="range" id="pw" min="5" max="100"><output id="ow"></output>
+<label>Висота</label><input type="range" id="phh" min="5" max="100"><output id="oh"></output>
+<label>Зліва</label><input type="range" id="px" min="0" max="95"><output id="ox"></output>
+<label>Зверху</label><input type="range" id="py" min="0" max="95"><output id="oy"></output>
+<label>Колір заливки</label><input type="color" id="pfill">
+<label>Колір межі</label><input type="color" id="pbc">
+<label>Товщина межі</label><input type="range" id="pbw" min="0" max="10"><output id="obw"></output>
+<label id="lround">Овальна форма</label><input type="checkbox" id="pround">
+<button class="b del" id="del" style="grid-column:1/4">🗑️ Видалити об’єкт</button>
+</div>
+</div>
+<div class="card">
+<h2>🏆 Місія: <span id="mt"></span></h2><p class="hint" id="mst" style="margin:0 0 10px"></p><div class="pbar"><i id="pgi"></i></div>
+<ul class="m" id="ms"></ul>
+<button class="b" id="newm" style="margin-top:8px">🎲 Інша місія</button> <button class="b" id="reset" style="margin-top:8px">🧹 Очистити слайд</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+var NAMES={text:"Текстове поле",img:"Зображення",shape:"Фігура",table:"Таблиця",audio:"Аудіо",video:"Відео"};
+var LAYS={
+blank:{n:"Пустий",p:[]},
+title:{n:"Титульний слайд",p:[{x:10,y:28,w:80,h:24,text:"Заголовок презентації",fs:5,al:"center"},{x:25,y:58,w:50,h:12,text:"Підзаголовок",fs:2.8,al:"center"}]},
+titleobj:{n:"Заголовок і об’єкт",p:[{x:5,y:5,w:90,h:16,text:"Заголовок слайда",fs:4,al:"left"},{x:5,y:26,w:90,h:66,text:"• Клацніть, щоб додати текст",fs:2.8,al:"left"}]},
+two:{n:"Два об’єкти",p:[{x:5,y:5,w:90,h:16,text:"Заголовок слайда",fs:4,al:"left"},{x:5,y:26,w:43,h:66,text:"Об’єкт 1",fs:2.8,al:"left"},{x:52,y:26,w:43,h:66,text:"Об’єкт 2",fs:2.8,al:"left"}]},
+section:{n:"Заголовок розділу",p:[{x:8,y:36,w:84,h:22,text:"Назва розділу",fs:5,al:"left"},{x:8,y:62,w:50,h:10,text:"Короткий опис",fs:2.6,al:"left"}]}
+};
+var objs=[],sel=null,nid=1,drag=null,fl={},curLay="";
+var cv=document.getElementById("cv");
+function $(i){return document.getElementById(i)}
+function get(id){for(var k=0;k<objs.length;k++)if(objs[k].id==id)return objs[k];return null}
+function mk(type,o){var d={id:nid++,type:type,x:20,y:20,w:30,h:30,fill:"#ffffff",bc:"#3b6fd4",bw:2,text:"",fs:2.8,al:"left",ph:false,round:false};for(var k in o)d[k]=o[k];objs.push(d);return d}
+function addObj(t){
+var n=objs.length%6*4,o;
+if(t==="text")o=mk("text",{x:20+n,y:20+n,w:40,h:14,text:"Мій текст",bw:1,bc:"#9aa5bd"});
+if(t==="img")o=mk("img",{x:20+n,y:20+n,w:26,h:40,fill:"#dbe7ff"});
+if(t==="shape")o=mk("shape",{x:20+n,y:20+n,w:24,h:30,fill:"#ffb74d",bc:"#e65100"});
+if(t==="table")o=mk("table",{x:20+n,y:20+n,w:40,h:30,bc:"#3b6fd4",bw:1});
+if(t==="audio")o=mk("audio",{x:20+n,y:20+n,w:30,h:14,fill:"#e8f5e9",bc:"#2e7d32"});
+if(t==="video")o=mk("video",{x:20+n,y:20+n,w:34,h:38,fill:"#263238",bc:"#000000"});
+if(t==="img")fl.img=1;if(t==="table")fl.table=1;
+render();select(o.id);
+}
+function inner(o){
+if(o.type==="text")return '<div class="tx"></div>';
+if(o.type==="img")return '<div class="ic">🖼️<small>Зображення</small></div>';
+if(o.type==="audio")return '<div class="ic">🔊<small>звук.mp3</small></div>';
+if(o.type==="video")return '<div class="ic" style="color:#fff">▶<small>відео.mp4</small></div>';
+if(o.type==="table")return '<table>'+'<tr><td>&nbsp;</td><td></td><td></td></tr>'.repeat(3)+'</table>';
+return '';
+}
+function paint(el,o){
+var s=el.style;
+s.left=o.x+"%";s.top=o.y+"%";s.width=o.w+"%";s.height=o.h+"%";
+s.background=o.fill;s.border=o.bw+"px "+(o.ph?"dashed":"solid")+" "+o.bc;s.borderRadius=o.round?"50%":"0";
+s.setProperty("--bc",o.bc);
+var t=el.querySelector(".tx");
+if(t){t.textContent=o.text;t.style.fontSize=o.fs+"cqw";t.style.textAlign=o.al;t.style.fontWeight=o.fs>=4?"700":"400"}
+}
+function render(){
+cv.innerHTML="";
+objs.forEach(function(o){
+var el=document.createElement("div");el.className="obj"+(o.id===sel?" sel":"");el.dataset.id=o.id;
+el.innerHTML=inner(o)+'<div class="hnd"></div>';
+paint(el,o);cv.appendChild(el);
+});
+}
+function elOf(id){return cv.querySelector('[data-id="'+id+'"]')}
+function select(id){
+sel=id;
+cv.querySelectorAll(".obj").forEach(function(e){e.classList.toggle("sel",e.dataset.id==id)});
+sync();
+}
+function sync(){
+var o=get(sel);
+$("empty").style.display=o?"none":"block";
+$("pf").style.display=o?"grid":"none";
+$("ph").textContent=o?"🎛️ Властивості: "+NAMES[o.type]:"🎛️ Властивості об’єкта";
+if(!o)return;
+$("ptx").style.display=o.type==="text"?"block":"none";
+$("lround").style.display=$("pround").style.display=o.type==="shape"?"block":"none";
+if(o.type==="text")$("ptx").value=o.text;
+$("pw").value=o.w;$("phh").value=o.h;$("px").value=o.x;$("py").value=o.y;
+$("ow").textContent=Math.round(o.w)+"%";$("oh").textContent=Math.round(o.h)+"%";
+$("ox").textContent=Math.round(o.x)+"%";$("oy").textContent=Math.round(o.y)+"%";
+$("pfill").value=o.fill;$("pbc").value=o.bc;$("pbw").value=o.bw;$("obw").textContent=o.bw+"px";$("pround").checked=o.round;
+}
+function cl(v,a,b){return Math.max(a,Math.min(b,v))}
+cv.addEventListener("pointerdown",function(e){
+var el=e.target.closest(".obj");
+if(!el){select(null);return}
+var o=get(el.dataset.id);select(o.id);
+var r=cv.getBoundingClientRect();
+drag={o:o,el:el,r:e.target.classList.contains("hnd"),sx:e.clientX,sy:e.clientY,ox:o.x,oy:o.y,ow:o.w,oh:o.h,rw:r.width,rh:r.height};
+cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove",function(e){
+if(!drag)return;
+var o=drag.o,dx=(e.clientX-drag.sx)/drag.rw*100,dy=(e.clientY-drag.sy)/drag.rh*100;
+if(drag.r){o.w=cl(drag.ow+dx,5,100-o.x);o.h=cl(drag.oh+dy,5,100-o.y);if(Math.abs(dx)+Math.abs(dy)>2)fl.size=1}
+else{o.x=cl(drag.ox+dx,0,100-o.w);o.y=cl(drag.oy+dy,0,100-o.h);if(Math.abs(dx)+Math.abs(dy)>2)fl.move=1}
+paint(drag.el,o);sync();missions();
+});
+cv.addEventListener("pointerup",function(){drag=null});
+cv.addEventListener("pointercancel",function(){drag=null});
+function bind(id,key,num,flag){
+$(id).addEventListener("input",function(){
+var o=get(sel);if(!o)return;
+o[key]=num?+this.value:this.value;
+if(key==="w"||key==="h"){o.w=cl(o.w,5,100);o.h=cl(o.h,5,100)}
+if(flag)fl[flag]=1;fl["k_"+key]=1;
+var el=elOf(o.id);if(el)paint(el,o);sync();missions();
+});
+}
+bind("ptx","text");bind("pw","w",1,"size");bind("phh","h",1,"size");bind("px","x",1,"move");bind("py","y",1,"move");
+bind("pfill","fill",0,"color");bind("pbc","bc",0,"color");bind("pbw","bw",1);
+$("pround").addEventListener("change",function(){var o=get(sel);if(!o)return;o.round=this.checked;paint(elOf(o.id),o);missions()});
+$("del").onclick=function(){objs=objs.filter(function(o){return o.id!==sel});sel=null;render();sync();missions()};
+document.addEventListener("keydown",function(e){
+if((e.key==="Delete"||e.key==="Backspace")&&sel&&document.activeElement.tagName!=="INPUT"){$("del").click()}
+});
+function setLay(k){
+objs=objs.filter(function(o){return !o.ph});
+curLay=k;fl.lay=k;
+LAYS[k].p.forEach(function(p){mk("text",{x:p.x,y:p.y,w:p.w,h:p.h,text:p.text,fs:p.fs,al:p.al,ph:true,bw:1,bc:"#9aa5bd"})});
+objs.sort(function(a,b){return (b.ph?1:0)-(a.ph?1:0)});
+sel=null;render();sync();lays();missions();
+}
+function lays(){
+$("lays").innerHTML="";
+Object.keys(LAYS).forEach(function(k){var b=document.createElement("button");b.className="b"+(k===curLay?" on":"");b.textContent=LAYS[k].n;b.onclick=function(){setLay(k)};$("lays").appendChild(b)});
+}
+[["text","Текст","✏️"],["img","Зображення","🖼️"],["shape","Фігура","🔶"],["table","Таблиця","📊"],["audio","Аудіо","🔊"],["video","Відео","🎬"]].forEach(function(a){
+var b=document.createElement("button");b.className="b c-"+a[0];b.textContent=a[2]+" "+a[1];b.onclick=function(){addObj(a[0]);missions()};$("adds").appendChild(b);
+});
+function cnt(t){return objs.filter(function(o){return o.type===t&&!o.ph}).length}
+var S=[
+{t:"🐾 Улюблена тварина",s:"Зроби слайд про свою улюблену тварину.",k:[["Обери макет «Заголовок і об’єкт»",function(){return fl.lay==="titleobj"}],["Зміни текст заголовка",function(){return fl.k_text}],["Додай зображення",function(){return cnt("img")>0}],["Перемісти будь-який об’єкт",function(){return fl.move}]]},
+{t:"🏫 Візитка класу",s:"Створи титульний слайд для свого класу.",k:[["Обери макет «Титульний слайд»",function(){return fl.lay==="title"}],["Напиши свій текст у заголовку",function(){return fl.k_text}],["Додай зображення (емблему класу)",function(){return cnt("img")>0}],["Зміни колір заливки будь-якого об’єкта",function(){return fl.k_fill}],["Зміни розмір будь-якого об’єкта",function(){return fl.size}]]},
+{t:"⚖️ Порівняння",s:"Порівняй два предмети: фото та дані.",k:[["Обери макет «Два об’єкти»",function(){return fl.lay==="two"}],["Додай зображення",function(){return cnt("img")>0}],["Додай таблицю",function(){return cnt("table")>0}],["Перемісти будь-який об’єкт",function(){return fl.move}]]},
+{t:"🎬 Слайд із відео",s:"Підготуй слайд про природу: відеоролик і музика до нього.",k:[["Обери макет «Заголовок і об’єкт»",function(){return fl.lay==="titleobj"}],["Додай відео",function(){return cnt("video")>0}],["Зміни розмір відео",function(){return fl.size}],["Додай аудіо (музику)",function(){return cnt("audio")>0}]]},
+{t:"🔶 Фігурна майстерня",s:"Потренуйся з фігурами та їхніми властивостями.",k:[["Додай дві фігури",function(){return cnt("shape")>=2}],["Зроби одну фігуру овальною",function(){return objs.some(function(o){return o.type==="shape"&&o.round})}],["Зміни колір межі",function(){return fl.k_bc}],["Зроби межу товщою за 4 px",function(){return objs.some(function(o){return o.bw>4})}]]}
+];
+var cs=0;
+function missions(){
+var m=S[cs],c=0;
+$("mt").textContent=m.t;$("mst").textContent=m.s;$("ms").innerHTML="";
+m.k.forEach(function(k){var d=!!k[1]();if(d)c++;var li=document.createElement("li");li.className=d?"d":"";li.textContent=(d?"⭐ ":"⬜ ")+k[0];$("ms").appendChild(li)});
+$("pgi").style.width=(c/m.k.length*100)+"%";
+if(c===m.k.length){var li=document.createElement("li");li.className="d";li.textContent="🎉 Місію виконано! Натисни «Інша місія».";$("ms").appendChild(li)}
+}
+function pick(i){cs=i;objs=[];sel=null;nid=1;setLay("blank");fl={};missions()}
+$("newm").onclick=function(){var n;do{n=Math.floor(Math.random()*S.length)}while(n===cs&&S.length>1);pick(n)};
+$("reset").onclick=function(){pick(cs)};
+pick(Math.floor(Math.random()*S.length));
+</script>
+</body>
+</html>
