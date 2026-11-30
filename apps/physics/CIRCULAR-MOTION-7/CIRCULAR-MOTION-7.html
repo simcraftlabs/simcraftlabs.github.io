@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Рівномірний рух по колу</title>
+
+<style>
+/* ==========================================================================
+   1. КОЛЬОРИ ТА ТЕМИ
+   Усі кольори — змінні. Світла тема за замовчуванням; темна вмикається
+   автоматично (системна тема) або вручну кнопкою ☾ (data-theme="dark").
+   ========================================================================== */
+:root {
+  --bg: #f6f7f9;      /* фон сторінки та полів */
+  --card: #fff;       /* фон карток */
+  --fg: #1c2330;      /* основний текст */
+  --mut: #5d6778;     /* допоміжний текст */
+  --line: #d5dae3;    /* рамки та осі */
+  --acc: #2563eb;     /* акцент (кнопки, радіус) */
+  --v: #16a34a;       /* вектор швидкості */
+  --a: #dc2626;       /* вектор прискорення */
+  --pt: #f59e0b;      /* матеріальна точка */
+  box-sizing: border-box;
+  /* відступи під системні панелі телефона */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141b; --card: #1a212c; --fg: #e8ecf3; --mut: #9aa6b8;
+    --line: #2d3746; --acc: #6ea0ff; --v: #4ade80; --a: #f87171; --pt: #fbbf24;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141b; --card: #1a212c; --fg: #e8ecf3; --mut: #9aa6b8;
+  --line: #2d3746; --acc: #6ea0ff; --v: #4ade80; --a: #f87171; --pt: #fbbf24;
+}
+
+/* ==========================================================================
+   2. БАЗОВІ СТИЛІ
+   ========================================================================== */
+* { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+.hide { display: none !important; }
+
+/* ==========================================================================
+   3. МАКЕТ: шапка, дві колонки, картки
+   ========================================================================== */
+.wrap { max-width: 1100px; margin: 0 auto; padding: 12px; }
+
+header {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+h1 { font-size: 1.25rem; margin: 0; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Перемикач-сегмент (клас, мова, тема) */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--card); color: var(--fg); padding: 6px 12px; cursor: pointer; font: inherit; }
+.seg button.on { background: var(--acc); color: #fff; }
+
+/* Ліворуч — демонстрація, праворуч — керування і формули */
+.layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+canvas { width: 100%; display: block; border-radius: 8px; }
+
+/* ==========================================================================
+   4. ЕЛЕМЕНТИ КЕРУВАННЯ
+   ========================================================================== */
+label { display: block; font-size: .9rem; color: var(--mut); margin-top: 8px; }
+label b { color: var(--fg); }
+input[type=range] { width: 100%; }
+
+.btn { font: inherit; background: var(--card); color: var(--fg); border: 1px solid var(--line);
+       border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.btn.primary { background: var(--acc); color: #fff; border-color: var(--acc); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+.check { display: flex; align-items: center; gap: 6px; color: var(--fg); margin-top: 6px; }
+.c-v { color: var(--v); }   /* підпис вектора v */
+.c-a { color: var(--a); }   /* підпис вектора a */
+
+/* ==========================================================================
+   5. РЕЗУЛЬТАТИ ТА ФОРМУЛИ
+   ========================================================================== */
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+.results div { background: var(--bg); border-radius: 8px; padding: 8px; }
+.results small { display: block; color: var(--mut); }
+.results strong { font-size: 1.1rem; }
+
+.formulas { margin-top: 12px; }
+.formulas h2, .calc h2 { font-size: 1rem; margin: 0 0 6px; }
+.formulas p { margin: 4px 0; font-family: "Cambria Math", Georgia, serif; font-size: 1.05rem; overflow-x: auto; }
+.formulas .sub { color: var(--mut); font-size: .9rem; font-family: inherit; }  /* підстановка чисел */
+
+/* ==========================================================================
+   6. КАЛЬКУЛЯТОР І ПОЛЕ «РОЗРАХУНКИ»
+   ========================================================================== */
+.calc { margin-top: 12px; }
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 800px) { .calc-grid { grid-template-columns: 1fr; } }
+
+/* Дисплей */
+.display { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+           text-align: right; font-size: 1.3rem; min-height: 46px; overflow-x: auto; white-space: nowrap; }
+
+/* Клавіатура: 4 стовпці; .op — оранжево-сині кнопки дій; .wide — на 3 стовпці */
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.keys button { padding: 10px 0; font: inherit; background: var(--bg); color: var(--fg);
+               border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.keys button.op { background: var(--acc); color: #fff; border-color: var(--acc); }
+.keys .wide { grid-column: span 3; }
+
+/* Поле «Розрахунки» */
+#notes { width: 100%; min-height: 170px; resize: vertical; font: inherit; font-size: 1.3rem; line-height: 1.5;
+         background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.counter { text-align: right; color: var(--mut); font-size: .9rem; }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+
+<body>
+<div class="wrap">
+
+  <!-- ===== Шапка: заголовок + перемикачі клас / мова / тема ===== -->
+  <header>
+    <h1 id="title"></h1>
+    <div class="tools">
+      <div class="seg" id="gradeSeg"><button data-grade="7">7</button><button data-grade="9">9</button></div>
+      <div class="seg" id="langSeg"><button data-lang="ua">UA</button><button data-lang="en">EN</button></div>
+      <div class="seg" id="themeSeg"><button data-theme="light">☀</button><button data-theme="dark">☾</button></div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ===== Ліва колонка: полотно та картки результатів ===== -->
+    <div class="card">
+      <canvas id="cv"></canvas>
+      <div class="results" id="results"></div>
+    </div>
+
+    <!-- ===== Права колонка: керування та формули ===== -->
+    <div>
+      <div class="card">
+        <!-- Повзунки T і ν — два вигляди однієї величини (положення 0…5) -->
+        <label><span id="lblT"></span> <b id="valT"></b>
+          <input type="range" id="sliderT" min="0" max="5" step="1" value="2"></label>
+        <label><span id="lblNu"></span> <b id="valNu"></b>
+          <input type="range" id="sliderNu" min="0" max="5" step="1" value="3"></label>
+        <label><span id="lblR"></span> <b id="valR"></b>
+          <input type="range" id="sliderR" min="0.5" max="5" step="0.1" value="3"></label>
+
+        <div class="row">
+          <button class="btn primary" id="btnPlay"></button>
+          <button class="btn" id="btnReset"></button>
+        </div>
+
+        <!-- Що показувати на полотні -->
+        <label class="check"><input type="checkbox" id="showV" checked><span id="txtV" class="c-v"></span></label>
+        <label class="check" id="rowA"><input type="checkbox" id="showA" checked><span id="txtA" class="c-a"></span></label>
+        <label class="check"><input type="checkbox" id="showTrail" checked><span id="txtTrail"></span></label>
+        <label class="check"><input type="checkbox" id="showRadius" checked><span id="txtRadius"></span></label>
+      </div>
+
+      <div class="card formulas" id="formulas"></div>
+    </div>
+  </div>
+
+  <!-- ===== Калькулятор (будується скриптом) ===== -->
+  <div class="card calc" id="calc"></div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. ТЕКСТИ (UA / EN)
+   Усі підписи інтерфейсу — тут. Щоб додати мову, скопіюйте блок і переклад.
+   ========================================================================== */
+const TEXT = {
+  ua: {
+    title: "Рівномірний рух матеріальної точки по колу",
+    // керування
+    lblT: "Період T, с:", lblNu: "Частота ν, Гц:", lblR: "Радіус R, м:",
+    play: "▶ Пуск", pause: "⏸ Пауза", reset: "↺ Скинути",
+    vecV: "Вектор швидкості v", vecA: "Вектор прискорення a", trail: "Траєкторія", radius: "Радіус",
+    // картки результатів
+    t: "Час t", N: "Оберти N", T: "Період T", nu: "Частота ν",
+    v: "Швидкість v", a: "Прискорення a", w: "Кут. швидкість ω",
+    // одиниці
+    s: "с", hz: "Гц", m: "м", ms: "м/с", ms2: "м/с²", rads: "рад/с",
+    // формули
+    formulasTitle: "Формули",
+    formulas: [
+      "T — час одного повного оберту: T = t / N",
+      "ν — число обертів за одиницю часу: ν = N / t",
+      "T = 1 / ν,  ν = 1 / T",
+      "v = 2πR / T = 2πRν (шлях за оберт l = 2πR)"
+    ],
+    formulas9: [
+      "ω = 2π / T = 2πν",
+      "a = v² / R = ω²R = 4π²R / T²  (напрямлене до центра)"
+    ],
+    // калькулятор
+    calcTitle: "Калькулятор", notesTitle: "Розрахунки", toNotes: "→ у розрахунки",
+    clear: "Очистити", error: "Помилка",
+    placeholder: "Вставка з буфера заборонена. Рахуйте на калькуляторі й натискайте «→ у розрахунки». Підписи, наприклад «T =», друкуйте вручну.",
+    grade7: "7 клас", grade9: "9 клас"
+  },
+  en: {
+    title: "Uniform circular motion of a point",
+    lblT: "Period T, s:", lblNu: "Frequency ν, Hz:", lblR: "Radius R, m:",
+    play: "▶ Play", pause: "⏸ Pause", reset: "↺ Reset",
+    vecV: "Velocity vector v", vecA: "Acceleration vector a", trail: "Trajectory", radius: "Radius",
+    t: "Time t", N: "Revolutions N", T: "Period T", nu: "Frequency ν",
+    v: "Speed v", a: "Acceleration a", w: "Angular speed ω",
+    s: "s", hz: "Hz", m: "m", ms: "m/s", ms2: "m/s²", rads: "rad/s",
+    formulasTitle: "Formulas",
+    formulas: [
+      "T — time of one full revolution: T = t / N",
+      "ν — revolutions per unit time: ν = N / t",
+      "T = 1 / ν,  ν = 1 / T",
+      "v = 2πR / T = 2πRν (path per revolution l = 2πR)"
+    ],
+    formulas9: [
+      "ω = 2π / T = 2πν",
+      "a = v² / R = ω²R = 4π²R / T²  (directed to the centre)"
+    ],
+    calcTitle: "Calculator", notesTitle: "Calculations", toNotes: "→ to calculations",
+    clear: "Clear", error: "Error",
+    placeholder: "Pasting is disabled. Calculate on the calculator and press “→ to calculations”. Type labels, e.g. “T =”, by hand.",
+    grade7: "Grade 7", grade9: "Grade 9"
+  }
+};
+
+/* ==========================================================================
+   2. СТАН ТА ДОПОМІЖНІ ФУНКЦІЇ
+   ========================================================================== */
+const $ = id => document.getElementById(id);
+const TAU = 2 * Math.PI;
+
+// Допустимі періоди (с). Пара T–ν завжди «кругла»: 1/T = 1, 0.5, 0.25, 0.2, 0.1, 0.05 Гц.
+const PERIODS = [1, 2, 4, 5, 10, 20];
+
+const state = {
+  grade: 7,        // 7 або 9: у 7 класі приховано a та ω
+  lang: "ua",      // "ua" | "en"
+  theme: null,     // null = системна, інакше "light" | "dark"
+  T: 4,            // період, с
+  R: 3,            // радіус, м
+  angle: 0,        // накопичений кут повороту, рад
+  time: 0,         // час від початку, с
+  running: true
+};
+
+const cv = $("cv");
+const ctx = cv.getContext("2d");
+
+// Число у форматі мови (кома або крапка)
+const fmt = (x, digits = 2) =>
+  x.toLocaleString(state.lang === "ua" ? "uk-UA" : "en-US",
+                   { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+
+const isDark = () => state.theme
+  ? state.theme === "dark"
+  : matchMedia("(prefers-color-scheme: dark)").matches;
+
+// Значення CSS-змінної (щоб малювати на полотні тими ж кольорами)
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* ==========================================================================
+   3. ФІЗИКА: усі величини з поточних T і R
+   ========================================================================== */
+function physics() {
+  const { T, R } = state;
+  const v = TAU * R / T;               // v = 2πR / T
+  return {
+    T, R,
+    nu: 1 / T,                         // ν = 1 / T
+    v,
+    w: TAU / T,                        // ω = 2π / T
+    a: v * v / R                       // a = v² / R
+  };
+}
+
+/* ==========================================================================
+   4. ІНТЕРФЕЙС: тексти, повзунки, картки результатів, формули
+   ========================================================================== */
+
+// Повзунки T і ν — два дзеркальні вигляди одного положення:
+// T: індекс i, ν: індекс 5 − i (більша частота — менший період).
+function syncSliders() {
+  const i = PERIODS.indexOf(state.T);
+  $("sliderT").value = i;
+  $("sliderNu").value = 5 - i;
+}
+
+// Підписи, класи кнопок, заголовок вкладки; викликається при зміні мови/класу/теми
+function renderTexts() {
+  const d = TEXT[state.lang];
+  document.documentElement.lang = state.lang === "ua" ? "uk" : "en";
+
+  $("title").textContent = d.title;
+  $("lblT").textContent = d.lblT;
+  $("lblNu").textContent = d.lblNu;
+  $("lblR").textContent = d.lblR;
+  $("txtV").textContent = d.vecV;
+  $("txtA").textContent = d.vecA;
+  $("txtTrail").textContent = d.trail;
+  $("txtRadius").textContent = d.radius;
+  $("btnReset").textContent = d.reset;
+  $("btnPlay").textContent = state.running ? d.pause : d.play;
+
+  $("rowA").classList.toggle("hide", state.grade === 7);   // вектор a — тільки 9 клас
+
+  // Підсвітка активних кнопок у перемикачах
+  document.querySelectorAll("#gradeSeg button").forEach(b => b.classList.toggle("on", +b.dataset.grade === state.grade));
+  document.querySelectorAll("#langSeg button").forEach(b => b.classList.toggle("on", b.dataset.lang === state.lang));
+  document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.theme === (isDark() ? "dark" : "light")));
+
+  document.title = d.title + " · " + (state.grade === 7 ? d.grade7 : d.grade9);
+
+  buildCalculator();
+  renderValues();
+}
+
+// Числа, що змінюються щокадру: підписи повзунків, картки, формули
+function renderValues() {
+  const d = TEXT[state.lang];
+  const p = physics();
+
+  $("valT").textContent = fmt(p.T, 2) + " " + d.s;
+  $("valNu").textContent = fmt(p.nu, 2) + " " + d.hz;
+  $("valR").textContent = fmt(p.R, 1) + " " + d.m;
+
+  // Картки результатів (a та ω — лише 9 клас)
+  const revolutions = Math.floor(state.angle / TAU);
+  const cards = [
+    [d.t,  fmt(state.time, 1) + " " + d.s],
+    [d.N,  revolutions],
+    [d.T,  fmt(p.T, 2) + " " + d.s],
+    [d.nu, fmt(p.nu, 3) + " " + d.hz],
+    [d.v,  fmt(p.v, 2) + " " + d.ms]
+  ];
+  if (state.grade === 9) {
+    cards.push([d.a, fmt(p.a, 2) + " " + d.ms2], [d.w, fmt(p.w, 2) + " " + d.rads]);
+  }
+  $("results").innerHTML = cards.map(c => `<div><small>${c[0]}</small><strong>${c[1]}</strong></div>`).join("");
+
+  // Формули + підстановка поточних чисел
+  const lines = state.grade === 9 ? d.formulas.concat(d.formulas9) : d.formulas;
+  let html = `<h2>${d.formulasTitle}</h2>` + lines.map(x => `<p>${x}</p>`).join("");
+  html += `<p class="sub">ν = 1/${fmt(p.T, 2)} ${d.s} = ${fmt(p.nu, 3)} ${d.hz}</p>`;
+  html += `<p class="sub">v = 2π·${fmt(p.R, 1)} / ${fmt(p.T, 2)} = ${fmt(p.v, 2)} ${d.ms}</p>`;
+  if (state.grade === 9) {
+    html += `<p class="sub">a = ${fmt(p.v, 2)}² / ${fmt(p.R, 1)} = ${fmt(p.a, 2)} ${d.ms2}</p>`;
+  }
+  $("formulas").innerHTML = html;
+}
+
+/* ==========================================================================
+   5. МАЛЮВАННЯ НА ПОЛОТНІ
+   ========================================================================== */
+
+// Підгонка розміру полотна під ширину контейнера (з урахуванням HiDPI)
+function resizeCanvas() {
+  const dpr = devicePixelRatio || 1;
+  const w = cv.clientWidth;
+  const h = Math.min(w * 0.8, 520);
+  cv.style.height = h + "px";
+  cv.width = w * dpr;
+  cv.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// Стрілка від (x, y) на вектор (dx, dy)
+function drawArrow(x, y, dx, dy, color) {
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return;
+  const ux = dx / len, uy = dy / len, ex = x + dx, ey = y + dy;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();            // стрижень
+  ctx.beginPath(); ctx.moveTo(ex, ey);                                             // наконечник
+  ctx.lineTo(ex - ux * 11 - uy * 6, ey - uy * 11 + ux * 6);
+  ctx.lineTo(ex - ux * 11 + uy * 6, ey - uy * 11 - ux * 6);
+  ctx.closePath(); ctx.fill();
+}
+
+// Довжина стрілки: пропорційна величині, але в межах 25…120 px
+const arrowLength = value => Math.max(25, Math.min(value * 9, 120));
+
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const ox = w / 2, oy = h / 2;                    // центр кола
+  const pxPerMeter = Math.min(w, h) / 2 / 5.8;     // масштаб: R = 5 м вміщується з запасом
+  const r = state.R * pxPerMeter;
+  const p = physics();
+
+  // Фон та осі
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = cssVar("--bg"); ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = cssVar("--line"); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+
+  // Центр кола
+  ctx.fillStyle = cssVar("--mut");
+  ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 7); ctx.fill();
+
+  // Положення точки (кут відлічується проти годинникової стрілки)
+  const th = state.angle;
+  const px = ox + r * Math.cos(th);
+  const py = oy - r * Math.sin(th);
+
+  // Траєкторія: дуга, пройдена за останній оберт (до повного кола)
+  if ($("showTrail").checked && th > 0) {
+    const len = Math.min(th, TAU);
+    ctx.strokeStyle = cssVar("--mut"); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ox, oy, r, -th, -(th - len), false); ctx.stroke();
+  }
+
+  // Радіус (пунктир) і підпис R
+  if ($("showRadius").checked) {
+    ctx.strokeStyle = cssVar("--acc"); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, py); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = cssVar("--acc"); ctx.font = "14px system-ui";
+    ctx.fillText("R", ox + (px - ox) / 2 + 6, oy + (py - oy) / 2 - 6);
+  }
+
+  // Вектор швидкості v — по дотичній
+  if ($("showV").checked) {
+    const L = arrowLength(p.v);
+    drawArrow(px, py, -Math.sin(th) * L, -Math.cos(th) * L, cssVar("--v"));
+    ctx.fillStyle = cssVar("--v"); ctx.font = "bold 15px system-ui";
+    ctx.fillText("v", px - Math.sin(th) * L + 8, py - Math.cos(th) * L);
+  }
+
+  // Вектор прискорення a — до центра (лише 9 клас)
+  if (state.grade === 9 && $("showA").checked) {
+    const L = arrowLength(p.a);
+    drawArrow(px, py, -Math.cos(th) * L, Math.sin(th) * L, cssVar("--a"));
+    ctx.fillStyle = cssVar("--a"); ctx.font = "bold 15px system-ui";
+    ctx.fillText("a", px - Math.cos(th) * L * 0.5 + 8, py + Math.sin(th) * L * 0.5 + 16);
+  }
+
+  // Матеріальна точка
+  ctx.fillStyle = cssVar("--pt");
+  ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.fill();
+}
+
+/* ==========================================================================
+   6. АНІМАЦІЙНИЙ ЦИКЛ
+   ========================================================================== */
+let lastTs = 0;
+function loop(ts) {
+  const dt = Math.min((ts - lastTs) / 1000, 0.1);   // обмеження, щоб не «стрибало» після паузи вкладки
+  lastTs = ts;
+  if (state.running) {
+    state.time += dt;
+    state.angle += TAU * dt / state.T;              // Δφ = 2π·Δt / T
+    renderValues();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ==========================================================================
+   7. КАЛЬКУЛЯТОР
+   Звичайний арифметичний калькулятор + поле «Розрахунки».
+   Він нічого не рахує за учня: числа вводить і записує учень.
+   ========================================================================== */
+const OPERATORS = "+−×÷";
+const NOTES_LIMIT = 600;
+
+// Розкладка: [символ, клас]; клас "op" — кнопки дій
+const KEYS = [
+  ["C", ""], ["(", ""], [")", ""], ["÷", "op"],
+  ["7", ""], ["8", ""], ["9", ""], ["×", "op"],
+  ["4", ""], ["5", ""], ["6", ""], ["−", "op"],
+  ["1", ""], ["2", ""], ["3", ""], ["+", "op"],
+  ["0", ""], [",", ""], ["⌫", ""], ["=", "op"]
+];
+
+let expr = "";          // вираз на дисплеї
+let showingResult = false;   // true, якщо на дисплеї результат після «=»
+let lastRecord = "";    // останній запис «вираз = результат» для кнопки «→ у розрахунки»
+
+const showDisplay = text => { $("display").textContent = text || "0"; };
+const updateCounter = () => { $("counter").textContent = $("notes").value.length + " / " + NOTES_LIMIT; };
+
+// Будує розмітку калькулятора (при зміні мови зберігає текст у «Розрахунках»)
+function buildCalculator() {
+  const d = TEXT[state.lang];
+  const oldNotes = $("notes") ? $("notes").value : "";
+
+  $("calc").innerHTML =
+    `<div class="calc-grid">
+       <div>
+         <h2>${d.calcTitle}</h2>
+         <div class="display" id="display"></div>
+         <div class="keys">` +
+           KEYS.map(k => `<button data-key="${k[0]}"${k[1] ? ` class="${k[1]}"` : ""}>${k[0]}</button>`).join("") +
+           `<button data-key="π">π</button>
+           <button data-action="toNotes" class="wide">${d.toNotes}</button>
+         </div>
+       </div>
+       <div>
+         <h2>${d.notesTitle}</h2>
+         <textarea id="notes" maxlength="${NOTES_LIMIT}" placeholder="${d.placeholder}"></textarea>
+         <div class="counter" id="counter"></div>
+         <div class="row" style="justify-content:center">
+           <button class="btn" data-action="clearNotes">${d.clear}</button>
+         </div>
+       </div>
+     </div>`;
+
+  $("notes").value = oldNotes;
+  showDisplay(expr);
+  updateCounter();
+}
+
+// Обчислення виразу без eval: рекурсивний розбір.
+// Підтримує + − × ÷, дужки, π, унарний мінус та неявне множення (2π, 3(4+1)).
+// Повертає рядок з комою або null при помилці.
+function evaluate(src) {
+  const tokens = src.match(/\d+(?:,\d+)?|[+−×÷()π]/g);
+  if (!tokens || tokens.join("") !== src) return null;
+
+  let i = 0;
+  const isNumber = t => t !== undefined && /^\d/.test(t);
+
+  // фактор: число, π, (вираз), унарний знак
+  const factor = () => {
+    const t = tokens[i++];
+    if (t === "−") return -factor();
+    if (t === "+") return factor();
+    if (t === "π") return Math.PI;
+    if (t === "(") { const v = sum(); if (tokens[i++] !== ")") throw 0; return v; }
+    if (isNumber(t)) return parseFloat(t.replace(",", "."));
+    throw 0;
+  };
+  // добуток / частка (+ неявне множення)
+  const product = () => {
+    let v = factor();
+    for (;;) {
+      const t = tokens[i];
+      if (t === "×" || t === "÷") {
+        i++;
+        const r = factor();
+        if (t === "÷" && r === 0) throw 0;
+        v = t === "×" ? v * r : v / r;
+      } else if (t === "(" || t === "π" || isNumber(t)) {
+        v *= factor();
+      } else return v;
+    }
+  };
+  // сума / різниця
+  const sum = () => {
+    let v = product();
+    while (tokens[i] === "+" || tokens[i] === "−") {
+      const op = tokens[i++], r = product();
+      v = op === "+" ? v + r : v - r;
+    }
+    return v;
+  };
+
+  try {
+    const v = sum();
+    if (i !== tokens.length || !isFinite(v)) return null;
+    return String(+v.toPrecision(10)).replace(".", ",");
+  } catch (e) { return null; }
+}
+
+// Натискання клавіші калькулятора
+function pressKey(k) {
+  if (k === "C") { expr = ""; showingResult = false; return showDisplay(expr); }
+  if (k === "⌫") { expr = showingResult ? "" : expr.slice(0, -1); showingResult = false; return showDisplay(expr); }
+  if (k === "=") {
+    if (!expr || showingResult) return;
+    const result = evaluate(expr);
+    if (result === null) return showDisplay(TEXT[state.lang].error);
+    lastRecord = expr + " = " + result;
+    expr = result; showingResult = true;
+    return showDisplay(expr);
+  }
+  // після результату: цифра починає новий вираз, дія — продовжує результат
+  if (showingResult) { if (!OPERATORS.includes(k)) expr = ""; showingResult = false; }
+  if (OPERATORS.includes(k)) {
+    if (!expr && k !== "−") return;                                  // вираз не починається з × ÷ +
+    if (OPERATORS.includes(expr.slice(-1))) expr = expr.slice(0, -1); // замінити попередню дію
+  }
+  expr += k;
+  showDisplay(expr);
+}
+
+// «→ у розрахунки»: дописує «вираз = результат» у поле (вручну набраний підпис «T =» зберігається)
+function sendToNotes() {
+  if (!showingResult && expr) pressKey("=");
+  if (!lastRecord) return;
+  const field = $("notes"), text = field.value;
+  const glue = text.trimEnd().endsWith("=") ? " " : (text && !text.endsWith("\n") ? "\n" : "");
+  if (text.length + glue.length + lastRecord.length > NOTES_LIMIT) return;
+  field.value = text + glue + lastRecord;
+  updateCounter();
+}
+
+/* ==========================================================================
+   8. ПОДІЇ
+   ========================================================================== */
+
+// --- Повзунки: T і ν переставляють один одного, R — окремо ---
+$("sliderT").oninput  = e => { state.T = PERIODS[+e.target.value];     syncSliders(); renderValues(); };
+$("sliderNu").oninput = e => { state.T = PERIODS[5 - e.target.value];  syncSliders(); renderValues(); };
+$("sliderR").oninput  = e => { state.R = +e.target.value;              renderValues(); };
+
+// --- Пуск / пауза / скидання ---
+$("btnPlay").onclick  = () => { state.running = !state.running; renderTexts(); };
+$("btnReset").onclick = () => { state.angle = 0; state.time = 0; renderValues(); };
+
+// --- Перемикачі: клас, мова, тема ---
+document.querySelectorAll("#gradeSeg button").forEach(b => b.onclick = () => { state.grade = +b.dataset.grade; renderTexts(); });
+document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => { state.lang = b.dataset.lang; renderTexts(); });
+document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => {
+  state.theme = b.dataset.theme;
+  document.documentElement.dataset.theme = state.theme;
+  renderTexts();
+});
+
+// --- Калькулятор: клік по кнопках (делегування) ---
+$("calc").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.key) pressKey(b.dataset.key);
+  else if (b.dataset.action === "toNotes") sendToNotes();
+  else if (b.dataset.action === "clearNotes") { $("notes").value = ""; updateCounter(); }
+});
+// Вставка та перетягування тексту заборонені: розрахунки учень записує сам
+$("calc").addEventListener("paste", e => e.preventDefault());
+$("calc").addEventListener("drop", e => e.preventDefault());
+$("calc").addEventListener("input", updateCounter);
+
+// --- Калькулятор: введення з клавіатури (не чіпає поле «Розрахунки» й чужі кнопки) ---
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (t.closest("textarea, select") || (t.closest("button") && !t.closest("#calc"))) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const alias = { "*": "×", x: "×", "/": "÷", "-": "−", ".": ",", Enter: "=", Backspace: "⌫", Escape: "C", p: "π" };
+  const k = alias[e.key] || e.key;
+  if (!/^[0-9+−×÷(),=C⌫π]$/.test(k) || (k === "C" && e.key !== "Escape")) return;
+  e.preventDefault();
+  pressKey(k);
+});
+
+addEventListener("resize", resizeCanvas);
+
+/* ==========================================================================
+   9. ЗАПУСК
+   ========================================================================== */
+syncSliders();
+renderTexts();
+resizeCanvas();
+requestAnimationFrame(t => { lastTs = t; loop(t); });
+</script>
+</body>
+</html>

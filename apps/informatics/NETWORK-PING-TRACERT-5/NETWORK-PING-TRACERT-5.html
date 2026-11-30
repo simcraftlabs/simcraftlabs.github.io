@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Як працює глобальна мережа: ping і tracert</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f8fb;--fg:#1b1f27;--mu:#5b6472;--card:#fff;--ln:#c3cad6;--ac:#2563eb;--ok:#15803d;--wa:#d97706;--cb:#0f172a;--cf:#dbe4f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--fg:#e8ebf1;--mu:#9aa4b5;--card:#1c212b;--ln:#3a4252;--ac:#6ea0ff;--ok:#4ade80;--wa:#fbbf24;--cb:#0a0d12;--cf:#cfe0f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151b;--fg:#e8ebf1;--mu:#9aa4b5;--card:#1c212b;--ln:#3a4252;--ac:#6ea0ff;--ok:#4ade80;--wa:#fbbf24;--cb:#0a0d12;--cf:#cfe0f5;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+select,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--fg)}
+button{cursor:pointer;font-weight:600}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+button.t{background:var(--ok);border-color:var(--ok);color:#fff}
+:root:not([data-theme="light"]) button.p,:root:not([data-theme="light"]) button.t{color:#0b0f16}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{color:var(--mu);font-size:13px}
+.map{background:var(--card);border:1px solid var(--ln);border-radius:12px;overflow-x:auto}
+svg{display:block;width:100%;min-width:680px;height:auto}
+svg text{fill:var(--fg);font-size:12px;text-anchor:middle}
+svg .ip{fill:var(--mu);font-size:10px}
+svg .lt{fill:var(--mu);font-size:10px}
+svg line{stroke:var(--ln);stroke-width:2}
+svg line.on{stroke:var(--ac);stroke-width:3.5}
+symbol *{fill:var(--card);stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+symbol .d{fill:currentColor;stroke:none}
+symbol .nf{fill:none}
+.pc{color:var(--ac)}.router{color:var(--fg)}.wifi{color:var(--wa)}.server{color:var(--ok)}
+.st{min-height:44px;margin:10px 0;padding:10px 12px;background:var(--card);border:1px solid var(--ln);border-radius:10px}
+pre{margin:0;background:var(--cb);color:var(--cf);padding:12px;border-radius:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:230px;overflow:auto;white-space:pre-wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px}
+.cards div{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:14px}
+.cards b{display:block;margin-bottom:2px}
+</style><script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head><body><main>
+<h1>Як працює глобальна мережа</h1>
+<p class="sub">Обери сервер і запусти <b>ping</b> або <b>tracert</b> — подивись, яким шляхом іде пакет. (Це модель: часи умовні.)</p>
+<div class="bar">
+<label>Сервер:
+<select id="tg"><option value="s1">Сервер у Києві</option><option value="s2">Сервер у Німеччині</option><option value="s3">Сервер у США</option></select></label>
+<button class="p" id="bp">ping</button>
+<button class="t" id="bt">tracert</button>
+<button id="bc">Очистити</button>
+<label>Швидкість <input id="sp" type="range" min="0.4" max="2" step="0.1" value="1"></label>
+</div>
+<div class="map"><svg id="sv" viewBox="0 0 1000 440" role="img" aria-label="Схема мережі: комп’ютер, роутери, сервери">
+<defs>
+<symbol id="i-pc" viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="24" rx="3"/><path d="M17 41h14M24 32v9"/></symbol>
+<symbol id="i-server" viewBox="0 0 48 48"><rect x="9" y="5" width="30" height="11" rx="2"/><rect x="9" y="18" width="30" height="11" rx="2"/><rect x="9" y="31" width="30" height="11" rx="2"/><circle class="d" cx="15" cy="10.5" r="1.8"/><circle class="d" cx="15" cy="23.5" r="1.8"/><circle class="d" cx="15" cy="36.5" r="1.8"/></symbol>
+<symbol id="i-router" viewBox="0 0 48 48"><rect x="4" y="26" width="40" height="14" rx="3"/><path d="M12 26V12M36 26V12"/><circle class="d" cx="13" cy="33" r="1.8"/><circle class="d" cx="20" cy="33" r="1.8"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 48 48"><rect x="4" y="30" width="40" height="12" rx="3"/><path class="nf" d="M13 20a16 16 0 0 1 22 0M18 25a9 9 0 0 1 12 0M24 29v-1"/><circle class="d" cx="13" cy="36" r="1.8"/><circle class="d" cx="20" cy="36" r="1.8"/></symbol>
+</defs>
+<g id="ls"></g><g id="ns"></g>
+<g id="pk" style="display:none"><circle r="13" id="pc" fill="var(--ac)"/><text id="pt" y="4" style="fill:#fff;font-size:11px;font-weight:700"></text></g>
+</svg></div>
+<div class="st" id="st">Пакет — це маленька порція даних. Натисни <b>ping</b> або <b>tracert</b>.</div>
+<pre id="co" aria-live="polite"></pre>
+<div class="cards">
+<div><b>ping</b>Перевіряє, чи відповідає пристрій, і міряє час, за який пакет іде туди й назад.</div>
+<div><b>tracert</b>Показує всі роутери на шляху до сервера — кожен «стрибок» (hop) окремим рядком.</div>
+<div><b>TTL</b>«Час життя» пакета. Кожен роутер зменшує його на 1. Дійшло до 0 — пакет відкидають.</div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const N={
+pc:{x:60,y:240,t:"pc",n:"Ваш ПК",ip:"192.168.0.101"},
+wifi:{x:170,y:240,t:"wifi",n:"Wi-Fi роутер",ip:"192.168.0.1"},
+isp:{x:290,y:240,t:"router",n:"Провайдер",ip:"10.20.0.1"},
+r1:{x:420,y:90,t:"router",n:"Роутер Київ",ip:"93.171.0.1"},
+s1:{x:580,y:90,t:"server",n:"Сервер (Київ)",ip:"93.171.4.20"},
+r2:{x:420,y:240,t:"router",n:"Роутер Варшава",ip:"80.81.0.1"},
+r3:{x:570,y:240,t:"router",n:"Роутер Франкфурт",ip:"80.81.9.1"},
+s2:{x:740,y:150,t:"server",n:"Сервер (Німеччина)",ip:"85.10.5.7"},
+r4:{x:690,y:340,t:"router",n:"Роутер Лондон",ip:"4.69.1.1"},
+r5:{x:810,y:340,t:"router",n:"Роутер Нью-Йорк",ip:"4.69.9.1"},
+s3:{x:925,y:340,t:"server",n:"Сервер (США)",ip:"151.101.1.5"}};
+const E=[["pc","wifi",.3],["wifi","isp",4],["isp","r1",6],["r1","s1",3],["isp","r2",12],["r2","r3",14],["r3","s2",8],["r3","r4",20],["r4","r5",75],["r5","s3",12]];
+const P={s1:["pc","wifi","isp","r1","s1"],s2:["pc","wifi","isp","r2","r3","s2"],s3:["pc","wifi","isp","r2","r3","r4","r5","s3"]};
+const ed=(a,b)=>E.find(e=>(e[0]==a&&e[1]==b)||(e[0]==b&&e[1]==a));
+const fmt=m=>m<1?"<1 мс":Math.round(m)+" мс";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let h="",g="";
+E.forEach(([a,b,l])=>{const A=N[a],B=N[b];h+=`<line id="l-${a}-${b}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/><text class="lt" x="${(A.x+B.x)/2}" y="${(A.y+B.y)/2-6}">${l<1?"<1":l} мс</text>`});
+for(const k in N){const o=N[k];g+=`<g id="n-${k}" class="${o.t}" transform="translate(${o.x},${o.y})"><use href="#i-${o.t}" x="-24" y="-24" width="48" height="48"/><text y="42">${o.n}</text><text class="ip" y="55">${o.ip}</text></g>`}
+$("ls").innerHTML=h;$("ns").innerHTML=g;
+function hl(p){document.querySelectorAll("line").forEach(l=>l.classList.remove("on"));for(let i=1;i<p.length;i++){const e=ed(p[i-1],p[i]);$(`l-${e[0]}-${e[1]}`).classList.add("on")}}
+const pk=$("pk"),pt=$("pt"),co=$("co"),st=$("st");
+const log=s=>{co.textContent+=s+"\n";co.scrollTop=co.scrollHeight};
+const say=s=>st.innerHTML=s;
+function mark(c,txt){$("pc").setAttribute("fill",c);pt.textContent=txt;pk.style.display=""}
+function move(a,b){return new Promise(res=>{const A=N[a],B=N[b],d=Math.hypot(B.x-A.x,B.y-A.y),dur=d/(0.5*$("sp").value),t0=performance.now();(function f(t){const k=Math.min(1,Math.max(0,(t-t0)/dur));pk.setAttribute("transform",`translate(${A.x+(B.x-A.x)*k},${A.y+(B.y-A.y)*k})`);k<1?requestAnimationFrame(f):res()})(t0)})}
+async function flash(id){const e=$("n-"+id);e.style.color="var(--wa)";await sleep(500);e.style.color=""}
+async function fwd(p,ttl){mark("var(--ac)",ttl);for(let i=1;i<p.length;i++){await move(p[i-1],p[i]);if(i<p.length-1){ttl--;pt.textContent=ttl;if(ttl<=0)return i}}return p.length-1}
+async function back(p,i,c,txt){mark(c,txt);for(let j=i;j>0;j--)await move(p[j],p[j-1])}
+function rtt(p,i){let s=0;for(let j=1;j<=i;j++)s+=ed(p[j-1],p[j])[2];return 2*s*(1+Math.random()*.15)+Math.random()*.4}
+async function ping(){
+const t=$("tg").value,p=P[t],d=N[t],r=[];
+log(`\n> ping ${d.ip}  (${d.n})\nОбмін пакетами з ${d.ip} по 32 байти:`);
+for(let q=1;q<=4;q++){
+say(`Ping, пакет ${q} з 4: «Ти тут?» (ICMP Echo) летить до сервера. По дорозі кожен роутер зменшує TTL на 1.`);
+const i=await fwd(p,64);
+say("Сервер отримав запит і шле відповідь назад тим самим шляхом.");
+await back(p,i,"var(--ok)","↩");
+const m=rtt(p,i);r.push(m);
+log(`Відповідь від ${d.ip}: байт=32 час=${fmt(m)} TTL=${64-(p.length-2)}`);
+await sleep(250)}
+const mn=Math.min(...r),mx=Math.max(...r),av=r.reduce((a,b)=>a+b)/4;
+log(`Пакетів: надіслано = 4, отримано = 4, втрачено = 0 (0% втрат)\nЧас: мін = ${fmt(mn)}, макс = ${fmt(mx)}, середній = ${fmt(av)}`);
+say("Готово. Чим далі сервер і чим більше роутерів на шляху, тим більший час відповіді.")}
+async function trace(){
+const t=$("tg").value,p=P[t],d=N[t];
+log(`\n> tracert ${d.ip}\nТрасування маршруту до ${d.n} [${d.ip}]:`);
+for(let k=1;k<p.length;k++){
+const n=N[p[k]],last=k==p.length-1;
+say(`Стрибок ${k}: пакет із TTL = ${k}. Кожен роутер віднімає 1 — побачимо, де TTL стане 0.`);
+const i=await fwd(p,k);
+if(last){say(`Пакет дійшов до сервера «${n.n}» — він відповідає. Маршрут пройдено!`);await flash(p[i]);await back(p,i,"var(--ok)","↩")}
+else{mark("var(--wa)","0");say(`На роутері «${n.n}» TTL став 0 — пакет відкинуто. Роутер надсилає відповідь «Час вичерпано» (ICMP Time Exceeded) — так ми дізнаємось про нього.`);await flash(p[i]);await back(p,i,"var(--wa)","!")}
+const a=[0,0,0].map(()=>fmt(rtt(p,k)).padStart(7));
+log(`${String(k).padStart(2)} ${a.join(" ")}  ${n.n} [${n.ip}]`);
+await sleep(200)}
+log("Трасування завершено.");
+say("Усі стрибки показано. Кожен рядок — один роутер на шляху пакета.")}
+let busy=false;
+async function run(f){if(busy)return;busy=true;["bp","bt"].forEach(i=>$(i).disabled=true);hl(P[$("tg").value]);
+try{await f()}finally{busy=false;pk.style.display="none";["bp","bt"].forEach(i=>$(i).disabled=false)}}
+$("bp").onclick=()=>run(ping);$("bt").onclick=()=>run(trace);
+$("bc").onclick=()=>{co.textContent=""};
+$("tg").onchange=()=>hl(P[$("tg").value]);
+hl(P.s1);
+</script></body></html>

@@ -182,6 +182,27 @@ window.SIMCRAFT = {
       added: "2026-11-30"
     },
     {
+      id: "network-ping-tracert-5",
+      title: "Як працює глобальна мережа: ping і tracert",
+      subject: "informatics",
+      grades: [5],
+      topic: "Комп'ютерні мережі",
+      type: "simulation",
+      summary: "Модель команд ping і tracert: учень обирає сервер у Києві, Німеччині чи США й бачить, яким шляхом іде пакет і скільки це триває.",
+      features: [
+        "Карта маршруту з роутерами, IP-адресами й затримками",
+        "ping: перевірка зв'язку й час туди й назад",
+        "tracert: кожен «стрибок» окремим рядком, як у консолі",
+        "Пояснення пакета й TTL, регулятор швидкості"
+      ],
+      open: "apps/informatics/NETWORK-PING-TRACERT-5/NETWORK-PING-TRACERT-5.html",
+      download: "archives/NETWORK-PING-TRACERT-5.zip",
+      size: "5 КБ",
+      thumb: "assets/thumbs/network-ping-tracert-5.png",
+      mobile: true,
+      added: "2026-11-30"
+    },
+    {
       id: "slide-objects-6",
       title: "Об'єкти комп'ютерної презентації: конструктор слайда",
       subject: "informatics",
@@ -244,6 +265,28 @@ window.SIMCRAFT = {
       thumb: "assets/thumbs/scales-lab-7.png",
       mobile: true,
       added: "2026-11-27"
+    },
+    {
+      id: "circular-motion-7",
+      title: "Рівномірний рух по колу",
+      subject: "physics",
+      grades: [7, 9],
+      topic: "Механічний рух",
+      type: "simulation",
+      summary: "Точка рухається по колу: учень змінює період, частоту й радіус і бачить, як змінюються швидкість, а в 9 класі ще й доцентрове прискорення.",
+      features: [
+        "Повзунки періоду, частоти й радіуса; лічильник часу й обертів",
+        "Вектори швидкості й прискорення, траєкторія, радіус",
+        "Режими 7 і 9 класу: у 9 додано ω та a = v²/R",
+        "Формули з підставленими числами, калькулятор і поле розрахунків",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/CIRCULAR-MOTION-7/CIRCULAR-MOTION-7.html",
+      download: "archives/CIRCULAR-MOTION-7.zip",
+      size: "10 КБ",
+      thumb: "assets/thumbs/circular-motion-7.png",
+      mobile: true,
+      added: "2026-11-30"
     },
     {
       id: "motion-lab-7",
@@ -724,6 +767,27 @@ window.SIMCRAFT = {
       thumb: "assets/thumbs/water-jugs-5.png",
       mobile: true,
       added: "2026-11-27"
+    },
+    {
+      id: "paper-race-5",
+      title: "Перегони на папері",
+      subject: "logic",
+      grades: [5],
+      topic: "Логічні задачі",
+      type: "game",
+      summary: "Гра в клітинку для двох або проти комп'ютера: розганяйся й гальмуй по одній клітинці за хід і не вилітай із траси.",
+      features: [
+        "Свою трасу можна намалювати або взяти готовий приклад",
+        "Суперник: друг за тим самим комп'ютером або комп'ютер",
+        "Підказки зі швидкістю й можливими ходами, їх можна вимкнути",
+        "Гумка й очищення поля"
+      ],
+      open: "apps/logic/PAPER-RACE-5/PAPER-RACE-5.html",
+      download: "archives/PAPER-RACE-5.zip",
+      size: "5 КБ",
+      thumb: "assets/thumbs/paper-race-5.png",
+      mobile: true,
+      added: "2026-11-30"
     },
     {
       id: "hanoi-tower-5",
