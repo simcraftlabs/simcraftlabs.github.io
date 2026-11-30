@@ -1,4 +1,4 @@
-# SimCraft Labs — усі матеріали відкриті для пошукових систем.
+# SimCraft Labs: all materials are open to search engines.
 User-agent: *
 Allow: /
 Disallow: /tools/
