@@ -1,0 +1,6 @@
+# SimCraft Labs — усі матеріали відкриті для пошукових систем.
+User-agent: *
+Allow: /
+Disallow: /tools/
+
+Sitemap: https://simcraftlabs.github.io/sitemap.xml
