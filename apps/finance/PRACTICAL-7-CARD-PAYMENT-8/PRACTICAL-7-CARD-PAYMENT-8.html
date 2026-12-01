@@ -120,7 +120,11 @@ th{font-size:.86rem;color:var(--mut);font-weight:600}
 .op{border-top:1px solid var(--line);padding:12px 0}
 .op:first-of-type{border-top:0}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-@media(max-width:620px){.grid4{grid-template-columns:1fr 1fr}}
+/* підписи різної довжини: поля в рядку стоять на одній лінії */
+.grid4>.fld{display:flex;flex-direction:column}
+.grid4>.fld>label{flex:1;display:flex;align-items:flex-end}
+.oprow{grid-column:span 2;align-self:end;font-weight:600;margin:8px 0;padding-bottom:9px}
+@media(max-width:620px){.grid4{grid-template-columns:1fr 1fr}.oprow{padding-bottom:0;margin-bottom:0}}
 .nf{position:relative}
 .nf input{padding-right:28px}
 .nf .mk{position:absolute;right:8px;bottom:9px;font-weight:700}
@@ -237,26 +241,30 @@ function fmtP(x){return Number(x).toLocaleString("uk-UA",{maximumFractionDigits:
 function num(x){x=String(x==null?"":x).replace(/[\s ]/g,"").replace(/грн\.?$/i,"").replace(/,/g,".").replace(/[−–]/g,"-");return x===""||!/^-?(\d+\.?\d*|\.\d+)$/.test(x)?NaN:Number(x)}
 function esc(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function len(k){return String(st.v[k]||"").trim().length}
-function save(){try{st.id={n:$("name").value,c:$("cls").value,d:$("date").value};localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+var syncing=false;
+function save(){if(syncing)return;try{st.id={n:$("name").value,c:$("cls").value,d:$("date").value};localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function now(){var d=new Date(),p=function(n){return String(n).padStart(2,"0")};return p(d.getDate())+"."+p(d.getMonth()+1)+" "+p(d.getHours())+":"+p(d.getMinutes())}
 function sim(){return st.sim}
 function isSim(){return st.mode!=="real"}
 
 /* ---------- Заборона вставки й повних номерів ---------- */
 function digits(s){return(String(s).match(/\d/g)||[]).length}
+/* o.paste — поле звіту: вставляти можна (числа й назви переписують з банку), стежимо лише за повними номерами */
 function guard(inp,warnEl,o){var tm;o=o||{};
  function warn(m,count){if(count!==false){st.paste++;save()}warnEl.textContent=m||"Вставляти текст не можна — напишіть відповідь самостійно.";clearTimeout(tm);tm=setTimeout(function(){warnEl.textContent=""},4000)}
+ if(!o.paste){
  ["paste","drop"].forEach(function(ev){inp.addEventListener(ev,function(e){e.preventDefault();warn()})});
  inp.addEventListener("dragover",function(e){e.preventDefault()});
  inp.addEventListener("beforeinput",function(e){if(/^insertFrom(Paste|Drop|Yank)/.test(e.inputType||"")){e.preventDefault();warn()}});
+ }
  inp._last=inp.value;
- inp.addEventListener("input",function(e){var grow=inp.value.length-inp._last.length,big=grow>(o.num?4:30)&&!e.isComposing&&e.inputType!=="insertCompositionText"&&e.inputType!=="insertReplacementText";
+ inp.addEventListener("input",function(e){var grow=inp.value.length-inp._last.length,big=!o.paste&&grow>(o.num?4:30)&&!e.isComposing&&e.inputType!=="insertCompositionText"&&e.inputType!=="insertReplacementText";
   var full=o.noFull&&digits(inp.value)>=10;
   if(big||full){var p=Math.max(0,(inp.selectionStart||0)-Math.max(grow,0));inp.value=inp._last;try{inp.setSelectionRange(p,p)}catch(x){}e.stopImmediatePropagation();
    full&&!big?warn("Не записуйте повних номерів телефонів, карток чи рахунків — лише останні 2–4 цифри.",false):warn();return}
   inp._last=inp.value},true)}
-function area(k,min,rows,aria){var w=el("div",{c:"fld","data-k":k,"data-min":min}),ta=el("textarea",{rows:rows||4,"aria-label":aria||"",autocomplete:"off"}),pw=el("div",{c:"pw",role:"status"}),cn=el("div",{c:"cnt"});
- ta.value=st.v[k]||"";guard(ta,pw);ta.addEventListener("input",function(){st.v[k]=ta.value;upd()});w.append(ta,pw,cn);return w}
+function area(k,min,rows,aria,o){var w=el("div",{c:"fld","data-k":k,"data-min":min}),ta=el("textarea",{id:"i_"+k,rows:rows||4,"aria-label":aria||"",autocomplete:"off"}),pw=el("div",{c:"pw",role:"status"}),cn=el("div",{c:"cnt"});
+ ta.value=st.v[k]||"";guard(ta,pw,o);ta.addEventListener("input",function(){st.v[k]=ta.value;upd()});w.append(ta,pw,cn);return w}
 
 /* ---------- Оцінювання звіту ---------- */
 function expect(k){var P=par(),s=sim(),m;
@@ -428,11 +436,11 @@ function renderPhone(){var s=sim(),P=par(),f=s.form||{},h="",back='<button data-
 
 /* ---------- Звіт ---------- */
 function numField(k,lab,o){o=o||{};var w=el("div",{c:"fld nf"}),i=el("input",{type:"text",id:"i_"+k,inputmode:o.sign?"text":"decimal",autocomplete:"off"}),mk=el("span",{c:"mk","aria-hidden":"true"}),pw=el("div",{c:"pw",role:"status"});
- i.value=st.v[k]||"";guard(i,pw,{num:true});i.addEventListener("input",function(){st.v[k]=i.value;upd()});w.append(el("label",{"for":"i_"+k,t:lab}),i,mk,pw);return w}
+ i.value=st.v[k]||"";guard(i,pw,{num:true,paste:true});i.addEventListener("input",function(){st.v[k]=i.value;upd()});w.append(el("label",{"for":"i_"+k,t:lab}),i,mk,pw);return w}
 function selField(k,lab,opts){var w=el("div",{c:"fld"}),s=el("select",{id:"i_"+k});s.append(el("option",{value:"",t:"— оберіть —"}));opts.forEach(function(o){s.append(el("option",{value:o[0],t:o[1]}))});s.value=st.v[k]||"";
  s.onchange=function(){st.v[k]=s.value;upd()};w.append(el("label",{"for":"i_"+k,t:lab}),s);return w}
 function textField(k,lab,hint){var w=el("div",{c:"fld"}),i=el("input",{type:"text",id:"i_"+k,autocomplete:"off"}),pw=el("div",{c:"pw",role:"status"});i.value=st.v[k]||"";
- guard(i,pw,{noFull:true});i.addEventListener("input",function(){st.v[k]=i.value;upd()});w.append(el("label",{"for":"i_"+k,t:lab}),i);if(hint)w.append(el("div",{c:"hintline",t:hint}));w.append(pw);return w}
+ guard(i,pw,{noFull:true,paste:true});i.addEventListener("input",function(){st.v[k]=i.value;upd()});w.append(el("label",{"for":"i_"+k,t:lab}),i);if(hint)w.append(el("div",{c:"hintline",t:hint}));w.append(pw);return w}
 function buildReport(){var p=$("p3");
  p.append(el("h2",{t:"Розрахунково-звітна таблиця"}),el("p",{c:"sub",t:isSim()?"Дані беріть з екранів підтвердження та історії операцій навчального банку. Кожне число перевіряється одразу: ✓ — правильно, ✗ — не збігається з банком.":"Дані беріть з екранів свого банку. Застосунок перевіряє арифметику: сума + комісія = разом до списання."}));
  var c1=el("div",{c:"card"});c1.append(el("h3",{t:"Крок 1. Стан рахунку на початок"}),el("div",{c:"grid4"},numField("r_bal","Початковий залишок, грн"),numField("r_lim","Ліміт на інтернет-оплати, грн")));p.append(c1);
@@ -443,9 +451,9 @@ function buildReport(){var p=$("p3");
  p.append(c2);
  var c3=el("div",{c:"card"});c3.append(el("h3",{t:"Крок 5. Контроль виписки та звірка з тарифами"}),
   el("p",{c:"sub",t:isSim()?"Відкрийте в банку «Історію операцій» і «Тарифи». Обчисліть комісію за формулою з тарифу й порівняйте з тим, що списав банк.":"Відкрийте виписку й тарифи свого банку (договір обслуговування) і порівняйте списані комісії з тарифами."}));
- OPS.forEach(function(o,i){c3.append(el("div",{c:"grid4"},el("div",{style:"grid-column:span 2;align-self:center;font-weight:600",t:(i+1)+". "+OPN[o]}),numField("r_tar_"+o,"Комісія за тарифом, грн"),selField("r_match_"+o,"Збігається з випискою?",[["yes","Так"],["no","Ні"]])))});
+ OPS.forEach(function(o,i){c3.append(el("div",{c:"grid4"},el("div",{c:"oprow",t:(i+1)+". "+OPN[o]}),numField("r_tar_"+o,"Комісія за тарифом, грн"),selField("r_match_"+o,"Збігається з випискою?",[["yes","Так"],["no","Ні"]])))});
  c3.append(el("div",{c:"grid4",style:"margin-top:8px"},numField("r_fin","Кінцевий залишок, грн"),numField("r_spent","Усього списано за час роботи, грн"),numField("r_other","Списання, яких немає в таблиці, грн")),
-  el("label",{t:"Що це за списання і чи передбачене воно тарифами? Якщо таких немає — так і напишіть."}),area("r_expl",20,2,"Пояснення інших списань"));
+  el("label",{t:"Що це за списання і чи передбачене воно тарифами? Якщо таких немає — так і напишіть."}),area("r_expl",20,2,"Пояснення інших списань",{paste:true}));
  if(isSim()){var dt=el("details",{});dt.append(el("summary",{t:"Показати історію операцій навчального банку"}),el("div",{id:"repStmt"}));c3.append(dt)}
  p.append(c3,el("div",{c:"st",id:"repSt"}));navBtns(p,3)}
 function buildConcl(){var p=$("p4");
@@ -678,6 +686,19 @@ $("var").addEventListener("change",function(){var v=parseInt($("var").value,10);
  if((opsDone()||Object.keys(st.quiz).length)&&!confirm("Змінити варіант? Навчальний банк і розминка почнуться спочатку, записи у звіті залишаться.")){$("var").value=st.variant;return}
  st.variant=v;st.quiz={};initRandom();st.sim=newSim();build();upd()});
 upd();
+
+/* ---------- Робота у двох вікнах (банк в одному, звіт в іншому) ----------
+   Кожне вікно тримає свою копію стану. Без синхронізації звіт перевірявся б
+   за застарілим банком, а збереження одного вікна стирало б дані іншого. */
+window.addEventListener("storage",function(e){if(e.key!==KEY||!e.newValue)return;var n;
+ try{n=JSON.parse(e.newValue)}catch(x){return}if(!n||!n.v||!n.sim)return;
+ var rebuild=n.mode!==st.mode||n.variant!==st.variant||n.mode==="real",tab=st.tab;
+ st=n;st.tab=tab;if(!st.qord)initRandom();
+ var foc=document.activeElement,di=st.id||{};
+ [["name",di.n],["cls",di.c],["date",di.d]].forEach(function(x){if($(x[0])!==foc&&x[1]!=null)$(x[0]).value=x[1]});$("var").value=st.variant;
+ if(rebuild)build();
+ else Object.keys(st.v).concat(K1,KOP,KREC).forEach(function(k){var i=$("i_"+k);if(!i||i===foc)return;var v=st.v[k]==null?"":String(st.v[k]);if(i.value!==v){i.value=v;i._last=v}});
+ syncing=true;try{upd()}finally{syncing=false}});
 </script>
 </body>
 </html>
