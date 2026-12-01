@@ -112,6 +112,10 @@ h2{font-size:18px;margin:4px 0 10px}
       <button class="btn pri" data-act="next" data-i18n="next"></button>
     </div>
   </div>
+  <!-- Сума покупки: той самий параметр, що й на вкладці 2 (повзунки синхронізовано) -->
+  <label class="row" style="margin-top:8px"><span class="muted" data-i18n="f_sum"></span>
+    <input type="range" id="r_sum2" min="10" max="5000" step="10" value="100" style="flex:1;min-width:160px;max-width:360px">
+    <b id="v_sum2"></b></label>
   <canvas id="cvFlow" style="height:300px;margin-top:8px"></canvas>
   <div class="phases"><div class="phase" data-ph="1" data-i18n="ph1"></div><div class="phase" data-ph="2" data-i18n="ph2"></div><div class="phase" data-ph="3" data-i18n="ph3"></div></div>
   <div class="desc"><div class="muted" id="stepNo"></div><h3 id="stepT"></h3><p id="stepD"></p></div>
@@ -191,20 +195,21 @@ cardOf:"Картка системи:",restart:"⟲ Спочатку",prev:"◀ �
 ph1:"Авторизація · 1–2 с",ph2:"Кліринг · увечері",ph3:"Розрахунок · 1–3 дні",
 stepOf:"Крок {a} з {b}",
 n_buyer:["Покупець","картка або телефон"],n_term:["Магазин","POS-термінал"],n_acq:["Банк магазину","еквайр"],n_net:["{sys}","платіжна система"],n_iss:["Банк покупця","емітент картки"],
-termPay:"100,00 ₴",termOk:"✓ Оплачено",
+termOk:"✓ Оплачено",
+lb_paid:"сплатив {v}",lb_fee:"комісія {v}",lb_got:"отримав {v}",
 steps:[
-["Покупка","Покупець хоче заплатити карткою 100 ₴. Подивимося, що відбувається за ці 1–2 секунди — і ще кілька днів після них."],
+["Покупка","Покупець хоче заплатити карткою {sum}. Подивимося, що відбувається за ці 1–2 секунди — і ще кілька днів після них."],
 ["Картка → термінал","Покупець прикладає картку або телефон. Чип картки створює одноразовий код — криптограму. Для кожної покупки він новий, тому підслухати й повторити його марно."],
 ["Термінал → банк магазину","Термінал надсилає запит на авторизацію банку, який обслуговує магазин (еквайру): сума, номер картки, криптограма."],
 ["Банк магазину → платіжна система","Еквайр за першою цифрою номера визначає платіжну систему: 4 — VISA, 5 або 2 — Mastercard — і передає запит у її мережу."],
 ["Платіжна система → банк покупця","VISA і Mastercard не зберігають гроші покупця. Їхня роль — як у поштової служби: швидко доставити запит банку, що випустив картку (емітенту), за єдиними правилами."],
-["Перевірки в банку покупця","Емітент перевіряє криптограму, PIN (якщо потрібен), залишок коштів і чи не схожа операція на шахрайську. Якщо все гаразд — блокує (холдує) 100 ₴ на рахунку."],
+["Перевірки в банку покупця","Емітент перевіряє криптограму, PIN (якщо потрібен), залишок коштів і чи не схожа операція на шахрайську. Якщо все гаразд — блокує (холдує) {sum} на рахунку."],
 ["Відповідь «Схвалено»","Відповідь іде тим самим шляхом назад, і термінал друкує чек. Це і є авторизація — 1–2 секунди. Але гроші ще нікуди не переказано: вони лише заблоковані."],
 ["Кліринг","Увечері еквайр надсилає через платіжну систему реєстр усіх покупок за день. Система підраховує, хто кому скільки винен."],
-["Розрахунок","Через 1–3 дні гроші переказуються насправді. Кожен учасник залишає собі свою комісію, тож магазин отримує трохи менше за 100 ₴. Холд у покупця перетворюється на списання."],
-["Підсумок","Покупець заплатив рівно 100 ₴. Комісії сплатив магазин — і заклав їх у ціни. Платіжна система — це мережа і правила, а не банк: гроші лежать у банках."]],
+["Розрахунок","Через 1–3 дні гроші переказуються насправді. Кожен учасник залишає собі свою комісію — її видно біля кожного з них. Тому магазин отримує {shop}, а не {sum}. Холд у покупця перетворюється на списання."],
+["Підсумок","Покупець заплатив рівно {sum}. Магазин отримав {shop}, а {mdr} пішли на комісії банкам і платіжній системі. Ці комісії магазин закладає в ціни. Платіжна система — це мережа і правила, а не банк: гроші лежать у банках."]],
 checks:["Криптограма справжня","PIN / ліміт безконтакту","Коштів достатньо","Не схоже на шахрайство"],
-tagOk:"✓ Схвалено",tagFile:"📄 Реєстр за день",hold:"холд 100 ₴",
+tagOk:"✓ Схвалено",tagFile:"📄 Реєстр за день",hold:"холд {sum}",
 fees_h:"Хто скільки заробляє з однієї покупки",
 f_sum:"Сума покупки, ₴",f_ic:"Міжбанківська комісія (interchange) — банку покупця, %",f_net:"Комісія платіжної системи, %",f_acq:"Націнка банку магазину (еквайра), %",
 f_warn:"Ставки тут — приблизні, для прикладу. Реальні змінюються і домовляються між банками та платіжними системами. В Україні interchange у 2021 р. знизили до 1,2 %, а після 2022 р. через війну тимчасово тримали ще нижче.",
@@ -267,20 +272,21 @@ cardOf:"Card network:",restart:"⟲ Restart",prev:"◀ Back",next:"Next ▶",
 ph1:"Authorization · 1–2 s",ph2:"Clearing · evening",ph3:"Settlement · 1–3 days",
 stepOf:"Step {a} of {b}",
 n_buyer:["Customer","card or phone"],n_term:["Shop","POS terminal"],n_acq:["Shop's bank","acquirer"],n_net:["{sys}","card network"],n_iss:["Customer's bank","card issuer"],
-termPay:"₴100.00",termOk:"✓ Paid",
+termOk:"✓ Paid",
+lb_paid:"paid {v}",lb_fee:"fee {v}",lb_got:"got {v}",
 steps:[
-["A purchase","The customer wants to pay ₴100 by card. Let's see what happens in those 1–2 seconds — and over the next few days."],
+["A purchase","The customer wants to pay {sum} by card. Let's see what happens in those 1–2 seconds — and over the next few days."],
 ["Card → terminal","The customer taps a card or phone. The card's chip creates a one-time code — a cryptogram. It's new for every purchase, so intercepting and replaying it is useless."],
 ["Terminal → shop's bank","The terminal sends an authorization request to the bank serving the shop (the acquirer): amount, card number, cryptogram."],
 ["Shop's bank → card network","The acquirer reads the first digit to pick the network: 4 — VISA, 5 or 2 — Mastercard — and passes the request into that network."],
 ["Card network → customer's bank","VISA and Mastercard don't hold the customer's money. Like a postal service, they quickly deliver the request to the bank that issued the card (the issuer) under common rules."],
-["Checks at the customer's bank","The issuer checks the cryptogram, the PIN (if required), the balance, and whether the payment looks fraudulent. If all is fine, it places a hold of ₴100 on the account."],
+["Checks at the customer's bank","The issuer checks the cryptogram, the PIN (if required), the balance, and whether the payment looks fraudulent. If all is fine, it places a hold of {sum} on the account."],
 ["“Approved”","The answer travels back the same way and the terminal prints a receipt. That's authorization — 1–2 seconds. But no money has moved yet: it's only on hold."],
 ["Clearing","In the evening the acquirer sends a file of the day's purchases through the network. The network works out who owes whom."],
-["Settlement","1–3 days later money actually moves. Each party keeps its fee, so the shop receives a bit less than ₴100. The hold on the customer's account becomes a charge."],
-["Summary","The customer paid exactly ₴100. The fees were paid by the shop, which builds them into its prices. A card network is rules and wires, not a bank: the money sits in banks."]],
+["Settlement","1–3 days later money actually moves. Each party keeps its fee — you can see it next to each of them. So the shop receives {shop}, not {sum}. The hold on the customer's account becomes a charge."],
+["Summary","The customer paid exactly {sum}. The shop got {shop}, and {mdr} went to the banks and the card network as fees. The shop builds these fees into its prices. A card network is rules and wires, not a bank: the money sits in banks."]],
 checks:["Cryptogram valid","PIN / contactless limit","Enough money","Not suspicious"],
-tagOk:"✓ Approved",tagFile:"📄 Day's file",hold:"hold ₴100",
+tagOk:"✓ Approved",tagFile:"📄 Day's file",hold:"hold {sum}",
 fees_h:"Who earns what from one purchase",
 f_sum:"Purchase amount, ₴",f_ic:"Interchange fee — to the customer's bank, %",f_net:"Network fee, %",f_acq:"Acquirer's margin, %",
 f_warn:"These rates are approximate examples. Real rates change and are negotiated between banks and card networks. In Ukraine interchange was cut to 1.2% in 2021, and after 2022 it was kept even lower for a while because of the war.",
@@ -389,15 +395,19 @@ let step=0,sys="visa",animStart=0,animReq=0;   // поточний крок, с�
 const NARROW=560,NARROW_H=620;                 // ширина, з якої схема стає вертикальною, і висота полотна для неї
 
 function sysName(){return sys==="visa"?"VISA":"Mastercard";}
+// Сума покупки — повзунок на вкладці 1 (r_sum2) і на вкладці 2 (r_sum) показують одне й те саме число
+function buySum(){return rate("r_sum");}
+// Значення для заготовок у текстах кроків: {sum} — покупка, {shop} — отримав магазин, {mdr} — усі комісії
+function sumVals(){const f=fees(buySum());return{sum:uah(f.sum),shop:uah(f.shop),mdr:uah(f.mdr)};}
 // Напис на «пакеті» для кроку i; seg — номер відрізка шляху, яким він зараз летить
 function stepTag(i,seg){
   const pfx=sys==="visa"?"4":"5";               // перша цифра номера картки
   if(i===1)return"📶 NFC";
-  if(i>=2&&i<=4)return uah(100)+" · "+pfx+"…1234 · 🔐";   // сума, номер, криптограма
+  if(i>=2&&i<=4)return uah(buySum())+" · "+pfx+"…1234 · 🔐";   // сума, номер, криптограма
   if(i===6)return T("tagOk");
   if(i===7)return T("tagFile");
   // Розрахунок: на кожному відрізку від суми вже відраховано комісію попереднього учасника
-  if(i===8){const f=fees(100),amt=[100-f.iss,100-f.iss-f.net,f.shop][seg];return"💰 "+uah(amt);}
+  if(i===8){const f=fees(buySum()),r2=v=>Math.round(v*100)/100,amt=[r2(f.sum-f.iss),r2(f.sum-f.iss-f.net),f.shop][seg];return"💰 "+uah(amt);}
   return"";
 }
 // Координати центрів вузлів: у ряд на широкому екрані, у стовпчик на вузькому.
@@ -445,15 +455,23 @@ function drawFlow(now){
       c.font="26px system-ui";c.fillText(ICON[id],p.x,y+22);
       c.font="600 "+(W<800?13:15)+"px system-ui";c.fillText(title,p.x,y+52);
       c.font=(W<800?11:13)+"px system-ui";c.fillStyle=css("--muted");c.fillText(lab[1],p.x,y+72);}
-    // Екранчик термінала: «100,00 ₴», а коли відповідь «Схвалено» долетіла до термінала — «✓ Оплачено»
-    if(id==="term"&&step>=1){const ok=step>6||(step===6&&t>=1);const txt=ok?T("termOk"):T("termPay");
+    // Екранчик термінала: сума покупки, а коли відповідь «Схвалено» долетіла до термінала — «✓ Оплачено»
+    if(id==="term"&&step>=1){const ok=step>6||(step===6&&t>=1);const txt=ok?T("termOk"):uah(buySum());
       c.font="600 13px system-ui";const tw=c.measureText(txt).width+14;
       const sx=narrow?x+bw-tw-8:p.x-tw/2,sy=narrow?p.y-11:y+bh+6;
       c.fillStyle=ok?css("--ok"):"#2b3442";rrect(c,sx,sy,tw,22,5);c.fill();
       c.fillStyle="#fff";c.textAlign="center";c.fillText(txt,sx+tw/2,sy+11);}
     // Холд у банку покупця: гроші заблоковано від перевірки до клірингу включно
     if(id==="iss"&&step>=5&&step<=7){c.font="12px system-ui";c.fillStyle=css("--money");c.textAlign="center";
-      if(narrow){c.textAlign="right";c.fillText("🔒 "+T("hold"),x+bw-8,p.y+24);}else c.fillText("🔒 "+T("hold"),p.x,y+bh+14);}
+      const hold="🔒 "+fmt(T("hold"),sumVals());
+      if(narrow){c.textAlign="right";c.fillText(hold,x+bw-8,p.y+24);}else c.fillText(hold,p.x,y+bh+14);}
+    // Розрахунок і підсумок: скільки кожен учасник сплатив, залишив собі як комісію чи отримав.
+    // На кроці 8 підписи з'являються слідом за грошима: емітент — одразу, далі — коли пакет пройде вузол.
+    if(step>=8){const f=fees(buySum()),pos=step===8?t*3:3;
+      const lb={buyer:[0,"lb_paid",f.sum,"--bad"],iss:[0,"lb_fee",f.iss,"--money"],net:[1,"lb_fee",f.net,"--money"],acq:[2,"lb_fee",f.acq,"--money"],term:[3,"lb_got",f.shop,"--ok"]}[id];
+      if(pos>=lb[0]){const txt=fmt(T(lb[1]),{v:uah(lb[2])});c.font="600 13px system-ui";c.fillStyle=css(lb[3]);
+        if(narrow){c.textAlign="right";c.fillText(txt,x+bw-8,p.y+24);}
+        else{c.textAlign="center";c.fillText(txt,p.x,y+bh+(id==="term"?42:16));}}}   // під магазином — нижче екранчика термінала
   });
 
   // --- «пакет», що рухається вздовж path: кружечок і ярлик з написом ---
@@ -494,7 +512,7 @@ function renderStep(){
   const st=T("steps")[step];
   document.getElementById("stepNo").textContent=fmt(T("stepOf"),{a:step,b:STEPS.length-1});
   document.getElementById("stepT").textContent=st[0];
-  document.getElementById("stepD").textContent=st[1];
+  document.getElementById("stepD").textContent=fmt(st[1],sumVals());
   document.querySelectorAll(".phase").forEach(e=>e.classList.toggle("on",+e.dataset.ph===STEPS[step].ph));
   document.querySelector("[data-act=prev]").disabled=step===0;
   document.querySelector("[data-act=next]").disabled=step===STEPS.length-1;
@@ -503,6 +521,11 @@ function renderStep(){
 }
 // Перехід на крок n (з обмеженням 0…останній)
 function go(n){step=Math.max(0,Math.min(STEPS.length-1,n));renderStep();}
+// Зміна суми чи ставок: оновлюємо текст кроку й малюнок, але анімацію не починаємо спочатку
+function refreshFlow(){
+  document.getElementById("stepD").textContent=fmt(T("steps")[step][1],sumVals());
+  cancelAnimationFrame(animReq);if(curTab==="flow")animReq=requestAnimationFrame(drawFlow);
+}
 
 /* ===================== 2. КОМІСІЇ =====================
    Модель: покупець платить усю суму, а магазин отримує її мінус три комісії —
@@ -519,6 +542,7 @@ function fees(sum){const ic=rate("r_ic"),nt=rate("r_net"),aq=rate("r_acq");
 function updFees(){
   const sum=rate("r_sum"),f=fees(sum);const pct=v=>v.toLocaleString(lang==="uk"?"uk-UA":"en-US")+" %";
   document.getElementById("v_sum").textContent=uah(sum);
+  document.getElementById("r_sum2").value=sum;document.getElementById("v_sum2").textContent=uah(sum);
   document.getElementById("v_ic").textContent=pct(rate("r_ic"));
   document.getElementById("v_net").textContent=pct(rate("r_net"));
   document.getElementById("v_acq").textContent=pct(rate("r_acq"));
@@ -526,7 +550,7 @@ function updFees(){
   const row=(k,v,col,b)=>`<tr${b?' style="font-weight:600"':''}><td>${col?`<span class="sw" style="background:${css(col)}"></span>`:""}${T(k)}</td><td class="n">${uah(v)}</td></tr>`;
   document.getElementById("feeTable").innerHTML=row("r_buyer",sum,"",true)+row("r_shop",f.shop,FC.shop,true)+row("r_iss",f.iss,FC.iss)+row("r_net",f.net,FC.net)+row("r_acq",f.acq,FC.acq)+row("r_mdr",f.mdr,"",true);
   drawFees();
-  if(curTab==="flow")renderStep();   // суми на кроці «Розрахунок» залежать від ставок
+  refreshFlow();   // суми на вкладці 1 залежать від суми покупки й ставок
 }
 // Дві смуги: уся покупка (комісії там ледь видно) і «лупа» — лише комісії, розтягнуті на всю ширину
 function drawFees(){
@@ -649,6 +673,8 @@ document.getElementById("cvCard").addEventListener("click",e=>{
   for(const k in set){const[a,b,w,h]=set[k];if(fx>=a&&fx<=a+w&&fy>=b&&fy<=b+h){selHs(k);return;}}
 });
 ["r_sum","r_ic","r_net","r_acq"].forEach(id=>document.getElementById(id).addEventListener("input",updFees));
+// Повзунок суми на вкладці 1 переносить значення в основний (r_sum) і все перераховує
+document.getElementById("r_sum2").addEventListener("input",e=>{document.getElementById("r_sum").value=e.target.value;updFees();});
 // Поле номера: лишаємо тільки цифри (до 19) і групуємо по 4
 document.getElementById("luhnIn").addEventListener("input",e=>{
   const d=e.target.value.replace(/\D/g,"").slice(0,19);e.target.value=d.replace(/(.{4})/g,"$1 ").trim();luhn();});
