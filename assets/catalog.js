@@ -747,7 +747,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/logic/WOLF-GOAT-CABBAGE-5/WOLF-GOAT-CABBAGE-5.html",
       download: "archives/WOLF-GOAT-CABBAGE-5.zip",
-      size: "5 КБ",
+      size: "6 КБ",
       thumb: "assets/thumbs/wolf-goat-cabbage-5.png",
       mobile: true,
       added: "2026-11-27"
@@ -784,11 +784,12 @@ window.SIMCRAFT = {
         "Свою трасу можна намалювати або взяти готовий приклад",
         "Суперник: друг за тим самим комп'ютером або комп'ютер",
         "Підказки зі швидкістю й можливими ходами, їх можна вимкнути",
-        "Гумка й очищення поля"
+        "Гумка й очищення поля",
+        "Українська й англійська, світла й темна теми"
       ],
       open: "apps/logic/PAPER-RACE-5/PAPER-RACE-5.html",
       download: "archives/PAPER-RACE-5.zip",
-      size: "5 КБ",
+      size: "7 КБ",
       thumb: "assets/thumbs/paper-race-5.png",
       mobile: true,
       added: "2026-11-30"
@@ -808,7 +809,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/logic/HANOI-TOWER-5/HANOI-TOWER-5.html",
       download: "archives/HANOI-TOWER-5.zip",
-      size: "11 КБ",
+      size: "8 КБ",
       thumb: "assets/thumbs/hanoi-tower-5.png",
       mobile: true,
       added: "2026-11-27"
@@ -828,7 +829,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/logic/FIFTEEN-PUZZLE-5/FIFTEEN-PUZZLE-5.html",
       download: "archives/FIFTEEN-PUZZLE-5.zip",
-      size: "10 КБ",
+      size: "7 КБ",
       thumb: "assets/thumbs/fifteen-puzzle-5.png",
       mobile: true,
       added: "2026-11-27"
@@ -848,7 +849,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/logic/COIN-PUZZLE-5/COIN-PUZZLE-5.html",
       download: "archives/COIN-PUZZLE-5.zip",
-      size: "11 КБ",
+      size: "12 КБ",
       thumb: "assets/thumbs/coin-puzzle-5.png",
       mobile: true,
       added: "2026-11-27"
@@ -869,7 +870,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/logic/BASHE-GAME-5/BASHE-GAME-5.html",
       download: "archives/BASHE-GAME-5.zip",
-      size: "15 КБ",
+      size: "11 КБ",
       thumb: "assets/thumbs/bashe-game-5.png",
       mobile: false,
       added: "2026-11-27"
@@ -889,7 +890,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/logic/MASTERMIND-5/MASTERMIND-5.html",
       download: "archives/MASTERMIND-5.zip",
-      size: "8 КБ",
+      size: "9 КБ",
       thumb: "assets/thumbs/mastermind-5.png",
       mobile: true,
       added: "2026-11-27"

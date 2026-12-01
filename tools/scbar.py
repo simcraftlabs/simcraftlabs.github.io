@@ -9,6 +9,7 @@
   py tools/scbar.py ФАЙЛ --strip [--theme]       смужка на початку <body>
   py tools/scbar.py ФАЙЛ --before "ТЕКСТ"         значок перед унікальним ТЕКСТОМ (у шапці застосунку)
   py tools/scbar.py ФАЙЛ --after "ТЕКСТ"          значок після ТЕКСТУ
+  --push        (з --before/--after) значок відсуває решту кнопок рядка праворуч
   --dark-attr   для тем на @media(prefers-color-scheme:dark){:root:not([data-theme=light]){…}}
                 дописує ті самі кольори для :root[data-theme=dark], щоб кнопка «Тема»
                 могла ввімкнути темну тему й тоді, коли в системі світла.
@@ -30,6 +31,8 @@ CSS = """<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
 .sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
 .sc-theme:hover{background:rgba(127,127,127,.15)!important}
 /* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
 @media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
 @media print{.sc-bar,.sc-home{display:none!important}}
 </style>
@@ -85,6 +88,7 @@ def main():
     g.add_argument("--update-css", action="store_true", help="лише замінити стилі значка на нові з цього файлу")
     ap.add_argument("--theme", action="store_true")
     ap.add_argument("--dark-attr", action="store_true")
+    ap.add_argument("--push", action="store_true")
     a = ap.parse_args()
     p = pathlib.Path(a.file); t = p.read_text(encoding="utf-8")
     if a.update_css:
@@ -109,7 +113,7 @@ def main():
         key = a.before or a.after
         if t.count(key) != 1:
             sys.exit("%s: текст для вставки трапляється %d раз(и)" % (p, t.count(key)))
-        home = HOME.replace('class="sc-home"', 'class="sc-home sc-in"')
+        home = HOME.replace('class="sc-home"', 'class="sc-home sc-in%s"' % (" sc-push" if a.push else ""))
         t = t.replace(key, home + key if a.before else key + home)
     p.write_text(t, encoding="utf-8", newline="\n")
     print("OK", p)

@@ -17,15 +17,46 @@ canvas{width:100%;display:block;border:1px solid var(--bd);border-radius:8px;tou
 #st{margin:8px 0;font-weight:600;min-height:24px}
 .hint{font-size:14px;opacity:.8}
 </style><script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-</head><body><div class="wrap">
-<h1>🏁 Перегони на папері</h1>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<!-- sc:start — смужка SimCraft Labs -->
+<div class="sc-bar"><a class="sc-home" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a>
+<span style="display:flex;gap:6px"><button class="sc-theme" type="button" id="lng" title="Language / Мова">EN</button><button class="sc-theme" type="button" id="scTheme" aria-label="Світла / темна тема">Тема ◐</button></span>
+<script>
+(function(){var r=document.documentElement,k="sc-theme";
+  try{var s=localStorage.getItem(k);if(s)r.setAttribute("data-theme",s);}catch(e){}
+  document.getElementById("scTheme").addEventListener("click",function(){
+    var cur=r.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+    var n=cur==="dark"?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem(k,n);}catch(e){}});
+})();
+</script></div>
+<!-- sc:end -->
+<div class="wrap">
+<h1 data-i="title">🏁 Перегони на папері</h1>
 <div class="bar" id="ed">
-<button data-t="w" class="on">✏️ Стіна</button><button data-t="s">Старт</button><button data-t="f">Фініш</button><button data-t="e">Гумка</button>
-<button id="pre">Приклад</button><button id="clr">Очистити</button>
+<button data-t="w" class="on" data-i="wall">✏️ Стіна</button><button data-t="s" data-i="start">Старт</button><button data-t="f" data-i="finish">Фініш</button><button data-t="e" data-i="eraser">Гумка</button>
+<button id="pre" data-i="example">Приклад</button><button id="clr" data-i="clear">Очистити</button>
 </div>
 <div class="bar">
-<label><input type="checkbox" id="bot"> Синій — комп’ютер</label>
-<label><input type="checkbox" id="nh"> Без підказок</label>
+<label><input type="checkbox" id="bot"> <span data-i="bot">Синій — комп’ютер</span></label>
+<label><input type="checkbox" id="nh"> <span data-i="nohints">Без підказок</span></label>
 <button class="go" id="go">▶ Грати</button>
 </div>
 <div id="st"></div>
@@ -33,6 +64,29 @@ canvas{width:100%;display:block;border:1px solid var(--bd);border-radius:8px;tou
 <p class="hint" id="hn"></p>
 </div>
 <script>
+/* ---- Тексти UA / EN. Мову запам'ятовує localStorage «pr-lang». ---- */
+const I18N={
+uk:{doc:'Перегони на папері',title:'🏁 Перегони на папері',wall:'✏️ Стіна',start:'Старт',finish:'Фініш',eraser:'Гумка',example:'Приклад',clear:'Очистити',
+ bot:'Синій — комп’ютер',nohints:'Без підказок',play:'▶ Грати',edit:'✎ Редагувати трасу',theme:'Тема ◐',names:['Червоний','Синій'],
+ eNoTrack:'Намалюйте стіни траси, а також лінії старту й фінішу.',eShort:'Лінія старту має бути довшою — на ній мають поміститися хоча б 2 точки ґратки.',
+ eClosed:'Від старту неможливо доїхати до фінішу — перевірте, чи траса не закрита стінами.',
+ sEdit:'Намалюйте трасу.',hEdit:'«Стіна» — малюйте від руки межі траси. «Старт» і «Фініш» — проведіть лінію поперек траси.',
+ won:'🏆 Переміг: ',turn:'Хід: ',speed:' · швидкість ',
+ hNo:'Без підказок: самі рахуйте швидкість і тисніть потрібну точку (±1 клітинка від попереднього зсуву).',
+ hYes:'Оберіть одну з 9 точок. Зелена — безпечно, червона — врізатися у стіну (швидкість стане 0).'},
+en:{doc:'Paper Race',title:'🏁 Paper Race',wall:'✏️ Wall',start:'Start',finish:'Finish',eraser:'Eraser',example:'Example',clear:'Clear',
+ bot:'Blue — computer',nohints:'No hints',play:'▶ Play',edit:'✎ Edit track',theme:'Theme ◐',names:['Red','Blue'],
+ eNoTrack:'Draw the track walls and the start and finish lines.',eShort:'The start line must be longer — it has to cover at least 2 grid points.',
+ eClosed:'The finish cannot be reached from the start — check that the track is not blocked by walls.',
+ sEdit:'Draw a track.',hEdit:'“Wall” — draw the track borders freehand. “Start” and “Finish” — draw a line across the track.',
+ won:'🏆 Winner: ',turn:'Turn: ',speed:' · velocity ',
+ hNo:'No hints: work out the velocity yourself and tap the right point (±1 cell from the previous move).',
+ hYes:'Pick one of the 9 points. Green is safe, red means hitting a wall (velocity drops to 0).'}};
+let lang='uk';try{if(localStorage.getItem('pr-lang')==='en')lang='en'}catch(e){}
+const T=k=>I18N[lang][k];
+function applyLang(){document.documentElement.lang=lang;document.title=T('doc');
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T(e.dataset.i));
+document.getElementById('lng').textContent=lang=='uk'?'EN':'UA';document.getElementById('scTheme').textContent=T('theme')}
 const C=36,R=24,M=4,W=C+1,cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),hn=document.getElementById('hn');
 let S=[],sl=null,fl=null,tmp=null,tool='w',mode='edit',pl=[],turn=0,win=-1,walls=[],dist=null,marks=[],down=false,busy=false,cur=null,a0=null;
 function inter(a,b,c,d,e,f,g,h){if(Math.max(a,c)<Math.min(e,g)||Math.max(e,g)<Math.min(a,c)||Math.max(b,d)<Math.min(f,h)||Math.max(f,h)<Math.min(b,d))return false;
@@ -56,10 +110,10 @@ function bfs(){dist=new Int16Array(W*(R+1)).fill(999);const adj=[],qu=[];
 for(let y=0;y<=R;y++)for(let x=0;x<=C;x++){const i=y*W+x;adj[i]=[];for(const d of DIRS){const q=[x+d[0],y+d[1]];if(q[0]<0||q[1]<0||q[0]>C||q[1]>R)continue;const r=check([x,y],q);if(!r.ok)continue;if(r.fin){if(dist[i]!=0){dist[i]=0;qu.push(i)}}else adj[i].push(q[1]*W+q[0])}}
 for(let h=0;h<qu.length;h++){const i=qu[h];for(const j of adj[i])if(dist[j]==999){dist[j]=dist[i]+1;qu.push(j)}}}
 const D=(x,y)=>x<0||y<0||x>C||y>R?999:dist[y*W+x];
-function start(){if(!sl||!fl||!S.length){alert('Намалюйте стіни трасі, а також лінії старту й фінішу.');return}
-build();const sp=startPts();if(sp.length<2){alert('Лінія старту має бути довшою — на ній мають поміститися хоча б 2 точки ґратки.');return}
-bfs();const a=sp[0],b=sp[sp.length-1];if(D(...a)==999){alert('Від старту неможливо доїхати до фінішу — перевірте, чи траса не закрита стінами.');return}
-pl=[{p:a,v:[0,0],tr:[a],n:'Червоний'},{p:b,v:[0,0],tr:[b],n:'Синій',bot:document.getElementById('bot').checked}];
+function start(){if(!sl||!fl||!S.length){alert(T('eNoTrack'));return}
+build();const sp=startPts();if(sp.length<2){alert(T('eShort'));return}
+bfs();const a=sp[0],b=sp[sp.length-1];if(D(...a)==999){alert(T('eClosed'));return}
+pl=[{p:a,v:[0,0],tr:[a],n:0},{p:b,v:[0,0],tr:[b],n:1,bot:document.getElementById('bot').checked}];
 turn=0;win=-1;marks=[];mode='edit-off';mode='play';sync();draw()}
 function cand(){const q=pl[turn],o=pl[1-turn],r=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const nv=[q.v[0]+a,q.v[1]+b],p=[q.p[0]+nv[0],q.p[1]+nv[1]];r.push({nv,p,occ:o.p[0]==p[0]&&o.p[1]==p[1],res:check(q.p,p)})}return r}
 function apply(c){const q=pl[turn];if(c.res.ok){marks=marks.filter(m=>m.t!=turn);q.v=c.nv;q.p=c.p;q.tr.push(c.p);if(c.res.fin){win=turn;sync();draw();return}}else{marks=marks.filter(m=>m.t!=turn);marks.push({t:turn,a:q.p,b:c.p});q.v=[0,0]}
@@ -68,10 +122,10 @@ function bot(){busy=false;if(mode!='play'||win>=0)return;const cs=cand().filter(
 for(const c of cs){if(!c.res.ok)continue;if(c.res.fin){best=c;break}let b2=100;for(const d of DIRS.concat([[0,0]])){const nv=[c.nv[0]+d[0],c.nv[1]+d[1]],p=[c.p[0]+nv[0],c.p[1]+nv[1]],r=check(c.p,p);if(r.ok)b2=Math.min(b2,r.fin?0:D(p[0],p[1]))}
 const s=b2+.3*D(c.p[0],c.p[1]);if(s<bs){bs=s;best=c}}
 apply(best||cs.find(c=>!c.res.ok)||cs[0])}
-function sync(){document.getElementById('ed').style.display=mode=='edit'?'flex':'none';document.getElementById('go').textContent=mode=='edit'?'▶ Грати':'✎ Редагувати трасу';
-if(mode=='edit'){st.textContent='Намалюйте трасу.';hn.textContent='«Стіна» — малюйте від руки межі траси. «Старт» і «Фініш» — проведіть лінію поперек траси.'}
-else if(win>=0){st.textContent='🏆 Переміг: '+pl[win].n+'!';hn.textContent=''}
-else{const q=pl[turn];const nh=document.getElementById('nh').checked;st.textContent='Хід: '+q.n+(nh?'':' · швидкість ('+q.v[0]+', '+(-q.v[1])+')');hn.textContent=nh?'Без підказок: самі рахуйте швидкість і тисніть потрібну точку (±1 клітинка від попереднього зсуву).':'Оберіть одну з 9 точок. Зелена — безпечно, червона — врізатися у стіну (швидкість стане 0).'}}
+function sync(){document.getElementById('ed').style.display=mode=='edit'?'flex':'none';document.getElementById('go').textContent=mode=='edit'?T('play'):T('edit');
+if(mode=='edit'){st.textContent=T('sEdit');hn.textContent=T('hEdit')}
+else if(win>=0){st.textContent=T('won')+T('names')[pl[win].n]+'!';hn.textContent=''}
+else{const q=pl[turn];const nh=document.getElementById('nh').checked;st.textContent=T('turn')+T('names')[q.n]+(nh?'':T('speed')+'('+q.v[0]+', '+(-q.v[1])+')');hn.textContent=nh?T('hNo'):T('hYes')}}
 function draw(){const w=cv.clientWidth,s=w/(C+2*M),h=s*(R+2*M),d=devicePixelRatio||1;cv.style.height=h+'px';cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,M*s*d,M*s*d);
 const cs=getComputedStyle(document.documentElement),fg=cs.getPropertyValue('--fg'),gr=cs.getPropertyValue('--grid'),pc=[cs.getPropertyValue('--p1'),cs.getPropertyValue('--p2')];
 ctx.fillStyle='rgba(128,128,128,.13)';ctx.fillRect(-M*s,-M*s,w,h);ctx.clearRect(0,0,C*s,R*s);ctx.strokeStyle=gr;ctx.lineWidth=1;ctx.beginPath();for(let x=-M;x<=C+M;x++){ctx.moveTo(x*s,-M*s);ctx.lineTo(x*s,(R+M)*s)}for(let y=-M;y<=R+M;y++){ctx.moveTo(-M*s,y*s);ctx.lineTo((C+M)*s,y*s)}ctx.stroke();ctx.strokeStyle=fg;ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.strokeRect(0,0,C*s,R*s);ctx.setLineDash([]);
@@ -94,5 +148,9 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t
 document.getElementById('pre').onclick=()=>{preset();draw()};
 document.getElementById('clr').onclick=()=>{S=[];sl=fl=null;draw()};
 document.getElementById('go').onclick=()=>{if(mode=='edit')start();else{mode='edit';busy=false;sync();draw()}};
-document.getElementById('nh').onchange=()=>{sync();draw()};addEventListener('resize',draw);preset();sync();draw();
+document.getElementById('nh').onchange=()=>{sync();draw()};addEventListener('resize',draw);
+document.getElementById('lng').onclick=()=>{lang=lang=='uk'?'en':'uk';try{localStorage.setItem('pr-lang',lang)}catch(e){}applyLang();sync()};
+// кольори canvas беруться з CSS-змінних — після зміни теми перемалювати
+document.getElementById('scTheme').addEventListener('click',()=>setTimeout(draw));
+applyLang();preset();sync();draw();
 </script></body></html>
