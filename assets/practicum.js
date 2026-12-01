@@ -205,7 +205,7 @@ window.SIMCRAFT_PRACTICUM = {
       report: "PDF-звіт із таблицями, випискою й відповідями; прізвище та клас у назві файлу; без прізвища та імені не завантажується",
       open: "apps/finance/PRACTICAL-7-CARD-PAYMENT-8/PRACTICAL-7-CARD-PAYMENT-8.html",
       download: "archives/PRACTICAL-7-CARD-PAYMENT-8.zip",
-      size: "25 КБ",
+      size: "26 КБ",
       mobile: true,
       added: "2026-11-28"
     },
@@ -228,7 +228,7 @@ window.SIMCRAFT_PRACTICUM = {
       report: "PDF-звіт із прізвищем, класом і всіма розрахунками",
       open: "apps/finance/PRACTICAL-5-DEPOSIT-9/PRACTICAL-5-DEPOSIT-9.html",
       download: "archives/PRACTICAL-5-DEPOSIT-9.zip",
-      size: "170 КБ",
+      size: "168 КБ",
       mobile: true,
       added: "2026-11-30"
     },
@@ -297,7 +297,7 @@ window.SIMCRAFT_PRACTICUM = {
       report: "PDF-звіт бізнес-плану з прізвищем і класом у назві файлу, працює без інтернету",
       open: "apps/finance/PRACTICAL-2-BUSINESS-PLAN-9/PRACTICAL-2-BUSINESS-PLAN-9.html",
       download: "archives/PRACTICAL-2-BUSINESS-PLAN-9.zip",
-      size: "13 КБ",
+      size: "14 КБ",
       mobile: true,
       added: "2026-11-27"
     },
@@ -320,7 +320,7 @@ window.SIMCRAFT_PRACTICUM = {
       report: "PDF через друк сторінки («Зберегти як PDF»); без прізвища та імені не друкується",
       open: "apps/finance/PRACTICAL-3-SALARY-TAXES-9/PRACTICAL-3-SALARY-TAXES-9.html",
       download: "archives/PRACTICAL-3-SALARY-TAXES-9.zip",
-      size: "7 КБ",
+      size: "8 КБ",
       needsNet: "Робота працює. Коефіцієнт 14 розряду учень шукає за посиланням на сайті Верховної Ради — без інтернету його беруть з підручника.",
       mobile: true,
       added: "2026-11-27"

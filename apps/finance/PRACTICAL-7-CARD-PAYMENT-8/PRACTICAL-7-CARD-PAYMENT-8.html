@@ -7,6 +7,9 @@
 <style>
 :root{--bg:#eef1f6;--card:#fff;--ink:#1b2333;--mut:#5b6578;--line:#d5dbe6;--acc:#3445a8;--accink:#fff;--gold:#e0a21b;--ok:#1f8a4c;--okbg:#e5f4ec;--bad:#c23b32;--badbg:#fbe9e7;--fld:#f8f9fc;--pbg:#f3f5fa;--pcard:#fff;--warnbg:#fff6e0;--warn:#8a5a00}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151d;--card:#1a202b;--ink:#e6eaf2;--mut:#9ba5b8;--line:#323a4a;--acc:#8c9cf0;--accink:#0d1120;--gold:#f0b73a;--ok:#5fcf8c;--okbg:#17352a;--bad:#ff8a80;--badbg:#3a1f1d;--fld:#151a24;--pbg:#0d1118;--pcard:#1a202b;--warnbg:#33290f;--warn:#f0c060}}
+/* sc: ті самі кольори, коли темну тему вибрано кнопкою */
+:root[data-theme="dark"]{--bg:#11151d;--card:#1a202b;--ink:#e6eaf2;--mut:#9ba5b8;--line:#323a4a;--acc:#8c9cf0;--accink:#0d1120;--gold:#f0b73a;--ok:#5fcf8c;--okbg:#17352a;--bad:#ff8a80;--badbg:#3a1f1d;--fld:#151a24;--pbg:#0d1118;--pcard:#1a202b;--warnbg:#33290f;--warn:#f0c060}
+
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 .wrap{max-width:900px;margin:0 auto;padding:16px}
@@ -126,8 +129,36 @@ input.ok,select.ok{border-color:var(--ok)}
 input.bad,select.bad{border-color:var(--bad);background:var(--badbg)}
 .hintline{font-size:.8rem;color:var(--mut);margin:-4px 0 6px}
 </style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
 </head>
 <body>
+<!-- sc:start — смужка SimCraft Labs -->
+<div class="sc-bar"><a class="sc-home" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a>
+<button class="sc-theme" type="button" id="scTheme" aria-label="Світла / темна тема">Тема ◐</button>
+<script>
+(function(){var r=document.documentElement,k="sc-theme";
+  try{var s=localStorage.getItem(k);if(s)r.setAttribute("data-theme",s);}catch(e){}
+  document.getElementById("scTheme").addEventListener("click",function(){
+    var cur=r.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+    var n=cur==="dark"?"light":"dark";r.setAttribute("data-theme",n);try{localStorage.setItem(k,n);}catch(e){}});
+})();
+</script></div>
+<!-- sc:end -->
 <div class="wrap">
 <h1>Практична робота № 7</h1>
 <p class="sub">Оплата з карткового рахунку, здійснення контролю за операціями та залишком коштів на рахунку · Підприємництво та фінансова грамотність, 8 клас</p>
