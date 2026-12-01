@@ -67,7 +67,7 @@
     truth: '<rect x="34" y="14" width="92" height="76" rx="3" stroke-width="2.5"/><path d="M34 33h92M34 52h92M34 71h92M65 14v76M96 14v76" stroke-width="1.6"/><text font-size="12" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle"><tspan x="50" y="28">A</tspan><tspan x="81" y="28">B</tspan><tspan x="111" y="28">A∧B</tspan><tspan x="50" y="47">0</tspan><tspan x="81" y="47">1</tspan><tspan x="111" y="47">0</tspan><tspan x="50" y="66">1</tspan><tspan x="81" y="66">0</tspan><tspan x="111" y="66">0</tspan><tspan x="50" y="85">1</tspan><tspan x="81" y="85">1</tspan><tspan x="111" y="85">1</tspan></text>',
     knights: '<path d="M18 84c20-12 104-12 124 0" stroke-width="2"/><circle cx="56" cy="44" r="8" stroke-width="2.5"/><path d="M56 52v18M48 84l8-14 8 14" stroke-width="2.5"/><circle cx="104" cy="44" r="8" fill="currentColor"/><path d="M104 52v18M96 84l8-14 8 14" stroke-width="2.5"/><path d="M66 20h28a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6H84l-6 6v-6H66a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z" stroke-width="2"/><text x="80" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">?</text>'
   };
-  var TINT = { physics: "#e9effb", geography: "#e3f2e9", informatics: "#f0eafa", logic: "#fbf0de", misc: "#e1f1f3" };
+  var TINT = { physics: "#e9effb", geography: "#e3f2e9", informatics: "#f0eafa", logic: "#fbf0de", misc: "#e1f1f3", finance: "#fbe8ee" };
 
   function thumbHTML(m, big) {
     var cls = "thumb subj-" + m.subject;

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<!--
+  «Як працюють VISA та Mastercard» — інтерактивний урок з фінансової грамотності.
+  SimCraft Labs · https://simcraftlabs.github.io
+
+  Один файл, працює без інтернету (лічильник відвідувань GoatCounter
+  просто не спрацює офлайн). Нічого не надсилає: номери, введені в
+  перевірку Луна, лишаються в браузері.
+
+  Будова файлу:
+    <style>   — оформлення; кольори задано змінними, темна тема їх перевизначає
+    <body>    — шапка, вкладки і п'ять сторінок (section.page)
+    <script>  — тексти двома мовами (I18N), далі логіка кожної вкладки
+-->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Як працюють VISA та Mastercard</title>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+/* ---------- Кольори: світла тема (за замовчуванням) і темна (клас body.dark) ----------
+   --ok — «схвалено», --money — гроші, --file — реєстр клірингу, --bad — попередження.
+   Ці ж змінні читає JS (функція css()), щоб малювати на canvas тими самими кольорами. */
+:root{--bg:#f4f6fa;--panel:#fff;--text:#1c2433;--muted:#5d6878;--line:#d5dbe5;--accent:#1f6fd1;--ok:#1a9c55;--money:#d98a00;--file:#7a4bc4;--bad:#d23b3b;--node:#eef3fb;--nodeOn:#dce9ff;--shadow:0 2px 8px rgba(0,0,0,.08)}
+body.dark{--bg:#11151c;--panel:#1a202a;--text:#e6eaf0;--muted:#9aa5b5;--line:#2e3746;--accent:#5aa2ff;--ok:#3cc47a;--money:#f2a83a;--file:#a983f0;--bad:#ff6b6b;--node:#222a36;--nodeOn:#23395a;--shadow:0 2px 8px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.45}
+
+/* ---------- Шапка, кнопки, вкладки ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0 auto 0 0}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px 0}
+nav .tab{border:1px solid var(--line);border-bottom:none;background:var(--bg);color:var(--muted);padding:8px 14px;border-radius:10px 10px 0 0;cursor:pointer;font:inherit;font-size:15px}
+nav .tab.on{background:var(--panel);color:var(--text);font-weight:600}
+main{background:var(--panel);margin:0 14px 14px;border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:14px}
+/* Видно лише сторінку з класом .on — її вмикає showTab() */
+.page{display:none}.page.on{display:block}
+canvas{display:block;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ---------- Вкладка 1: опис кроку і смужка фаз ---------- */
+.desc{background:var(--bg);border-radius:10px;padding:12px 14px;margin-top:10px;min-height:96px}
+.desc h3{margin:0 0 4px;font-size:17px}
+.desc p{margin:0}
+.muted{color:var(--muted);font-size:14px}
+.phases{display:flex;gap:4px;margin-top:8px}
+.phase{flex:1;text-align:center;padding:5px;border-radius:6px;background:var(--bg);color:var(--muted);font-size:13px;border:1px solid var(--line)}
+.phase.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* Перемикач-«сегменти» (мова, платіжна система) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:var(--panel);color:var(--text);padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.seg button.on{background:var(--accent);color:#fff}
+
+/* ---------- Вкладки 2–3: дві колонки, на вузькому екрані — одна ---------- */
+.grid2{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1.2fr);gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+label.sl{display:block;margin:8px 0 2px;font-size:14px}
+label.sl b{float:right}
+input[type=range]{width:100%}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}  /* кольоровий квадратик-легенда */
+.note{background:var(--bg);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin-top:10px;font-size:14px}
+.note.warn{border-color:var(--bad)}
+
+/* ---------- Вкладка 4: картки-плитки ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.cardbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.cardbox h4{margin:0 0 4px;font-size:16px}
+.cardbox p{margin:0;font-size:14px}
+
+/* ---------- Вкладка 3: кнопки частин картки і поле перевірки номера ---------- */
+.hs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.hs button{font-size:13px;padding:4px 9px}
+.hs button.on{border-color:var(--accent);background:var(--nodeOn)}
+input[type=text]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);width:100%;max-width:340px;letter-spacing:1px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+ul{margin:4px 0;padding-left:20px}
+h2{font-size:18px;margin:4px 0 10px}
+</style>
+</head>
+<body>
+<!-- Тексти всіх елементів з data-i18n підставляє applyLang() з об'єкта I18N -->
+<header>
+  <h1 data-i18n="title"></h1>
+  <div class="seg" id="langSeg"><button data-lang="uk">UA</button><button data-lang="en">EN</button></div>
+  <button class="btn" data-act="theme" data-i18n="theme"></button>
+</header>
+<nav id="tabs">
+  <button class="tab on" data-tab="flow" data-i18n="tab_flow"></button>
+  <button class="tab" data-tab="fees" data-i18n="tab_fees"></button>
+  <button class="tab" data-tab="card" data-i18n="tab_card"></button>
+  <button class="tab" data-tab="sec" data-i18n="tab_sec"></button>
+  <button class="tab" data-tab="types" data-i18n="tab_types"></button>
+</nav>
+<main>
+<!-- 1. Шлях платежу: анімація на canvas + опис поточного кроку -->
+<section class="page on" id="p_flow">
+  <div class="row" style="justify-content:space-between">
+    <div class="row"><span class="muted" data-i18n="cardOf"></span>
+      <div class="seg" id="sysSeg"><button data-sys="visa" class="on">VISA</button><button data-sys="mc">Mastercard</button></div></div>
+    <div class="row">
+      <button class="btn" data-act="restart" data-i18n="restart"></button>
+      <button class="btn" data-act="prev" data-i18n="prev"></button>
+      <button class="btn pri" data-act="next" data-i18n="next"></button>
+    </div>
+  </div>
+  <canvas id="cvFlow" style="height:300px;margin-top:8px"></canvas>
+  <div class="phases"><div class="phase" data-ph="1" data-i18n="ph1"></div><div class="phase" data-ph="2" data-i18n="ph2"></div><div class="phase" data-ph="3" data-i18n="ph3"></div></div>
+  <div class="desc"><div class="muted" id="stepNo"></div><h3 id="stepT"></h3><p id="stepD"></p></div>
+</section>
+
+<!-- 2. Комісії: повзунки ставок → таблиця і дві смуги на canvas -->
+<section class="page" id="p_fees">
+  <h2 data-i18n="fees_h"></h2>
+  <div class="grid2">
+    <div>
+      <label class="sl"><span data-i18n="f_sum"></span> <b id="v_sum"></b></label><input type="range" id="r_sum" min="10" max="5000" step="10" value="100">
+      <label class="sl"><span data-i18n="f_ic"></span> <b id="v_ic"></b></label><input type="range" id="r_ic" min="0" max="2" step="0.1" value="1">
+      <label class="sl"><span data-i18n="f_net"></span> <b id="v_net"></b></label><input type="range" id="r_net" min="0" max="0.5" step="0.05" value="0.1">
+      <label class="sl"><span data-i18n="f_acq"></span> <b id="v_acq"></b></label><input type="range" id="r_acq" min="0" max="1.5" step="0.1" value="0.4">
+      <div class="note warn" data-i18n="f_warn"></div>
+    </div>
+    <div>
+      <table id="feeTable"></table>
+      <canvas id="cvFees" style="height:175px;margin-top:10px"></canvas>
+    </div>
+  </div>
+  <div class="note" data-i18n="f_n1"></div>
+  <div class="note" data-i18n="f_n2"></div>
+</section>
+
+<!-- 3. Будова картки: намальована картка з «гарячими зонами» + перевірка номера за Луном -->
+<section class="page" id="p_card">
+  <div class="grid2">
+    <div>
+      <div class="row"><button class="btn" data-act="flip" data-i18n="flip"></button><span class="muted" data-i18n="clickHint"></span></div>
+      <canvas id="cvCard" style="height:260px;margin-top:8px"></canvas>
+      <div class="hs" id="hsList"></div>
+    </div>
+    <div>
+      <div class="desc" style="margin-top:0"><h3 id="hsT"></h3><p id="hsD"></p></div>
+      <h2 style="margin-top:16px" data-i18n="luhn_h"></h2>
+      <input type="text" id="luhnIn" maxlength="23" inputmode="numeric" autocomplete="off">
+      <div class="note warn" data-i18n="luhn_warn"></div>
+      <div id="luhnOut" style="margin-top:8px"></div>
+      <p class="muted" data-i18n="luhn_how"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Безпека: плитки заповнює buildStatic() -->
+<section class="page" id="p_sec">
+  <h2 data-i18n="sec_h"></h2>
+  <div class="cards" id="secCards"></div>
+  <h2 style="margin-top:16px" data-i18n="fraud_h"></h2>
+  <div class="cards" id="fraudCards"></div>
+  <div class="note warn" style="font-size:16px" data-i18n="golden"></div>
+</section>
+
+<!-- 5. Види карток: таблиці заповнює buildStatic() -->
+<section class="page" id="p_types">
+  <h2 data-i18n="types_h"></h2>
+  <table id="typesTable"></table>
+  <h2 style="margin-top:16px" data-i18n="vm_h"></h2>
+  <table id="vmTable"></table>
+  <div class="note" data-i18n="vm_n1"></div>
+  <div class="note" data-i18n="vm_n2"></div>
+  <div class="note" data-i18n="vm_n3"></div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ===================== ТЕКСТИ (UK / EN) =====================
+   Усі написи інтерфейсу. Ключі однакові для обох мов; рядок може містити
+   HTML (<b>…</b>) і заготовки {a}, {sys} тощо — їх заповнює fmt().
+   Щоб виправити текст, достатньо змінити його тут. */
+const I18N={
+uk:{
+title:"Як працюють VISA та Mastercard",theme:"Тема ◐",
+tab_flow:"1. Шлях платежу",tab_fees:"2. Хто заробляє",tab_card:"3. Будова картки",tab_sec:"4. Безпека",tab_types:"5. Види карток",
+cardOf:"Картка системи:",restart:"⟲ Спочатку",prev:"◀ Назад",next:"Далі ▶",
+ph1:"Авторизація · 1–2 с",ph2:"Кліринг · увечері",ph3:"Розрахунок · 1–3 дні",
+stepOf:"Крок {a} з {b}",
+n_buyer:["Покупець","картка або телефон"],n_term:["Магазин","POS-термінал"],n_acq:["Банк магазину","еквайр"],n_net:["{sys}","платіжна система"],n_iss:["Банк покупця","емітент картки"],
+termPay:"100,00 ₴",termOk:"✓ Оплачено",
+steps:[
+["Покупка","Покупець хоче заплатити карткою 100 ₴. Подивимося, що відбувається за ці 1–2 секунди — і ще кілька днів після них."],
+["Картка → термінал","Покупець прикладає картку або телефон. Чип картки створює одноразовий код — криптограму. Для кожної покупки він новий, тому підслухати й повторити його марно."],
+["Термінал → банк магазину","Термінал надсилає запит на авторизацію банку, який обслуговує магазин (еквайру): сума, номер картки, криптограма."],
+["Банк магазину → платіжна система","Еквайр за першою цифрою номера визначає платіжну систему: 4 — VISA, 5 або 2 — Mastercard — і передає запит у її мережу."],
+["Платіжна система → банк покупця","VISA і Mastercard не зберігають гроші покупця. Їхня роль — як у поштової служби: швидко доставити запит банку, що випустив картку (емітенту), за єдиними правилами."],
+["Перевірки в банку покупця","Емітент перевіряє криптограму, PIN (якщо потрібен), залишок коштів і чи не схожа операція на шахрайську. Якщо все гаразд — блокує (холдує) 100 ₴ на рахунку."],
+["Відповідь «Схвалено»","Відповідь іде тим самим шляхом назад, і термінал друкує чек. Це і є авторизація — 1–2 секунди. Але гроші ще нікуди не переказано: вони лише заблоковані."],
+["Кліринг","Увечері еквайр надсилає через платіжну систему реєстр усіх покупок за день. Система підраховує, хто кому скільки винен."],
+["Розрахунок","Через 1–3 дні гроші переказуються насправді. Кожен учасник залишає собі свою комісію, тож магазин отримує трохи менше за 100 ₴. Холд у покупця перетворюється на списання."],
+["Підсумок","Покупець заплатив рівно 100 ₴. Комісії сплатив магазин — і заклав їх у ціни. Платіжна система — це мережа і правила, а не банк: гроші лежать у банках."]],
+checks:["Криптограма справжня","PIN / ліміт безконтакту","Коштів достатньо","Не схоже на шахрайство"],
+tagOk:"✓ Схвалено",tagFile:"📄 Реєстр за день",hold:"холд 100 ₴",
+fees_h:"Хто скільки заробляє з однієї покупки",
+f_sum:"Сума покупки, ₴",f_ic:"Міжбанківська комісія (interchange) — банку покупця, %",f_net:"Комісія платіжної системи, %",f_acq:"Націнка банку магазину (еквайра), %",
+f_warn:"Ставки тут — приблизні, для прикладу. Реальні змінюються і домовляються між банками та платіжними системами. В Україні interchange у 2021 р. знизили до 1,2 %, а після 2022 р. через війну тимчасово тримали ще нижче.",
+r_buyer:"Покупець платить",r_shop:"Магазин отримує",r_iss:"Банк покупця (емітент)",r_net:"Платіжна система",r_acq:"Банк магазину (еквайр)",r_mdr:"Уся комісія магазину",
+bar_all:"Уся покупка",bar_zoom:"Лупа: лише комісії",
+f_n1:"<b>Хто платить комісії?</b> Покупець в Україні за оплату карткою зазвичай нічого не доплачує. Комісії сплачує магазин і враховує їх у цінах — тобто опосередковано платять усі покупці, навіть ті, хто платить готівкою.",
+f_n2:"<b>Звідки кешбек?</b> Значну частину кешбеку й бонусів банк фінансує саме з interchange — комісії, яку сплачує магазин.",
+flip:"⟲ Перевернути",clickHint:"натисніть на частину картки",
+hsFront:"Лицьовий бік",hsBack:"Зворотний бік",
+hs:{
+bank:["Банк-емітент","Банк, який випустив картку і веде ваш рахунок. Гроші зберігаються саме тут, а не в VISA чи Mastercard."],
+chip:["Чип (EMV)","Мікрокомп’ютер. Для кожної покупки створює одноразову криптограму, тому чип майже неможливо підробити."],
+nfc:["Безконтактна оплата","Усередині картки — антена. Оплата працює на відстані кількох сантиметрів від термінала."],
+num:["Номер картки","Зазвичай 16 цифр. Перша — платіжна система (4 — VISA, 5 або 2 — Mastercard, 9 — ПРОСТІР). Перші 6–8 — код банку (BIN). Остання — контрольна цифра за алгоритмом Луна."],
+exp:["Термін дії","Місяць/рік. Після цієї дати картка не працює — банк випускає нову."],
+name:["Ім’я власника","Латиницею. На багатьох нових картках його вже не друкують."],
+sys:["Платіжна система","Показує, в якій мережі працює картка. Тут — просто назва, без справжнього логотипа."],
+stripe:["Магнітна смуга","Стара технологія: дані легко скопіювати. Тепер майже не використовується."],
+sign:["Поле для підпису","Власник має розписатися тут одразу після отримання картки."],
+cvv:["CVV2 / CVC2","3 цифри для оплати в інтернеті (у VISA — CVV2, у Mastercard — CVC2). Нікому не повідомляйте! Магазини не мають права їх зберігати."],
+phone:["Телефон банку","Якщо картку втрачено чи щось підозріле — телефонуйте САМІ за цим номером і блокуйте картку."]},
+luhn_h:"Перевірка номера (алгоритм Луна)",luhn_warn:"Вводьте лише тестові номери (напр. 4111 1111 1111 1111 або 5555 5555 5555 4444), а не номер справжньої картки!",
+luhn_ph:"напр. 4111 1111 1111 1111",
+luhn_how:"Як це працює: ідучи справа наліво, кожну другу цифру подвоюють (якщо вийшло більше 9 — віднімають 9), потім усе додають. Номер правильний, якщо сума ділиться на 10. Так термінал миттєво ловить помилку в одній цифрі.",
+l_sum:"Сума цифр: {s}",l_ok:"✓ ділиться на 10 — номер може бути справжнім",l_bad:"✗ не ділиться на 10 — у номері помилка",l_sys:"Платіжна система: {s}",l_len:"Введіть 13–19 цифр",l_unk:"невідома",
+sec_h:"Як захищено платіж",
+sec:[["🔐 Чип і криптограма","Кожна покупка має свій одноразовий код. Скопіювати й повторити платіж неможливо."],
+["🔢 PIN-код","Знає лише власник. Невеликі безконтактні покупки можна без PIN, а на більшу суму термінал його попросить."],
+["💳 CVV2 / CVC2","Потрібен для оплати в інтернеті. Не повідомляйте його нікому."],
+["📲 3-D Secure","Оплачуючи в інтернеті, ви підтверджуєте покупку кодом з SMS або в застосунку банку."],
+["🪙 Токенізація","Apple Pay і Google Pay зберігають не номер картки, а його замінник — токен. Навіть якщо магазин зламають, справжнього номера там немає."],
+["🛡 Антифрод","Банк автоматично помічає незвичні операції (інша країна, велика сума вночі) і може їх зупинити."],
+["🔔 Ліміти та сповіщення","У застосунку банку можна обмежити інтернет-покупки й отримувати сповіщення про кожну операцію."]],
+fraud_h:"Типові шахрайські схеми",
+fraud:[["☎ «Служба безпеки банку»","Дзвонять, лякають «підозрілою операцією» і просять продиктувати код з SMS. Справжній банк цього ніколи не робить."],
+["🎁 «Отримай виплату»","Посилання на сайт-підробку, де просять усі дані картки, щоб нібито «зарахувати допомогу»."],
+["🛒 «Покупець» на OLX","Просить CVV або код з SMS, «щоб переказати вам гроші». Для зарахування досить номера картки."]],
+golden:"<b>Золоте правило:</b> щоб вам переказали гроші, досить номера картки. CVV, PIN і коди з SMS не потрібні нікому, крім вас. Банк їх ніколи не питає.",
+types_h:"Види карток",
+typesHead:["","Чиї гроші","Можна витратити більше, ніж є?","Для чого"],
+types:[["Дебетова","Ваші власні","Ні (хіба що підключено овердрафт)","Зарплата, стипендія, щоденні покупки"],
+["Кредитна","Банку — у борг","Так, у межах кредитного ліміту. Якщо не повернути вчасно — відсотки","Великі покупки, коли гроші будуть пізніше"],
+["Передплачена / віртуальна","Ваші, заздалегідь покладені","Ні","Безпечні покупки в інтернеті, подарунок"]],
+vm_h:"VISA і Mastercard: що спільного й чим відрізняються",
+vmHead:["","VISA","Mastercard"],
+vm:[["Країна, рік заснування","США, 1958 (як BankAmericard)","США, 1966 (як Interbank)"],
+["Перша цифра номера","4","5 (51–55) або 2 (2221–2720)"],
+["Код для інтернету","CVV2","CVC2"],
+["Підтвердження онлайн (3-D Secure)","Visa Secure","Mastercard Identity Check"],
+["Чи це банк?","Ні — платіжна мережа","Ні — платіжна мережа"],
+["Де приймають","Майже в усьому світі","Майже в усьому світі"]],
+vm_n1:"<b>Що обрати?</b> Для звичайного покупця різниця мінімальна. Комісії, кешбек, ліміти та обслуговування визначає банк, а не платіжна система.",
+vm_n2:"<b>Оплата за кордоном.</b> Якщо валюта покупки відрізняється від валюти рахунку, гроші конвертуються — інколи двічі (наприклад, злоті → долари → гривні). Курс і комісію за конвертацію встановлює банк.",
+vm_n3:"<b>ПРОСТІР</b> — національна платіжна система України, її оператор — Національний банк. Номери карток ПРОСТІР починаються з 9."
+},
+en:{
+title:"How VISA and Mastercard work",theme:"Theme ◐",
+tab_flow:"1. Payment path",tab_fees:"2. Who earns",tab_card:"3. Card anatomy",tab_sec:"4. Security",tab_types:"5. Card types",
+cardOf:"Card network:",restart:"⟲ Restart",prev:"◀ Back",next:"Next ▶",
+ph1:"Authorization · 1–2 s",ph2:"Clearing · evening",ph3:"Settlement · 1–3 days",
+stepOf:"Step {a} of {b}",
+n_buyer:["Customer","card or phone"],n_term:["Shop","POS terminal"],n_acq:["Shop's bank","acquirer"],n_net:["{sys}","card network"],n_iss:["Customer's bank","card issuer"],
+termPay:"₴100.00",termOk:"✓ Paid",
+steps:[
+["A purchase","The customer wants to pay ₴100 by card. Let's see what happens in those 1–2 seconds — and over the next few days."],
+["Card → terminal","The customer taps a card or phone. The card's chip creates a one-time code — a cryptogram. It's new for every purchase, so intercepting and replaying it is useless."],
+["Terminal → shop's bank","The terminal sends an authorization request to the bank serving the shop (the acquirer): amount, card number, cryptogram."],
+["Shop's bank → card network","The acquirer reads the first digit to pick the network: 4 — VISA, 5 or 2 — Mastercard — and passes the request into that network."],
+["Card network → customer's bank","VISA and Mastercard don't hold the customer's money. Like a postal service, they quickly deliver the request to the bank that issued the card (the issuer) under common rules."],
+["Checks at the customer's bank","The issuer checks the cryptogram, the PIN (if required), the balance, and whether the payment looks fraudulent. If all is fine, it places a hold of ₴100 on the account."],
+["“Approved”","The answer travels back the same way and the terminal prints a receipt. That's authorization — 1–2 seconds. But no money has moved yet: it's only on hold."],
+["Clearing","In the evening the acquirer sends a file of the day's purchases through the network. The network works out who owes whom."],
+["Settlement","1–3 days later money actually moves. Each party keeps its fee, so the shop receives a bit less than ₴100. The hold on the customer's account becomes a charge."],
+["Summary","The customer paid exactly ₴100. The fees were paid by the shop, which builds them into its prices. A card network is rules and wires, not a bank: the money sits in banks."]],
+checks:["Cryptogram valid","PIN / contactless limit","Enough money","Not suspicious"],
+tagOk:"✓ Approved",tagFile:"📄 Day's file",hold:"hold ₴100",
+fees_h:"Who earns what from one purchase",
+f_sum:"Purchase amount, ₴",f_ic:"Interchange fee — to the customer's bank, %",f_net:"Network fee, %",f_acq:"Acquirer's margin, %",
+f_warn:"These rates are approximate examples. Real rates change and are negotiated between banks and card networks. In Ukraine interchange was cut to 1.2% in 2021, and after 2022 it was kept even lower for a while because of the war.",
+r_buyer:"Customer pays",r_shop:"Shop receives",r_iss:"Customer's bank (issuer)",r_net:"Card network",r_acq:"Shop's bank (acquirer)",r_mdr:"Total fee paid by the shop",
+bar_all:"Whole purchase",bar_zoom:"Magnifier: fees only",
+f_n1:"<b>Who pays the fees?</b> In Ukraine the customer usually pays nothing extra for using a card. The shop pays and builds fees into its prices — so indirectly every customer pays, even those paying cash.",
+f_n2:"<b>Where does cashback come from?</b> Banks fund much of their cashback and bonuses from interchange — the fee paid by the shop.",
+flip:"⟲ Flip",clickHint:"click a part of the card",
+hsFront:"Front",hsBack:"Back",
+hs:{
+bank:["Issuing bank","The bank that issued the card and keeps your account. Your money is here, not at VISA or Mastercard."],
+chip:["Chip (EMV)","A tiny computer. It creates a one-time cryptogram for every purchase, so the chip is almost impossible to clone."],
+nfc:["Contactless","There's an antenna inside. Payment works a few centimetres from the terminal."],
+num:["Card number","Usually 16 digits. The first shows the network (4 — VISA, 5 or 2 — Mastercard, 9 — PROSTIR). The first 6–8 identify the bank (BIN). The last is a check digit (Luhn algorithm)."],
+exp:["Expiry date","Month/year. After it the card stops working and the bank issues a new one."],
+name:["Cardholder name","In Latin letters. Many new cards no longer print it."],
+sys:["Card network","Shows which network the card runs on. Here it's just a name, not the real logo."],
+stripe:["Magnetic stripe","Old technology: the data is easy to copy. Hardly used today."],
+sign:["Signature strip","The owner should sign here right after receiving the card."],
+cvv:["CVV2 / CVC2","3 digits for online payments (VISA calls it CVV2, Mastercard CVC2). Never share it! Shops may not store it."],
+phone:["Bank's phone","If the card is lost or something looks wrong, call THIS number yourself and block the card."]},
+luhn_h:"Check a number (Luhn algorithm)",luhn_warn:"Enter only test numbers (e.g. 4111 1111 1111 1111 or 5555 5555 5555 4444), never a real card number!",
+luhn_ph:"e.g. 4111 1111 1111 1111",
+luhn_how:"How it works: going right to left, double every second digit (subtract 9 if the result is over 9), then add everything up. The number is valid if the sum divides by 10. This lets a terminal instantly catch a single mistyped digit.",
+l_sum:"Digit sum: {s}",l_ok:"✓ divisible by 10 — the number may be real",l_bad:"✗ not divisible by 10 — there's a mistake",l_sys:"Network: {s}",l_len:"Enter 13–19 digits",l_unk:"unknown",
+sec_h:"How a payment is protected",
+sec:[["🔐 Chip and cryptogram","Every purchase gets its own one-time code. Copying and replaying a payment is impossible."],
+["🔢 PIN","Only the owner knows it. Small contactless purchases may skip the PIN; for larger amounts the terminal asks for it."],
+["💳 CVV2 / CVC2","Needed for online payments. Never tell it to anyone."],
+["📲 3-D Secure","When paying online you confirm the purchase with an SMS code or in your banking app."],
+["🪙 Tokenization","Apple Pay and Google Pay store a substitute — a token — instead of the card number. Even if a shop is hacked, the real number isn't there."],
+["🛡 Fraud monitoring","The bank automatically spots unusual activity (another country, a big amount at night) and can stop it."],
+["🔔 Limits and alerts","In your banking app you can limit online spending and get a notification for every payment."]],
+fraud_h:"Common scams",
+fraud:[["☎ “Bank security service”","They call, scare you with a “suspicious payment” and ask for the SMS code. A real bank never does this."],
+["🎁 “Claim your payout”","A link to a fake site asking for all your card details to “credit you aid”."],
+["🛒 A “buyer” on a marketplace","Asks for the CVV or an SMS code “to send you money”. Receiving money only needs the card number."]],
+golden:"<b>Golden rule:</b> to receive money, your card number is enough. Nobody but you needs the CVV, PIN or SMS codes. A bank never asks for them.",
+types_h:"Kinds of cards",
+typesHead:["","Whose money","Can you spend more than you have?","Used for"],
+types:[["Debit","Your own","No (unless an overdraft is enabled)","Wages, allowance, everyday shopping"],
+["Credit","The bank's — borrowed","Yes, up to a credit limit. Not repaid on time — interest is charged","Big purchases when money comes later"],
+["Prepaid / virtual","Yours, loaded in advance","No","Safer online shopping, gifts"]],
+vm_h:"VISA and Mastercard: similarities and differences",
+vmHead:["","VISA","Mastercard"],
+vm:[["Country, founded","USA, 1958 (as BankAmericard)","USA, 1966 (as Interbank)"],
+["First digit","4","5 (51–55) or 2 (2221–2720)"],
+["Online code","CVV2","CVC2"],
+["Online confirmation (3-D Secure)","Visa Secure","Mastercard Identity Check"],
+["Is it a bank?","No — a payment network","No — a payment network"],
+["Accepted","Almost worldwide","Almost worldwide"]],
+vm_n1:"<b>Which to choose?</b> For an ordinary customer the difference is small. Fees, cashback, limits and service are set by the bank, not the network.",
+vm_n2:"<b>Paying abroad.</b> If the purchase currency differs from the account currency, money is converted — sometimes twice (e.g. zloty → dollars → hryvnias). The bank sets the rate and the conversion fee.",
+vm_n3:"<b>PROSTIR</b> is Ukraine's national payment system, operated by the National Bank. PROSTIR card numbers start with 9."
+}};
+let lang="uk";                                  // мова за замовчуванням — українська
+const T=k=>I18N[lang][k];                       // текст за ключем поточною мовою
+const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);   // "Крок {a} з {b}" + {a:1,b:9} → "Крок 1 з 9"
+// Число з двома знаками після коми за правилами мови: 1 234,50 (uk) або 1,234.50 (en)
+const money=v=>v.toLocaleString(lang==="uk"?"uk-UA":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+// Сума в гривнях: «98,50 ₴» українською, «₴98.50» англійською
+const uah=v=>lang==="uk"?money(v)+" ₴":"₴"+money(v);
+
+/* ===================== ЗАГАЛЬНЕ ===================== */
+// Значення CSS-змінної (--accent тощо) з урахуванням поточної теми
+const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
+// Готує canvas до малювання: фізичний розмір = CSS-розмір × щільність пікселів,
+// щоб на телефонах і Retina-екранах лінії й текст були чіткими.
+// Повертає контекст c і розміри W×H у CSS-пікселях (у них і малюємо).
+function setupCanvas(cv){const dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect();
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return{c,W:r.width,H:r.height};}
+// Контур прямокутника із заокругленими кутами радіуса r (далі fill()/stroke())
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+let curTab="flow";                              // відкрита вкладка: flow | fees | card | sec | types
+
+// Перемикає мову: підставляє тексти в усі [data-i18n] і перебудовує все, що містить текст
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-i18n]").forEach(e=>{e.innerHTML=T(e.dataset.i18n);});
+  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+  document.getElementById("luhnIn").placeholder=T("luhn_ph");
+  buildStatic();buildHsList();updFees();renderStep();drawCard();updHs();luhn();
+}
+
+/* ===================== 1. ШЛЯХ ПЛАТЕЖУ =====================
+   П'ять учасників (вузлів) стоять у ряд (на телефоні — у стовпчик).
+   Кожен крок — це або «пакет», що летить між вузлами (path),
+   або перевірки в банку покупця (check), або підсумок (all). */
+const NODES=["buyer","term","acq","net","iss"];   // покупець, термінал, еквайр, мережа, емітент
+const ICON={buyer:"🧑",term:"🏪",acq:"🏦",net:"🌐",iss:"🏦"};
+// ph   — фаза для смужки внизу: 1 авторизація, 2 кліринг, 3 розрахунок (0 — жодна);
+// path — індекси вузлів, якими по черзі рухається пакет;
+// kind — колір пакета: card сірий, data синій, ok зелений, file фіолетовий, money помаранчевий
+const STEPS=[
+ {ph:0},                                  // 0 вступ
+ {ph:1,path:[0,1],kind:"card"},           // 1 картка → термінал
+ {ph:1,path:[1,2],kind:"data"},           // 2 термінал → еквайр
+ {ph:1,path:[2,3],kind:"data"},           // 3 еквайр → платіжна система
+ {ph:1,path:[3,4],kind:"data"},           // 4 платіжна система → емітент
+ {ph:1,check:4},                          // 5 перевірки в емітента
+ {ph:1,path:[4,3,2,1],kind:"ok"},         // 6 «Схвалено» назад до термінала
+ {ph:2,path:[2,3,4],kind:"file"},         // 7 кліринг: реєстр за день
+ {ph:3,path:[4,3,2,1],kind:"money"},      // 8 розрахунок: гроші йдуть до магазину
+ {ph:3,all:true}];                        // 9 підсумок
+let step=0,sys="visa",animStart=0,animReq=0;   // поточний крок, система, час початку анімації, id кадру
+const NARROW=560,NARROW_H=620;                 // ширина, з якої схема стає вертикальною, і висота полотна для неї
+
+function sysName(){return sys==="visa"?"VISA":"Mastercard";}
+// Напис на «пакеті» для кроку i; seg — номер відрізка шляху, яким він зараз летить
+function stepTag(i,seg){
+  const pfx=sys==="visa"?"4":"5";               // перша цифра номера картки
+  if(i===1)return"📶 NFC";
+  if(i>=2&&i<=4)return uah(100)+" · "+pfx+"…1234 · 🔐";   // сума, номер, криптограма
+  if(i===6)return T("tagOk");
+  if(i===7)return T("tagFile");
+  // Розрахунок: на кожному відрізку від суми вже відраховано комісію попереднього учасника
+  if(i===8){const f=fees(100),amt=[100-f.iss,100-f.iss-f.net,f.shop][seg];return"💰 "+uah(amt);}
+  return"";
+}
+// Координати центрів вузлів: у ряд на широкому екрані, у стовпчик на вузькому.
+// У стовпчику крок 104 px, а внизу лишається місце під список перевірок.
+function nodePos(W,H){
+  const narrow=W<NARROW,pts=[];
+  for(let k=0;k<5;k++){
+    if(narrow)pts.push({x:W/2,y:52+k*104});
+    else pts.push({x:W*(0.1+k*0.2),y:H*0.42});
+  }
+  return{pts,narrow};
+}
+function segDur(){return 900;}                 // тривалість польоту між двома сусідніми вузлами, мс
+// Тривалість анімації поточного кроку: політ пакета, поява перевірок або 0 (статичний кадр)
+function stepDur(){const s=STEPS[step];if(s.path)return segDur()*(s.path.length-1);if(s.check!==undefined)return 2200;return 0;}
+
+// Малює один кадр схеми. Викликається через requestAnimationFrame, доки анімація кроку не скінчиться.
+function drawFlow(now){
+  const cv=document.getElementById("cvFlow");
+  cv.style.height=(cv.getBoundingClientRect().width<NARROW?NARROW_H:300)+"px";
+  const {c,W,H}=setupCanvas(cv);const {pts,narrow}=nodePos(W,H);
+  // t — прогрес анімації кроку від 0 до 1
+  const s=STEPS[step],t=Math.max(0,Math.min(1,stepDur()?(now-animStart)/stepDur():1));
+  c.clearRect(0,0,W,H);
+  const bw=narrow?Math.min(240,W*0.7):Math.min(170,W*0.175),bh=narrow?72:96;   // розмір вузла
+
+  // --- лінії між вузлами; ті, якими йде пакет, підсвічено ---
+  const active=new Set();if(s.path)for(let k=0;k<s.path.length-1;k++){const a=s.path[k],b=s.path[k+1];active.add(Math.min(a,b));}
+  for(let k=0;k<4;k++){c.strokeStyle=active.has(k)?css("--accent"):css("--line");c.lineWidth=active.has(k)?3:2;
+    c.beginPath();c.moveTo(pts[k].x,pts[k].y);c.lineTo(pts[k+1].x,pts[k+1].y);c.stroke();}
+
+  // --- вузли (учасники); задіяні в кроці — підсвічено ---
+  const lit=new Set();if(s.path)s.path.forEach(i=>lit.add(i));if(s.check!==undefined)lit.add(s.check);if(s.all)NODES.forEach((_,i)=>lit.add(i));
+  NODES.forEach((id,i)=>{
+    const p=pts[i],x=p.x-bw/2,y=p.y-bh/2;
+    c.fillStyle=lit.has(i)?css("--nodeOn"):css("--node");c.strokeStyle=lit.has(i)?css("--accent"):css("--line");c.lineWidth=2;
+    rrect(c,x,y,bw,bh,12);c.fill();c.stroke();
+    const lab=T("n_"+id);const title=lab[0].replace("{sys}",sysName());   // [назва, підпис]
+    c.textAlign="center";c.textBaseline="middle";c.fillStyle=css("--text");
+    if(narrow){   // вертикальна схема: значок ліворуч, текст праворуч від нього
+      c.font="24px system-ui";c.fillText(ICON[id],x+28,p.y);
+      c.textAlign="left";c.font="600 15px system-ui";c.fillText(title,x+54,p.y-10);
+      c.font="13px system-ui";c.fillStyle=css("--muted");c.fillText(lab[1],x+54,p.y+11);}
+    else{         // горизонтальна схема: значок, назва й підпис один під одним
+      c.font="26px system-ui";c.fillText(ICON[id],p.x,y+22);
+      c.font="600 "+(W<800?13:15)+"px system-ui";c.fillText(title,p.x,y+52);
+      c.font=(W<800?11:13)+"px system-ui";c.fillStyle=css("--muted");c.fillText(lab[1],p.x,y+72);}
+    // Екранчик термінала: «100,00 ₴», а коли відповідь «Схвалено» долетіла до термінала — «✓ Оплачено»
+    if(id==="term"&&step>=1){const ok=step>6||(step===6&&t>=1);const txt=ok?T("termOk"):T("termPay");
+      c.font="600 13px system-ui";const tw=c.measureText(txt).width+14;
+      const sx=narrow?x+bw-tw-8:p.x-tw/2,sy=narrow?p.y-11:y+bh+6;
+      c.fillStyle=ok?css("--ok"):"#2b3442";rrect(c,sx,sy,tw,22,5);c.fill();
+      c.fillStyle="#fff";c.textAlign="center";c.fillText(txt,sx+tw/2,sy+11);}
+    // Холд у банку покупця: гроші заблоковано від перевірки до клірингу включно
+    if(id==="iss"&&step>=5&&step<=7){c.font="12px system-ui";c.fillStyle=css("--money");c.textAlign="center";
+      if(narrow){c.textAlign="right";c.fillText("🔒 "+T("hold"),x+bw-8,p.y+24);}else c.fillText("🔒 "+T("hold"),p.x,y+bh+14);}
+  });
+
+  // --- «пакет», що рухається вздовж path: кружечок і ярлик з написом ---
+  if(s.path){
+    // pos — скільки відрізків уже пройдено (дробове); k — номер поточного відрізка, f — частка в ньому
+    const nseg=s.path.length-1,pos=t*nseg,k=Math.max(0,Math.min(nseg-1,Math.floor(pos))),f=pos-k;
+    // ease — плавний розгін і гальмування на кожному відрізку
+    const a=pts[s.path[k]],b=pts[s.path[k+1]],ease=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+    const px=a.x+(b.x-a.x)*ease,py=a.y+(b.y-a.y)*ease;
+    const tag=stepTag(step,k);
+    const col={card:css("--muted"),data:css("--accent"),ok:css("--ok"),file:css("--file"),money:css("--money")}[s.kind];
+    c.font="600 13px system-ui";const tw=c.measureText(tag).width+18;
+    // Ярлик — над пакетом (широкий екран) або праворуч від нього (вузький); не виходить за краї
+    const ox=narrow?bw/2+tw/2-40:0,oy=narrow?0:-bh/2-22;
+    const bx=narrow?Math.min(W-tw-4,px+ox-tw/2+50):px-tw/2,by=py+oy-13;
+    const lx=Math.max(4,Math.min(W-tw-4,bx));
+    c.fillStyle=col;rrect(c,lx,by,tw,26,13);c.fill();
+    c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(tag,lx+tw/2,by+13);
+    c.beginPath();c.arc(px,py,7,0,Math.PI*2);c.fillStyle=col;c.fill();
+  }
+
+  // --- список перевірок в емітента: пункти по черзі змінюють «…» на «✓» ---
+  if(s.check!==undefined){
+    const p=pts[s.check],items=T("checks");c.font="14px system-ui";
+    const lw=Math.max(...items.map(x=>c.measureText(x).width))+40,lh=22*items.length+12;
+    // Під вузлом емітента (на широкому екрані — ще й під написом «холд»),
+    // притиснуто до правого й нижнього краю полотна
+    const lx=narrow?p.x-lw/2:Math.min(W-lw-4,p.x-lw/2);
+    let ly=p.y+bh/2+(narrow?8:24);if(ly+lh>H)ly=H-lh-2;
+    c.fillStyle=css("--panel");c.strokeStyle=css("--ok");c.lineWidth=2;rrect(c,lx,ly,lw,lh,8);c.fill();c.stroke();
+    items.forEach((it,j)=>{const shown=t*items.length>j+0.3;c.textAlign="left";c.textBaseline="middle";
+      c.fillStyle=shown?css("--ok"):css("--muted");c.fillText((shown?"✓ ":"… ")+it,lx+12,ly+17+j*22);});
+  }
+  if(t<1)animReq=requestAnimationFrame(drawFlow);   // наступний кадр, доки крок не домальовано
+}
+// Оновлює текст кроку, фазу й кнопки та запускає анімацію кроку з початку
+function renderStep(){
+  const st=T("steps")[step];
+  document.getElementById("stepNo").textContent=fmt(T("stepOf"),{a:step,b:STEPS.length-1});
+  document.getElementById("stepT").textContent=st[0];
+  document.getElementById("stepD").textContent=st[1];
+  document.querySelectorAll(".phase").forEach(e=>e.classList.toggle("on",+e.dataset.ph===STEPS[step].ph));
+  document.querySelector("[data-act=prev]").disabled=step===0;
+  document.querySelector("[data-act=next]").disabled=step===STEPS.length-1;
+  cancelAnimationFrame(animReq);animStart=performance.now();
+  if(curTab==="flow")animReq=requestAnimationFrame(drawFlow);   // на прихованій вкладці не малюємо
+}
+// Перехід на крок n (з обмеженням 0…останній)
+function go(n){step=Math.max(0,Math.min(STEPS.length-1,n));renderStep();}
+
+/* ===================== 2. КОМІСІЇ =====================
+   Модель: покупець платить усю суму, а магазин отримує її мінус три комісії —
+   interchange (банку покупця), збір платіжної системи і націнку еквайра.
+   Разом вони складають MDR — усю комісію, яку сплачує магазин. */
+const FC={shop:"--ok",acq:"--accent",net:"--file",iss:"--money"};   // колір кожної частки
+function rate(id){return+document.getElementById(id).value;}         // значення повзунка як число
+// Розкладає суму покупки на частки за поточними ставками (з округленням до копійок)
+function fees(sum){const ic=rate("r_ic"),nt=rate("r_net"),aq=rate("r_acq");
+  const r2=v=>Math.round(v*100)/100;
+  const iss=r2(sum*ic/100),net=r2(sum*nt/100),acq=r2(sum*aq/100);
+  return{sum,iss,net,acq,mdr:r2(iss+net+acq),shop:r2(sum-iss-net-acq)};}
+// Оновлює підписи повзунків, таблицю й діаграму. Викликається при кожному русі повзунка.
+function updFees(){
+  const sum=rate("r_sum"),f=fees(sum);const pct=v=>v.toLocaleString(lang==="uk"?"uk-UA":"en-US")+" %";
+  document.getElementById("v_sum").textContent=uah(sum);
+  document.getElementById("v_ic").textContent=pct(rate("r_ic"));
+  document.getElementById("v_net").textContent=pct(rate("r_net"));
+  document.getElementById("v_acq").textContent=pct(rate("r_acq"));
+  // Рядок таблиці: [кольоровий квадратик] назва | сума; b — жирний рядок
+  const row=(k,v,col,b)=>`<tr${b?' style="font-weight:600"':''}><td>${col?`<span class="sw" style="background:${css(col)}"></span>`:""}${T(k)}</td><td class="n">${uah(v)}</td></tr>`;
+  document.getElementById("feeTable").innerHTML=row("r_buyer",sum,"",true)+row("r_shop",f.shop,FC.shop,true)+row("r_iss",f.iss,FC.iss)+row("r_net",f.net,FC.net)+row("r_acq",f.acq,FC.acq)+row("r_mdr",f.mdr,"",true);
+  drawFees();
+  if(curTab==="flow")renderStep();   // суми на кроці «Розрахунок» залежать від ставок
+}
+// Дві смуги: уся покупка (комісії там ледь видно) і «лупа» — лише комісії, розтягнуті на всю ширину
+function drawFees(){
+  if(curTab!=="fees")return;         // прихований canvas має нульовий розмір — малюємо, коли вкладку відкрито
+  const {c,W,H}=setupCanvas(document.getElementById("cvFees"));c.clearRect(0,0,W,H);
+  const f=fees(rate("r_sum")),parts=[["shop",f.shop],["iss",f.iss],["net",f.net],["acq",f.acq]];
+  // Смуга на висоті y: частки list пропорційно до total, підпис label над нею
+  const bar=(y,list,total,label)=>{c.fillStyle=css("--text");c.font="600 14px system-ui";c.textAlign="left";c.textBaseline="alphabetic";c.fillText(label,0,y-6);
+    let x=0;list.forEach(([k,v])=>{const w=total>0?W*v/total:0;c.fillStyle=css(FC[k]);c.fillRect(x,y,w,38);
+      if(w>48){c.fillStyle="#fff";c.font="600 13px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillText(money(v),x+w/2,y+19);}x+=w;});   // суму пишемо, лише якщо влазить
+    c.strokeStyle=css("--line");c.strokeRect(0.5,y+.5,W-1,37);};
+  bar(22,parts,f.sum,T("bar_all"));
+  bar(124,parts.slice(1),f.mdr,T("bar_zoom")+" ("+uah(f.mdr)+")");
+  // «Лупа» — пунктир від комісійної частини верхньої смуги до країв нижньої
+  const x0=W*f.shop/f.sum;c.strokeStyle=css("--muted");c.setLineDash([4,4]);c.beginPath();c.moveTo(x0,60);c.lineTo(0,98);c.moveTo(W,60);c.lineTo(W,98);c.stroke();c.setLineDash([]);
+}
+
+/* ===================== 3. БУДОВА КАРТКИ ===================== */
+let back=false,hsSel="chip";   // який бік показано і яку частину картки вибрано
+// «Гарячі зони»: [x, y, ширина, висота] у частках розміру картки (0…1).
+// За ними і підсвічуємо вибрану частину, і визначаємо, куди клікнули.
+const HS_FRONT={bank:[.06,.07,.5,.14],chip:[.08,.30,.15,.2],nfc:[.25,.30,.09,.2],num:[.06,.56,.88,.13],exp:[.55,.73,.22,.12],name:[.06,.83,.45,.11],sys:[.68,.80,.28,.15]};
+const HS_BACK={stripe:[0,.1,1,.18],sign:[.06,.38,.6,.14],cvv:[.68,.38,.18,.14],phone:[.06,.66,.88,.2]};
+// Положення й розмір картки на полотні. 1,585 — співвідношення сторін справжньої картки (85,6 × 54 мм).
+function cardGeom(W,H){const cw=Math.min(W-10,H*1.585-10),ch=cw/1.585;return{x:(W-cw)/2,y:(H-ch)/2,w:cw,h:ch};}
+// Малює навчальну картку (лицьовий або зворотний бік) і жовтою рамкою — вибрану частину
+function drawCard(){
+  if(curTab!=="card")return;
+  const {c,W,H}=setupCanvas(document.getElementById("cvCard"));c.clearRect(0,0,W,H);
+  const g=cardGeom(W,H),{x,y,w,h}=g;
+  const gr=c.createLinearGradient(x,y,x+w,y+h);gr.addColorStop(0,"#1d3f73");gr.addColorStop(1,"#3b7bc8");
+  c.fillStyle=gr;rrect(c,x,y,w,h,w*0.045);c.fill();
+  const P=(fx,fy)=>[x+fx*w,y+fy*h];   // частки картки → пікселі полотна
+  c.textBaseline="middle";c.textAlign="left";
+  if(!back){
+    // Назва банку
+    c.fillStyle="#fff";c.font="600 "+(w*0.055)+"px system-ui";c.fillText(lang==="uk"?"Банк «Приклад»":"Example Bank",...P(.07,.14));
+    // Чип: золотий прямокутник з контактами
+    let [cx,cy]=P(.09,.31);const cw=w*.13,chh=h*.18;const gg=c.createLinearGradient(cx,cy,cx+cw,cy+chh);gg.addColorStop(0,"#e8cf7a");gg.addColorStop(1,"#b8953a");
+    c.fillStyle=gg;rrect(c,cx,cy,cw,chh,4);c.fill();c.strokeStyle="rgba(0,0,0,.35)";c.lineWidth=1;
+    c.beginPath();c.moveTo(cx,cy+chh/2);c.lineTo(cx+cw,cy+chh/2);c.moveTo(cx+cw/2,cy);c.lineTo(cx+cw/2,cy+chh);c.stroke();
+    // Значок безконтактної оплати — три дуги
+    const [nx,ny]=P(.27,.40);c.strokeStyle="#fff";c.lineWidth=2;for(let k=1;k<=3;k++){c.beginPath();c.arc(nx,ny,k*w*0.012,-Math.PI/3.2,Math.PI/3.2);c.stroke();}
+    // Номер — загальновідомий тестовий номер обраної системи, не справжня картка
+    c.fillStyle="#fff";c.font=(w*0.068)+"px ui-monospace,Consolas,monospace";
+    c.fillText(sys==="visa"?"4111 1111 1111 1111":"5555 5555 5555 4444",...P(.07,.625));
+    c.font=(w*0.026)+"px system-ui";c.fillText(lang==="uk"?"ДІЙСНА ДО":"VALID THRU",...P(.38,.79));c.font=(w*0.04)+"px system-ui";c.fillText("12/29",...P(.57,.79));
+    c.font=(w*0.045)+"px system-ui";c.fillText("IVAN PETRENKO",...P(.07,.885));
+    // Назва системи текстом (без справжніх логотипів)
+    c.textAlign="right";c.font="italic 700 "+(w*0.07)+"px system-ui";c.fillText(sysName(),...P(.94,.875));
+  }else{
+    c.fillStyle="#111";c.fillRect(x,y+h*.1,w,h*.18);                       // магнітна смуга
+    c.fillStyle="#f3f0e6";c.fillRect(...P(.06,.38),w*.6,h*.14);             // поле для підпису
+    c.strokeStyle="#c8c0a8";for(let k=0;k<5;k++){c.beginPath();c.moveTo(...P(.06,.40+k*.025));c.lineTo(...P(.66,.40+k*.025));c.stroke();}
+    c.fillStyle="#fff";c.fillRect(...P(.68,.38),w*.18,h*.14);c.fillStyle="#000";c.font="italic "+(w*0.045)+"px system-ui";c.textAlign="center";c.fillText("123",...P(.77,.45));   // CVV2
+    c.fillStyle="#fff";c.textAlign="left";c.font=(w*0.034)+"px system-ui";
+    c.fillText(lang==="uk"?"Цілодобова підтримка: 0 800 000 000":"24/7 support: 0 800 000 000",...P(.07,.72));
+    c.font=(w*0.026)+"px system-ui";c.fillText(lang==="uk"?"Навчальний зразок, не справжня картка":"Training sample, not a real card",...P(.07,.82));
+  }
+  // Рамка навколо вибраної частини
+  const hs=(back?HS_BACK:HS_FRONT)[hsSel];
+  if(hs){c.strokeStyle="#ffd23f";c.lineWidth=3;c.setLineDash([6,4]);rrect(c,x+hs[0]*w-3,y+hs[1]*h-3,hs[2]*w+6,hs[3]*h+6,6);c.stroke();c.setLineDash([]);}
+}
+// Кнопки частин картки під полотном (для тих, кому зручніше не цілитися в малюнок)
+function buildHsList(){
+  const el=document.getElementById("hsList"),keys=Object.keys(back?HS_BACK:HS_FRONT),hs=T("hs");
+  el.innerHTML=`<span class="muted" style="align-self:center">${T(back?"hsBack":"hsFront")}:</span>`+keys.map(k=>`<button class="btn${k===hsSel?" on":""}" data-hs="${k}">${hs[k][0]}</button>`).join("");
+}
+// Назва й пояснення вибраної частини картки
+function updHs(){const v=T("hs")[hsSel];document.getElementById("hsT").textContent=v[0];document.getElementById("hsD").textContent=v[1];}
+function selHs(k){hsSel=k;buildHsList();updHs();drawCard();}
+
+// Перевірка номера за алгоритмом Луна + визначення платіжної системи за першими цифрами
+function luhn(){
+  const raw=document.getElementById("luhnIn").value,d=raw.replace(/\D/g,""),out=document.getElementById("luhnOut");
+  if(!raw){out.innerHTML="";return;}
+  if(d.length<13||d.length>19){out.innerHTML=`<span class="muted">${T("l_len")}</span>`;return;}
+  // Справа наліво: кожну другу цифру подвоюємо (якщо > 9 — віднімаємо 9) і все додаємо
+  let s=0;for(let i=0;i<d.length;i++){let v=+d[d.length-1-i];if(i%2===1){v*=2;if(v>9)v-=9;}s+=v;}
+  // Система: 4 — VISA; 51–55 або 2221–2720 — Mastercard; 9 — ПРОСТІР
+  const p2=+d.slice(0,2),p4=+d.slice(0,4);
+  let net=T("l_unk");if(d[0]==="4")net="VISA";else if((p2>=51&&p2<=55)||(p4>=2221&&p4<=2720))net="Mastercard";else if(d[0]==="9")net=lang==="uk"?"ПРОСТІР":"PROSTIR";
+  out.innerHTML=`${fmt(T("l_sum"),{s})} — <span class="${s%10===0?"ok":"bad"}">${T(s%10===0?"l_ok":"l_bad")}</span><br>${fmt(T("l_sys"),{s:net})}`;
+}
+
+/* ===================== 4–5. СТАТИЧНІ СТОРІНКИ =====================
+   Плитки й таблиці будуються з масивів I18N; перебудовуються при зміні мови. */
+function buildStatic(){
+  const box=a=>a.map(([h,p])=>`<div class="cardbox"><h4>${h}</h4><p>${p}</p></div>`).join("");
+  document.getElementById("secCards").innerHTML=box(T("sec"));
+  document.getElementById("fraudCards").innerHTML=box(T("fraud"));
+  // Таблиця: рядок заголовків head, далі рядки rows; перша клітинка кожного рядка — заголовок рядка
+  const tbl=(head,rows)=>`<tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>`+rows.map(r=>`<tr>${r.map((v,i)=>i?`<td>${v}</td>`:`<th>${v}</th>`).join("")}</tr>`).join("");
+  document.getElementById("typesTable").innerHTML=tbl(T("typesHead"),T("types"));
+  document.getElementById("vmTable").innerHTML=tbl(T("vmHead"),T("vm"));
+}
+
+/* ===================== ПОДІЇ ===================== */
+// Відкриває вкладку і перемальовує її canvas (поки вкладка прихована, розміру в нього немає)
+function showTab(id){curTab=id;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id==="p_"+id));
+  if(id==="flow")renderStep();if(id==="fees")drawFees();if(id==="card")drawCard();}
+// Один обробник на всі кнопки: що робити, визначають їхні data-атрибути
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.tab)showTab(b.dataset.tab);
+  if(b.dataset.lang){lang=b.dataset.lang;applyLang();}
+  if(b.dataset.sys){sys=b.dataset.sys;document.querySelectorAll("#sysSeg button").forEach(x=>x.classList.toggle("on",x===b));renderStep();drawCard();}
+  if(b.dataset.hs)selHs(b.dataset.hs);
+  const a=b.dataset.act;
+  if(a==="next")go(step+1);if(a==="prev")go(step-1);if(a==="restart")go(0);
+  if(a==="theme"){document.body.classList.toggle("dark");updFees();renderStep();drawCard();}   // canvas малює кольорами теми — перемальовуємо
+  if(a==="flip"){back=!back;hsSel=back?"cvv":"chip";buildHsList();updHs();drawCard();}
+});
+// Клік по картці: шукаємо «гарячу зону», в яку влучили
+document.getElementById("cvCard").addEventListener("click",e=>{
+  const cv=e.currentTarget,r=cv.getBoundingClientRect(),g=cardGeom(r.width,r.height);
+  const fx=(e.clientX-r.left-g.x)/g.w,fy=(e.clientY-r.top-g.y)/g.h,set=back?HS_BACK:HS_FRONT;
+  for(const k in set){const[a,b,w,h]=set[k];if(fx>=a&&fx<=a+w&&fy>=b&&fy<=b+h){selHs(k);return;}}
+});
+["r_sum","r_ic","r_net","r_acq"].forEach(id=>document.getElementById(id).addEventListener("input",updFees));
+// Поле номера: лишаємо тільки цифри (до 19) і групуємо по 4
+document.getElementById("luhnIn").addEventListener("input",e=>{
+  const d=e.target.value.replace(/\D/g,"").slice(0,19);e.target.value=d.replace(/(.{4})/g,"$1 ").trim();luhn();});
+// Клавіатура на вкладці 1: → або пробіл — далі, ← — назад.
+// Пробіл на кнопці не перехоплюємо: його обробить сама кнопка (інакше крок перескакував би двічі).
+document.addEventListener("keydown",e=>{if(curTab!=="flow"||e.target.tagName==="INPUT")return;
+  if(e.key===" "&&e.target.closest("button"))return;
+  if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();go(step+1);}if(e.key==="ArrowLeft")go(step-1);});
+// Після зміни розміру вікна перемальовуємо все (із затримкою, щоб не на кожен піксель)
+let rzT;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{renderStep();drawFees();drawCard();},80);});
+applyLang();   // перше заповнення сторінки
+</script>
+</body>
+</html>

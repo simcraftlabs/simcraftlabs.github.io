@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://simcraftlabs.github.io/</loc><lastmod>2026-11-30</lastmod><priority>1.0</priority></url>
-  <url><loc>https://simcraftlabs.github.io/practicum.html</loc><lastmod>2026-11-30</lastmod><priority>0.9</priority></url>
+  <url><loc>https://simcraftlabs.github.io/</loc><lastmod>2026-12-01</lastmod><priority>1.0</priority></url>
+  <url><loc>https://simcraftlabs.github.io/practicum.html</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url>
   <url><loc>https://simcraftlabs.github.io/teachers.html</loc><priority>0.5</priority></url>
   <url><loc>https://simcraftlabs.github.io/material.html?id=atlas-ukraine-8</loc><lastmod>2026-09-01</lastmod><priority>0.8</priority></url>
   <url><loc>https://simcraftlabs.github.io/apps/geography/ATLAS-UKRAINE-8/ATLAS-UKRAINE.html</loc><lastmod>2026-09-01</lastmod><priority>0.7</priority></url>
@@ -113,6 +113,8 @@
   <url><loc>https://simcraftlabs.github.io/apps/geography/CONTOUR-EUROPE/CONTOUR-EUROPE.html</loc><lastmod>2026-11-27</lastmod><priority>0.7</priority></url>
   <url><loc>https://simcraftlabs.github.io/material.html?id=computing-timeline-5</loc><lastmod>2026-11-27</lastmod><priority>0.8</priority></url>
   <url><loc>https://simcraftlabs.github.io/apps/informatics/COMPUTING-TIMELINE-5/COMPUTING-TIMELINE-5.html</loc><lastmod>2026-11-27</lastmod><priority>0.7</priority></url>
+  <url><loc>https://simcraftlabs.github.io/material.html?id=card-networks-8</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://simcraftlabs.github.io/apps/finance/CARD-NETWORKS-8/CARD-NETWORKS-8.html</loc><lastmod>2026-12-01</lastmod><priority>0.7</priority></url>
   <url><loc>https://simcraftlabs.github.io/practicum.html?id=lab-1-average-speed-7</loc><lastmod>2026-11-27</lastmod><priority>0.8</priority></url>
   <url><loc>https://simcraftlabs.github.io/apps/physics/LAB-1-AVERAGE-SPEED-7/LAB-1-AVERAGE-SPEED-7.html</loc><lastmod>2026-11-27</lastmod><priority>0.7</priority></url>
   <url><loc>https://simcraftlabs.github.io/practicum.html?id=lab-2-rotation-7</loc><lastmod>2026-11-27</lastmod><priority>0.8</priority></url>

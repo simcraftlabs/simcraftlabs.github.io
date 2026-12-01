@@ -7,7 +7,7 @@
   Поля:
     id        — коротка латинська назва (для адреси material.html?id=...)
     title     — назва українською
-    subject   — physics | geography | informatics | logic | misc
+    subject   — physics | geography | informatics | logic | misc | finance
     grades    — масив класів, наприклад [8] або [8, 9]
     topic     — тема програми (має збігатися з однією з SUBJECTS[...].topics)
     type      — simulation | lab | atlas | drill | game | builder | handout | tool | lesson | contour | timeline
@@ -56,6 +56,10 @@ window.SIMCRAFT = {
     misc: {
       name: "Різне",
       topics: ["Час і годинник", "Сприйняття й ілюзії", "Випадковість", "Моделювання"]
+    },
+    finance: {
+      name: "Фінансова грамотність",
+      topics: ["Банківські платежі й розрахунки"]
     }
   },
 
@@ -1257,6 +1261,29 @@ window.SIMCRAFT = {
       sources: "Фото: Wikimedia Commons (CC0, CC BY-SA, суспільне надбання)",
       mobile: true,
       added: "2026-11-27"
+    },
+    {
+      id: "card-networks-8",
+      title: "Як працюють VISA та Mastercard",
+      subject: "finance",
+      grades: [8, 9],
+      topic: "Банківські платежі й розрахунки",
+      type: "lesson",
+      summary: "Що відбувається за 1–2 секунди оплати карткою і ще кілька днів після неї: авторизація, кліринг і розрахунок, хто скільки заробляє з покупки і як захищено платіж.",
+      features: [
+        "Покроковий шлях платежу: покупець, термінал, банк магазину, платіжна система, банк покупця",
+        "Калькулятор комісій: interchange, збір мережі й націнка еквайра на одній діаграмі",
+        "Будова картки з поясненням кожної частини й перевірка номера за алгоритмом Луна",
+        "Захист платежу, типові шахрайські схеми, види карток, порівняння VISA і Mastercard",
+        "Українська й англійська мови, світла й темна теми"
+      ],
+      open: "apps/finance/CARD-NETWORKS-8/CARD-NETWORKS-8.html",
+      download: "archives/CARD-NETWORKS-8.zip",
+      size: "22 КБ",
+      thumb: "assets/thumbs/card-networks-8.png",
+      thumbCrop: [1.08, "50% 30%"],
+      mobile: true,
+      added: "2026-12-01"
     }
   ]
 };

@@ -173,6 +173,7 @@ body[data-subject="geography"] .results-bar { border-top-color: var(--geography)
 body[data-subject="informatics"] .results-bar { border-top-color: var(--informatics); }
 body[data-subject="logic"] .results-bar { border-top-color: var(--logic); }
 body[data-subject="misc"] .results-bar { border-top-color: var(--misc); }
+body[data-subject="finance"] .results-bar { border-top-color: var(--finance); }
 .filters .filters-panel { padding-top: 15px; }
 .results-bar .found { font-weight: 600; }
 .results-bar .found span { color: var(--ink-3); font-weight: 400; }
@@ -203,6 +204,7 @@ body[data-subject="misc"] .results-bar { border-top-color: var(--misc); }
 .thumb.subj-informatics { background: var(--informatics-tint); color: var(--informatics); }
 .thumb.subj-logic { background: var(--logic-tint); color: var(--logic); }
 .thumb.subj-misc { background: var(--misc-tint); color: var(--misc); }
+.thumb.subj-finance { background: var(--finance-tint); color: var(--finance); }
 .thumb .chip.sample { position: absolute; left: 10px; top: 10px; }
 .card .body { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; flex: 1; }
 .card h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -.005em; }
@@ -372,6 +374,7 @@ body[data-subject="misc"] .results-bar { border-top-color: var(--misc); }
   .tab[data-subject="informatics"][aria-selected="true"] { background: var(--informatics); border-color: var(--informatics); }
   .tab[data-subject="logic"][aria-selected="true"] { background: var(--logic); border-color: var(--logic); }
   .tab[data-subject="misc"][aria-selected="true"] { background: var(--misc); border-color: var(--misc); }
+  .tab[data-subject="finance"][aria-selected="true"] { background: var(--finance); border-color: var(--finance); }
 
   /* Компактні картки на телефоні */
   .grid .card { flex-direction: row; }
