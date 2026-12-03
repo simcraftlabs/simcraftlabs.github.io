@@ -74,6 +74,7 @@ input.txt{width:100%;min-width:130px}.cw.w{display:block}
 #needle{width:100%;max-width:420px;display:block;margin:8px auto 0}
 .ncap{text-align:center;margin:2px 0 8px}
 .state{border-radius:8px;padding:9px 12px;background:var(--soft);min-height:48px;font-weight:600}
+.strow{display:flex;gap:8px;align-items:stretch}.strow .state{flex:1;min-width:0}.strow button{flex:none}
 .state.eq{background:var(--okbg);color:var(--ok)}
 .case{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}
 .case .cap{font-weight:600;margin-bottom:6px}
@@ -104,7 +105,8 @@ summary::before{content:"▸";margin-right:8px}details[open]>summary::before{con
 #pdfRes a{color:var(--pri)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222c3d;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:92vw;text-align:center}
 #toast.on{opacity:.97}
-@media(max-width:820px){.lab{grid-template-columns:1fr}.q{grid-template-columns:1fr}.stu{grid-template-columns:1fr 1fr}.stu>div:first-child{grid-column:1/-1}.wts{grid-template-columns:repeat(6,minmax(0,1fr))}.lab{gap:8px}.view{position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}}
+@media(max-width:820px){.lab{grid-template-columns:1fr}.q{grid-template-columns:1fr}.stu{grid-template-columns:1fr 1fr}.stu>div:first-child{grid-column:1/-1}.wts{grid-template-columns:repeat(6,minmax(0,1fr))}.lab{gap:8px}#scale{max-width:520px;margin:0 auto}}
+@media(max-width:820px) and (min-height:560px){.view{position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}}
 @media(max-width:640px){
  .wrap{padding:0 8px 50px}.card{padding:14px 12px;margin:10px 0}
  h1{font-size:22px}.modes{grid-template-columns:1fr}.tbl .cw.w{flex:1}input.txt{min-width:0}
@@ -116,7 +118,7 @@ summary::before{content:"▸";margin-right:8px}details[open]>summary::before{con
  .tbl td::before{content:attr(data-label);font-weight:600;text-align:left;color:var(--mut);font-size:14.5px;flex:0 0 42%}
  .tbl td.n{background:var(--tint);font-weight:700;justify-content:flex-start}.tbl td.n::before{content:"Дослід";flex:none}
  .acts button{flex:1 1 auto}
- .ncap{display:none}#needle{margin:4px auto;max-width:300px}.state{font-size:15px;line-height:1.35;padding:7px 10px}
+ .ncap{display:none}#needle{margin:4px auto;max-width:300px}.strow button{width:98px;padding:4px 6px;font-size:15px;line-height:1.25}.state{font-size:15px;line-height:1.35;padding:7px 10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -220,7 +222,7 @@ summary::before{content:"▸";margin-right:8px}details[open]>summary::before{con
       <svg id="scale" viewBox="8 38 464 274" role="img" aria-label="Важільні терези: ліворуч тіло, праворуч важки"></svg>
       <svg id="needle" viewBox="0 0 320 58" aria-hidden="true"></svg>
       <p class="sm mut ncap">Стрілка терезів, збільшено</p>
-      <div class="state" id="state" role="status"></div>
+      <div class="strow"><div class="state" id="state" role="status"></div><button type="button" class="sec" id="clearBtn">Прибрати все</button></div>
     </div>
     <div>
       <div class="case"><div class="cap">Крок 3. Важки у футлярі</div>
@@ -446,11 +448,11 @@ function renderModel(){
   $('#coinStep').style.display=st.body==='c'?'':'none';
   $('#coins').innerHTML=CN.map(n=>`<button type="button" data-n="${n}" aria-pressed="${st.n===n}">${n}</button>`).join('');
   $$('.wt').forEach(b=>{const on=st.on.includes(+b.dataset.w);b.setAttribute('aria-pressed',on);b.disabled=!st.body;b.setAttribute('aria-label',wName(WT[b.dataset.w])+(on?', на шальці':', у футлярі'))});
-  $('#backBtn').disabled=!st.on.length;
+  $('#backBtn').disabled=!st.on.length;$('#clearBtn').disabled=!st.body&&!st.on.length;
   const s=$('#state');let t;
   if(!st.zero)t=d>0?'Порожні терези не зрівноважені: ліва шалька нижче, права легша.':'Порожні терези не зрівноважені: права шалька нижче, ліва легша.';
   else if(!st.body)t='Порожні терези зрівноважені. Оберіть, що зважувати.';
-  else if(eq&&st.rec[recKey()]&&st.rec[recKey()].n===st.n&&String(st.rec[recKey()].w)===String(onW()))t='Набір важків записано в таблицю. Обчисліть масу й поверніть важки у футляр.';
+  else if(eq&&st.rec[recKey()]&&st.rec[recKey()].n===st.n&&String(st.rec[recKey()].w)===String(onW()))t='Набір важків записано в таблицю. Обчисліть масу й приберіть усе з шальок.';
   else if(eq)t=d===0?'Рівновага! Запишіть набір важків.':'Майже рівновага. Важків, менших за 10 мг, у наборі немає, тож точніше не зважити. Запишіть набір.';
   else if(d>0)t=st.on.length?'Ліва шалька нижче: важків замало. Додайте ще.':'Тіло на лівій шальці. Кладіть важки на праву, починаючи з більших.';
   else t='Права шалька нижче: важків забагато. Зніміть останній і візьміть менший.';
@@ -477,6 +479,7 @@ function bindModel(){
     }else if(D.n){if(st.on.length)toast('Важки повернуто у футляр');st.on=[];st.n=+D.n;f=`[data-n="${D.n}"]`}
     else if(D.w){const i=+D.w,p=st.on.indexOf(i);if(p<0)st.on.push(i);else st.on.splice(p,1)}
     else if(b.id==='backBtn')st.on=[];
+    else if(b.id==='clearBtn'){st.on=[];st.body=null;toast('Шальки порожні, терези зрівноважені')} // папірці лишаються: вони зрівноважують порожні терези
     else if(b.id==='recBtn'){st.rec[recKey()]={w:onW(),n:st.n};toast('Записано в таблицю. Масу обчисліть самі')}
     else return;
     renderModel();runChecks();if(f)refocus(f);
