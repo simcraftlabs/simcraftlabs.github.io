@@ -168,10 +168,30 @@
 
   /* ===== Вузькі екрани (телефон) ===== */
   @media (max-width:700px){
-    .cards{grid-template-columns:repeat(5,1fr)}
+    .cards{grid-template-columns:repeat(5,minmax(0,1fr))}
     .panel{grid-template-columns:1fr 1fr}
     .panel .sys{grid-column:1 / -1}
     h1{font-size:18px}
+  }
+  /* Телефон, зокрема вбудовано в Moodle: ширина рамки близько 250 px */
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .series{padding:8px}
+    .cards{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+    .card{padding:3px 1px 4px}
+    .top{flex-wrap:wrap;gap:0 12px;margin-bottom:8px}
+    .sub{margin-bottom:6px}
+    .legend{gap:4px 14px}
+    .tile{padding:8px 9px}
+    .panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tile .q{font-size:18px;white-space:nowrap}
+    .btn{padding:10px 12px;font-size:14px}
+  }
+  @media (max-width:320px){
+    .tile{padding:7px}
+    .tile .q{font-size:15.5px}
+    .eq{font-size:14px}
+    .row{gap:8px}
   }
 </style>
 </head>
