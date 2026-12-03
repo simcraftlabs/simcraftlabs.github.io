@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторна робота № 4. Вимірювання маси тіл</title>
+<style>
+/* Змінні теми. .cw — обгортка поля з позначкою ✓/? (класи ok/bad); .locked — блок, закритий до підтвердження правил. */
+:root{--bg:#f6f7f9;--paper:#fff;--soft:#f1f4f9;--ink:#16181d;--mut:#5a606c;--line:#d5dae4;--line2:#8d9bb3;--pri:#2457c5;--pri-d:#1b449c;--onpri:#fff;--tint:#e9effb;--ok:#1b7a36;--okbg:#e3f5e8;--bad:#8a5300;--badbg:#fff4de;--ans:#0b3d91;--field:#fffef7;--metal:#8b97a8;--metal2:#5f6b7d;--glass:#5f8fc2;--water:#7cc0ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151d;--paper:#1a202c;--soft:#222a39;--ink:#e8ebf2;--mut:#a5aebf;--line:#313a4c;--line2:#66748f;--pri:#8fb0ff;--pri-d:#b3c9ff;--onpri:#0e1627;--tint:#22304f;--ok:#7fdc9a;--okbg:#173524;--bad:#f2c069;--badbg:#3a2d14;--ans:#b9d0ff;--field:#141a25;--metal:#8f9bb0;--metal2:#b4bed0;--glass:#9cc2ea;--water:#3f83b5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151d;--paper:#1a202c;--soft:#222a39;--ink:#e8ebf2;--mut:#a5aebf;--line:#313a4c;--line2:#66748f;--pri:#8fb0ff;--pri-d:#b3c9ff;--onpri:#0e1627;--tint:#22304f;--ok:#7fdc9a;--okbg:#173524;--bad:#f2c069;--badbg:#3a2d14;--ans:#b9d0ff;--field:#141a25;--metal:#8f9bb0;--metal2:#b4bed0;--glass:#9cc2ea;--water:#3f83b5;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:960px;margin:0 auto;padding:8px 12px 0}
+.brand{font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.brand svg{width:22px;height:22px;margin-right:7px}.brand svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.brand:hover{text-decoration:underline}
+.wrap{max-width:960px;margin:0 auto;padding:0 12px 60px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+h1{font-size:24px;line-height:1.25;margin:0 0 4px}
+.tema{margin:0 0 14px;font-size:18px;color:var(--mut)}
+h2{font-size:19px;line-height:1.3;margin:0 0 10px}
+p{margin:8px 0}
+.mut{color:var(--mut)}.sm{font-size:14.5px}
+.stu{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+.stu label{display:block;font-weight:600;font-size:14.5px;margin-bottom:2px}
+.stu input{width:100%}
+.lv{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.lv li{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14.5px;background:var(--soft)}
+.lv li.full{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:600}
+input[type=text],textarea,select{font:inherit;min-height:44px;color:var(--ans);background:var(--field);border:1.5px solid var(--line2);border-radius:8px;padding:6px 9px;max-width:100%}
+input[readonly]{background:var(--soft)}
+textarea{width:100%;min-height:72px;resize:vertical;display:block}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input.num{width:124px;text-align:center}
+.cw{position:relative;display:inline-block;max-width:100%}
+.cw>input,.cw>select{padding-right:28px}
+.cw.ok>input,.cw.ok>select{border-color:var(--ok);background:var(--okbg)}
+.cw.bad>input,.cw.bad>select{border-color:var(--bad);background:var(--badbg)}
+.cw.ok::after,.cw.bad::after{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-weight:700;pointer-events:none}
+.cw.ok::after{content:"✓";color:var(--ok)}.cw.bad::after{content:"?";color:var(--bad)}
+.cw.sel{display:block}.cw.sel>select{width:100%;padding-right:50px}.cw.sel.ok::after,.cw.sel.bad::after{right:30px}
+input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--pri);background:var(--pri);color:var(--onpri);border-radius:8px;padding:7px 14px;min-height:44px;font-weight:600}
+button:hover{background:var(--pri-d);border-color:var(--pri-d)}
+button.sec{background:var(--paper);color:var(--ink);border-color:var(--line2)}
+button.sec:hover{background:var(--tint)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.rules{margin:6px 0;padding-left:22px}.rules li{margin:5px 0}
+.ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:12px;font-weight:600}
+.ck input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:var(--pri)}
+#lockMsg{display:none;margin:12px 0;padding:12px 16px;border-radius:10px;background:var(--badbg);color:var(--bad);font-weight:600}
+#work.locked>section{opacity:.4;pointer-events:none;user-select:none}
+#work.locked #lockMsg{display:block}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+.q b{display:block;margin-bottom:6px}
+.ln{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+/* вид роботи: .real на .wrap — реальна; onlyv / onlyr — лише для віртуальної / реальної */
+.real .onlyv,.wrap:not(.real) .onlyr{display:none!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
+.modes button{text-align:left;padding:9px 14px;line-height:1.35}
+.modes small{display:block;font-size:14.5px;font-weight:400}
+.eqp{margin:4px 0;padding-left:22px}.eqp li{margin:3px 0}
+input.txt{width:100%;min-width:130px}.cw.w{display:block}
+/* модель */
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.step .t{font-weight:600;width:100%}
+.seg button{background:var(--paper);color:var(--ink);border-color:var(--line2);font-weight:500}
+.seg button:hover{background:var(--tint)}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+#scale{width:100%;display:block;background:var(--soft);border-radius:10px}
+#needle{width:100%;max-width:420px;display:block;margin:8px auto 0}
+.ncap{text-align:center;margin:2px 0 8px}
+.state{border-radius:8px;padding:9px 12px;background:var(--soft);min-height:48px;font-weight:600}
+.state.eq{background:var(--okbg);color:var(--ok)}
+.case{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}
+.case .cap{font-weight:600;margin-bottom:6px}
+.wts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.wt{min-height:44px;padding:2px;font-size:15px;font-weight:700;border:1.5px solid #8f661c;background:#f0d58a;color:#3d2a04}
+.wt:hover{background:#f8e3a8;border-color:#5f430f}
+.wt.mg{background:#d7dee8;border-color:#66738a;color:#1d2633}
+.wt.mg:hover{background:#e8edf4}
+.wt[aria-pressed=true]{background:transparent;border-style:dashed;border-color:var(--line2);color:var(--mut);font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+/* таблиці */
+table.tbl{width:100%;border-collapse:collapse;margin:8px 0}
+.tbl th,.tbl td{border:1px solid var(--line2);padding:8px;text-align:center;vertical-align:middle;font-size:16px}
+.tbl th{background:var(--tint);font-weight:600}
+.tbl .set{color:var(--ans)}
+.tbl .set.no{color:var(--mut)}
+.calcf{line-height:3.1;margin:8px 0}.calcf .cw{line-height:1.5}
+.calc{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);margin-top:8px}
+.calc output{display:block;background:var(--paper);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;text-align:right;min-height:34px;font:600 19px Consolas,"DejaVu Sans Mono",monospace;overflow:hidden}
+.calc .k{display:grid;grid-template-columns:repeat(4,58px);gap:5px;margin-top:6px}
+.calc .k button{padding:4px 0;background:var(--paper);color:var(--ink);border-color:var(--line2)}
+.calc .k button.op{background:var(--tint)}.calc .k button.eq{background:var(--pri);color:var(--onpri)}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+summary::before{content:"▸";margin-right:8px}details[open]>summary::before{content:"▾"}
+.task{background:var(--tint);border-radius:8px;padding:10px 14px}
+.msg{min-height:24px;margin:8px 0 0;color:var(--bad);font-weight:600}
+#pdfRes{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--okbg)}#pdfRes.on{display:block}
+#pdfRes a{color:var(--pri)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222c3d;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:92vw;text-align:center}
+#toast.on{opacity:.97}
+@media(max-width:820px){.lab{grid-template-columns:1fr}.q{grid-template-columns:1fr}.stu{grid-template-columns:1fr 1fr}.stu>div:first-child{grid-column:1/-1}.wts{grid-template-columns:repeat(6,minmax(0,1fr))}.lab{gap:8px}.view{position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}}
+@media(max-width:640px){
+ .wrap{padding:0 8px 50px}.card{padding:14px 12px;margin:10px 0}
+ h1{font-size:22px}.modes{grid-template-columns:1fr}.tbl .cw.w{flex:1}input.txt{min-width:0}
+ .wt{font-size:13.5px;letter-spacing:-.02em}.wts{gap:5px;margin-bottom:8px}
+ .tbl,.tbl tbody,.tbl tr{display:block}.tbl thead{display:none}
+ .tbl tr{border:1px solid var(--line2);border-radius:8px;margin:10px 0;overflow:hidden}
+ .tbl td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);text-align:right;min-width:0}
+ .tbl td:last-child{border-bottom:0}
+ .tbl td::before{content:attr(data-label);font-weight:600;text-align:left;color:var(--mut);font-size:14.5px;flex:0 0 42%}
+ .tbl td.n{background:var(--tint);font-weight:700;justify-content:flex-start}.tbl td.n::before{content:"Дослід";flex:none}
+ .acts button{flex:1 1 auto}
+ .ncap{display:none}#needle{margin:4px auto;max-width:300px}.state{font-size:15px;line-height:1.35;padding:7px 10px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><a class="brand" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg>SimCraft Labs</a><button type="button" class="sec" id="themeBtn">Темна тема</button></div>
+<div class="wrap">
+
+<header class="card">
+  <h1>Лабораторна робота № 4</h1>
+  <p class="tema">Вимірювання маси тіл. Фізика, 7 клас</p>
+  <div class="stu">
+    <div><label for="name">Прізвище та ім’я</label><input type="text" id="name" data-ans></div>
+    <div><label for="cls">Клас</label><input type="text" id="cls" value="7-" data-ans></div>
+    <div><label for="date">Дата</label><input type="text" id="date" data-ans></div>
+    <div class="onlyv"><label for="vr">Варіант (1–99)</label><input type="text" id="vr" inputmode="numeric" maxlength="2" data-ans></div>
+  </div>
+  <p class="sm mut onlyv">Варіант — ваш номер у списку класу. Від нього залежать маси тіл, тому результати в кожного свої.</p>
+  <ul class="lv" id="lv" aria-label="Скільки заповнено"></ul>
+</header>
+
+<section class="card">
+  <p style="margin-top:0"><b>Мета:</b> навчитися працювати з важільними терезами та визначати за їхньою допомогою маси тіл.</p>
+  <p style="margin-bottom:4px"><b>Обладнання.</b> Оберіть, як виконуватимете роботу:</p>
+  <div class="modes seg" id="modes" role="group" aria-label="Вид роботи">
+    <button type="button" data-mode="v">Віртуальна робота<small>Зважую на моделі терезів на цій сторінці</small></button>
+    <button type="button" data-mode="r">Реальна робота<small>Маю справжні терези й важки</small></button>
+  </div>
+  <ul class="eqp onlyv">
+    <li>модель важільних терезів;</li>
+    <li>набір віртуальних важків від 10 мг до 100 г;</li>
+    <li>клаптики паперу, щоб зрівноважити порожні терези;</li>
+    <li>два тіла вашого варіанта<span id="eqBodies"></span>;</li>
+    <li>дві однакові склянки: порожня і з водою;</li>
+    <li>однакові монети.</li>
+  </ul>
+  <ul class="eqp onlyr">
+    <li>важільні терези;</li>
+    <li>набір важків із пінцетом;</li>
+    <li>клаптики паперу, щоб зрівноважити порожні терези;</li>
+    <li>два тіла на ваш вибір, наприклад гумка й камінець;</li>
+    <li>дві однакові склянки й вода;</li>
+    <li>кілька однакових монет;</li>
+    <li>серветка.</li>
+  </ul>
+  <p style="margin-bottom:0">Робота має три рівні. Можете зупинитися на будь-якому, а потім написати висновок.</p>
+</section>
+
+<section class="card">
+  <h2>Правила безпечної роботи</h2>
+  <ul class="rules onlyr">
+    <li>Терези поставте рівно, далеко від краю стола.</li>
+    <li>Скляний посуд тримайте обережно. Якщо склянка розбилася, не збирайте уламків руками, покличте дорослих.</li>
+    <li>Розлиту воду одразу витріть.</li>
+    <li>Важки беріть лише пінцетом. Не кладіть на шальки брудних чи мокрих тіл і не наливайте на них рідин.</li>
+    <li>Після роботи поверніть важки у футляр, приберіть на столі й помийте руки.</li>
+  </ul>
+  <ul class="rules onlyv">
+    <li>Працюйте з екраном без перерви не більше 20 хвилин, потім відпочиньте.</li>
+    <li>Сидіть рівно. Екран тримайте на відстані 50–60 см від очей.</li>
+    <li>Не користуйтеся пристроєм із пошкодженим шнуром, зарядкою чи корпусом. Не торкайтеся розеток мокрими руками.</li>
+    <li>Після роботи зробіть коротку гімнастику для очей і розімніться.</li>
+  </ul>
+  <label class="ck"><input type="checkbox" id="safety"><span>Правила прочитано, я їх дотримуватимуся</span></label>
+  <div class="msg" id="gateMsg"></div>
+</section>
+
+<div id="work" class="locked">
+<div id="lockMsg">Щоб почати, <span class="onlyv">впишіть варіант і </span>поставте позначку під правилами безпечної роботи.</div>
+
+<section class="card">
+  <h2>Підготовка до експерименту</h2>
+  <div class="q">
+    <div><b>1. Що таке маса тіла?</b><textarea id="q1" data-ans maxlength="400" aria-label="Що таке маса тіла"></textarea></div>
+    <div><b>2. Яка одиниця маси в СІ?</b><div class="ln">[m] = <span class="cw"><input type="text" class="num" id="q2" data-ans data-chk aria-label="Одиниця маси"></span></div></div>
+    <div><b>3. Чому терезами можна порівняти маси тіл?</b><span class="cw sel"><select id="q3" data-ans data-chk aria-label="Чому терезами можна порівняти маси"><option value="">— оберіть —</option><option>Тіла однакової маси мають однаковий об’єм</option><option>Тіла однакової маси однаково притягуються до Землі</option><option>Тіла однакової маси складаються з однакової речовини</option></select></span></div>
+    <div><b>4. Переведіть у грами</b><div class="ln">250 мг = <span class="cw"><input type="text" class="num" id="q4a" data-ans data-chk inputmode="decimal" aria-label="250 мг у грамах"></span> г</div><div class="ln">35 г 400 мг = <span class="cw"><input type="text" class="num" id="q4b" data-ans data-chk inputmode="decimal" aria-label="35 г 400 мг у грамах"></span> г</div></div>
+  </div>
+</section>
+
+<section class="card" id="model">
+  <h2>Важільні терези</h2>
+  <details id="rulesBox" open><summary>Правила зважування</summary>
+    <ol class="rules">
+      <li>Зрівноважте порожні терези: покладіть клаптики паперу на легшу шальку.</li>
+      <li>Покладіть тіло на ліву шальку.</li>
+      <li>Беріть важки з футляра, починаючи з більших, і кладіть на праву шальку, доки терези не зрівноважаться.</li>
+      <li>Запишіть набір важків, додайте їхні маси й поверніть важки у футляр.</li>
+    </ol>
+    <p class="sm mut">Справжні терези бережуть: не кладуть на шальки брудних тіл, не наливають на них рідин, важки беруть лише пінцетом.</p>
+  </details>
+
+  <div class="step onlyv" id="zeroStep"><span class="t">Крок 1. Зрівноважте порожні терези</span>
+    <button type="button" class="sec" data-paper="L">Папірець на ліву</button><button type="button" class="sec" data-paper="R">Папірець на праву</button><button type="button" class="sec" data-paper="0">Прибрати папірці</button></div>
+  <div class="step seg onlyv" id="bodyStep"><span class="t">Крок 2. Що зважуємо</span><span id="bodies" class="step" style="margin:0"></span></div>
+  <div class="step seg onlyv" id="coinStep"><span class="t">Скільки монет на шальці</span><span id="coins" class="step" style="margin:0"></span></div>
+
+  <p class="onlyr"><b>Зважуйте на своїх терезах за цими правилами.</b> Результати вписуйте в таблиці нижче.</p>
+  <div class="lab onlyv">
+    <div class="view">
+      <svg id="scale" viewBox="8 38 464 274" role="img" aria-label="Важільні терези: ліворуч тіло, праворуч важки"></svg>
+      <svg id="needle" viewBox="0 0 320 58" aria-hidden="true"></svg>
+      <p class="sm mut ncap">Стрілка терезів, збільшено</p>
+      <div class="state" id="state" role="status"></div>
+    </div>
+    <div>
+      <div class="case"><div class="cap">Крок 3. Важки у футлярі</div>
+        <div class="sm mut" style="margin-bottom:6px">Натисніть на важок, щоб покласти його на шальку. Натисніть ще раз, щоб зняти.</div>
+        <div class="wts" id="wtG"></div><div class="wts" id="wtM" style="margin-bottom:0"></div></div>
+      <div class="acts"><button type="button" id="recBtn" disabled>Записати набір важків</button><button type="button" class="sec" id="backBtn">Повернути всі важки</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Рівень 1. Маса двох тіл</h2>
+  <p class="onlyr">Зважте обидва тіла. Впишіть, що це за тіла, і набір важків з одиницями, наприклад: 20 г + 5 г + 200 мг. Масу <b>обчисліть самі</b>: додайте маси важків.</p>
+  <p class="onlyv">Зважте обидва тіла. Набір важків перенесеться в таблицю, а масу <b>обчисліть самі</b>: додайте маси важків.</p>
+  <table class="tbl" id="tb1"></table>
+</section>
+
+<section class="card">
+  <h2>Рівень 2. Маса води в склянці</h2>
+  <p>Наливати воду просто на шальку не можна. Зважте порожню склянку, потім таку саму склянку з водою.</p>
+  <table class="tbl" id="tb2"></table>
+  <p><b>Маса води</b> = маса склянки з водою − маса порожньої склянки</p>
+  <div class="calcf">    <span class="cw"><input type="text" class="num" id="wa" data-ans data-chk inputmode="decimal" aria-label="Маса склянки з водою, г"></span> −
+    <span class="cw"><input type="text" class="num" id="wb" data-ans data-chk inputmode="decimal" aria-label="Маса порожньої склянки, г"></span> =
+    <span class="cw"><input type="text" class="num" id="wc" data-ans data-chk inputmode="decimal" aria-label="Маса води, г"></span> г</div>
+</section>
+
+<section class="card">
+  <h2>Рівень 3. Творче завдання</h2>
+  <p class="task">Виміряйте масу монетки. Що необхідно зробити, щоб отримати якнайточніший результат?</p>
+  <p class="onlyr"><b>Спочатку запишіть свою ідею.</b> Потім зважте монети, усі вони мають бути однакові.</p>
+  <p class="onlyv"><b>Спочатку запишіть свою ідею.</b> Після цього серед тіл для зважування з’являться монети, усі вони однакові.</p>
+  <textarea id="idea" data-ans maxlength="600" aria-label="Моя ідея"></textarea>
+  <table class="tbl" id="tb3"></table>
+  <div class="q" style="margin-top:12px">
+    <div><b>Яка це монета? Порівняйте масу з таблицею на с. 115 підручника</b><span class="cw sel"><select id="coin" data-ans data-chk aria-label="Номінал монети"><option value="">— оберіть —</option><option>10 к.</option><option>50 к.</option><option>1 грн</option><option>2 грн</option><option>5 грн</option><option>10 грн</option><option id="coinX">іншої монети (немає в таблиці)</option></select></span></div>
+    <div><b>Який із двох результатів точніший і чому?</b><textarea id="why" data-ans maxlength="600" aria-label="Який результат точніший"></textarea></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Розрахунки</h2>
+  <p class="mut">Тут можна додавати маси важків. Поле необов’язкове.</p>
+  <textarea id="calcs" data-ans maxlength="900" aria-label="Розрахунки"></textarea>
+  <details><summary>Калькулятор</summary><div class="calc"><output id="cdisp">0</output><div class="k" id="ckeys"></div></div></details>
+</section>
+
+<section class="card">
+  <h2>Висновок</h2>
+  <p>1. У цій роботі виміряно фізичну величину:</p><input type="text" id="g1a" data-ans maxlength="120" style="width:100%" aria-label="Фізична величина">
+  <p>за допомогою приладу:</p><input type="text" id="g1b" data-ans maxlength="120" style="width:100%" aria-label="Прилад">
+  <p>2. На точність вимірювань вплинули такі чинники:</p><textarea id="g2" data-ans maxlength="600" aria-label="Чинники, що вплинули на точність"></textarea>
+  <p>3. З тіл у таблицях рівнів 1 і 2 найточніше виміряно масу такого тіла:</p><span class="cw sel"><select id="g3" data-ans data-chk aria-label="Найточніше виміряна маса"></select></span>
+  <p>бо</p><textarea id="g3w" data-ans maxlength="600" aria-label="Пояснення"></textarea>
+</section>
+</div>
+
+<section class="card">
+  <div class="acts" style="margin-top:0"><button type="button" id="pdfBtn">Завантажити PDF</button><button type="button" class="sec" id="resetBtn">Почати спочатку</button></div>
+  <p class="sm mut">Готовий PDF здайте вчителю. Відповіді зберігаються в цьому браузері, тож роботу можна закінчити пізніше.</p>
+  <div class="msg" id="pdfMsg"></div><div id="pdfRes"></div>
+</section>
+</div>
+<div id="toast" role="status"></div>
+<script>
+/* ======================================================================
+   ЛР № 4 «Вимірювання маси тіл» (7 клас, фізика). За с. 116 підручника
+   В. Г. Бар’яхтара та ін., 2024. Один файл, без зовнішніх бібліотек.
+
+   Принципи:
+     • Модель НЕ показує масу тіла. Учень урівноважує терези важками,
+       набір важків переноситься в таблицю, масу учень додає сам.
+     • Усі маси в коді — цілі міліграми.
+     • CH[id]() повертає true / false / null (null — ще нема що перевіряти).
+     • Вид роботи st.mode: 'v' — віртуальна (модель, варіант), 'r' — реальна:
+       учень сам вписує тіла й набори важків, перевіряється лише додавання.
+     • Варіант 1–99 задає тіла, маси та неточність порожніх терезів.
+     • Чернетка зберігається лише в браузері учня (localStorage).
+   ====================================================================== */
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const KEY='simcraft-lab-4-mass-7';
+// Набір важків: 100 г … 1 г і 500 мг … 10 мг
+const WT=[100000,50000,20000,20000,10000,5000,2000,2000,1000,500,200,200,100,50,20,20,10];
+const PAPER=50, TOL=5; // маса клаптика паперу; половина найменшого важка
+const COINS={'10 к.':1700,'50 к.':4200,'1 грн':3300,'2 грн':4000,'5 грн':5200,'10 грн':6400}; // с. 115 підручника
+const CN=[1,5,10,20];
+
+/* ---------- допоміжні функції ---------- */
+function num(s){s=String(s==null?'':s).trim().replace(/\s+/g,'').replace(',','.');return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?parseFloat(s):NaN}
+function val(id){const e=document.getElementById(id);return e?e.value:''}
+function filled(id){return val(id).trim()!==''}
+const wName=m=>m>=1000?m/1000+' г':m+' мг';
+let toastT=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* ---------- варіант ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const P1=[['гумка',12,28,'eraser'],['камінець',20,45,'stone'],['скляна кулька',18,40,'gball']];
+const P2=[['сталева гайка',48,95,'nut'],['дерев’яний брусок',50,110,'wood'],['сталева кулька',60,120,'sball']];
+function makeVariant(v){
+  const r=rng(v*7919+17);for(let i=0;i<5;i++)r();
+  const int=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const mass=(a,b)=>{let m=int(a*10,b*10)*100;if(m%1000===0)m+=300;return m}; // з точністю до 0,1 г
+  const o1=P1[int(0,2)],o2=P2[int(0,2)];
+  const glass=mass(55,80),water=mass(50,100);
+  const nom=Object.keys(COINS)[int(0,5)];let cm=COINS[nom]+int(-30,30);while(cm%10===0||cm%10===5)cm++;
+  return{v,off:(r()<.5?-1:1)*PAPER*int(2,5),nom,
+    body:{1:{n:o1[0],m:mass(o1[1],o1[2]),d:o1[3]},2:{n:o2[0],m:mass(o2[1],o2[2]),d:o2[3]},3:{n:'порожня склянка',m:glass,d:'glass'},4:{n:'склянка з водою',m:glass+water,d:'water'},c:{n:'монети',m:cm,d:'coins'}}};
+}
+
+/* ---------- стан ---------- */
+// on — індекси важків на шальці; rec — записані набори: k → {w:[…], n (кількість монет)}
+let V=null;
+const st={mode:'v',started:false,pL:0,pR:0,zero:false,body:null,n:1,on:[],rec:{}};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const real=()=>st.mode==='r';
+// Набір важків, вписаний учнем: «20 г + 5 г + 200 мг» → міліграми; без одиниць або з помилкою → NaN
+function parseSet(s){
+  let t=0,n=0;const rest=String(s).toLowerCase().replace(/(\d+(?:[.,]\d+)?)\s*(мг|г)(?![а-яіїєґ])/g,(_,a,u)=>{t+=parseFloat(a.replace(',','.'))*(u==='г'?1000:1);n++;return'#'});
+  return n&&/^\s*#(\s*[+;,]\s*#)*\s*\.?\s*$/.test(rest)?Math.round(t*1000)/1000:NaN;
+}
+const recSum=k=>real()?parseSet(val('s'+k)):st.rec[k]?sum(st.rec[k].w):NaN;
+const hasRec=k=>real()?filled('s'+k):!!st.rec[k];
+const coinN=()=>{if(!real())return st.rec.cn?st.rec.cn.n:NaN;const n=num(val('rn'));return Number.isInteger(n)&&n>1?n:NaN};
+const onW=()=>st.on.map(i=>WT[i]).sort((a,b)=>b-a);
+function diff(){ // додатне — переважує ліва шалька
+  if(!V)return 0;
+  const b=st.body?V.body[st.body].m*(st.body==='c'?st.n:1):0;
+  return b+st.pL*PAPER+V.off-st.pR*PAPER-sum(onW());
+}
+const recKey=()=>st.body==='c'?(st.n===1?'c1':'cn'):st.body;
+
+/* ---------- таблиці ---------- */
+const inp=(id,l)=>`<span class="cw"><input type="text" class="num" id="${id}" data-ans data-chk inputmode="decimal" aria-label="${l}"></span>`;
+const inpT=(id,l,ph,chk)=>`<span class="cw w"><input type="text" class="txt" id="${id}" data-ans${chk?' data-chk':''} maxlength="90" placeholder="${ph}" aria-label="${l}"></span>`;
+const setCell=(k,n)=>real()?inpT('s'+k,'Набір важків, дослід '+n,'20 г + 200 мг',1):`<span class="set no" data-set="${k}">ще не зважено</span>`;
+function table(id,heads,rows){
+  $(id).innerHTML='<thead><tr>'+heads.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>`<td class="${i===0?'n':''}" data-label="${heads[i]}">${c}</td>`).join('')+'</tr>').join('')+'</tbody>';
+}
+function buildTables(){
+  const H=['Номер досліду','Зважуване тіло','Набір важків на шальці','Маса тіла m, г','Маса тіла m, кг'];
+  const row=k=>[k,real()&&k<3?inpT('b'+k,'Назва тіла '+k,'тіло '+k):`<span data-bn="${k}">${k<3?'тіло '+k:k===3?'порожня склянка':'склянка з водою'}</span>`,setCell(k,k),inp('m'+k,'Маса в грамах, дослід '+k),inp('k'+k,'Маса в кілограмах, дослід '+k)];
+  $('#coinX').hidden=$('#coinX').disabled=!real();
+  table('#tb1',H,[row(1),row(2)]);table('#tb2',H,[row(3),row(4)]);
+  table('#tb3',['Номер досліду','Кількість монет N','Набір важків на шальці','Маса всіх монет, г','Маса однієї монети, г'],[
+    [5,'1',setCell('c1',5),inp('a1','Маса однієї монети, г'),'та сама'],
+    [6,real()?inp('rn','Кількість монет у досліді 6'):'<span id="nOut">кілька</span>',setCell('cn',6),inp('an','Маса всіх монет, г'),inp('ao','Маса однієї монети з досліду 6, г')]]);
+}
+
+/* ---------- малюнок терезів ---------- */
+const DR={
+  eraser:'<rect x="-26" y="-20" width="52" height="20" rx="4" fill="#e7899b" stroke="#9c4458"/><path d="M-22-20H-6V0H-22q-4 0-4-4V-16q0-4 4-4z" fill="#6f93d8" stroke="#3c5a96"/>',
+  stone:'<path d="M-28 0q-6-16 8-24q12-9 26-3q18 4 21 17q1 8-6 10z" fill="#9aa0a6" stroke="#5c6268"/><path d="M-12-14q8-6 18-4" fill="none" stroke="#c9cdd1" stroke-width="2"/>',
+  gball:'<circle cy="-17" r="17" fill="#8fd3c4" stroke="#3b8577"/><path d="M-8-14q6 10 15 1" stroke="#2f7fc1" stroke-width="3" fill="none"/><circle cx="-6" cy="-24" r="3.5" fill="#fff"/>',
+  sball:'<circle cy="-20" r="20" fill="#a9b4c2" stroke="#566273"/><circle cx="-7" cy="-27" r="5" fill="#eef2f7"/>',
+  nut:'<path d="M-30-13L-18-34H18L30-13L22 0H-22z" fill="#9ba7b6" stroke="#4f5b6c"/><ellipse cy="-21" rx="12" ry="8" fill="#4f5b6c"/>',
+  wood:'<rect x="-36" y="-32" width="72" height="32" rx="2" fill="#d2a56d" stroke="#8a5f2c"/><path d="M-36-22q30 6 72-1M-36-11q36-6 72 2" stroke="#a97a42" fill="none"/>',
+  glass:'<path d="M-22-64L-18 0H18L22-64" fill="var(--glass)" fill-opacity=".18" stroke="var(--glass)" stroke-width="2.5"/>',
+  water:'<path d="M-20.6-42L-18 0H18L20.6-42z" fill="var(--water)" fill-opacity=".85"/><path d="M-22-64L-18 0H18L22-64" fill="var(--glass)" fill-opacity=".18" stroke="var(--glass)" stroke-width="2.5"/>'
+};
+function coinsSvg(n){let s='';const per=n>10?10:n;for(let i=0;i<n;i++){const c=Math.floor(i/per),cols=Math.ceil(n/per),x=(c-(cols-1)/2)*36,y=-4-(i%per)*5;s+=`<ellipse cx="${x}" cy="${y}" rx="15" ry="4.6" fill="#d9dde3" stroke="#69727f"/>`}return s}
+const WS={100000:[27,46],50000:[23,38],20000:[19,30],10000:[16,24],5000:[14,19],2000:[12,15],1000:[10,12]};
+function weightsSvg(){
+  const a=onW();if(!a.length)return'';
+  const dim=m=>m>=1000?WS[m]:[10,10],tot=sum(a.map(m=>dim(m)[0]+2)),f=Math.min(1,118/tot);let x=-tot*f/2,s='';
+  for(const m of a){const[w,h]=dim(m),cx=x+(w+2)*f/2;
+    if(m>=1000)s+=`<g transform="translate(${cx.toFixed(1)},0)"><rect x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="2" fill="url(#br)" stroke="#7a5717"/><rect x="${-w*.14}" y="${-h-5}" width="${w*.28}" height="5" fill="#b3822a"/><ellipse cy="${-h-7}" rx="${w*.26}" ry="3.4" fill="#e3c06b" stroke="#7a5717"/>${w>=16?`<text y="${-h/2+4}" text-anchor="middle" font-size="${w>=23?12:11}" font-weight="700" fill="#3d2a04">${m/1000}</text>`:''}</g>`;
+    else s+=`<path transform="translate(${cx.toFixed(1)},0)" d="M-5 0V-8L-2-11H5V0z" fill="#d7dee8" stroke="#5f6b7d"/>`;
+    x+=(w+2)*f}
+  return s;
+}
+const papers=n=>{let s='';for(let i=0;i<n;i++)s+=`<rect x="${-60+i*8}" y="-4" width="11" height="3.4" fill="#fff" stroke="#8a94a5" stroke-width=".8" transform="rotate(${i%2?-8:6} ${-54+i*8} -2)"/>`;return s};
+const PX=240,PY=62,ARM=150,DROP=128;
+function buildScale(){
+  let tk='';for(let i=-10;i<=10;i+=2){const a=i*.9*Math.PI/180,r1=196,r2=i%10===0?208:203;tk+=`M${(PX+r1*Math.sin(a)).toFixed(1)} ${(PY+r1*Math.cos(a)).toFixed(1)}L${(PX+r2*Math.sin(a)).toFixed(1)} ${(PY+r2*Math.cos(a)).toFixed(1)}`}
+  const pan=id=>`<g id="${id}"><path d="M0 0L-62 ${DROP}M0 0L62 ${DROP}" stroke="var(--metal2)" stroke-width="1.5" fill="none"/><g id="${id}i" transform="translate(0,${DROP})"></g><path d="M-68 ${DROP}H68Q50 ${DROP+14} 0 ${DROP+14}T-68 ${DROP}z" fill="var(--metal)" stroke="var(--metal2)"/></g>`;
+  $('#scale').innerHTML=`<defs><linearGradient id="br" x1="0" x2="1"><stop offset="0" stop-color="#c2923a"/><stop offset=".4" stop-color="#f3dc98"/><stop offset="1" stop-color="#b98a33"/></linearGradient></defs>
+  <rect x="150" y="292" width="180" height="16" rx="5" fill="var(--metal)"/><rect x="${PX-6}" y="${PY}" width="12" height="232" fill="var(--metal)"/>
+  <rect x="${PX-44}" y="246" width="88" height="34" rx="6" fill="var(--paper)" stroke="var(--metal2)"/><path d="${tk}" stroke="var(--ink)" stroke-width="1.4"/>
+  <g id="beam"><path d="M${PX-ARM-8} ${PY-4}L${PX} ${PY-11}L${PX+ARM+8} ${PY-4}V${PY+4}L${PX} ${PY+9}L${PX-ARM-8} ${PY+4}z" fill="var(--metal)" stroke="var(--metal2)"/><path d="M${PX} ${PY+6}V${PY+194}" stroke="#d0342c" stroke-width="2.5"/></g>
+  <circle cx="${PX}" cy="${PY}" r="6" fill="var(--metal2)"/>${pan('panL')}${pan('panR')}`;
+  let t='';for(let i=-10;i<=10;i++)t+=`M${160+i*14} 20V${i%5===0?38:31}`;
+  $('#needle').innerHTML=`<rect x="4" y="2" width="312" height="54" rx="8" fill="var(--soft)"/><path d="${t}" stroke="var(--ink)" stroke-width="1.3"/><text x="160" y="52" text-anchor="middle" font-size="13" fill="var(--ink)">0</text><path id="ndl" d="M-5 5H5L0 36z" fill="#d0342c"/>`;
+}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=0,vel=0,raf=0,lastT=0;
+// Відхилення стрілки в поділках (−10…10). Шкала стиснута: видно і 10 мг, і 200 г
+const target=()=>{const d=diff();return Math.sign(d)*10*Math.min(1,Math.asinh(Math.abs(d)/20)/Math.asinh(10000))};
+function place(){
+  const a=cur*.9,r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);
+  $('#beam').setAttribute('transform',`rotate(${-a} ${PX} ${PY})`);
+  $('#panL').setAttribute('transform',`translate(${PX-ARM*c},${PY+ARM*s})`);
+  $('#panR').setAttribute('transform',`translate(${PX+ARM*c},${PY-ARM*s})`);
+  $('#ndl').setAttribute('transform',`translate(${160+cur*14},0)`);
+}
+function tick(ts){
+  const dt=Math.max(.001,Math.min(.033,(ts-lastT)/1000)),t=target();lastT=ts;
+  for(let i=0;i<4;i++){vel+=(-110*(cur-t)-9*vel)*dt/4;cur+=vel*dt/4}
+  if(cur>10.4){cur=10.4;vel*=-.2}if(cur<-10.4){cur=-10.4;vel*=-.2}
+  if(Math.abs(cur-t)<.01&&Math.abs(vel)<.05){cur=t;vel=0;raf=0;place();return}
+  place();raf=requestAnimationFrame(tick);
+}
+function go(){if(still||document.hidden){cur=target();vel=0;place();return}if(!raf){lastT=performance.now();raf=requestAnimationFrame(tick)}}
+
+/* ---------- інтерфейс моделі ---------- */
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function bodyLabel(k){return k==='c'?'Монети':k<3?`Тіло ${k}: ${V.body[k].n}`:cap(V.body[k].n)}
+const bodyName=k=>real()?val('b'+k).trim():V?V.body[k].n:'';
+const bodyFull=k=>k<3?`тіло ${k}${bodyName(k)?` (${bodyName(k)})`:''}`:k===3?'порожня склянка':'склянка з водою';
+const coinsOpen=()=>val('idea').trim().length>=15||!!st.rec.c1||!!st.rec.cn;
+function renderModel(){
+  $('#eqBodies').textContent=V?` (${V.body[1].n} і ${V.body[2].n})`:'';
+  if(!V)return;
+  const d=diff(),eq=Math.abs(d)<=TOL;
+  $('#panLi').innerHTML=papers(st.pL)+(st.body?(st.body==='c'?coinsSvg(st.n):DR[V.body[st.body].d]):'');
+  $('#panRi').innerHTML=papers(st.pR)+weightsSvg();
+  $('#zeroStep').style.display=st.zero?'none':'';$('#bodyStep').style.display=st.zero?'':'none';
+  const ks=coinsOpen()?[1,2,3,4,'c']:[1,2,3,4];
+  $('#bodies').innerHTML=ks.map(k=>`<button type="button" data-body="${k}" aria-pressed="${st.body===k}" ${st.zero?'':'disabled'}>${bodyLabel(k)}${st.rec[k]?' ✓':''}</button>`).join('');
+  $('#coinStep').style.display=st.body==='c'?'':'none';
+  $('#coins').innerHTML=CN.map(n=>`<button type="button" data-n="${n}" aria-pressed="${st.n===n}">${n}</button>`).join('');
+  $$('.wt').forEach(b=>{const on=st.on.includes(+b.dataset.w);b.setAttribute('aria-pressed',on);b.disabled=!st.body;b.setAttribute('aria-label',wName(WT[b.dataset.w])+(on?', на шальці':', у футлярі'))});
+  $('#backBtn').disabled=!st.on.length;
+  const s=$('#state');let t;
+  if(!st.zero)t=d>0?'Порожні терези не зрівноважені: ліва шалька нижче, права легша.':'Порожні терези не зрівноважені: права шалька нижче, ліва легша.';
+  else if(!st.body)t='Порожні терези зрівноважені. Оберіть, що зважувати.';
+  else if(eq&&st.rec[recKey()]&&st.rec[recKey()].n===st.n&&String(st.rec[recKey()].w)===String(onW()))t='Набір важків записано в таблицю. Обчисліть масу й поверніть важки у футляр.';
+  else if(eq)t=d===0?'Рівновага! Запишіть набір важків.':'Майже рівновага. Важків, менших за 10 мг, у наборі немає, тож точніше не зважити. Запишіть набір.';
+  else if(d>0)t=st.on.length?'Ліва шалька нижче: важків замало. Додайте ще.':'Тіло на лівій шальці. Кладіть важки на праву, починаючи з більших.';
+  else t='Права шалька нижче: важків забагато. Зніміть останній і візьміть менший.';
+  s.textContent=t;s.classList.toggle('eq',eq&&st.zero);
+  const b=$('#recBtn');b.disabled=!(st.body&&eq&&st.on.length);
+  b.textContent=st.body?`Записати в дослід ${st.body==='c'?(st.n===1?5:6):st.body}`:'Записати набір важків';
+  $$('[data-set]').forEach(e=>{const r=st.rec[e.dataset.set];e.textContent=r?r.w.map(wName).join(' + '):'ще не зважено';e.classList.toggle('no',!r)});
+  $$('[data-bn]').forEach(e=>e.textContent=bodyFull(+e.dataset.bn));
+  $('#nOut').textContent=st.rec.cn?st.rec.cn.n:'кілька';
+  go();
+}
+// Повторний клік на ту саму кнопку після перемальовування не має губити фокус клавіатури
+function refocus(sel){const e=$(sel);if(e&&!e.disabled)e.focus({preventScroll:true})}
+function bindModel(){
+  const mk=i=>`<button type="button" class="wt${WT[i]<1000?' mg':''}" data-w="${i}">${wName(WT[i])}</button>`;
+  $('#wtG').innerHTML=WT.map((m,i)=>m>=1000?mk(i):'').join('');$('#wtM').innerHTML=WT.map((m,i)=>m<1000?mk(i):'').join('');
+  $('#model').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!V)return;const D=b.dataset;let f='';
+    if(D.paper){
+      if(D.paper==='0')st.pL=st.pR=0;else{const k='p'+D.paper;if(st[k]>=8){toast('Забагато папірців. Приберіть їх і почніть спочатку');return}st[k]++}
+      if(diff()===0){st.zero=true;f='[data-body="1"]';toast('Порожні терези зрівноважено')}
+    }else if(D.body){
+      const k=D.body==='c'?'c':+D.body;if(st.on.length)toast('Важки повернуто у футляр');st.on=[];st.body=st.body===k?null:k;f=`[data-body="${k}"]`;
+    }else if(D.n){if(st.on.length)toast('Важки повернуто у футляр');st.on=[];st.n=+D.n;f=`[data-n="${D.n}"]`}
+    else if(D.w){const i=+D.w,p=st.on.indexOf(i);if(p<0)st.on.push(i);else st.on.splice(p,1)}
+    else if(b.id==='backBtn')st.on=[];
+    else if(b.id==='recBtn'){st.rec[recKey()]={w:onW(),n:st.n};toast('Записано в таблицю. Масу обчисліть самі')}
+    else return;
+    renderModel();runChecks();if(f)refocus(f);
+  });
+}
+
+/* ---------- перевірки ---------- */
+const CH={};
+const near=(id,f,tol)=>()=>{if(!filled(id))return null;const e=f();if(isNaN(e))return null;const x=num(val(id));return !isNaN(x)&&Math.abs(x-e)<=tol(e)+1e-9};
+function initChecks(){
+  CH.q2=()=>filled('q2')?['кг','кілограм','1кг','kg'].includes(val('q2').toLowerCase().replace(/[\s.\[\]]/g,'')):null;
+  CH.q3=()=>filled('q3')?$('#q3').selectedIndex===2:null;
+  CH.q4a=near('q4a',()=>.25,()=>0);CH.q4b=near('q4b',()=>35.4,()=>0);
+  for(const k of[1,2,3,4]){CH['m'+k]=near('m'+k,()=>recSum(k)/1000,()=>.005);CH['k'+k]=near('k'+k,()=>recSum(k)/1e6,e=>e*.006)}
+  CH.wa=near('wa',()=>recSum(4)/1000,()=>.005);CH.wb=near('wb',()=>recSum(3)/1000,()=>.005);CH.wc=near('wc',()=>(recSum(4)-recSum(3))/1000,()=>.01);
+  CH.a1=near('a1',()=>recSum('c1')/1000,()=>.002);CH.rn=()=>filled('rn')?!isNaN(coinN()):null;
+  for(const k of[1,2,3,4,'c1','cn'])CH['s'+k]=()=>filled('s'+k)&&isNaN(recSum(k))?false:null; // «?» лише тоді, коли набір не прочитати
+  CH.an=near('an',()=>recSum('cn')/1000,()=>.005);
+  CH.ao=near('ao',()=>recSum('cn')/1000/coinN(),()=>.001);
+  // Реальна монета трохи відрізняється від таблиці (знос, бруд), тому ±0,3 г
+  CH.coin=()=>real()?(()=>{const c=COINS[val('coin')],m=isNaN(recSum('cn')/coinN())?recSum('c1'):recSum('cn')/coinN();return c&&!isNaN(m)?Math.abs(c-m)<=300:null})():filled('coin')&&V&&(st.rec.c1||st.rec.cn)?val('coin')===V.nom:null;
+  // Найточніше виміряно найбільшу масу: похибка зважування та сама, а її частка від маси менша
+  CH.g3=()=>{if(!filled('g3'))return null;const r=[1,2,3,4].filter(k=>!isNaN(recSum(k)));if(r.length<2)return null;const best=r.reduce((a,b)=>recSum(b)>recSum(a)?b:a);return val('g3')===String(best)};
+}
+function setMark(id,s){const w=document.getElementById(id).closest('.cw');if(!w)return;w.classList.toggle('ok',s===true);w.classList.toggle('bad',s===false)}
+function fillG3(){const s=$('#g3'),v=s.value;s.innerHTML='<option value="">— оберіть —</option>'+[1,2,3,4].map(k=>`<option value="${k}">${bodyFull(k)}</option>`).join('');s.value=v}
+const LV=[['Рівень 1',['q1','q2','q3','q4a','q4b','#1','m1','k1','#2','m2','k2']],['Рівень 2',['#3','m3','k3','#4','m4','k4','wa','wb','wc']],['Рівень 3',['idea','#c1','a1','#cn','an','ao','coin','why']],['Висновок',['g1a','g1b','g2','g3','g3w']]];
+const LVR={'Рівень 1':['b1','b2'],'Рівень 3':['rn']}; // додаткові поля реальної роботи
+const lvState=()=>LV.map(([n,a])=>{const ids=real()?a.concat(LVR[n]||[]):a;return{n,done:ids.filter(i=>i[0]==='#'?hasRec(i.slice(1)):filled(i)).length,all:ids.length}});
+function runChecks(){
+  $$('[data-chk]').forEach(e=>setMark(e.id,CH[e.id]?CH[e.id]():null));
+  $('#lv').innerHTML=lvState().map(l=>`<li class="${l.done===l.all?'full':''}">${l.n}: ${l.done===l.all?'заповнено':l.done+' з '+l.all}</li>`).join('');
+  save();
+}
+let chkT=null;function schedule(){clearTimeout(chkT);chkT=setTimeout(runChecks,250)}
+
+/* ---------- збереження в браузері ---------- */
+let wiped=false;
+function save(){if(wiped)return;try{const f={};$$('[data-ans]').forEach(e=>f[e.id]=e.value);localStorage.setItem(KEY,JSON.stringify({f,st,safety:$('#safety').checked}))}catch(_){}}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
+    if(d.st&&d.st.mode==='r'){Object.assign(st,d.st);showMode()}
+    const v=num(d.f.vr);if(!real()&&d.st&&d.st.started&&v>=1&&v<=99){V=makeVariant(v);Object.assign(st,d.st)}
+    const put=()=>{for(const i in d.f){const e=document.getElementById(i);if(e&&i!=='date')e.value=d.f[i]}};put();fillG3();put();
+    $('#safety').checked=!!d.safety;
+  }catch(_){}
+}
+/* ---------- вид роботи: віртуальна чи реальна ---------- */
+function showMode(){
+  $('.wrap').classList.toggle('real',real());
+  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===st.mode));
+  buildTables();$$('.tbl [data-ans]').forEach(lockPaste);fillG3();
+}
+function setMode(m){
+  if(m===st.mode)return;
+  if(Object.keys(st.rec).length||$$('.tbl [data-ans]').some(e=>e.value.trim())||['wa','wb','wc','coin','g3'].some(filled)){toast('Таблиці вже заповнено. Щоб змінити вид роботи, натисніть унизу «Почати спочатку»');return}
+  // Правила безпеки в кожному виді свої, тому позначку треба поставити знову
+  V=null;Object.assign(st,{mode:m,started:false,pL:0,pR:0,zero:false,body:null,n:1,on:[],rec:{}});$('#safety').checked=false;
+  showMode();gate();
+}
+/* ---------- початок роботи: варіант + позначка під правилами ---------- */
+function gate(){
+  const m=$('#gateMsg');m.textContent='';
+  if(!st.started&&$('#safety').checked){
+    if(!real()){const v=num(val('vr'));
+    if(!(Number.isInteger(v)&&v>=1&&v<=99)){m.textContent='Угорі впишіть варіант: число від 1 до 99.';$('#safety').checked=false;$('#vr').focus();toast('Впишіть варіант: число від 1 до 99');return}
+    V=makeVariant(v)}
+    st.started=true;fillG3();
+  }
+  const open=st.started&&$('#safety').checked;
+  $('#work').classList.toggle('locked',!open);$$('#work>section').forEach(s=>s.inert=!open);
+  $('#vr').readOnly=st.started;$('#vr').title=st.started?'Щоб змінити варіант, натисніть «Почати спочатку»':'';
+  renderModel();runChecks();
+}
+/* ---------- заборона вставки у відповіді ---------- */
+/* Забороняє вставляти текст у поле відповіді: paste, drop, Ctrl+V, Shift+Insert,
+   вставку з меню та «підозріло довгі» одномоментні вставки (>30 символів). */
+function lockPaste(el){
+  const w=()=>toast('Вставляти текст заборонено — введіть відповідь самостійно');
+  el.addEventListener('paste',e=>{e.preventDefault();w()});
+  el.addEventListener('drop',e=>{e.preventDefault();w()});
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('beforeinput',e=>{
+    const t=e.inputType||'';
+    if(/^insertFrom(Paste|Drop|Yank)/.test(t)||t==='insertFromPasteAsQuotation'){e.preventDefault();w();return}
+    if(t==='insertText'&&!e.isComposing&&e.data&&e.data.length>30){e.preventDefault();w()}
+  });
+  el.addEventListener('keydown',e=>{
+    if(((e.ctrlKey||e.metaKey)&&(e.key||'').toLowerCase()==='v')||(e.shiftKey&&e.key==='Insert')){e.preventDefault();w()}
+  });
+  if(el.tagName!=='SELECT'){el.setAttribute('autocomplete','off');el.setAttribute('autocapitalize','off');el.setAttribute('data-gramm','false')}
+}
+// Калькулятор лише з арифметикою. Вираз перевіряється регулярним виразом
+// (цифри та + − × ÷ ( ) .) і лише тоді обчислюється — довільний код виконати не можна.
+function bindCalc(){
+  const keys=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','=','+'];
+  const box=$('#ckeys');let expr='';
+  box.innerHTML=keys.map(k=>`<button type="button" class="${'÷×−+'.includes(k)?'op':k==='='?'eq':''}" data-k="${k}">${k}</button>`).join('');
+  const out=$('#cdisp');
+  const show=()=>{out.textContent=expr===''?'0':expr};
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+    if(k==='C')expr='';else if(k==='⌫')expr=expr.slice(0,-1);
+    else if(k==='='){
+      try{
+        const s=expr.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-').replace(/,/g,'.');
+        if(!/^[0-9+\-*\/().\s]+$/.test(s))throw 0;
+        const r=Function('"use strict";return ('+s+')')();
+        if(!isFinite(r))throw 0;expr=String(+r.toPrecision(8)).replace('.',',');
+      }catch(_){expr='Помилка'}
+    } else {if(expr==='Помилка')expr='';if(expr.length<28)expr+=k}
+    show();
+  });
+}
+/* ===================== PDF без друку =====================
+   window.print() не використовується (на Google Сайті він працює нестабільно).
+   Схема: 1) документ верстається власним рушієм (клас Doc) на canvas-сторінки A4;
+          2) кожна сторінка кодується в JPEG; 3) buildPDF вручну складає PDF-файл
+             (картинка сторінки + НЕВИДИМИЙ текстовий шар для копіювання/пошуку);
+          4) файл віддається через Blob і <a download>, із запасними посиланнями.
+   Одиниці верстки — пункти (pt): сторінка 595×842, на canvas масштаб SC=2.5. */
+const PW=595,PH=842,SC=2.5,ML=42,MT=44,MB=50,CWD=PW-2*ML,LH=1.3;
+const FAM='Calibri,"Segoe UI",Arial,"Liberation Sans","DejaVu Sans",sans-serif';
+const INK='#111',ANS='#0b3d91',GREY='#6b7585';
+/* Мінімальний рушій верстки: абзаци з розривом по словах і змішаними стилями
+   (сегменти {t,b,i,c,u,s,bg}), таблиці з автовисотою рядків, автоперехід на нову сторінку.
+   Кожен намальований рядок записується в cur.runs — із них потім будується текстовий шар PDF. */
+class Doc{
+  constructor(){this.pages=[];this.add()}
+  add(){
+    const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;
+    const x=c.getContext('2d');x.setTransform(SC,0,0,SC,0,0);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.textBaseline='alphabetic';
+    this.cur={c,x,runs:[]};this.pages.push(this.cur);this.y=MT;
+  }
+  font(x,s,b,i){x.font=(i?'italic ':'')+(b?'bold ':'')+s+'px '+FAM}
+  // Розбиває сегменти на рядки заданої ширини (вимірює текст через canvas measureText)
+  layout(segs,width,size){
+    const x=this.cur.x,toks=[];
+    for(const sg of segs){
+      const s=sg.s||size;this.font(x,s,sg.b,sg.i);
+      for(const p of String(sg.t).split(/(\n|[ \t]+)/)){
+        if(p==='')continue;
+        if(p==='\n'){toks.push({nl:1,s});continue}
+        const sp=/^[ \t]+$/.test(p);
+        if(!sp&&x.measureText(p).width>width){ // розбити надто довге слово
+          let buf='';
+          for(const ch of p){if(x.measureText(buf+ch).width>width&&buf){toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s,hard:1});buf=''}buf+=ch}
+          if(buf)toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s});
+        } else toks.push({t:p,sp,w:x.measureText(p).width,sg,s});
+      }
+    }
+    const lines=[];let cur={it:[],w:0,h:0};
+    const push=()=>{lines.push(cur);cur={it:[],w:0,h:0}};
+    for(const k of toks){
+      if(k.nl){cur.h=Math.max(cur.h,k.s*LH);push();continue}
+      if(k.sp&&!cur.it.length)continue;
+      if((!k.sp&&cur.w+k.w>width&&cur.it.length)||(cur.hardBreak)){
+        while(cur.it.length&&cur.it[cur.it.length-1].sp){cur.w-=cur.it.pop().w}
+        push();
+      }
+      cur.it.push(k);cur.w+=k.w;cur.h=Math.max(cur.h,k.s*LH);
+    }
+    if(cur.it.length||!lines.length)push();
+    for(const l of lines){while(l.it.length&&l.it[l.it.length-1].sp){l.w-=l.it.pop().w}if(!l.h)l.h=size*LH}
+    return lines;
+  }
+  // Малює підготовлені рядки; align: 'c' — по центру; повертає нову координату y
+  drawLines(lines,x0,y,width,align,x){
+    x=x||this.cur.x;
+    for(const l of lines){
+      const sz=l.h/LH,base=y+sz*1.0;let xx=x0;
+      if(align==='c')xx=x0+(width-l.w)/2;else if(align==='r')xx=x0+width-l.w;
+      const startX=xx;let str='';
+      for(const k of l.it){
+        this.font(x,k.s,k.sg.b,k.sg.i);
+        if(k.sg.bg){x.fillStyle=k.sg.bg;x.fillRect(xx,base-k.s,k.w,k.s*1.25)}
+        x.fillStyle=k.sg.c||INK;x.fillText(k.t,xx,base);
+        if(k.sg.u&&!k.sp||(k.sg.u&&k.sp)){x.strokeStyle=k.sg.c||INK;x.lineWidth=.5;x.beginPath();x.moveTo(xx,base+1.8);x.lineTo(xx+k.w,base+1.8);x.stroke()}
+        xx+=k.w;str+=k.t;
+      }
+      if(str.trim())this.cur.runs.push({t:str,x:startX,base,size:sz,w:l.w});
+      y+=l.h;
+    }
+    return y;
+  }
+  // Абзац із автоперенесенням на нову сторінку по рядках
+  para(segs,o){
+    o=o||{};const size=o.size||10.5,x0=o.x==null?ML:o.x,w=o.w||CWD;
+    const lines=this.layout(segs,w,size);
+    for(const l of lines){
+      if(this.y+l.h>PH-MB)this.add();
+      this.y=this.drawLines([l],x0,this.y,w,o.align);
+    }
+    this.y+=(o.after==null?4:o.after);
+  }
+  need(h){if(this.y+h>PH-MB)this.add()}
+  // Таблиця: colW — ширини колонок (pt), rows — масив рядків із комірками {segs,al,mid,fill}
+  table(colW,rows){
+    const pad=4,laid=rows.map(r=>r.map((c,i)=>this.layout(c.segs,colW[i]-2*pad,c.size||10)));
+    const hs=laid.map(r=>Math.max(...r.map(ls=>ls.reduce((a,l)=>a+l.h,0)))+2*pad);
+    const total=hs.reduce((a,b)=>a+b,0);
+    if(this.y+total>PH-MB&&total<PH-MT-MB)this.add();
+    rows.forEach((r,ri)=>{
+      if(this.y+hs[ri]>PH-MB)this.add();
+      let x=ML;const x0=this.cur.x;
+      r.forEach((c,i)=>{
+        if(c.fill){x0.fillStyle=c.fill;x0.fillRect(x,this.y,colW[i],hs[ri])}
+        x0.strokeStyle='#555';x0.lineWidth=.6;x0.strokeRect(x,this.y,colW[i],hs[ri]);
+        const th=laid[ri][i].reduce((a,l)=>a+l.h,0);
+        const yy=c.mid?this.y+(hs[ri]-th)/2:this.y+pad;
+        this.drawLines(laid[ri][i],x+pad,yy,colW[i]-2*pad,c.al);
+        x+=colW[i];
+      });
+      this.y+=hs[ri];
+    });
+    this.y+=6;
+  }
+}
+// Стан перевірки поля id: 1 — правильно (✓), -1 — перевірте (?), 0 — без позначки
+const stOf=id=>{const w=document.getElementById(id).closest('.cw');return w?(w.classList.contains('ok')?1:w.classList.contains('bad')?-1:0):0};
+const FILL={1:'#e3f5e8','-1':'#fff1cc',0:null};
+// Відповідь учня як сегменти тексту (синім; порожня — «________»; з позначкою ✓/?)
+function A(id,inline){ // відповідь учня
+  const t=val(id).trim(),s=stOf(id);
+  if(!t)return[{t:'________',c:'#999'}];
+  const r=[{t:t,c:ANS,u:inline,b:false}];
+  if(inline&&s===1)r.push({t:' ✓',c:'#1b8a3a',b:true});
+  if(inline&&s===-1)r.push({t:' ?',c:'#a8650a',b:true});
+  return r;
+}
+function cellA(id){return{segs:A(id,false),al:'c',mid:1,fill:FILL[stOf(id)]}}
+const txt=(t,o)=>Object.assign({t},o||{});
+/* ---------- вміст звіту ---------- */
+function buildDoc(){
+  const d=new Doc(),name=val('name').trim(),cls=val('cls').trim();
+  const h2=t=>d.para([txt(t,{b:1,s:12})],{after:4});
+  const set=k=>real()?cellA('s'+k):({segs:[st.rec[k]?txt(st.rec[k].w.map(wName).join(' + '),{c:ANS}):txt('не зважено',{c:'#999'})],al:'c',mid:1});
+  const cell=t=>({segs:[txt(String(t))],al:'c',mid:1});
+  const hdr=a=>a.map(t=>({segs:[txt(t,{b:1})],al:'c',mid:1,fill:'#eaf0fa',size:9}));
+  d.para([txt('ЛАБОРАТОРНА РОБОТА № 4',{b:1,s:16})],{align:'c',after:2});
+  d.para([txt('Тема: Вимірювання маси тіл',{b:1,s:12})],{align:'c',after:8});
+  d.table([330,181],[[{segs:[txt('Учень / учениця: ',{b:1}),...A('name',true)]},{segs:[txt('Дата: ',{b:1}),...A('date',true)]}],
+    [{segs:[txt('Клас: ',{b:1}),...A('cls',true)]},{segs:real()?[txt('Робота: ',{b:1}),txt('реальна',{c:ANS})]:[txt('Варіант: ',{b:1}),...A('vr',true)]}]]);
+  d.para([txt('Заповнено: ',{b:1}),txt(lvState().map(l=>l.n+' — '+l.done+' з '+l.all).join('; '),{c:ANS})]);
+  d.para([txt('Мета: ',{b:1}),txt('навчитися працювати з важільними терезами та визначати за їхньою допомогою маси тіл.')]);
+  d.para([txt('Вид роботи: ',{b:1}),txt(real()?'реальна, зі справжніми терезами':'віртуальна, з моделлю терезів',{c:ANS})]);
+  d.para([txt('Обладнання: ',{b:1}),txt(real()?'важільні терези, набір важків із пінцетом, клаптики паперу, два тіла, дві однакові склянки, вода, кілька однакових монет, серветка.':'модель важільних терезів, набір віртуальних важків від 10 мг до 100 г, клаптики паперу, два тіла'+(V?` (${bodyName(1)} і ${bodyName(2)})`:'')+', дві однакові склянки (порожня і з водою), однакові монети.')]);
+  d.para([txt('Правила безпечної роботи: ',{b:1}),$('#safety').checked?txt('прочитано ✓',{c:ANS}):txt('не підтверджено',{c:'#a8650a'})],{after:8});
+  h2('Підготовка до експерименту');
+  d.table([255.5,255.5],[[{segs:[txt('1. Що таке маса тіла?\n',{b:1}),...A('q1',true)]},{segs:[txt('2. Одиниця маси в СІ\n',{b:1}),txt('[m] = '),...A('q2',true)]}],
+    [{segs:[txt('3. Чому терезами можна порівняти маси тіл?\n',{b:1}),...A('q3',true)]},{segs:[txt('4. Переведення у грами\n',{b:1}),txt('250 мг = '),...A('q4a',true),txt(' г\n35 г 400 мг = '),...A('q4b',true),txt(' г')]}]]);
+  const W=[52,120,179,80,80],H=hdr(['Номер досліду','Зважуване тіло','Набір важків на шальці','Маса тіла m, г','Маса тіла m, кг']);
+  const row=k=>[cell(k),cell(bodyFull(k)),set(k),cellA('m'+k),cellA('k'+k)];
+  h2('Рівень 1. Маса двох тіл');d.table(W,[H,row(1),row(2)]);
+  h2('Рівень 2. Маса води в склянці');d.table(W,[H,row(3),row(4)]);
+  d.para([txt('Маса води = '),...A('wa',true),txt(' − '),...A('wb',true),txt(' = '),...A('wc',true),txt(' г')],{after:8});
+  d.need(150);h2('Рівень 3. Творче завдання');
+  d.para([txt('Виміряйте масу монетки. Що необхідно зробити, щоб отримати якнайточніший результат?',{i:1})]);
+  d.para([txt('Ідея: ',{b:1}),...A('idea',true)]);
+  d.table([52,70,209,90,90],[hdr(['Номер досліду','Кількість монет N','Набір важків на шальці','Маса всіх монет, г','Маса однієї монети, г']),
+    [cell(5),cell(1),set('c1'),cellA('a1'),cell('та сама')],[cell(6),real()?cellA('rn'):cell(st.rec.cn?st.rec.cn.n:'—'),set('cn'),cellA('an'),cellA('ao')]]);
+  d.para([txt('Номінал монети (за таблицею на с. 115): ',{b:1}),...A('coin',true)]);
+  d.para([txt('Який результат точніший і чому: ',{b:1}),...A('why',true)],{after:8});
+  if(filled('calcs'))d.para([txt('Розрахунки: ',{b:1}),...A('calcs',true)],{after:8});
+  d.need(130);h2('Висновок');
+  d.para([txt('1. У цій роботі виміряно фізичну величину: '),...A('g1a',true),txt(' за допомогою приладу: '),...A('g1b',true)]);
+  d.para([txt('2. На точність вимірювань вплинули такі чинники: '),...A('g2',true)]);
+  const g=val('g3'),gs=A('g3',true);if(g)gs[0].t=bodyFull(+g);
+  d.para([txt('3. Найточніше виміряно масу такого тіла: '),...gs,txt(', бо '),...A('g3w',true)]);
+  const n=d.pages.length;
+  d.pages.forEach((p,i)=>{d.cur=p;const x=p.x;d.font(x,8,0,0);x.fillStyle=GREY;
+    const L='Лабораторна робота № 4 · '+(name||'—')+(cls?' · '+cls:'')+(real()?' · реальна робота':' · варіант '+(val('vr')||'—')),R='Сторінка '+(i+1)+' з '+n,base=PH-26;
+    x.fillText(L,ML,base);const rw=x.measureText(R).width;x.fillText(R,PW-ML-rw,base);
+    p.runs.push({t:L,x:ML,base,size:8,w:x.measureText(L).width},{t:R,x:PW-ML-rw,base,size:8,w:rw})});
+  return d;
+}
+/* --- запис PDF вручну (без бібліотек) --- */
+/* Ручний запис PDF 1.4 без бібліотек.
+   Об'єкти: 1 Catalog, 2 Pages, 3 Font, 4 ToUnicode, 5 Info, далі по три на сторінку
+   (Page, Content, Image). Текстовий шар — рендер-режим 3 (невидимий), шрифт Helvetica
+   без вбудовування, але з /Widths і /ToUnicode, тож кирилиця копіюється й шукається. */
+function buildPDF(d,title){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=u=>{chunks.push(u);len+=u.length};
+  const s=str=>enc.encode(str);
+  function obj(id,...parts){offs[id]=len;put(s(id+' 0 obj\n'));parts.forEach(p=>put(typeof p==='string'?s(p):p));put(s('\nendobj\n'))}
+  // кодування символів текстового шару
+  const map=new Map();let next=128;
+  const code=ch=>{const cp=ch.codePointAt(0);if(cp>=32&&cp<127)return cp;if(map.has(ch))return map.get(ch);if(next>255)return 63;map.set(ch,next);return next++};
+  const mc=document.createElement('canvas').getContext('2d');mc.font='1000px '+FAM;
+  const wOf={};const widthOf=c=>{if(wOf[c]!=null)return wOf[c];let ch=c<128?String.fromCharCode(c):null;if(ch==null)for(const[k,v]of map)if(v===c){ch=k;break}wOf[c]=ch?mc.measureText(ch).width:500;return wOf[c]};
+  const pages=d.pages.map(p=>{
+    const ops=[];
+    for(const r of p.runs){
+      const codes=[];for(const ch of r.t){if(ch==='\n')continue;codes.push(code(ch))}
+      if(!codes.length)continue;
+      let pw=0;codes.forEach(c=>pw+=widthOf(c)*r.size/1000);
+      const tz=pw>0?Math.max(30,Math.min(300,100*r.w/pw)):100;
+      ops.push(`BT /F1 ${r.size.toFixed(2)} Tf 3 Tr ${tz.toFixed(1)} Tz ${r.x.toFixed(2)} ${(PH-r.base).toFixed(2)} Td <${codes.map(c=>c.toString(16).padStart(2,'0')).join('')}> Tj ET`);
+    }
+    const url=p.c.toDataURL('image/jpeg',.9),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return{ops:ops.join('\n'),jpg:u8,w:p.c.width,h:p.c.height};
+  });
+  const n=pages.length;
+  put(s('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(6+3*i)+' 0 R').join(' ')+'] >>');
+  const ws=[];for(let c=32;c<=255;c++)ws.push(Math.round(widthOf(c)));
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 255 /Widths ['+ws.join(' ')+'] /ToUnicode 4 0 R >>');
+  const bf=[];for(let c=32;c<=126;c++)bf.push([c,c]);for(const[ch,c]of map)bf.push([c,ch.codePointAt(0)]);
+  const hex4=n=>n.toString(16).padStart(4,'0'),blocks=[];
+  for(let i=0;i<bf.length;i+=100){const part=bf.slice(i,i+100);blocks.push(part.length+' beginbfchar\n'+part.map(([c,u])=>'<'+c.toString(16).padStart(2,'0')+'> <'+(u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u))+'>').join('\n')+'\nendbfchar')}
+  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+blocks.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+  obj(4,'<< /Length '+cmap.length+' >>\nstream\n',cmap,'\nendstream');
+  const t16='FEFF'+Array.from(title).map(ch=>{const u=ch.codePointAt(0);return u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u)}).join('');
+  obj(5,'<< /Title <'+t16+'> /Producer (SimCraft Labs) >>');
+  pages.forEach((p,i)=>{
+    const pid=6+3*i,cid=7+3*i,iid=8+3*i;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${cid} 0 R >>`);
+    const content=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q\n`+p.ops;
+    obj(cid,'<< /Length '+content.length+' >>\nstream\n',content,'\nendstream');
+    obj(iid,`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream');
+  });
+  const total=6+3*n,xo=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  x+='trailer\n<< /Size '+total+' /Root 1 0 R /Info 5 0 R >>\nstartxref\n'+xo+'\n%%EOF';
+  put(s(x));
+  return new Blob(chunks,{type:'application/pdf'});
+}
+let lastUrl=null;
+function safeName(){return('ЛР4_'+val('name').trim()+'_'+val('cls').trim()).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')+'.pdf'}
+async function makePDF(){
+  const msg=$('#pdfMsg');msg.textContent='';
+  const nm=val('name').trim().split(/\s+/).filter(w=>w.replace(/[^\p{L}]/gu,'').length>=2).length>=2;
+  if(!nm||val('cls').trim().length<3){msg.textContent='Спочатку впишіть прізвище, ім’я та клас угорі сторінки (наприклад, Петренко Оксана, 7-Б).';const e=nm?$('#cls'):$('#name');e.scrollIntoView({block:'center'});e.focus();toast('Впишіть прізвище, ім’я та клас');return}
+  runChecks();const btn=$('#pdfBtn');btn.disabled=true;btn.textContent='Створюю PDF…';
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const d=buildDoc(),blob=buildPDF(d,'Лабораторна робота № 4. '+val('name').trim()),fname=safeName();
+    if(lastUrl)URL.revokeObjectURL(lastUrl);const url=lastUrl=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=fname;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1500);
+    const r=$('#pdfRes');r.innerHTML='PDF готовий: <b></b>. Якщо файл не з’явився в «Завантаженнях», <a id="lnkDl" href="'+url+'">завантажте ще раз</a> або <a href="'+url+'" target="_blank" rel="noopener">відкрийте в новій вкладці</a>.';
+    r.querySelector('b').textContent=fname;$('#lnkDl').setAttribute('download',fname);r.classList.add('on');
+    window.__lastPdf={blob,fname,pages:d.pages.length};
+  }catch(err){msg.textContent='Не вдалося створити PDF: '+(err&&err.message?err.message:err)}
+  finally{btn.disabled=false;btn.textContent='Завантажити PDF'}
+}
+
+/* ---------- запуск ---------- */
+function theme(){
+  const b=$('#themeBtn'),r=document.documentElement,dark=()=>r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  const p=new URLSearchParams(location.search).get('theme');let s=null;try{s=localStorage.getItem('sc-theme')}catch(_){} // спільний ключ теми для всього сайту
+  const t=p||s;if(t==='dark'||t==='light')r.dataset.theme=t;
+  const l=()=>b.textContent=dark()?'Світла тема':'Темна тема';l();b.addEventListener('click',()=>{r.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('sc-theme',r.dataset.theme)}catch(_){}l()});
+}
+function init(){
+  theme();buildScale();showMode();initChecks();bindModel();bindCalc();
+  const dt=new Date(),p=n=>String(n).padStart(2,'0');$('#date').value=p(dt.getDate())+'.'+p(dt.getMonth()+1)+'.'+dt.getFullYear();
+  load();
+  $$('[data-ans]').filter(e=>!e.closest('.tbl')).forEach(lockPaste);
+  $('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)});
+  document.addEventListener('input',e=>{if(e.target.matches('[data-ans]')){schedule();if(e.target.id==='b1'||e.target.id==='b2')fillG3();if(e.target.id==='idea')renderModel()}});
+  document.addEventListener('change',e=>{if(e.target.matches('[data-ans]'))runChecks()});
+  $('#safety').addEventListener('change',gate);$('#pdfBtn').addEventListener('click',makePDF);
+  let sure=0;$('#resetBtn').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()-sure<5000){wiped=true;try{localStorage.removeItem(KEY)}catch(_){}location.reload();return}sure=Date.now();b.textContent='Стерти всі відповіді?';setTimeout(()=>{b.textContent='Почати спочатку'},5000)});
+  gate();place();
+  window.__LAB={st,WT,makeVariant,diff,get V(){return V},buildDoc,makePDF,runChecks}; // для перевірки в консолі
+}
+init();
+})();
+</script>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
