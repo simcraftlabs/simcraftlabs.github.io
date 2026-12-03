@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторна робота № 5. Визначення густини твердого тіла та рідини</title>
+<style>
+/* Змінні теми. .cw — обгортка поля з позначкою ✓/? (класи ok/bad); .locked — блок, закритий до підтвердження правил. */
+:root{--bg:#f6f7f9;--paper:#fff;--soft:#f1f4f9;--ink:#16181d;--mut:#5a606c;--line:#d5dae4;--line2:#8d9bb3;--pri:#2457c5;--pri-d:#1b449c;--onpri:#fff;--tint:#e9effb;--ok:#1b7a36;--okbg:#e3f5e8;--bad:#8a5300;--badbg:#fff4de;--ans:#0b3d91;--field:#fffef7;--metal:#8b97a8;--metal2:#5f6b7d;--glass:#5f8fc2;--water:#7cc0ee;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151d;--paper:#1a202c;--soft:#222a39;--ink:#e8ebf2;--mut:#a5aebf;--line:#313a4c;--line2:#66748f;--pri:#8fb0ff;--pri-d:#b3c9ff;--onpri:#0e1627;--tint:#22304f;--ok:#7fdc9a;--okbg:#173524;--bad:#f2c069;--badbg:#3a2d14;--ans:#b9d0ff;--field:#141a25;--metal:#8f9bb0;--metal2:#b4bed0;--glass:#9cc2ea;--water:#3f83b5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151d;--paper:#1a202c;--soft:#222a39;--ink:#e8ebf2;--mut:#a5aebf;--line:#313a4c;--line2:#66748f;--pri:#8fb0ff;--pri-d:#b3c9ff;--onpri:#0e1627;--tint:#22304f;--ok:#7fdc9a;--okbg:#173524;--bad:#f2c069;--badbg:#3a2d14;--ans:#b9d0ff;--field:#141a25;--metal:#8f9bb0;--metal2:#b4bed0;--glass:#9cc2ea;--water:#3f83b5;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:960px;margin:0 auto;padding:8px 12px 0}
+.brand{font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.brand svg{width:22px;height:22px;margin-right:7px}.brand svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.brand:hover{text-decoration:underline}
+.wrap{max-width:960px;margin:0 auto;padding:0 12px 60px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+h1{font-size:24px;line-height:1.25;margin:0 0 4px}
+.tema{margin:0 0 14px;font-size:18px;color:var(--mut)}
+h2{font-size:19px;line-height:1.3;margin:0 0 10px}
+p{margin:8px 0}
+.mut{color:var(--mut)}.sm{font-size:14.5px}
+.stu{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+.stu label{display:block;font-weight:600;font-size:14.5px;margin-bottom:2px}
+.stu input{width:100%}
+.lv{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.lv li{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14.5px;background:var(--soft)}
+.lv li.full{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:600}
+input[type=text],textarea,select{font:inherit;min-height:44px;color:var(--ans);background:var(--field);border:1.5px solid var(--line2);border-radius:8px;padding:6px 9px;max-width:100%}
+input[readonly]{background:var(--soft)}
+textarea{width:100%;min-height:72px;resize:vertical;display:block}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input.num{width:124px;text-align:center}
+.cw{position:relative;display:inline-block;max-width:100%}
+.cw>input,.cw>select{padding-right:28px}
+.cw.ok>input,.cw.ok>select{border-color:var(--ok);background:var(--okbg)}
+.cw.bad>input,.cw.bad>select{border-color:var(--bad);background:var(--badbg)}
+.cw.ok::after,.cw.bad::after{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-weight:700;pointer-events:none}
+.cw.ok::after{content:"✓";color:var(--ok)}.cw.bad::after{content:"?";color:var(--bad)}
+.cw.sel{display:block}.cw.sel>select{width:100%;padding-right:50px}.cw.sel.ok::after,.cw.sel.bad::after{right:30px}
+input:disabled,select:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--pri);background:var(--pri);color:var(--onpri);border-radius:8px;padding:7px 14px;min-height:44px;font-weight:600}
+button:hover{background:var(--pri-d);border-color:var(--pri-d)}
+button.sec{background:var(--paper);color:var(--ink);border-color:var(--line2)}
+button.sec:hover{background:var(--tint)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.rules{margin:6px 0;padding-left:22px}.rules li{margin:5px 0}
+.ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-top:12px;font-weight:600}
+.ck input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:var(--pri)}
+#lockMsg{display:none;margin:12px 0;padding:12px 16px;border-radius:10px;background:var(--badbg);color:var(--bad);font-weight:600}
+#work.locked>section{opacity:.4;pointer-events:none;user-select:none}
+#work.locked #lockMsg{display:block}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+.q b{display:block;margin-bottom:6px}
+.ln{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+/* вид роботи: .real на .wrap — реальна; onlyv / onlyr — лише для віртуальної / реальної */
+.real .onlyv,.wrap:not(.real) .onlyr{display:none!important}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
+.modes button{text-align:left;padding:9px 14px;line-height:1.35}
+.modes small{display:block;font-size:14.5px;font-weight:400}
+.eqp{margin:4px 0;padding-left:22px}.eqp li{margin:3px 0}
+input.txt{width:100%;min-width:130px}.cw.w{display:block}
+/* модель */
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.step .t{font-weight:600;width:100%}
+.seg button{background:var(--paper);color:var(--ink);border-color:var(--line2);font-weight:500}
+.seg button:hover{background:var(--tint)}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+#scale{width:100%;display:block;background:var(--soft);border-radius:10px}
+#needle{width:100%;max-width:420px;display:block;margin:8px auto 0}
+.ncap{text-align:center;margin:2px 0 8px}
+.state{border-radius:8px;padding:9px 12px;background:var(--soft);min-height:48px;font-weight:600}
+.strow{display:flex;gap:8px;align-items:stretch}.strow .state{flex:1;min-width:0}.strow button{flex:none}
+.state.eq{background:var(--okbg);color:var(--ok)}
+.case{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}
+.case .cap{font-weight:600;margin-bottom:6px}
+.wts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.wt{min-height:44px;padding:2px;font-size:15px;font-weight:700;border:1.5px solid #8f661c;background:#f0d58a;color:#3d2a04}
+.wt:hover{background:#f8e3a8;border-color:#5f430f}
+.wt.mg{background:#d7dee8;border-color:#66738a;color:#1d2633}
+.wt.mg:hover{background:#e8edf4}
+.wt[aria-pressed=true]{background:transparent;border-style:dashed;border-color:var(--line2);color:var(--mut);font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+/* таблиці */
+table.tbl{width:100%;border-collapse:collapse;margin:8px 0}
+.tbl th,.tbl td{border:1px solid var(--line2);padding:8px;text-align:center;vertical-align:middle;font-size:16px}
+.tbl th{background:var(--tint);font-weight:600}
+.tbl .set{color:var(--ans)}
+.tbl .set.no{color:var(--mut)}
+.calcf{line-height:3.1;margin:8px 0}.calcf .cw{line-height:1.5}
+.calc{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft);margin-top:8px}
+.calc output{display:block;background:var(--paper);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;text-align:right;min-height:34px;font:600 19px Consolas,"DejaVu Sans Mono",monospace;overflow:hidden}
+.calc .k{display:grid;grid-template-columns:repeat(4,58px);gap:5px;margin-top:6px}
+.calc .k button{padding:4px 0;background:var(--paper);color:var(--ink);border-color:var(--line2)}
+.calc .k button.op{background:var(--tint)}.calc .k button.eq{background:var(--pri);color:var(--onpri)}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+summary::before{content:"▸";margin-right:8px}details[open]>summary::before{content:"▾"}
+.task{background:var(--tint);border-radius:8px;padding:10px 14px}
+.msg{min-height:24px;margin:8px 0 0;color:var(--bad);font-weight:600}
+#pdfRes{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:var(--okbg)}#pdfRes.on{display:block}
+#pdfRes a{color:var(--pri)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222c3d;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:92vw;text-align:center}
+#toast.on{opacity:.97}
+/* ЛР № 5: модель вимірювання густини */
+#scene{width:100%;display:block;background:var(--soft);border-radius:10px;margin-bottom:8px}
+.sc{width:100%;max-width:360px;display:block;background:var(--soft);border-radius:8px;margin:4px 0}
+.lab{grid-template-columns:minmax(0,1fr) 370px}
+.real .lab{grid-template-columns:1fr}
+[hidden]{display:none!important}
+.mt{width:100%;border-collapse:collapse}
+.mt th,.mt td{border:1px solid var(--line2);padding:7px 10px;text-align:left;font-size:16px;font-weight:400}
+.mt td{width:150px;text-align:center}.mt th b{white-space:nowrap}
+.mt td .num{width:128px}
+.mt tr.cur th{background:var(--tint);box-shadow:inset 4px 0 0 var(--pri)}
+.den{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.tbl2{border-collapse:collapse;flex:1 1 280px}.tbl2 caption{font-weight:600;text-align:left;padding:4px 0}
+.tbl2 th,.tbl2 td{border:1px solid var(--line);padding:4px 8px;font-size:15px;text-align:right}.tbl2 th{background:var(--tint)}.tbl2 th:first-child,.tbl2 td:first-child{text-align:left}
+@media(max-width:820px){.lab{grid-template-columns:1fr}.q{grid-template-columns:1fr}.stu{grid-template-columns:1fr 1fr}.stu>div:first-child{grid-column:1/-1}.wts{grid-template-columns:repeat(6,minmax(0,1fr))}.lab{gap:8px}#scale{max-width:520px;margin:0 auto}}
+@media(max-width:820px) and (min-height:560px){.view{position:sticky;top:0;z-index:5;background:var(--paper);padding:6px 0}}
+@media(max-width:640px){
+ .wrap{padding:0 8px 50px}.card{padding:14px 12px;margin:10px 0}
+ h1{font-size:22px}.modes{grid-template-columns:1fr}.tbl .cw.w{flex:1}input.txt{min-width:0}
+ .wt{font-size:13.5px;letter-spacing:-.02em}.wts{gap:5px;margin-bottom:8px}
+ .tbl,.tbl tbody,.tbl tr{display:block}.tbl thead{display:none}
+ .tbl tr{border:1px solid var(--line2);border-radius:8px;margin:10px 0;overflow:hidden}
+ .tbl td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);text-align:right;min-width:0}
+ .tbl td:last-child{border-bottom:0}
+ .tbl td::before{content:attr(data-label);font-weight:600;text-align:left;color:var(--mut);font-size:14.5px;flex:0 0 42%}
+ .tbl td.n{background:var(--tint);font-weight:700;justify-content:flex-start}.tbl td.n::before{content:"Дослід";flex:none}
+ .acts button{flex:1 1 auto}
+ .ncap{display:none}#needle{margin:4px auto;max-width:300px}.strow button{width:98px;padding:4px 6px;font-size:15px;line-height:1.25}.state{font-size:15px;line-height:1.35;padding:7px 10px}
+}
+@media(max-width:820px){.slot{display:contents}#scene{max-width:520px;margin:0 auto 6px}}
+@media(max-width:640px){.mt th,.mt td{padding:6px 8px;font-size:15.5px}.mt td{width:132px}.mt td .num{width:114px}.view .acts{margin-top:6px;gap:6px}.view .acts{flex-wrap:nowrap}.view .acts button{padding:5px 6px;font-size:15px;line-height:1.25;flex:1 1 0;min-width:0}.view #clearBtn{flex:0 0 92px}.view .state{min-height:56px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><a class="brand" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg>SimCraft Labs</a><button type="button" class="sec" id="themeBtn">Темна тема</button></div>
+<div class="wrap">
+
+<header class="card">
+  <h1>Лабораторна робота № 5</h1>
+  <p class="tema">Визначення густини твердого тіла та рідини. Фізика, 7 клас</p>
+  <div class="stu">
+    <div><label for="name">Прізвище та ім’я</label><input type="text" id="name" data-ans></div>
+    <div><label for="cls">Клас</label><input type="text" id="cls" value="7-" data-ans></div>
+    <div><label for="date">Дата</label><input type="text" id="date" data-ans></div>
+    <div class="onlyv"><label for="vr">Варіант (1–99)</label><input type="text" id="vr" inputmode="numeric" maxlength="2" data-ans></div>
+  </div>
+  <p class="sm mut onlyv">Варіант — ваш номер у списку класу. Від нього залежать тіло, рідина та їхні маси й об’єми, тому результати в кожного свої.</p>
+  <ul class="lv" id="lv" aria-label="Скільки заповнено"></ul>
+</header>
+
+<section class="card">
+  <p style="margin-top:0"><b>Мета:</b> визначити густину запропонованих твердого тіла та рідини.</p>
+  <p style="margin-bottom:4px"><b>Обладнання.</b> Оберіть, як виконуватимете роботу:</p>
+  <div class="modes seg" id="modes" role="group" aria-label="Вид роботи">
+    <button type="button" data-mode="v">Віртуальна робота<small>Вимірюю на моделі, що на цій сторінці</small></button>
+    <button type="button" data-mode="r">Реальна робота<small>Маю терези й мірний посуд</small></button>
+  </div>
+  <ul class="eqp onlyv">
+    <li>модель електронних терезів;</li>
+    <li>модель мірного циліндра;</li>
+    <li>тверде тіло на нитці й рідина вашого варіанта;</li>
+    <li>склянка;</li>
+    <li>лінійка, алюмінієвий кубик і відливна посудина з водою (для рівня 3).</li>
+  </ul>
+  <ul class="eqp onlyr">
+    <li>терези, наприклад кухонні електронні;</li>
+    <li>мірний циліндр або мірний стакан із поділками;</li>
+    <li>тверде тіло на нитці, яке тоне й не псується у воді;</li>
+    <li>склянка з рідиною, наприклад з олією або солоною водою;</li>
+    <li>вода;</li>
+    <li>паперові серветки;</li>
+    <li>лінійка, кубик або брусок, що тоне, склянка й миска (для рівня 3).</li>
+  </ul>
+  <p style="margin-bottom:0">Робота має три рівні. Можете зупинитися на будь-якому, а потім написати висновок.</p>
+</section>
+
+<section class="card">
+  <h2>Правила безпечної роботи</h2>
+  <ul class="rules onlyr">
+    <li>Терези поставте рівно, далеко від краю стола. Не наливайте рідину на терези.</li>
+    <li>Скляний посуд тримайте обережно. Якщо щось розбилося, не збирайте уламків руками, покличте дорослих.</li>
+    <li>Тіло опускайте у воду повільно, на нитці, щоб не розбити дно посудини.</li>
+    <li>Беріть лише безпечні рідини: воду, солону воду, олію. Не пробуйте їх на смак.</li>
+    <li>Розлиту рідину одразу витріть. Після роботи вимийте посуд і руки.</li>
+  </ul>
+  <ul class="rules onlyv">
+    <li>Працюйте з екраном без перерви не більше 20 хвилин, потім відпочиньте.</li>
+    <li>Сидіть рівно. Екран тримайте на відстані 50–60 см від очей.</li>
+    <li>Не користуйтеся пристроєм із пошкодженим шнуром, зарядкою чи корпусом. Не торкайтеся розеток мокрими руками.</li>
+    <li>Після роботи зробіть коротку гімнастику для очей і розімніться.</li>
+  </ul>
+  <label class="ck"><input type="checkbox" id="safety"><span>Правила прочитано, я їх дотримуватимуся</span></label>
+  <div class="msg" id="gateMsg"></div>
+</section>
+
+<div id="work" class="locked">
+<div id="lockMsg">Щоб почати, <span class="onlyv">впишіть варіант і </span>поставте позначку під правилами безпечної роботи.</div>
+
+<section class="card">
+  <h2>Підготовка до експерименту</h2>
+  <div class="q">
+    <div><b>1. Що таке густина речовини?</b><textarea id="p1" data-ans maxlength="400" aria-label="Що таке густина речовини"></textarea></div>
+    <div><b>2. За якою формулою обчислюють густину?</b><span class="cw sel"><select id="p2" data-ans data-chk aria-label="Формула густини"><option value="">— оберіть —</option><option>ρ = V : m</option><option>ρ = m · V</option><option>ρ = m : V</option></select></span></div>
+    <div><b>3. Яка ціна поділки мірного циліндра<span class="onlyr"> (стакана)</span>?</b><svg class="sc onlyv" id="scV" viewBox="0 0 360 62" role="img" aria-label="Частина шкали циліндра: від 40 до 50 мл десять поділок"></svg><div class="ln"><span class="cw"><input type="text" class="num" id="p3" data-ans data-chk inputmode="decimal" aria-label="Ціна поділки циліндра, мл"></span> мл</div></div>
+    <div><b>4. Переведіть одиниці</b><div class="ln">1 мл = <span class="cw"><input type="text" class="num" id="p4a" data-ans data-chk inputmode="decimal" aria-label="1 мл у кубічних сантиметрах"></span> см³</div><div class="ln">1,2 г/см³ = <span class="cw"><input type="text" class="num" id="p4b" data-ans data-chk inputmode="decimal" aria-label="1,2 г/см³ у кг/м³"></span> кг/м³</div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Рівень 1. Густина твердого тіла</h2>
+  <p class="onlyv">Виконуйте дослід крок за кроком. Покази приладів <b>знімайте самі</b> й одразу вписуйте в таблицю.</p>
+  <p class="onlyv">Ваше тіло: <b id="bodyD"></b>.</p>
+  <ol class="rules onlyr">
+    <li>Виміряйте масу твердого тіла m за допомогою терезів.</li>
+    <li>Налийте в мірну посудину води, щоб вона покрила тіло. Виміряйте об’єм води V₁.</li>
+    <li>Повільно опустіть тіло на нитці у воду, щоб воно повністю занурилося. Виміряйте об’єм V₂.</li>
+    <li>Обчисліть об’єм тіла: V = V₂ − V₁.</li>
+  </ol>
+  <p class="onlyr"><b>Що це за тіло?</b><input type="text" id="b1" data-ans maxlength="80" style="width:100%" placeholder="наприклад, металева гайка" aria-label="Назва тіла"></p>
+  <div class="lab">
+    <div class="slot onlyv" id="slot1"><div class="view" id="view">
+      <svg id="scene" viewBox="0 0 480 322" role="img" aria-label="Електронні терези, мірний циліндр і збільшена шкала циліндра"></svg>
+      <div class="state" id="state" role="status"></div>
+      <div class="acts"><button type="button" id="nextBtn"></button><button type="button" class="sec" id="clearBtn">Прибрати все</button></div>
+    </div><button type="button" class="sec" data-ex="1">Повернути модель сюди</button></div>
+    <table class="mt" id="tb1"></table>
+  </div>
+  <p class="task">ρ = m : V</p>
+  <p><b>З якої речовини виготовлено тіло?</b> Порівняйте результат із таблицею густин<span class="onlyv"> і зважте на вигляд тіла</span>.</p>
+  <span class="cw sel"><select id="s1" data-ans data-chk aria-label="Речовина, з якої виготовлено тіло"></select></span>
+  <details><summary>Таблиця густин (с. 264 підручника)</summary><div class="den" id="den"></div></details>
+</section>
+
+<section class="card">
+  <h2>Рівень 2. Густина рідини</h2>
+  <p class="onlyv">Ваша рідина: <b id="liqD"></b>.</p>
+  <ol class="rules onlyr">
+    <li>Виміряйте масу склянки з рідиною m₁.</li>
+    <li>Перелийте рідину в порожню суху мірну посудину та виміряйте її об’єм V.</li>
+    <li>Виміряйте масу порожньої склянки m₂.</li>
+    <li>Обчисліть масу рідини: m = m₁ − m₂.</li>
+  </ol>
+  <p class="onlyr"><b>Яку рідину ви взяли?</b><input type="text" id="b2" data-ans maxlength="80" style="width:100%" placeholder="наприклад, олія" aria-label="Назва рідини"></p>
+  <div class="lab">
+    <div class="slot onlyv" id="slot2"><button type="button" data-ex="2">Почати дослід із рідиною</button></div>
+    <table class="mt" id="tb2"></table>
+  </div>
+  <p><b>Яку рідину досліджено?</b> Скористайтеся таблицею густин із рівня 1.</p>
+  <span class="cw sel"><select id="s2" data-ans data-chk aria-label="Досліджена рідина"></select></span>
+  <p><b>Чому порожню склянку краще зважувати після переливання рідини, а не до нього?</b></p>
+  <span class="cw sel"><select id="w2" data-ans data-chk aria-label="Чому порожню склянку зважують після переливання"><option value="">— оберіть —</option><option>Склянка стає легшою, бо охолоджується</option><option>На стінках склянки залишається трохи рідини</option><option>Терези точніші, коли попрацюють довше</option></select></span>
+</section>
+
+<section class="card">
+  <h2>Рівень 3. Творче завдання</h2>
+  <p class="task">Запропонуйте способи (теоретичний та експериментальний), за допомогою яких можна знайти масу води, що виллється з відливної посудини, якщо в неї повільно занурити, наприклад, алюмінієвий кубик.</p>
+  <p class="sm mut">Відливна посудина наповнена водою до носика. Скільки місця займе тіло, стільки води й виллється.</p>
+  <p><b>Спочатку запишіть свої способи<span class="onlyv">, потім перевірте їх на моделі</span>.</b></p>
+  <div class="q"><div><b>Теоретичний (обчислити)</b><textarea id="i1" data-ans maxlength="500" aria-label="Теоретичний спосіб"></textarea></div><div><b>Експериментальний (виміряти)</b><textarea id="i2" data-ans maxlength="500" aria-label="Експериментальний спосіб"></textarea></div></div>
+  <ol class="rules onlyr" style="margin-top:12px">
+    <li>Виміряйте лінійкою довжину, ширину й висоту кубика або бруска, який тоне.</li>
+    <li>Зважте порожню суху миску.</li>
+    <li>Поставте в миску склянку й обережно наповніть її водою до самого краю, щоб у миску нічого не вилилося.</li>
+    <li>Повільно опустіть тіло на нитці у склянку. Вода виллється в миску.</li>
+    <li>Обережно вийміть склянку й зважте миску з водою.</li>
+  </ol>
+  <div class="lab" style="margin-top:12px">
+    <div class="slot onlyv" id="slot3"><button type="button" data-ex="3"></button></div>
+    <table class="mt" id="tb3"></table>
+  </div>
+  <p class="sm mut">Густина чистої води ρ = 1 г/см³.</p>
+  <div class="q" style="margin-top:12px">
+    <div><b>Порівняйте дві маси води</b><span class="cw sel"><select id="cmp" data-ans data-chk aria-label="Порівняння мас води"><option value="">— оберіть —</option><option>Виміряна маса менша за обчислену</option><option>Виміряна маса дорівнює обчисленій</option><option>Виміряна маса більша за обчислену</option></select></span></div>
+    <div><b>Чому вони можуть відрізнятися?</b><textarea id="why" data-ans maxlength="600" aria-label="Чому маси води можуть відрізнятися"></textarea></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Розрахунки</h2>
+  <p class="mut">Тут можна записати обчислення. Поле необов’язкове.</p>
+  <textarea id="calcs" data-ans maxlength="900" aria-label="Розрахунки"></textarea>
+  <details><summary>Калькулятор</summary><div class="calc"><output id="cdisp">0</output><div class="k" id="ckeys"></div></div></details>
+</section>
+
+<section class="card">
+  <h2>Висновок</h2>
+  <p>1. У цій роботі визначено фізичну величину:</p><input type="text" id="g1a" data-ans maxlength="120" style="width:100%" aria-label="Фізична величина">
+  <p>за допомогою приладів:</p><input type="text" id="g1b" data-ans maxlength="160" style="width:100%" aria-label="Прилади">
+  <p>2. Порівняння моїх результатів із табличними густинами:</p><textarea id="g2" data-ans maxlength="600" aria-label="Порівняння з табличними густинами"></textarea>
+  <p>3. На точність результатів могли вплинути такі чинники:</p><textarea id="g3" data-ans maxlength="600" aria-label="Чинники, що вплинули на точність"></textarea>
+</section>
+</div>
+
+<section class="card">
+  <div class="acts" style="margin-top:0"><button type="button" id="pdfBtn">Завантажити PDF</button><button type="button" class="sec" id="resetBtn">Почати спочатку</button></div>
+  <p class="sm mut">Готовий PDF здайте вчителю. Відповіді зберігаються в цьому браузері, тож роботу можна закінчити пізніше.</p>
+  <div class="msg" id="pdfMsg"></div><div id="pdfRes"></div>
+</section>
+</div>
+<div id="toast" role="status"></div>
+<script>
+/* ======================================================================
+   ЛР № 5 «Визначення густини твердого тіла та рідини» (7 клас, фізика).
+   За с. 122–123 підручника В. Г. Бар’яхтара та ін., 2024; густини — с. 264.
+   Один файл, без зовнішніх бібліотек.
+
+   Принципи:
+     • Терези показують масу, об’єм і довжину учень знімає зі шкал сам.
+     • Покази завжди припадають на поділку: циліндр 1 мл, лінійка 1 мм.
+     • Обчислення перевіряються за числами, які вписав учень.
+     • CH[id]() повертає true / false / null (null — ще нема що перевіряти).
+     • Вид роботи st.mode: 'v' — віртуальна (модель, варіант), 'r' — реальна.
+     • Маса тіла відхиляється від табличної густини до 1,2 %, рідини — до 0,8 %,
+       щоб речовину можна було впізнати однозначно.
+     • У рівні 3 виливається на 1–3 % менше води: краплі лишаються на носику.
+     • Чернетка зберігається лише в браузері учня (localStorage).
+   ====================================================================== */
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const KEY='simcraft-lab-5-density-7';
+// Густини, г/см³ (с. 264 підручника)
+const SOLID={'Алюміній':2.7,'Бетон':2.2,'Граніт':2.7,'Дуб сухий':.8,'Залізо':7.8,'Золото':19.3,'Капрон':1.14,'Корок':.24,'Крейда':2.4,'Латунь':8.5,'Лід':.9,'Мармур':2.5,'Мідь':8.9,'Олово':7.3,'Оргскло':1.2,'Парафін':.9,'Поліетилен':.94,'Порцеляна':2.3,'Свинець':11.3,'Скло':2.5,'Сосна суха':.44,'Срібло':10.5,'Сталь':7.8,'Цинк':7.1,'Чавун':7};
+const LIQ={'Вода морська':1.03,'Вода чиста':1,'Гас':.8,'Гліцерин':1.26,'Дизельне паливо':.84,'Мастило':.9,'Мед':1.42,'Нафта':.8,'Олія':.9,'Спирт':.8};
+const OTHER='Немає в таблиці';
+
+/* ---------- допоміжні функції ---------- */
+function num(s){s=String(s==null?'':s).trim().replace(/\s+/g,'').replace(',','.');return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?parseFloat(s):NaN}
+function val(id){const e=document.getElementById(id);return e?e.value:''}
+function filled(id){return val(id).trim()!==''}
+const nv=id=>num(val(id));
+const r1=x=>Math.round(x*10)/10;
+const ua=(x,d)=>x.toFixed(d).replace('.',',');
+let toastT=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+
+/* ---------- варіант ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// ok — речовини з такою густиною й таким виглядом
+const BODY=[
+  {ok:['Алюміній'],d:'світло-сріблястий металевий циліндр',f:['#aeb7c1','#eef2f6'],e:'#66717e'},
+  {ok:['Залізо','Сталь'],d:'сірий металевий циліндр, його притягує магніт',f:['#69737f','#a9b3bf'],e:'#3d4650'},
+  {ok:['Латунь'],d:'жовтий металевий циліндр',f:['#b88a2c','#f0d27c'],e:'#6f5212'},
+  {ok:['Мідь'],d:'червонуватий металевий циліндр',f:['#a9562f','#e79a6d'],e:'#662f15'},
+  {ok:['Скло'],d:'прозорий циліндр зеленуватого відтінку',f:['#a9d6c6','#e3f5ee'],e:'#4c8a76'},
+  {ok:['Оргскло'],d:'прозорий безбарвний циліндр',f:['#cfdbe6','#f7fafc'],e:'#74869a'}];
+const FLUID=[
+  {ok:['Олія','Мастило'],d:'жовтувата рідина, яка не змішується з водою',c:'#efcf52'},
+  {ok:['Гліцерин'],d:'безбарвна в’язка рідина',c:'#b9cfdd'},
+  {ok:['Мед'],d:'золотиста в’язка рідина',c:'#e6a02a'},
+  {ok:['Вода морська'],d:'безбарвна рідина, яка тече легко',c:'#85c3ec'},
+  {ok:['Вода чиста'],d:'безбарвна рідина, яка тече легко',c:'#85c3ec'}];
+function makeVariant(v){
+  const r=rng(v*7919+53);for(let i=0;i<5;i++)r();
+  const int=(a,b)=>a+Math.floor(r()*(b-a+1)),dev=k=>1+(r()*2-1)*k;
+  const b=BODY[int(0,5)],l=FLUID[int(0,4)];
+  const Vb=int(21,36),V1=int(41,56),m=r1(SOLID[b.ok[0]]*Vb*dev(.012));
+  const Vl=int(52,88),me=r1(80+r()*40),mf=r1(me+LIQ[l.ok[0]]*Vl*dev(.008));
+  let a=int(25,38);if(a===30)a=39;
+  const mg=r1(40+r()*30),mw=r1(mg+(a/10)**3*(1-.01-r()*.02));
+  return{v,b,l,Vb,V1,V2:V1+Vb,m,Vl,me,mf,a,mg,mw};
+}
+
+/* ---------- стан ---------- */
+// ex — дослід (1 тіло, 2 рідина, 3 відливна посудина); s — крок:
+// 1: 0 тіло на столі, 1 на терезах, 2 вода в циліндрі, 3 тіло у воді
+// 2: 0 склянка з рідиною на столі, 1 на терезах, 2 рідина в циліндрі, 3 порожня склянка на терезах
+// 3: 0 кубик на лінійці, 1 порожня склянка на терезах, 2 кубик занурюють
+let V=null;
+const st={mode:'v',started:false,ex:1,s:0};
+const real=()=>st.mode==='r';
+
+/* ---------- таблиці ---------- */
+const inp=(id,l)=>`<span class="cw"><input type="text" class="num" id="${id}" data-ans data-chk inputmode="decimal" aria-label="${l}"></span>`;
+const row=(id,t,sy)=>`<tr data-r="${id}"><th scope="row">${t} <b>${sy}</b></th><td>${inp(id,t+' '+sy)}</td></tr>`;
+function buildTables(){
+  const R=real();
+  $('#tb1').innerHTML=row('m1','Маса тіла','m, г')+row('va','Об’єм води','V₁, мл')+row('vb','Об’єм води з тілом','V₂, мл')+row('vt','Об’єм тіла','V = V₂ − V₁, см³')+row('r1','Густина','ρ, г/см³')+row('k1','Густина','ρ, кг/м³');
+  $('#tb2').innerHTML=row('ma','Маса склянки з рідиною','m₁, г')+row('vl','Об’єм рідини','V, см³')+row('mb','Маса порожньої склянки','m₂, г')+row('ml','Маса рідини','m = m₁ − m₂, г')+row('r2','Густина','ρ, г/см³')+row('k2','Густина','ρ, кг/м³');
+  const P=R?'миски':'склянки';
+  $('#tb3').innerHTML=(R?row('a','Довжина тіла','a, см')+row('ab','Ширина тіла','b, см')+row('ac','Висота тіла','c, см')+row('vc','Об’єм тіла','V = abc, см³'):row('a','Ребро кубика','a, см')+row('vc','Об’єм кубика','V = a³, см³'))+row('mt','Обчислена маса води','m = ρV, г')+row('mg',`Маса порожньої ${P}`,'m₁, г')+row('mw',`Маса ${P} з водою`,'m₂, г')+row('me','Виміряна маса води','m₂ − m₁, г');
+  for(const[q,T]of[['#s1',SOLID],['#s2',LIQ]]){const e=$(q),v=e.value;e.innerHTML='<option value="">— оберіть —</option>'+Object.keys(T).concat(R?OTHER:[]).map(n=>`<option>${n}</option>`).join('');e.value=v;if(e.selectedIndex<0)e.selectedIndex=0}
+}
+function buildDen(){
+  const t=(c,T)=>`<table class="tbl2"><caption>${c}</caption><thead><tr><th>Речовина</th><th>ρ, кг/м³</th><th>ρ, г/см³</th></tr></thead><tbody>${Object.entries(T).map(([n,d])=>`<tr><td>${n}</td><td>${Math.round(d*1000).toString().replace(/(\d{2})(\d{3})$/,'$1 $2')}</td><td>${ua(d,2)}</td></tr>`).join('')}</tbody></table>`;
+  $('#den').innerHTML=t('Тверді речовини',SOLID)+t('Рідини',LIQ);
+}
+
+/* ---------- малюнок ---------- */
+// стіл; нуль циліндра й одиниць на мл; середина циліндра; збільшена шкала: лівий край, середина, відстань між поділками
+const FL=306,Y0=298,K=2.35,CX=232,LX=300,LM=170,DV=17;
+const POS={rest:[159,FL],scl:[60,258],cyl:[CX,296]};
+const BW=42,GK=1.15; // ширина тіла; одиниць на мл у склянці
+const bodyH=()=>V?V.Vb*K*52/BW:80;
+const W3=140,XC=100; // рівень 3: висота носика, середина посудини
+const scales=(x,id)=>`<rect x="${x+6}" y="258" width="92" height="6" rx="3" fill="var(--metal2)"/><rect x="${x+44}" y="263" width="16" height="7" fill="var(--metal2)"/><rect x="${x}" y="269" width="104" height="37" rx="6" fill="var(--metal)"/><rect x="${x+16}" y="275" width="72" height="25" rx="4" fill="#10241a"/><text id="${id}" x="${x+52}" y="294" text-anchor="middle" font-size="17" font-weight="700" fill="#8ff0b0"></text>`;
+const panel=(x,id)=>`<rect x="${x}" y="26" width="132" height="44" rx="8" fill="#10241a" stroke="var(--line2)" stroke-width="2"/><text id="${id}" x="${x+66}" y="58" text-anchor="middle" font-size="28" font-weight="700" fill="#8ff0b0"></text><text x="${x+66}" y="18" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">Терези, г</text>`;
+function buildScene(){
+  let ct='',sv='',rl='';
+  for(let v=0;v<=100;v+=5)ct+=`M256 ${(Y0-v*K).toFixed(1)}h${v%10?-7:-13}`;
+  for(let i=0;i<=100;i++){const y=-i*DV;sv+=`<path d="M${LX} ${y}h${i%10?i%5?26:38:52}" stroke="var(--ink)" stroke-width="${i%5?1.7:2.5}"/>`+(i%5?'':`<text x="${LX+60}" y="${y+7}" font-size="21" font-weight="600" fill="var(--ink)">${i}</text>`)}
+  for(let i=0;i<=44;i++)rl+=`<path d="M${28+i*10} 196v${i%10?i%5?16:24:34}" stroke="#2b2410" stroke-width="${i%5?1.4:2.2}"/>`+(i%10?'':`<text x="${28+i*10}" y="254" text-anchor="middle" font-size="22" font-weight="700" fill="#2b2410">${i/10}</text>`);
+  $('#scene').innerHTML=`<defs><clipPath id="l1"><rect x="${LX}" y="28" width="168" height="284" rx="10"/></clipPath><linearGradient id="gb" x1="0" x2="1"><stop offset="0"/><stop offset=".35"/><stop offset="1"/></linearGradient><linearGradient id="ga" x1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f6"/><stop offset="1" stop-color="#a7b1bc"/></linearGradient></defs>
+  <g id="sA"><rect x="4" y="${FL}" width="274" height="6" rx="3" fill="var(--metal2)"/>${scales(8,'d1')}
+    <g id="obj"></g>
+    <rect id="wc" x="206" width="52" fill-opacity=".62"/>
+    <path d="M205 50V302H259V50" fill="var(--glass)" fill-opacity=".1" stroke="var(--glass)" stroke-width="2.5"/><path d="M199 48q6 0 6 6M265 48q-6 0-6 6" stroke="var(--glass)" stroke-width="2.5" fill="none"/><rect x="194" y="300" width="76" height="7" rx="3" fill="var(--glass)"/><path d="${ct}" stroke="var(--ink)" stroke-width="1.3"/>
+    ${panel(8,'p1d')}
+    <text x="${LX+84}" y="18" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">Шкала циліндра, мл</text>
+    <g clip-path="url(#l1)"><rect x="${LX}" y="28" width="168" height="284" fill="var(--paper)"/><g id="lw"><rect id="lwf" x="${LX}" y="${LM}" width="168" height="160" fill-opacity=".5"/><path d="M${LX} ${LM}h56m34 0h78" stroke="var(--pri)" stroke-width="3"/></g><g id="ls1">${sv}</g></g><rect x="${LX}" y="28" width="168" height="284" rx="10" fill="none" stroke="var(--line2)" stroke-width="2"/></g>
+  <g id="sR"><text x="240" y="22" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">Кубик на лінійці, збільшено</text><rect id="cub" x="28" y="40" height="152" fill="url(#ga)"/><path id="cubE" fill="none" stroke="#66717e" stroke-width="2.5"/><rect x="10" y="194" width="460" height="76" rx="4" fill="#f3dc98" stroke="#8f661c" stroke-width="1.5"/>${rl}<text x="28" y="295" font-size="17" fill="var(--ink)">Числа на лінійці — сантиметри</text></g>
+  <g id="sO"><rect x="4" y="${FL}" width="472" height="6" rx="3" fill="var(--metal2)"/>${scales(210,'d2')}
+    <g id="cu2"><path d="M${XC} -260V0" stroke="var(--ink)" stroke-width="1.5"/><rect id="cu2r" fill="url(#ga)" stroke="#66717e" stroke-width="1.5"/></g>
+    <rect x="31" y="${W3}" width="138" height="163" fill="#7cc0ee" fill-opacity=".6"/><path d="M169 ${W3}L246 164V168L169 ${W3+8}z" fill="#7cc0ee" id="spw"/>
+    <path d="M30 100V304H170V${W3+9}L246 172M170 100V${W3-6}L248 156" fill="none" stroke="var(--glass)" stroke-width="3"/>
+    <path id="jet" stroke="#4aa3e0" stroke-width="3.5" stroke-linecap="round"/>
+    <rect id="wg" x="224" width="76" fill="#7cc0ee" fill-opacity=".75"/><path d="M222 176L224 257H300L302 176" fill="var(--glass)" fill-opacity=".1" stroke="var(--glass)" stroke-width="2.5"/>
+    ${panel(336,'p2d')}</g>`;
+  // фрагмент шкали для запитання про ціну поділки: поділки −1…11 від числа 40
+  let s='';for(let k=-1;k<=11;k++){const x=50+k*26,big=k%10===0;s+=`<path d="M${x} 4v${big?26:k%5===0?19:12}" stroke="var(--ink)" stroke-width="${big?2.2:1.5}"/>`+(big?`<text x="${x}" y="52" text-anchor="middle" font-size="18" font-weight="600" fill="var(--ink)">${40+k}</text>`:'')}$('#scV').innerHTML=s;
+}
+function drawObj(){
+  if(!V)return;
+  const g=$$('#gb stop');g[0].setAttribute('stop-color',V.b.f[0]);g[1].setAttribute('stop-color',V.b.f[1]);g[2].setAttribute('stop-color',V.b.f[0]);
+  const h=bodyH();
+  $('#obj').innerHTML=st.ex===1?`<path id="thr" d="M0 ${-h-8}V-420" stroke="var(--ink)" stroke-width="1.5"/><path d="M-5 ${-h}q5 -16 10 0" fill="none" stroke="${V.b.e}" stroke-width="2"/><rect x="${-BW/2}" y="${-h}" width="${BW}" height="${h}" rx="4" fill="url(#gb)" stroke="${V.b.e}" stroke-width="1.5" ${V.b.d.startsWith('проз')?'fill-opacity=".75"':''}/>`
+    :`<rect id="wk" x="-35" width="70" fill="${V.l.c}" fill-opacity=".85"/><path d="M-38 -126L-36 -1.5H36L38 -126" fill="var(--glass)" fill-opacity=".14" stroke="var(--glass)" stroke-width="3"/>`;
+  const a=V.a*10;$('#cub').setAttribute('width',a);$('#cubE').setAttribute('d',`M28 40V193H${28+a}V40`);
+  const z=V.a*1.6,c=$('#cu2r');for(const[k,v]of Object.entries({x:XC-z/2,y:0,width:z,height:z}))c.setAttribute(k,v);
+}
+
+/* ---------- рух ---------- */
+// A — те, що намальовано зараз: c мл у циліндрі, k мл у склянці, m показ терезів, q глибина кубика (0…1), w мл, що вилилися
+const A={c:0,k:0,m:0,q:0,w:0,p:1,from:'rest',to:'rest'};
+// «Зменшити рух» у системі: предмети переставляються одразу, а рівень води й показ терезів змінюються поступово, бо це і є дослід
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let raf=0,lastT=0;
+function goal(){
+  const s=st.s,o={c:0,k:0,m:0,q:0,at:'rest'};if(!V)return o;
+  if(st.ex===1){o.at=s===0?'rest':s===3?'cyl':'scl';o.c=s>=2?V.V1:0;o.m=s===1||s===2?V.m:0}
+  else if(st.ex===2){o.at=s===1||s===3?'scl':'rest';o.k=s<2?V.Vl:0;o.c=s>=2?V.Vl:0;o.m=s===1?V.mf:s===3?V.me:0}
+  else{o.q=s===2?1:0;o.m=s>=1?V.mg:0}
+  return o;
+}
+const cubeY=()=>{const z=V.a*1.6;return 24+A.q*(282-z-24)}; // верх кубика
+const sunk=()=>V?Math.max(0,Math.min(1,(cubeY()+V.a*1.6-W3)/(V.a*1.6))):0;
+function place(){
+  if(!V)return;
+  const set=(q,o)=>{const e=$(q);for(const k in o)e.setAttribute(k,o[k])},mass=ua(Math.abs(A.m)<.05?0:A.m,1);
+  $('#sA').style.display=st.ex<3?'':'none';$('#sR').style.display=st.ex===3&&st.s===0?'':'none';$('#sO').style.display=st.ex===3&&st.s>0?'':'none';
+  if(st.ex===3){
+    const top=cubeY(),h=A.w*1.1,jet=A.w<V.mw-V.mg-.04&&sunk()>0;
+    set('#cu2',{transform:`translate(0,${top.toFixed(1)})`});set('#wg',{y:257-h,height:h});
+    $('#jet').setAttribute('d',jet?`M246 168Q252 180 252 ${(255-h).toFixed(1)}`:'');$('#spw').style.display=jet?'':'none';
+    $('#d2').textContent=$('#p2d').textContent=mass;return;
+  }
+  const a=POS[A.from],b=POS[A.to],p=A.p,hi=A.from==='cyl'||A.to==='cyl',u=p<.4?0:p>.6?1:(p-.4)/.2,lift=p<.4?p/.4:p>.6?(1-p)/.4:1;
+  const x=a[0]+(b[0]-a[0])*u,y=(p<.5?a[1]:b[1])-lift*(hi?255:60);
+  set('#obj',{transform:`translate(${x.toFixed(1)},${y.toFixed(1)})`});
+  let lev=A.c;
+  if(st.ex===1){const h=bodyH();if(Math.abs(x-CX)<1&&A.c>0)lev+=V.Vb*Math.max(0,Math.min(1,(y-Y0+A.c*K)/(h-V.Vb*K)));$('#thr').style.display=A.to==='cyl'||hi&&p<1?'':'none'}
+  else set('#wk',{y:-3-A.k*GK,height:A.k*GK});
+  const col=st.ex===1?'#7cc0ee':V.l.c,cy=Y0-lev*K;
+  set('#wc',{y:cy,height:Math.max(0,301-cy),fill:col});set('#lwf',{fill:col});$('#wc').style.display=$('#lw').style.display=A.c<.3?'none':'';
+  set('#ls1',{transform:`translate(0,${(LM+lev*DV).toFixed(1)})`});
+  $('#d1').textContent=$('#p1d').textContent=mass;
+}
+function jump(){const g=goal();Object.assign(A,{c:g.c,k:g.k,q:g.q,from:g.at,to:g.at,p:1});A.w=V&&g.q?V.mw-V.mg:0;A.m=g.m+A.w;place()}
+function tick(ts){
+  const dt=Math.max(.001,Math.min(.05,(ts-lastT)/1000)),g=goal();lastT=ts;let busy=false;
+  const lin=(k,t,v)=>{const d=t-A[k];if(Math.abs(d)<=v*dt)A[k]=t;else{A[k]+=Math.sign(d)*v*dt;busy=true}};
+  const exp=(k,t,r)=>{const d=t-A[k];if(Math.abs(d)<.03)A[k]=t;else{A[k]+=d*(1-Math.exp(-r*dt));busy=true}};
+  if(still){A.from=A.to=g.at;A.p=1}
+  if(g.at!==A.to&&A.p>=1){A.from=A.to;A.to=g.at;A.p=0}
+  if(A.p<1){A.p=Math.min(1,A.p+dt/1.5);busy=true}
+  // рідина переливається, щойно склянку знято з терезів
+  if(A.p>=1||st.ex===1){lin('c',g.c,45);lin('k',g.k,45)}
+  if(st.ex===3){if(g.q)lin('q',1,.22);else A.q=0;if(g.q)exp('w',(V.mw-V.mg)*sunk(),5);else A.w=0;if(g.q&&A.w>0)A.m=V.mg+A.w;else exp('m',g.m,11)}
+  else exp('m',A.p>=1||A.from!=='scl'&&A.to!=='scl'?g.m:0,A.p<1?20:11);
+  place();raf=busy?requestAnimationFrame(tick):0;
+}
+function go(){if(document.hidden){jump();return}if(!raf){lastT=performance.now();raf=requestAnimationFrame(tick)}}
+
+/* ---------- інтерфейс моделі ---------- */
+const LAST={1:3,2:3,3:2};
+// Що треба вписати, перш ніж перейти з кроку далі; поле останнього кроку й обчислення після нього
+const NEED={1:{1:'m1',2:'va'},2:{1:'ma',2:'vl'},3:{0:'a',1:'mg'}};
+const END={1:['vb','vt'],2:['mb','ml'],3:['mw','me']};
+const NN={m1:'масу тіла m',va:'об’єм води V₁',ma:'масу склянки з рідиною m₁',vl:'об’єм рідини V',a:'ребро кубика a',mg:'масу порожньої склянки m₁'};
+const LABEL={1:['Покласти тіло на терези','Налити воду в циліндр','Опустити тіло в циліндр'],2:['Поставити склянку на терези','Перелити рідину в циліндр','Поставити порожню склянку на терези'],3:['Поставити порожню склянку на терези','Повільно занурити кубик']};
+const TXT={
+  1:()=>['Тіло лежить на столі, циліндр порожній.','Запишіть масу тіла m.','Визначте об’єм води V₁ за збільшеною шкалою циліндра.',filled('vb')?'Дослід закінчено. Обчисліть об’єм тіла та його густину.':'Тіло повністю у воді. Визначте об’єм V₂ за шкалою циліндра.'],
+  2:()=>['Склянка з рідиною стоїть на столі, циліндр порожній і сухий.','Запишіть масу склянки з рідиною m₁.','Визначте об’єм рідини V за збільшеною шкалою циліндра.',filled('mb')?'Дослід закінчено. Обчисліть масу рідини та її густину.':'Запишіть масу порожньої склянки m₂.'],
+  3:()=>['Виміряйте ребро кубика a. Лівий край кубика стоїть на нулі лінійки.','Посудина наповнена водою до носика. Запишіть масу порожньої склянки m₁.',filled('mw')?'Дослід закінчено. Обчисліть обидві маси води й порівняйте їх.':'Зачекайте, доки вода перестане литися, і запишіть масу склянки з водою m₂.']};
+const ideaOpen=()=>val('i1').trim().length>=10&&val('i2').trim().length>=10||filled('a');
+function renderModel(){
+  if(real()||!V)return;
+  $('#bodyD').textContent=V.b.d;$('#liqD').textContent=V.l.d;
+  const slot=$('#slot'+st.ex);if($('#view').parentNode!==slot)slot.prepend($('#view'));
+  $$('[data-ex]').forEach(b=>{const n=+b.dataset.ex;b.hidden=n===st.ex;if(n===3){b.disabled=!ideaOpen();b.textContent=ideaOpen()?'Перевірити на моделі':'Спочатку запишіть обидва способи'}else if(n===2){const again=filled('ma');b.textContent=again?'Повернути модель сюди':'Почати дослід із рідиною';b.classList.toggle('sec',again)}});
+  $('#state').textContent=TXT[st.ex]()[st.s];
+  const n=$('#nextBtn');n.style.display=st.s>=LAST[st.ex]?'none':'';n.textContent=LABEL[st.ex][st.s]||'';
+  $('#clearBtn').disabled=st.s===0;
+  const e=END[st.ex],c=st.s===LAST[st.ex]?filled(e[0])?e[1]:e[0]:NEED[st.ex][st.s];
+  $$('.mt tr').forEach(r=>r.classList.toggle('cur',!!c&&r.dataset.r===c));
+  go();
+}
+function bindModel(){
+  $('#nextBtn').addEventListener('click',()=>{
+    const m=NEED[st.ex][st.s];
+    if(m&&!filled(m)){toast('Спочатку запишіть '+NN[m]);document.getElementById(m).focus();return}
+    st.s++;renderModel();runChecks();
+  });
+  $('#clearBtn').addEventListener('click',()=>{st.s=0;toast('Усе прибрано. Записи в таблицях залишилися');renderModel();runChecks()});
+  $$('[data-ex]').forEach(b=>b.addEventListener('click',()=>{st.ex=+b.dataset.ex;st.s=0;drawObj();renderModel();jump();runChecks();$('#view').scrollIntoView({block:'nearest'});$('#nextBtn').focus({preventScroll:true})}));
+}
+
+/* ---------- перевірки ---------- */
+const CH={};
+const near=(id,f,tol)=>()=>{if(!filled(id))return null;const e=f();if(!isFinite(e))return null;const x=nv(id);return !isNaN(x)&&Math.abs(x-e)<=tol(Math.abs(e))+1e-9};
+function initChecks(){
+  const pos=id=>filled(id)?nv(id)>0:null,more=(a,b)=>()=>filled(a)?nv(a)>0&&!(nv(a)<=nv(b)):null;
+  CH.p2=()=>filled('p2')?$('#p2').selectedIndex===3:null;
+  CH.p3=()=>real()?pos('p3'):filled('p3')?nv('p3')===1:null;
+  CH.p4a=near('p4a',()=>1,()=>0);CH.p4b=near('p4b',()=>1200,()=>0);
+  // Віртуальна: показ звіряється з моделлю. Реальна: лише здоровий глузд (більше нуля, з тілом або рідиною — більше, ніж без них)
+  const rd=(id,f,tol,r)=>CH[id]=()=>real()?r():filled(id)&&V?Math.abs(nv(id)-f())<=tol+1e-9:null;
+  rd('m1',()=>V.m,.05,()=>pos('m1'));rd('va',()=>V.V1,.4,()=>pos('va'));rd('vb',()=>V.V2,.4,more('vb','va'));
+  rd('ma',()=>V.mf,.05,more('ma','mb'));rd('vl',()=>V.Vl,.4,()=>pos('vl'));rd('mb',()=>V.me,.05,()=>filled('mb')?nv('mb')>0&&!(nv('mb')>=nv('ma')):null);
+  rd('a',()=>V.a/10,.04,()=>pos('a'));CH.ab=()=>pos('ab');CH.ac=()=>pos('ac');
+  rd('mg',()=>V.mg,.05,()=>pos('mg'));rd('mw',()=>V.mw,.05,more('mw','mg'));
+  CH.vt=near('vt',()=>nv('vb')-nv('va'),()=>.05);CH.ml=near('ml',()=>nv('ma')-nv('mb'),()=>.05);
+  const D1=()=>nv('m1')/nv('vt'),D2=()=>nv('ml')/nv('vl'),pc=e=>e*.015;
+  CH.r1=near('r1',D1,pc);CH.k1=near('k1',()=>D1()*1000,pc);CH.r2=near('r2',D2,pc);CH.k2=near('k2',()=>D2()*1000,pc);
+  // Речовина. Віртуальна: густина й вигляд. Реальна: таблична густина відрізняється від обчисленої не більш як на 10 %
+  const sub=(id,T,D,ok)=>CH[id]=()=>{if(!filled(id))return null;if(!real())return V?ok().includes(val(id)):null;const t=T[val(id)],d=D();return t&&isFinite(d)?Math.abs(t-d)<=d*.1:null};
+  sub('s1',SOLID,D1,()=>V.b.ok);sub('s2',LIQ,D2,()=>V.l.ok);
+  CH.w2=()=>filled('w2')?$('#w2').selectedIndex===2:null;
+  CH.vc=near('vc',()=>real()?nv('a')*nv('ab')*nv('ac'):nv('a')**3,pc);CH.mt=near('mt',()=>nv('vc'),pc);CH.me=near('me',()=>nv('mw')-nv('mg'),()=>.05);
+  CH.cmp=()=>{const d=nv('me')-nv('mt');return filled('cmp')&&!isNaN(d)?$('#cmp').selectedIndex===(Math.abs(d)<.05?2:d<0?1:3):null};
+}
+function setMark(id,s){const w=document.getElementById(id).closest('.cw');if(!w)return;w.classList.toggle('ok',s===true);w.classList.toggle('bad',s===false)}
+const LV=[['Рівень 1',['p1','p2','p3','p4a','p4b','m1','va','vb','vt','r1','k1','s1']],['Рівень 2',['ma','vl','mb','ml','r2','k2','s2','w2']],['Рівень 3',['i1','i2','a','vc','mt','mg','mw','me','cmp','why']],['Висновок',['g1a','g1b','g2','g3']]];
+const LVR={'Рівень 1':['b1'],'Рівень 2':['b2'],'Рівень 3':['ab','ac']}; // додаткові поля реальної роботи
+const lvState=()=>LV.map(([n,a])=>{const ids=real()?a.concat(LVR[n]||[]):a;return{n,done:ids.filter(filled).length,all:ids.length}});
+function runChecks(){
+  $$('[data-chk]').forEach(e=>setMark(e.id,CH[e.id]?CH[e.id]():null));
+  $('#lv').innerHTML=lvState().map(l=>`<li class="${l.done===l.all?'full':''}">${l.n}: ${l.done===l.all?'заповнено':l.done+' з '+l.all}</li>`).join('');
+  save();
+}
+let chkT=null;function schedule(){clearTimeout(chkT);chkT=setTimeout(()=>{runChecks();renderModel()},250)}
+
+/* ---------- збереження в браузері ---------- */
+let wiped=false;
+function save(){if(wiped)return;try{const f={};$$('[data-ans]').forEach(e=>f[e.id]=e.value);localStorage.setItem(KEY,JSON.stringify({f,st,safety:$('#safety').checked}))}catch(_){}}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
+    if(d.st&&d.st.mode==='r'){Object.assign(st,d.st);showMode()}
+    const v=num(d.f.vr);if(!real()&&d.st&&d.st.started&&v>=1&&v<=99){V=makeVariant(v);Object.assign(st,d.st)}
+    for(const i in d.f){const e=document.getElementById(i);if(e&&i!=='date')e.value=d.f[i]}
+    $('#safety').checked=!!d.safety;
+  }catch(_){}
+}
+/* ---------- вид роботи: віртуальна чи реальна ---------- */
+function showMode(){
+  $('.wrap').classList.toggle('real',real());
+  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===st.mode));
+  buildTables();$$('.mt [data-ans]').forEach(lockPaste);
+}
+function setMode(m){
+  if(m===st.mode)return;
+  if($$('.mt [data-ans]').some(e=>e.value.trim())||['p3','s1','s2','cmp','b1','b2'].some(filled)){toast('Роботу вже почато. Щоб змінити її вид, натисніть унизу «Почати спочатку»');return}
+  // Правила безпеки в кожному виді свої, тому позначку треба поставити знову
+  V=null;Object.assign(st,{mode:m,started:false,ex:1,s:0});$('#safety').checked=false;
+  $('#slot1').prepend($('#view'));showMode();gate();
+}
+/* ---------- початок роботи: варіант + позначка під правилами ---------- */
+function gate(){
+  const m=$('#gateMsg');m.textContent='';
+  if(!st.started&&$('#safety').checked){
+    if(!real()){const v=num(val('vr'));
+    if(!(Number.isInteger(v)&&v>=1&&v<=99)){m.textContent='Угорі впишіть варіант: число від 1 до 99.';$('#safety').checked=false;$('#vr').focus();toast('Впишіть варіант: число від 1 до 99');return}
+    V=makeVariant(v)}
+    st.started=true;
+  }
+  const open=st.started&&$('#safety').checked;
+  $('#work').classList.toggle('locked',!open);$$('#work>section').forEach(s=>s.inert=!open);
+  $('#vr').readOnly=st.started;$('#vr').title=st.started?'Щоб змінити варіант, натисніть «Почати спочатку»':'';
+  if(V&&!real()){drawObj();jump()}
+  renderModel();runChecks();
+}
+/* ---------- заборона вставки у відповіді ---------- */
+/* Забороняє вставляти текст у поле відповіді: paste, drop, Ctrl+V, Shift+Insert,
+   вставку з меню та «підозріло довгі» одномоментні вставки (>30 символів). */
+function lockPaste(el){
+  const w=()=>toast('Вставляти текст заборонено — введіть відповідь самостійно');
+  el.addEventListener('paste',e=>{e.preventDefault();w()});
+  el.addEventListener('drop',e=>{e.preventDefault();w()});
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('beforeinput',e=>{
+    const t=e.inputType||'';
+    if(/^insertFrom(Paste|Drop|Yank)/.test(t)||t==='insertFromPasteAsQuotation'){e.preventDefault();w();return}
+    if(t==='insertText'&&!e.isComposing&&e.data&&e.data.length>30){e.preventDefault();w()}
+  });
+  el.addEventListener('keydown',e=>{
+    if(((e.ctrlKey||e.metaKey)&&(e.key||'').toLowerCase()==='v')||(e.shiftKey&&e.key==='Insert')){e.preventDefault();w()}
+  });
+  if(el.tagName!=='SELECT'){el.setAttribute('autocomplete','off');el.setAttribute('autocapitalize','off');el.setAttribute('data-gramm','false')}
+}
+// Калькулятор лише з арифметикою. Вираз перевіряється регулярним виразом
+// (цифри та + − × ÷ ( ) .) і лише тоді обчислюється — довільний код виконати не можна.
+function bindCalc(){
+  const keys=['C','(',')','⌫','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','=','+'];
+  const box=$('#ckeys');let expr='';
+  box.innerHTML=keys.map(k=>`<button type="button" class="${'÷×−+'.includes(k)?'op':k==='='?'eq':''}" data-k="${k}">${k}</button>`).join('');
+  const out=$('#cdisp');
+  const show=()=>{out.textContent=expr===''?'0':expr};
+  box.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+    if(k==='C')expr='';else if(k==='⌫')expr=expr.slice(0,-1);
+    else if(k==='='){
+      try{
+        const s=expr.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-').replace(/,/g,'.');
+        if(!/^[0-9+\-*\/().\s]+$/.test(s))throw 0;
+        const r=Function('"use strict";return ('+s+')')();
+        if(!isFinite(r))throw 0;expr=String(+r.toPrecision(8)).replace('.',',');
+      }catch(_){expr='Помилка'}
+    } else {if(expr==='Помилка')expr='';if(expr.length<28)expr+=k}
+    show();
+  });
+}
+/* ===================== PDF без друку =====================
+   window.print() не використовується (на Google Сайті він працює нестабільно).
+   Схема: 1) документ верстається власним рушієм (клас Doc) на canvas-сторінки A4;
+          2) кожна сторінка кодується в JPEG; 3) buildPDF вручну складає PDF-файл
+             (картинка сторінки + НЕВИДИМИЙ текстовий шар для копіювання/пошуку);
+          4) файл віддається через Blob і <a download>, із запасними посиланнями.
+   Одиниці верстки — пункти (pt): сторінка 595×842, на canvas масштаб SC=2.5. */
+const PW=595,PH=842,SC=2.5,ML=42,MT=44,MB=50,CWD=PW-2*ML,LH=1.3;
+const FAM='Calibri,"Segoe UI",Arial,"Liberation Sans","DejaVu Sans",sans-serif';
+const INK='#111',ANS='#0b3d91',GREY='#6b7585';
+/* Мінімальний рушій верстки: абзаци з розривом по словах і змішаними стилями
+   (сегменти {t,b,i,c,u,s,bg}), таблиці з автовисотою рядків, автоперехід на нову сторінку.
+   Кожен намальований рядок записується в cur.runs — із них потім будується текстовий шар PDF. */
+class Doc{
+  constructor(){this.pages=[];this.add()}
+  add(){
+    const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;
+    const x=c.getContext('2d');x.setTransform(SC,0,0,SC,0,0);x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.textBaseline='alphabetic';
+    this.cur={c,x,runs:[]};this.pages.push(this.cur);this.y=MT;
+  }
+  font(x,s,b,i){x.font=(i?'italic ':'')+(b?'bold ':'')+s+'px '+FAM}
+  // Розбиває сегменти на рядки заданої ширини (вимірює текст через canvas measureText)
+  layout(segs,width,size){
+    const x=this.cur.x,toks=[];
+    for(const sg of segs){
+      const s=sg.s||size;this.font(x,s,sg.b,sg.i);
+      for(const p of String(sg.t).split(/(\n|[ \t]+)/)){
+        if(p==='')continue;
+        if(p==='\n'){toks.push({nl:1,s});continue}
+        const sp=/^[ \t]+$/.test(p);
+        if(!sp&&x.measureText(p).width>width){ // розбити надто довге слово
+          let buf='';
+          for(const ch of p){if(x.measureText(buf+ch).width>width&&buf){toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s,hard:1});buf=''}buf+=ch}
+          if(buf)toks.push({t:buf,sp:0,w:x.measureText(buf).width,sg,s});
+        } else toks.push({t:p,sp,w:x.measureText(p).width,sg,s});
+      }
+    }
+    const lines=[];let cur={it:[],w:0,h:0};
+    const push=()=>{lines.push(cur);cur={it:[],w:0,h:0}};
+    for(const k of toks){
+      if(k.nl){cur.h=Math.max(cur.h,k.s*LH);push();continue}
+      if(k.sp&&!cur.it.length)continue;
+      if((!k.sp&&cur.w+k.w>width&&cur.it.length)||(cur.hardBreak)){
+        while(cur.it.length&&cur.it[cur.it.length-1].sp){cur.w-=cur.it.pop().w}
+        push();
+      }
+      cur.it.push(k);cur.w+=k.w;cur.h=Math.max(cur.h,k.s*LH);
+    }
+    if(cur.it.length||!lines.length)push();
+    for(const l of lines){while(l.it.length&&l.it[l.it.length-1].sp){l.w-=l.it.pop().w}if(!l.h)l.h=size*LH}
+    return lines;
+  }
+  // Малює підготовлені рядки; align: 'c' — по центру; повертає нову координату y
+  drawLines(lines,x0,y,width,align,x){
+    x=x||this.cur.x;
+    for(const l of lines){
+      const sz=l.h/LH,base=y+sz*1.0;let xx=x0;
+      if(align==='c')xx=x0+(width-l.w)/2;else if(align==='r')xx=x0+width-l.w;
+      const startX=xx;let str='';
+      for(const k of l.it){
+        this.font(x,k.s,k.sg.b,k.sg.i);
+        if(k.sg.bg){x.fillStyle=k.sg.bg;x.fillRect(xx,base-k.s,k.w,k.s*1.25)}
+        x.fillStyle=k.sg.c||INK;x.fillText(k.t,xx,base);
+        if(k.sg.u&&!k.sp||(k.sg.u&&k.sp)){x.strokeStyle=k.sg.c||INK;x.lineWidth=.5;x.beginPath();x.moveTo(xx,base+1.8);x.lineTo(xx+k.w,base+1.8);x.stroke()}
+        xx+=k.w;str+=k.t;
+      }
+      if(str.trim())this.cur.runs.push({t:str,x:startX,base,size:sz,w:l.w});
+      y+=l.h;
+    }
+    return y;
+  }
+  // Абзац із автоперенесенням на нову сторінку по рядках
+  para(segs,o){
+    o=o||{};const size=o.size||10.5,x0=o.x==null?ML:o.x,w=o.w||CWD;
+    const lines=this.layout(segs,w,size);
+    for(const l of lines){
+      if(this.y+l.h>PH-MB)this.add();
+      this.y=this.drawLines([l],x0,this.y,w,o.align);
+    }
+    this.y+=(o.after==null?4:o.after);
+  }
+  need(h){if(this.y+h>PH-MB)this.add()}
+  // Таблиця: colW — ширини колонок (pt), rows — масив рядків із комірками {segs,al,mid,fill}
+  table(colW,rows){
+    const pad=4,laid=rows.map(r=>r.map((c,i)=>this.layout(c.segs,colW[i]-2*pad,c.size||10)));
+    const hs=laid.map(r=>Math.max(...r.map(ls=>ls.reduce((a,l)=>a+l.h,0)))+2*pad);
+    const total=hs.reduce((a,b)=>a+b,0);
+    if(this.y+total>PH-MB&&total<PH-MT-MB)this.add();
+    rows.forEach((r,ri)=>{
+      if(this.y+hs[ri]>PH-MB)this.add();
+      let x=ML;const x0=this.cur.x;
+      r.forEach((c,i)=>{
+        if(c.fill){x0.fillStyle=c.fill;x0.fillRect(x,this.y,colW[i],hs[ri])}
+        x0.strokeStyle='#555';x0.lineWidth=.6;x0.strokeRect(x,this.y,colW[i],hs[ri]);
+        const th=laid[ri][i].reduce((a,l)=>a+l.h,0);
+        const yy=c.mid?this.y+(hs[ri]-th)/2:this.y+pad;
+        this.drawLines(laid[ri][i],x+pad,yy,colW[i]-2*pad,c.al);
+        x+=colW[i];
+      });
+      this.y+=hs[ri];
+    });
+    this.y+=6;
+  }
+}
+// Стан перевірки поля id: 1 — правильно (✓), -1 — перевірте (?), 0 — без позначки
+const stOf=id=>{const w=document.getElementById(id).closest('.cw');return w?(w.classList.contains('ok')?1:w.classList.contains('bad')?-1:0):0};
+const FILL={1:'#e3f5e8','-1':'#fff1cc',0:null};
+// Відповідь учня як сегменти тексту (синім; порожня — «________»; з позначкою ✓/?)
+function A_(id,inline=true){ // відповідь учня
+  const t=val(id).trim(),s=stOf(id);
+  if(!t)return[{t:'________',c:'#999'}];
+  const r=[{t:t,c:ANS,u:inline,b:false}];
+  if(inline&&s===1)r.push({t:' ✓',c:'#1b8a3a',b:true});
+  if(inline&&s===-1)r.push({t:' ?',c:'#a8650a',b:true});
+  return r;
+}
+function cellA(id){return{segs:A_(id,false),al:'c',mid:1,fill:FILL[stOf(id)]}}
+const txt=(t,o)=>Object.assign({t},o||{});
+/* ---------- вміст звіту ---------- */
+function buildDoc(){
+  const d=new Doc(),name=val('name').trim(),cls=val('cls').trim(),R=real();
+  const h2=t=>d.para([txt(t,{b:1,s:12})],{after:4});
+  const hdr=a=>a.map(t=>({segs:[txt(t,{b:1})],al:'c',mid:1,fill:'#eaf0fa',size:9}));
+  d.para([txt('ЛАБОРАТОРНА РОБОТА № 5',{b:1,s:16})],{align:'c',after:2});
+  d.para([txt('Тема: Визначення густини твердого тіла та рідини',{b:1,s:12})],{align:'c',after:8});
+  d.table([330,181],[[{segs:[txt('Учень / учениця: ',{b:1}),...A_('name')]},{segs:[txt('Дата: ',{b:1}),...A_('date')]}],
+    [{segs:[txt('Клас: ',{b:1}),...A_('cls')]},{segs:R?[txt('Робота: ',{b:1}),txt('реальна',{c:ANS})]:[txt('Варіант: ',{b:1}),...A_('vr')]}]]);
+  d.para([txt('Заповнено: ',{b:1}),txt(lvState().map(l=>l.n+' — '+l.done+' з '+l.all).join('; '),{c:ANS})]);
+  d.para([txt('Мета: ',{b:1}),txt('визначити густину запропонованих твердого тіла та рідини.')]);
+  d.para([txt('Вид роботи: ',{b:1}),txt(R?'реальна, зі справжніми приладами':'віртуальна, на моделі',{c:ANS})]);
+  d.para([txt('Обладнання: ',{b:1}),txt(R?'терези, мірний циліндр або мірний стакан, тверде тіло на нитці, склянка з рідиною, вода, паперові серветки, лінійка, кубик або брусок, миска.':'моделі електронних терезів і мірного циліндра, тверде тіло на нитці, склянка з рідиною, лінійка, алюмінієвий кубик, відливна посудина з водою.')]);
+  d.para([txt('Правила безпечної роботи: ',{b:1}),$('#safety').checked?txt('прочитано ✓',{c:ANS}):txt('не підтверджено',{c:'#a8650a'})],{after:8});
+  h2('Підготовка до експерименту');
+  d.table([255.5,255.5],[[{segs:[txt('1. Що таке густина речовини?\n',{b:1}),...A_('p1')]},{segs:[txt('2. Формула густини\n',{b:1}),...A_('p2')]}],
+    [{segs:[txt('3. Ціна поділки мірного посуду: ',{b:1}),...A_('p3'),txt(' мл')]},{segs:[txt('4. Переведення одиниць\n',{b:1}),txt('1 мл = '),...A_('p4a'),txt(' см³;  1,2 г/см³ = '),...A_('p4b'),txt(' кг/м³')]}]]);
+  h2('Рівень 1. Густина твердого тіла');
+  d.para([txt('Тіло: ',{b:1}),...(R?A_('b1'):[txt(V?V.b.d:'—')])]);
+  d.table([85,85,85,85,85,86],[hdr(['m, г','V₁, мл','V₂, мл','V = V₂ − V₁, см³','ρ, г/см³','ρ, кг/м³']),['m1','va','vb','vt','r1','k1'].map(cellA)]);
+  d.para([txt('Речовина: ',{b:1}),...A_('s1')],{after:8});
+  h2('Рівень 2. Густина рідини');
+  d.para([txt('Рідина: ',{b:1}),...(R?A_('b2'):[txt(V?V.l.d:'—')])]);
+  d.table([85,85,85,85,85,86],[hdr(['m₁, г','V, см³','m₂, г','m = m₁ − m₂, г','ρ, г/см³','ρ, кг/м³']),['ma','vl','mb','ml','r2','k2'].map(cellA)]);
+  d.para([txt('Речовина: ',{b:1}),...A_('s2')]);
+  d.para([txt('Чому порожню склянку зважують після переливання: ',{b:1}),...A_('w2')],{after:8});
+  d.need(190);h2('Рівень 3. Творче завдання');
+  d.para([txt('Знайти масу води, що виллється з відливної посудини, якщо в неї занурити '+(R?'тіло.':'алюмінієвий кубик.'),{i:1})]);
+  d.para([txt('Теоретичний спосіб: ',{b:1}),...A_('i1')]);d.para([txt('Експериментальний спосіб: ',{b:1}),...A_('i2')]);
+  if(R)d.table([50,50,50,71,80,65,65,80],[hdr(['a, см','b, см','c, см','V = abc, см³','m = ρV, г','m₁, г','m₂, г','m₂ − m₁, г']),['a','ab','ac','vc','mt','mg','mw','me'].map(cellA)]);
+  else d.table([85,85,85,85,85,86],[hdr(['a, см','V = a³, см³','m = ρV, г','m₁, г','m₂, г','m₂ − m₁, г']),['a','vc','mt','mg','mw','me'].map(cellA)]);
+  d.para([txt('Порівняння: ',{b:1}),...A_('cmp')]);d.para([txt('Чому маси можуть відрізнятися: ',{b:1}),...A_('why')],{after:8});
+  if(filled('calcs'))d.para([txt('Розрахунки: ',{b:1}),...A_('calcs')],{after:8});
+  d.need(130);h2('Висновок');
+  d.para([txt('1. У цій роботі визначено фізичну величину: '),...A_('g1a'),txt(' за допомогою приладів: '),...A_('g1b')]);
+  d.para([txt('2. Порівняння моїх результатів із табличними густинами: '),...A_('g2')]);
+  d.para([txt('3. На точність результатів могли вплинути такі чинники: '),...A_('g3')]);
+  const n=d.pages.length;
+  d.pages.forEach((p,i)=>{d.cur=p;const x=p.x;d.font(x,8,0,0);x.fillStyle=GREY;
+    const L='Лабораторна робота № 5 · '+(name||'—')+(cls?' · '+cls:'')+(R?' · реальна робота':' · варіант '+(val('vr')||'—')),Z='Сторінка '+(i+1)+' з '+n,base=PH-26;
+    x.fillText(L,ML,base);const rw=x.measureText(Z).width;x.fillText(Z,PW-ML-rw,base);
+    p.runs.push({t:L,x:ML,base,size:8,w:x.measureText(L).width},{t:Z,x:PW-ML-rw,base,size:8,w:rw})});
+  return d;
+}
+/* --- запис PDF вручну (без бібліотек) --- */
+/* Ручний запис PDF 1.4 без бібліотек.
+   Об'єкти: 1 Catalog, 2 Pages, 3 Font, 4 ToUnicode, 5 Info, далі по три на сторінку
+   (Page, Content, Image). Текстовий шар — рендер-режим 3 (невидимий), шрифт Helvetica
+   без вбудовування, але з /Widths і /ToUnicode, тож кирилиця копіюється й шукається. */
+function buildPDF(d,title){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const put=u=>{chunks.push(u);len+=u.length};
+  const s=str=>enc.encode(str);
+  function obj(id,...parts){offs[id]=len;put(s(id+' 0 obj\n'));parts.forEach(p=>put(typeof p==='string'?s(p):p));put(s('\nendobj\n'))}
+  // кодування символів текстового шару
+  const map=new Map();let next=128;
+  const code=ch=>{const cp=ch.codePointAt(0);if(cp>=32&&cp<127)return cp;if(map.has(ch))return map.get(ch);if(next>255)return 63;map.set(ch,next);return next++};
+  const mc=document.createElement('canvas').getContext('2d');mc.font='1000px '+FAM;
+  const wOf={};const widthOf=c=>{if(wOf[c]!=null)return wOf[c];let ch=c<128?String.fromCharCode(c):null;if(ch==null)for(const[k,v]of map)if(v===c){ch=k;break}wOf[c]=ch?mc.measureText(ch).width:500;return wOf[c]};
+  const pages=d.pages.map(p=>{
+    const ops=[];
+    for(const r of p.runs){
+      const codes=[];for(const ch of r.t){if(ch==='\n')continue;codes.push(code(ch))}
+      if(!codes.length)continue;
+      let pw=0;codes.forEach(c=>pw+=widthOf(c)*r.size/1000);
+      const tz=pw>0?Math.max(30,Math.min(300,100*r.w/pw)):100;
+      ops.push(`BT /F1 ${r.size.toFixed(2)} Tf 3 Tr ${tz.toFixed(1)} Tz ${r.x.toFixed(2)} ${(PH-r.base).toFixed(2)} Td <${codes.map(c=>c.toString(16).padStart(2,'0')).join('')}> Tj ET`);
+    }
+    const url=p.c.toDataURL('image/jpeg',.9),bin=atob(url.split(',')[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return{ops:ops.join('\n'),jpg:u8,w:p.c.width,h:p.c.height};
+  });
+  const n=pages.length;
+  put(s('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+pages.map((_,i)=>(6+3*i)+' 0 R').join(' ')+'] >>');
+  const ws=[];for(let c=32;c<=255;c++)ws.push(Math.round(widthOf(c)));
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 32 /LastChar 255 /Widths ['+ws.join(' ')+'] /ToUnicode 4 0 R >>');
+  const bf=[];for(let c=32;c<=126;c++)bf.push([c,c]);for(const[ch,c]of map)bf.push([c,ch.codePointAt(0)]);
+  const hex4=n=>n.toString(16).padStart(4,'0'),blocks=[];
+  for(let i=0;i<bf.length;i+=100){const part=bf.slice(i,i+100);blocks.push(part.length+' beginbfchar\n'+part.map(([c,u])=>'<'+c.toString(16).padStart(2,'0')+'> <'+(u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u))+'>').join('\n')+'\nendbfchar')}
+  const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n'+blocks.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+  obj(4,'<< /Length '+cmap.length+' >>\nstream\n',cmap,'\nendstream');
+  const t16='FEFF'+Array.from(title).map(ch=>{const u=ch.codePointAt(0);return u>0xFFFF?hex4(0xD800+((u-0x10000)>>10))+hex4(0xDC00+((u-0x10000)&0x3FF)):hex4(u)}).join('');
+  obj(5,'<< /Title <'+t16+'> /Producer (SimCraft Labs) >>');
+  pages.forEach((p,i)=>{
+    const pid=6+3*i,cid=7+3*i,iid=8+3*i;
+    obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${cid} 0 R >>`);
+    const content=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q\n`+p.ops;
+    obj(cid,'<< /Length '+content.length+' >>\nstream\n',content,'\nendstream');
+    obj(iid,`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream');
+  });
+  const total=6+3*n,xo=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  x+='trailer\n<< /Size '+total+' /Root 1 0 R /Info 5 0 R >>\nstartxref\n'+xo+'\n%%EOF';
+  put(s(x));
+  return new Blob(chunks,{type:'application/pdf'});
+}
+let lastUrl=null;
+function safeName(){return('ЛР5_'+val('name').trim()+'_'+val('cls').trim()).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')+'.pdf'}
+async function makePDF(){
+  const msg=$('#pdfMsg');msg.textContent='';
+  const nm=val('name').trim().split(/\s+/).filter(w=>w.replace(/[^\p{L}]/gu,'').length>=2).length>=2;
+  if(!nm||val('cls').trim().length<3){msg.textContent='Спочатку впишіть прізвище, ім’я та клас угорі сторінки (наприклад, Петренко Оксана, 7-Б).';const e=nm?$('#cls'):$('#name');e.scrollIntoView({block:'center'});e.focus();toast('Впишіть прізвище, ім’я та клас');return}
+  runChecks();const btn=$('#pdfBtn');btn.disabled=true;btn.textContent='Створюю PDF…';
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const d=buildDoc(),blob=buildPDF(d,'Лабораторна робота № 5. '+val('name').trim()),fname=safeName();
+    if(lastUrl)URL.revokeObjectURL(lastUrl);const url=lastUrl=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=fname;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1500);
+    const r=$('#pdfRes');r.innerHTML='PDF готовий: <b></b>. Якщо файл не з’явився в «Завантаженнях», <a id="lnkDl" href="'+url+'">завантажте ще раз</a> або <a href="'+url+'" target="_blank" rel="noopener">відкрийте в новій вкладці</a>.';
+    r.querySelector('b').textContent=fname;$('#lnkDl').setAttribute('download',fname);r.classList.add('on');
+    window.__lastPdf={blob,fname,pages:d.pages.length};
+  }catch(err){msg.textContent='Не вдалося створити PDF: '+(err&&err.message?err.message:err)}
+  finally{btn.disabled=false;btn.textContent='Завантажити PDF'}
+}
+
+/* ---------- запуск ---------- */
+function theme(){
+  const b=$('#themeBtn'),r=document.documentElement,dark=()=>r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  const p=new URLSearchParams(location.search).get('theme');let s=null;try{s=localStorage.getItem('sc-theme')}catch(_){} // спільний ключ теми для всього сайту
+  const t=p||s;if(t==='dark'||t==='light')r.dataset.theme=t;
+  const l=()=>b.textContent=dark()?'Світла тема':'Темна тема';l();b.addEventListener('click',()=>{r.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('sc-theme',r.dataset.theme)}catch(_){}l()});
+}
+
+function init(){
+  theme();buildScene();showMode();buildDen();initChecks();bindModel();bindCalc();
+  const dt=new Date(),p=n=>String(n).padStart(2,'0');$('#date').value=p(dt.getDate())+'.'+p(dt.getMonth()+1)+'.'+dt.getFullYear();
+  load();
+  $$('[data-ans]').filter(e=>!e.closest('.mt')).forEach(lockPaste);
+  $('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)});
+  document.addEventListener('input',e=>{if(e.target.matches('[data-ans]'))schedule()});
+  document.addEventListener('change',e=>{if(e.target.matches('[data-ans]')){runChecks();renderModel()}});
+  $('#safety').addEventListener('change',gate);$('#pdfBtn').addEventListener('click',makePDF);
+  let sure=0;$('#resetBtn').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()-sure<5000){wiped=true;try{localStorage.removeItem(KEY)}catch(_){}location.reload();return}sure=Date.now();b.textContent='Стерти всі відповіді?';setTimeout(()=>{b.textContent='Почати спочатку'},5000)});
+  gate();
+  window.__LAB={st,A,makeVariant,jump,SOLID,LIQ,get V(){return V},buildDoc,makePDF,runChecks}; // для перевірки в консолі
+}
+init();
+})();
+</script>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
