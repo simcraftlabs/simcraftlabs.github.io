@@ -90,6 +90,11 @@
   .main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:start}
   /* Посудина «прилипає» до верху екрана: її видно, поки гортаєш вибір і показники */
   .scene{background:var(--scene2);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:sticky;top:6px;z-index:2}
+  /* Галочка «Показати сили» у куті сцени */
+  .showf{position:absolute;top:8px;right:10px;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 9px;cursor:pointer;user-select:none}
+  .showf input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+  #forces.off{display:none}
   .scene svg{display:block;width:100%;height:auto;max-height:calc(100vh - 16px);margin:0 auto;user-select:none;-webkit-user-select:none}
   #cube{cursor:grab;touch-action:none}
   #cube.drag{cursor:grabbing}
@@ -139,7 +144,7 @@
   }
   /* Низький екран: посудина не прилипає, інакше не лишається місця для кнопок */
   @media (max-height:560px){
-    .scene{position:static}
+    .scene{position:relative}
   }
   @media (max-width:480px){
     .wrap{padding:8px 6px}
@@ -147,6 +152,7 @@
     h1{font-size:18px}
     .chip{font-size:12.5px;padding:3px 6px 3px 4px}
     .chip small{display:none}
+    .showf{font-size:12px;padding:4px 7px;top:6px;right:6px}
     .pbtns{gap:4px}
     .btn{font-size:12.5px;padding:8px 4px}
     .tile .q{font-size:16px}
@@ -191,6 +197,7 @@
 
   <div class="main">
     <section class="scene">
+      <label class="showf"><input type="checkbox" id="showF" checked><span data-i18n="showF"></span></label>
       <svg id="svg" viewBox="0 0 560 470" data-i18n-aria="sceneAria" role="img">
         <defs>
           <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
@@ -357,6 +364,7 @@
       start:'Спершу передбач результат (кнопки вгорі) або одразу відпусти кубик.',
       chosen:'Твоє передбачення: «{p}». Тепер відпусти кубик.',
       wait:'Кубик рухається…',
+      showF:'Показати сили',
       good:'Правильно!', bad:'Не зовсім.',
       tryOther:'Обери інше тіло чи рідину — кубик лишиться в посудині.',
       vSink:'ρ тіла ({b}) > ρ рідини ({l}). Навіть коли кубик повністю занурений, F<sub>т</sub> > F<sub>A</sub> — тому тіло <b>тоне</b> і лягає на дно. Дно підтримує його силою N = F<sub>т</sub> − F<sub>A</sub>.',
@@ -387,6 +395,7 @@
       start:'First predict the result (buttons above) or just release the cube.',
       chosen:'Your prediction: “{p}”. Now release the cube.',
       wait:'The cube is moving…',
+      showF:'Show forces',
       good:'Correct!', bad:'Not quite.',
       tryOther:'Pick another body or liquid — the cube stays in the vessel.',
       vSink:'ρ of body ({b}) > ρ of liquid ({l}). Even when the cube is fully submerged, F<sub>g</sub> > F<sub>A</sub> — so the body <b>sinks</b> to the bottom. The bottom supports it with N = F<sub>g</sub> − F<sub>A</sub>.',
@@ -692,6 +701,11 @@
   }));
   $('drop').addEventListener('click', drop);
   $('lift').addEventListener('click', reset);
+  // Показати / сховати стрілки сил (вибір запам'ятовується)
+  function applyShowF(){ $('forces').classList.toggle('off', !$('showF').checked); }
+  $('showF').checked = store.get('float-forces') !== '0';
+  $('showF').addEventListener('change', () => { store.set('float-forces', $('showF').checked ? '1' : '0'); applyShowF(); });
+  applyShowF();
   $('size').addEventListener('input', e => {
     st.a = +e.target.value;
     if (st.phase !== 'hang'){ st.y = Math.min(VBOT, st.y); st.v = 0; st.still = 0; if (st.y - A() < 0) st.y = A(); }
