@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<!--
+  Умови плавання тіл
+  ==================
+  Симуляція до теми «Закон Архімеда. Умови плавання тіл» (фізика, 7 клас).
+
+  Що показує:
+    • учень обирає тверде тіло (кубик із 12 речовин) і рідину (8 рідин);
+    • спершу передбачає, що станеться, потім відпускає кубик у посудину;
+    • кубик тоне, плаває всередині рідини або спливає й плаває на поверхні —
+      залежно від того, як співвідносяться густина тіла й густина рідини;
+    • на кубику — сила тяжіння Fт, виштовхувальна (архімедова) сила FA,
+      а коли тіло лежить на дні — ще й сила реакції дна N;
+    • показано частку зануреного об'єму: Vзан / V = ρт / ρр;
+    • кубик можна тягнути мишею або пальцем: занурити глибше чи витягти.
+
+  Модель: рух лише вгору-вниз, опір рідини спрощений (щоб кубик заспокоювався),
+  рівень рідини піднімається на витіснений об'єм. g = 9,8 Н/кг.
+  Густини — з таблиць підручників фізики 7 класу.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/FLOATING-BODIES-7/FLOATING-BODIES-7.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/FLOATING-BODIES-7/FLOATING-BODIES-7.html?lang=uk"
+            width="100%" height="1000" style="border:0" loading="lazy" title="Умови плавання тіл"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Умови плавання тіл</title>
+<style>
+  /* ===== Кольори тем ===== */
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ft:#e0482f; --fa:#1f6fd6; --fn:#2e9d62; --ok:#2e9d62; --bad:#d9482b;
+    --msg-bg:#fff8e8; --msg-line:#f0dfb6;
+    --scene1:#fbfdff; --scene2:#e9f0f6; --glass:#9fb3c4; --table:#c9b79a; --ruler:#7b8a98;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ft:#ff6a4d; --fa:#5aa2ff; --fn:#4cc38a; --ok:#4cc38a; --bad:#ff6a4d;
+    --msg-bg:#2c2616; --msg-line:#54472a;
+    --scene1:#1c232b; --scene2:#151b21; --glass:#6f8294; --table:#5e5242; --ruler:#8d9cab;
+    color-scheme:dark;
+  }
+
+  /* ===== Загальне ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 10px}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:21px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ===== Вибір тіла й рідини ===== */
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px;margin-bottom:8px}
+  .pick h2{font-size:13px;font-weight:650;margin:0 0 6px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;
+    border-radius:10px;padding:4px 8px 4px 5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;line-height:1.15}
+  .chip:hover{border-color:var(--accent)}
+  .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .chip i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.2)}
+  .chip.liq i{border-radius:50% 50% 50% 50% / 60% 60% 40% 40%}
+  .chip small{opacity:.75;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .size{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13.5px;flex-wrap:wrap}
+  .size input{flex:1 1 160px;max-width:300px;accent-color:var(--accent)}
+  .size b{font-variant-numeric:tabular-nums;min-width:4.5em}
+
+  /* ===== Сцена і панель ===== */
+  .main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
+  .scene{background:var(--scene2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .scene svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  #cube{cursor:grab;touch-action:none}
+  #cube.drag{cursor:grabbing}
+  .side{display:flex;flex-direction:column;gap:8px;min-width:0}
+
+  .predict{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px}
+  .predict h2{font-size:14px;margin:0 0 7px;font-weight:650}
+  .pbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .btn{appearance:none;border:0;border-radius:11px;padding:9px 8px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;
+    line-height:1.2;transition:transform .1s, filter .1s}
+  .btn:active{transform:translateY(1px)}
+  .btn.p{background:var(--ghost);color:var(--ink);border:1.5px solid transparent}
+  .btn.p[aria-pressed="true"]{border-color:var(--accent)}
+  .btn.main{background:var(--accent);color:var(--accent-ink)}
+  .btn.ghost{background:var(--ghost);color:var(--ink)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .row .btn{flex:1 1 auto}
+
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.4;min-height:66px}
+  .msg .good{color:var(--ok);font-weight:700} .msg .bad{color:var(--bad);font-weight:700}
+
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+  .tile.wide{grid-column:1 / -1}
+  .tile .t{font-size:12.5px;color:var(--muted)}
+  .tile .q{font-size:19px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tile .n{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .cmp{display:flex;align-items:center;justify-content:space-around;gap:6px;font-variant-numeric:tabular-nums}
+  .cmp div{text-align:center}
+  .cmp .v{font-size:18px;font-weight:700;white-space:nowrap}
+  .cmp .sign{font-size:30px;font-weight:800;color:var(--accent);line-height:1}
+  .q.ft{color:var(--ft)} .q.fa{color:var(--fa)}
+  .bar{height:8px;border-radius:4px;background:var(--ghost);overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:var(--fa);width:0;transition:width .1s}
+
+  .scale{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px 4px;margin-top:10px}
+  .scale h2{font-size:13px;font-weight:650;margin:0;color:var(--muted)}
+  .scale svg{display:block;width:100%;height:auto}
+  .foot{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+
+  @media (max-width:820px){
+    .main{grid-template-columns:1fr}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
+    h1{font-size:18px}
+    .chip{font-size:12.5px;padding:3px 6px 3px 4px}
+    .chip small{display:none}
+    .pbtns{gap:4px}
+    .btn{font-size:12.5px;padding:8px 4px}
+    .tile .q{font-size:16px}
+    .cmp .v{font-size:15px}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Умови плавання тіл</h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <section class="pick">
+    <h2 data-i18n="bodyH"></h2>
+    <div class="chips" id="bodies"></div>
+    <div class="size">
+      <label for="size" data-i18n="sizeL"></label>
+      <input id="size" type="range" min="2" max="12" step="1" value="6">
+      <b id="sizeV"></b>
+    </div>
+  </section>
+  <section class="pick">
+    <h2 data-i18n="liqH"></h2>
+    <div class="chips" id="liquids"></div>
+  </section>
+
+  <div class="main">
+    <section class="scene">
+      <svg id="svg" viewBox="0 0 560 470" data-i18n-aria="sceneAria" role="img">
+        <defs>
+          <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--scene1)"/><stop offset="1" style="stop-color:var(--scene2)"/>
+          </linearGradient>
+          <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+          </linearGradient>
+          <marker id="ahT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" style="fill:var(--ft)"/></marker>
+          <marker id="ahA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" style="fill:var(--fa)"/></marker>
+          <marker id="ahN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" style="fill:var(--fn)"/></marker>
+          <clipPath id="vesselClip"><rect x="90" y="100" width="380" height="340"/></clipPath>
+        </defs>
+        <rect width="560" height="470" fill="url(#bgG)"/>
+        <!-- стіл -->
+        <rect x="0" y="448" width="560" height="22" style="fill:var(--table)"/>
+        <!-- лінійка (см) ліворуч від посудини -->
+        <g id="ruler"></g>
+        <!-- задня стінка посудини -->
+        <rect x="90" y="140" width="380" height="300" fill="#fff" fill-opacity=".18"/>
+        <!-- кубик -->
+        <g id="cube">
+          <rect id="cubeR" x="0" y="0" width="60" height="60" rx="3"/>
+          <g id="cubeTex"></g>
+          <rect id="cubeS" x="0" y="0" width="60" height="60" rx="3" fill="url(#shine)" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
+        </g>
+        <!-- рідина поверх кубика: занурена частина видна крізь неї -->
+        <g clip-path="url(#vesselClip)">
+          <rect id="liq" x="90" y="270" width="380" height="170"/>
+          <line id="surf" x1="90" x2="470" y1="270" y2="270" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+        </g>
+        <!-- позначка початкового рівня рідини -->
+        <line id="lvl0" x1="470" x2="486" y1="270" y2="270" style="stroke:var(--ruler)" stroke-width="1.5"/>
+        <!-- стінки посудини -->
+        <path d="M90 128 V440 H470 V128" fill="none" style="stroke:var(--glass)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+        <!-- сили -->
+        <g id="forces" font-size="15" font-weight="700" font-style="italic">
+          <line id="arT" stroke-width="4" style="stroke:var(--ft)" marker-end="url(#ahT)"/>
+          <line id="arA" stroke-width="4" style="stroke:var(--fa)" marker-end="url(#ahA)"/>
+          <line id="arN" stroke-width="4" style="stroke:var(--fn)" marker-end="url(#ahN)"/>
+          <text id="lbT" style="fill:var(--ft)">F<tspan font-size="11" dy="4" font-style="normal">т</tspan></text>
+          <text id="lbA" style="fill:var(--fa)">F<tspan font-size="11" dy="4" font-style="normal">A</tspan></text>
+          <text id="lbN" style="fill:var(--fn)">N</text>
+        </g>
+        <text id="hint" x="280" y="462" text-anchor="middle" font-size="12.5" style="fill:var(--ink)" opacity=".75"></text>
+      </svg>
+    </section>
+
+    <div class="side">
+      <section class="predict">
+        <h2 data-i18n="predH"></h2>
+        <div class="pbtns">
+          <button type="button" class="btn p" data-pred="sink" data-i18n="pSink"></button>
+          <button type="button" class="btn p" data-pred="inside" data-i18n="pInside"></button>
+          <button type="button" class="btn p" data-pred="float" data-i18n="pFloat"></button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn main" id="drop" data-i18n="drop"></button>
+          <button type="button" class="btn ghost" id="lift" data-i18n="lift"></button>
+        </div>
+      </section>
+
+      <div class="msg" id="msg" aria-live="polite"></div>
+
+      <div class="tiles">
+        <div class="tile wide">
+          <div class="t" data-i18n="dens"></div>
+          <div class="cmp">
+            <div><div class="n" data-i18n="rhoB"></div><div class="v" id="rhoB"></div></div>
+            <div class="sign" id="sign"></div>
+            <div><div class="n" data-i18n="rhoL"></div><div class="v" id="rhoL"></div></div>
+          </div>
+        </div>
+        <div class="tile"><div class="t" data-i18n="volT"></div><div class="q" id="vol"></div><div class="n" id="mass"></div></div>
+        <div class="tile"><div class="t" data-i18n="subT"></div><div class="q" id="subP"></div>
+          <div class="bar"><i id="subBar"></i></div><div class="n" id="subV"></div></div>
+        <div class="tile"><div class="t" data-i18n="ftT"></div><div class="q ft" id="ft"></div><div class="n">F<sub>т</sub> = m·g</div></div>
+        <div class="tile"><div class="t" data-i18n="faT"></div><div class="q fa" id="fa"></div><div class="n">F<sub>A</sub> = ρ<sub>р</sub>·g·V<sub>зан</sub></div></div>
+        <div class="tile wide"><div class="t" data-i18n="netT"></div><div class="q" id="net"></div><div class="n" id="netN"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="scale">
+    <h2 data-i18n="scaleH"></h2>
+    <svg id="scaleSvg" viewBox="0 0 1000 74" role="img"></svg>
+  </section>
+
+  <p class="foot" data-i18n="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+
+  /* =====================================================================
+     1. РЕЧОВИНИ (густини, кг/м³ — з таблиць підручників 7 класу)
+     tex — як малювати поверхню кубика
+     ===================================================================== */
+  const BODIES = [
+    {id:'cork',  rho:240,   c:'#c8955c', tex:'dots',  uk:'Корок',          en:'Cork'},
+    {id:'pine',  rho:400,   c:'#ecc888', tex:'grain', uk:'Сосна (суха)',   en:'Pine (dry)'},
+    {id:'oak',   rho:700,   c:'#a5713f', tex:'grain', uk:'Дуб (сухий)',    en:'Oak (dry)'},
+    {id:'ice',   rho:900,   c:'#d4ecf8', tex:'ice',   uk:'Лід',            en:'Ice'},
+    {id:'wax',   rho:900,   c:'#f3edd6', tex:'none',  uk:'Парафін',        en:'Paraffin'},
+    {id:'plexi', rho:1200,  c:'#bfe4df', tex:'ice',   uk:'Оргскло',        en:'Plexiglass'},
+    {id:'brick', rho:1800,  c:'#b9573b', tex:'brick', uk:'Цегла',          en:'Brick'},
+    {id:'al',    rho:2700,  c:'#cdd3db', tex:'metal', uk:'Алюміній',       en:'Aluminium'},
+    {id:'iron',  rho:7800,  c:'#7f8791', tex:'metal', uk:'Залізо (сталь)', en:'Iron (steel)'},
+    {id:'cu',    rho:8900,  c:'#c8783f', tex:'metal', uk:'Мідь',           en:'Copper'},
+    {id:'pb',    rho:11300, c:'#69717c', tex:'metal', uk:'Свинець',        en:'Lead'},
+    {id:'au',    rho:19300, c:'#e8bb2c', tex:'metal', uk:'Золото',         en:'Gold'},
+  ];
+  const LIQUIDS = [
+    {id:'petrol', rho:710,   c:'#f2e39b', op:.55, uk:'Бензин',       en:'Petrol'},
+    {id:'kero',   rho:800,   c:'#e3d9b4', op:.55, uk:'Гас',          en:'Kerosene'},
+    {id:'alc',    rho:800,   c:'#d8e9f3', op:.5,  uk:'Спирт',        en:'Alcohol'},
+    {id:'oil',    rho:900,   c:'#efc443', op:.6,  uk:'Олія',         en:'Sunflower oil'},
+    {id:'water',  rho:1000,  c:'#5eaee6', op:.55, uk:'Вода',         en:'Water'},
+    {id:'sea',    rho:1030,  c:'#2f93ad', op:.6,  uk:'Морська вода', en:'Sea water'},
+    {id:'glyc',   rho:1260,  c:'#dfe9f0', op:.6,  uk:'Гліцерин',     en:'Glycerine'},
+    {id:'hg',     rho:13600, c:'#b8bec7', op:.82, uk:'Ртуть',        en:'Mercury'},
+  ];
+
+  /* =====================================================================
+     2. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle:'Умови плавання тіл',
+      title:'Умови плавання тіл',
+      sub:'Обери кубик і рідину, передбач, що станеться, — і відпусти кубик. Порівняй густину тіла з густиною рідини.',
+      bodyH:'Тіло (кубик)', liqH:'Рідина в посудині', sizeL:'Довжина ребра кубика:',
+      sceneAria:'Посудина з рідиною і кубиком, на кубику показано сили',
+      predH:'Що станеться з кубиком у рідині?',
+      pSink:'Потоне', pInside:'Плаватиме всередині рідини', pFloat:'Спливе на поверхню',
+      drop:'Відпустити кубик', lift:'Підняти',
+      dens:'Порівняння густин', rhoB:'ρ тіла', rhoL:'ρ рідини',
+      volT:'Об\'єм і маса тіла', subT:'Занурена частина', ftT:'Сила тяжіння', faT:'Виштовхувальна сила',
+      netT:'Рівнодійна сил', scaleH:'Шкала густин (кг/м³): ▲ — тіло, ● — рідини, обрана підписана знизу',
+      hintHang:'Кубик можна тягнути мишею або пальцем', hintDrag:'Відпусти — і подивись, що буде',
+      start:'Спершу передбач результат (кнопки вгорі) або одразу відпусти кубик.',
+      chosen:'Твоє передбачення: «{p}». Тепер відпусти кубик.',
+      wait:'Кубик рухається…',
+      good:'Правильно!', bad:'Не зовсім.',
+      vSink:'ρ тіла ({b}) > ρ рідини ({l}). Навіть коли кубик повністю занурений, F<sub>т</sub> > F<sub>A</sub> — тому тіло <b>тоне</b> і лягає на дно. Дно підтримує його силою N = F<sub>т</sub> − F<sub>A</sub>.',
+      vInside:'ρ тіла = ρ рідини ({b}). Коли кубик повністю занурений, F<sub>A</sub> = F<sub>т</sub> — тіло <b>плаває всередині рідини</b> на будь-якій глибині. Перетягни його вище чи нижче — і перевір.',
+      vFloat:'ρ тіла ({b}) < ρ рідини ({l}). Повністю занурений кубик виштовхується (F<sub>A</sub> > F<sub>т</sub>), тому тіло <b>спливає</b> і плаває на поверхні. Під рідиною лишається <b>{p} %</b> об\'єму: V<sub>зан</sub> / V = ρ<sub>т</sub> / ρ<sub>р</sub> = {r}.',
+      netZero:'0 Н — сили зрівноважені', netDown:'{f} Н вниз', netUp:'{f} Н вгору',
+      netNoteHang:'Кубик тримають над посудиною', netNoteBottom:'Кубик на дні: N = F<sub>т</sub> − F<sub>A</sub> = {n} Н',
+      netNoteFloat:'F<sub>A</sub> = F<sub>т</sub>: тіло плаває', netNoteDrag:'Кубик тримаєш ти: твоя сила зрівноважує рівнодійну',
+      netNoteMove:'Кубик рухається',
+      mass:'m = {m} кг', subV:'V<sub>зан</sub> = {v} см³',
+      units:{cm:'см', cm3:'см³', kgm3:'кг/м³', N:'Н'},
+      toDark:'Темна тема', toLight:'Світла тема',
+      foot:'Модель спрощена: кубик рухається лише вгору-вниз, опір рідини підібрано так, щоб кубик швидко заспокоювався; рівень рідини піднімається на витіснений об\'єм. g = 9,8 Н/кг. Густини — з таблиць підручників фізики 7 класу.',
+    },
+    en: {
+      docTitle:'Conditions for floating',
+      title:'Conditions for floating',
+      sub:'Choose a cube and a liquid, predict what will happen — then release the cube. Compare the density of the body with the density of the liquid.',
+      bodyH:'Body (cube)', liqH:'Liquid in the vessel', sizeL:'Cube edge length:',
+      sceneAria:'A vessel with liquid and a cube; the forces on the cube are shown',
+      predH:'What will the cube do in the liquid?',
+      pSink:'Sink', pInside:'Float inside the liquid', pFloat:'Rise to the surface',
+      drop:'Release the cube', lift:'Lift',
+      dens:'Comparing densities', rhoB:'ρ of body', rhoL:'ρ of liquid',
+      volT:'Volume and mass', subT:'Submerged part', ftT:'Gravity', faT:'Buoyant force',
+      netT:'Net force', scaleH:'Density scale (kg/m³): ▲ — body, ● — liquids, the chosen one is labelled below',
+      hintHang:'Drag the cube with the mouse or a finger', hintDrag:'Let go and see what happens',
+      start:'First predict the result (buttons above) or just release the cube.',
+      chosen:'Your prediction: “{p}”. Now release the cube.',
+      wait:'The cube is moving…',
+      good:'Correct!', bad:'Not quite.',
+      vSink:'ρ of body ({b}) > ρ of liquid ({l}). Even when the cube is fully submerged, F<sub>g</sub> > F<sub>A</sub> — so the body <b>sinks</b> to the bottom. The bottom supports it with N = F<sub>g</sub> − F<sub>A</sub>.',
+      vInside:'ρ of body = ρ of liquid ({b}). When fully submerged, F<sub>A</sub> = F<sub>g</sub> — the body <b>floats inside the liquid</b> at any depth. Drag it higher or lower to check.',
+      vFloat:'ρ of body ({b}) < ρ of liquid ({l}). A fully submerged cube is pushed up (F<sub>A</sub> > F<sub>g</sub>), so the body <b>rises</b> and floats on the surface. <b>{p} %</b> of its volume stays under the surface: V<sub>sub</sub> / V = ρ<sub>b</sub> / ρ<sub>l</sub> = {r}.',
+      netZero:'0 N — forces balanced', netDown:'{f} N down', netUp:'{f} N up',
+      netNoteHang:'The cube is held above the vessel', netNoteBottom:'On the bottom: N = F<sub>g</sub> − F<sub>A</sub> = {n} N',
+      netNoteFloat:'F<sub>A</sub> = F<sub>g</sub>: the body floats', netNoteDrag:'You are holding the cube: your force balances the net force',
+      netNoteMove:'The cube is moving',
+      mass:'m = {m} kg', subV:'V<sub>sub</sub> = {v} cm³',
+      units:{cm:'cm', cm3:'cm³', kgm3:'kg/m³', N:'N'},
+      toDark:'Dark theme', toLight:'Light theme',
+      foot:'Simplified model: the cube moves only up and down, liquid drag is tuned so the cube settles quickly; the liquid level rises by the displaced volume. g = 9.8 N/kg. Densities are from Grade 7 physics textbook tables.',
+    }
+  };
+  let lang = 'uk';
+  const t = (k, p = {}) => String(I18N[lang][k] ?? I18N.uk[k]).replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  const U = k => I18N[lang].units[k];
+  const dec = s => lang === 'uk' ? s.replace('.', ',') : s;
+  const grp = n => { const s = String(n); return s.length > 4 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s; };
+  function fmtF(x){                       // сила / маса: 3 значущі цифри
+    const a = Math.abs(x);
+    const s = a >= 100 ? x.toFixed(0) : a >= 10 ? x.toFixed(1) : a >= 1 ? x.toFixed(2) : x.toFixed(3);
+    return dec(s);
+  }
+  const rhoTxt = r => grp(r) + ' ' + U('kgm3');
+
+  /* =====================================================================
+     3. ГЕОМЕТРІЯ СЦЕНИ
+     10 px = 1 см (1 px = 1 мм). Посудина 38 × 30 см, рідини 17 см.
+     ===================================================================== */
+  const PX = 10, VX0 = 90, VW = 380, VTOP = 140, VBOT = 440, S0 = 270, CX = VX0 + VW / 2;
+  const GPX = 9800;                     // g у мм/с²
+  const G = 9.8;
+
+  const st = {
+    body: BODIES[2], liq: LIQUIDS[4], a: 6,     // ребро, см
+    y: 0, v: 0,                                 // низ кубика (px) і швидкість (px/с)
+    phase: 'hang',                              // hang — тримаємо над посудиною; free — у русі; drag — тягне учень
+    pred: null, judged: false, still: 0,
+  };
+  const hangY = () => VTOP - 18;
+  const A = () => st.a * PX;
+
+  // Глибина занурення h (px) з урахуванням підйому рідини: S = S0 − A·h/VW
+  function subDepth(yb){
+    const a = A();
+    const h = (yb - S0) / (1 - a / VW);
+    return Math.max(0, Math.min(a, h));
+  }
+  const surface = h => S0 - A() * h / VW;
+  const truth = () => st.body.rho > st.liq.rho ? 'sink' : st.body.rho < st.liq.rho ? 'float' : 'inside';
+
+  /* =====================================================================
+     4. ФІЗИКА
+     ===================================================================== */
+  function accel(y, v){
+    const f = subDepth(y) / A();
+    const r = st.liq.rho / st.body.rho;
+    // Опір лише в рідині: квадратичний (пропорційно зануренню) і лінійний,
+    // близький до критичного для коливань біля поверхні — щоб кубик швидко заспокоювався
+    if (f <= 0) return GPX;
+    const c = 1.4 * Math.sqrt(GPX * r / A());
+    return GPX * (1 - r * f) - 0.1 * v * Math.abs(v) * f - c * v;
+  }
+  function step(dt){
+    const n = 24, h = dt / n;
+    for (let i = 0; i < n; i++){
+      st.v += accel(st.y, st.v) * h;
+      st.v = Math.max(-4000, Math.min(4000, st.v));
+      st.y += st.v * h;
+      if (st.y >= VBOT){ st.y = VBOT; if (st.v > 0) st.v = 0; }
+    }
+  }
+
+  /* Сили в ньютонах для поточного положення */
+  function forces(){
+    const V = Math.pow(st.a / 100, 3);           // м³
+    const m = st.body.rho * V;
+    const f = st.phase === 'hang' ? 0 : subDepth(st.y) / A();
+    const Ft = m * G, Fa = st.liq.rho * G * V * f;
+    const onBottom = st.phase !== 'hang' && st.y >= VBOT - 0.01 && Ft > Fa;
+    const N = onBottom && st.phase !== 'drag' ? Ft - Fa : 0;
+    return {V, m, f, Ft, Fa, N, onBottom, FaMax: st.liq.rho * G * V};
+  }
+
+  /* =====================================================================
+     5. МАЛЮВАННЯ
+     ===================================================================== */
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent){
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // Лінійка: 0 см — на дні посудини
+  (function drawRuler(){
+    const g = $('ruler');
+    el('line', {x1:78, x2:78, y1:VBOT, y2:VTOP, style:'stroke:var(--ruler)', 'stroke-width':1.5}, g);
+    for (let c = 0; c <= 30; c++){
+      const y = VBOT - c * PX, big = c % 5 === 0;
+      el('line', {x1: big ? 66 : 72, x2:78, y1:y, y2:y, style:'stroke:var(--ruler)', 'stroke-width':1}, g);
+      if (big && c){ const tx = el('text', {x:62, y:y + 4, 'text-anchor':'end', 'font-size':11, style:'fill:var(--ruler)'}, g); tx.textContent = c; }
+    }
+    const u = el('text', {x:62, y:VBOT + 4, 'text-anchor':'end', 'font-size':11, style:'fill:var(--ruler)', id:'rulerU'}, g);
+    u.textContent = 'см';
+  })();
+
+  // Текстура кубика (у координатах 0..a)
+  function drawTexture(){
+    const g = $('cubeTex'); g.innerHTML = '';
+    const a = A(), b = st.body;
+    if (b.tex === 'grain'){
+      for (let i = 1; i < 6; i++){
+        const y = a * i / 6;
+        el('path', {d:`M0 ${y} C${a*.3} ${y - a*.06} ${a*.6} ${y + a*.07} ${a} ${y - a*.02}`, fill:'none',
+          stroke:'rgba(90,50,20,.35)', 'stroke-width':1.2}, g);
+      }
+    } else if (b.tex === 'dots'){
+      let s = 7;
+      const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+      const n = Math.round(a * a / 90);
+      for (let i = 0; i < n; i++) el('circle', {cx:rnd()*a, cy:rnd()*a, r:.8 + rnd()*1.4, fill:'rgba(80,45,15,.4)'}, g);
+    } else if (b.tex === 'brick'){
+      for (let i = 1; i < 4; i++) el('line', {x1:0, x2:a, y1:a*i/4, y2:a*i/4, stroke:'rgba(255,240,225,.55)', 'stroke-width':1.5}, g);
+      for (let i = 0; i < 4; i++){
+        const x = a * (i % 2 ? .25 : .65);
+        el('line', {x1:x, x2:x, y1:a*i/4, y2:a*(i+1)/4, stroke:'rgba(255,240,225,.55)', 'stroke-width':1.5}, g);
+      }
+    } else if (b.tex === 'ice'){
+      el('path', {d:`M${a*.15} ${a*.3} L${a*.45} ${a*.12} M${a*.55} ${a*.8} L${a*.85} ${a*.55}`, stroke:'rgba(255,255,255,.9)', 'stroke-width':2, 'stroke-linecap':'round'}, g);
+    } else if (b.tex === 'metal'){
+      el('rect', {x:0, y:a*.18, width:a, height:a*.1, fill:'rgba(255,255,255,.35)'}, g);
+      el('rect', {x:0, y:a*.62, width:a, height:a*.05, fill:'rgba(255,255,255,.22)'}, g);
+    }
+    for (const id of ['cubeR', 'cubeS']){ $(id).setAttribute('width', a); $(id).setAttribute('height', a); }
+    $('cubeR').setAttribute('fill', b.c);
+    $('cubeR').setAttribute('fill-opacity', b.tex === 'ice' ? .85 : 1);
+  }
+
+  function setArrow(id, x, y1, y2){
+    const l = $(id);
+    if (Math.abs(y2 - y1) < 3){ l.style.display = 'none'; return false; }
+    l.style.display = '';
+    l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('y1', y1); l.setAttribute('y2', y2);
+    return true;
+  }
+  function setLabel(id, show, x, y){
+    const e = $(id); e.style.display = show ? '' : 'none';
+    e.setAttribute('x', x); e.setAttribute('y', y);
+  }
+
+  function render(){
+    const a = A();
+    const yb = st.phase === 'hang' ? hangY() : st.y;
+    const h = st.phase === 'hang' ? 0 : subDepth(yb);
+    const S = surface(h);
+    $('cube').setAttribute('transform', `translate(${CX - a/2},${yb - a})`);
+    $('liq').setAttribute('y', S); $('liq').setAttribute('height', VBOT - S);
+    $('liq').setAttribute('fill', st.liq.c); $('liq').setAttribute('fill-opacity', st.liq.op);
+    $('surf').setAttribute('y1', S); $('surf').setAttribute('y2', S);
+    $('lvl0').style.display = Math.abs(S - S0) > 1.5 ? '' : 'none';
+
+    // Стрілки сил: спільний масштаб — найбільша можлива сила = 120 px
+    const F = forces();
+    const k = 120 / Math.max(F.Ft, F.FaMax);
+    const cy = yb - a / 2;
+    const xT = CX + 9, xA = CX - 9;
+    const okT = setArrow('arT', xT, cy, cy + F.Ft * k);
+    const yA0 = yb - h / 2;                     // центр зануреної частини
+    const okA = setArrow('arA', xA, yA0, yA0 - F.Fa * k);
+    const okN = setArrow('arN', CX + 30, yb, yb - F.N * k);
+    setLabel('lbT', okT, xT + 7, cy + F.Ft * k + 2);
+    setLabel('lbA', okA, xA - 24, yA0 - F.Fa * k + 12);
+    setLabel('lbN', okN, CX + 37, yb - F.N * k + 12);
+    $('hint').textContent = st.phase === 'drag' ? t('hintDrag') : t('hintHang');
+    renderPanel(F);
+  }
+
+  function renderPanel(F){
+    $('rhoB').textContent = rhoTxt(st.body.rho);
+    $('rhoL').textContent = rhoTxt(st.liq.rho);
+    $('sign').textContent = st.body.rho > st.liq.rho ? '>' : st.body.rho < st.liq.rho ? '<' : '=';
+    $('vol').textContent = grp(st.a ** 3) + ' ' + U('cm3');
+    $('mass').innerHTML = t('mass', {m: fmtF(F.m)});
+    const pct = F.f * 100;
+    $('subP').textContent = (pct >= 99.95 ? '100' : dec(pct.toFixed(pct > 0 && pct < 10 ? 1 : 0))) + ' %';
+    $('subBar').style.width = pct + '%';
+    $('subV').innerHTML = t('subV', {v: dec((F.f * st.a ** 3).toFixed(st.a ** 3 * F.f < 10 ? 1 : 0))});
+    $('ft').textContent = fmtF(F.Ft) + ' ' + U('N');
+    $('fa').textContent = fmtF(F.Fa) + ' ' + U('N');
+    // Рівнодійна (без сили руки учня)
+    const net = F.Ft - F.Fa - F.N, tol = Math.max(F.Ft, 1e-9) * 0.004;
+    $('net').textContent = Math.abs(net) <= tol ? t('netZero') : t(net > 0 ? 'netDown' : 'netUp', {f: fmtF(Math.abs(net))});
+    let note;
+    if (st.phase === 'hang') note = t('netNoteHang');
+    else if (st.phase === 'drag') note = t('netNoteDrag');
+    else if (F.N > 0) note = t('netNoteBottom', {n: fmtF(F.N)});
+    else if (Math.abs(net) <= tol && F.f > 0) note = t('netNoteFloat');
+    else note = t('netNoteMove');
+    $('netN').innerHTML = note;
+  }
+
+  /* Пояснення */
+  function renderMsg(){
+    const m = $('msg');
+    const nameP = k => t({sink:'pSink', inside:'pInside', float:'pFloat'}[k]);
+    if (st.phase === 'hang'){
+      m.innerHTML = st.pred ? t('chosen', {p: nameP(st.pred)}) : t('start');
+      return;
+    }
+    if (!st.judged){ m.innerHTML = t('wait'); return; }
+    const tr = truth(), b = rhoTxt(st.body.rho), l = rhoTxt(st.liq.rho);
+    const r = st.body.rho / st.liq.rho;
+    let s = tr === 'sink' ? t('vSink', {b, l}) : tr === 'inside' ? t('vInside', {b})
+      : t('vFloat', {b, l, p: dec((r * 100).toFixed(r < .1 ? 1 : 0)), r: dec(r.toFixed(r < .1 ? 3 : 2))});
+    if (st.pred) s = (st.pred === tr ? `<span class="good">✓ ${t('good')}</span> ` : `<span class="bad">✗ ${t('bad')}</span> `) + s;
+    m.innerHTML = s;
+  }
+
+  /* Шкала густин (логарифмічна, 100…20 000 кг/м³) */
+  function renderScale(){
+    const g = $('scaleSvg'); g.innerHTML = '';
+    const L0 = Math.log10(100), L1 = Math.log10(20000);
+    const X = r => 30 + (Math.log10(r) - L0) / (L1 - L0) * 940;
+    el('line', {x1:30, x2:970, y1:36, y2:36, style:'stroke:var(--line)', 'stroke-width':6, 'stroke-linecap':'round'}, g);
+    for (const v of [100, 1000, 10000]){
+      el('line', {x1:X(v), x2:X(v), y1:30, y2:42, style:'stroke:var(--muted)', 'stroke-width':1}, g);
+    }
+    for (const q of LIQUIDS){
+      const on = q === st.liq;
+      el('circle', {cx:X(q.rho), cy:36, r: on ? 7 : 4.5, fill:q.c, stroke: on ? 'var(--fa)' : 'rgba(0,0,0,.35)', 'stroke-width': on ? 2.5 : 1}, g);
+    }
+    const lx = X(st.liq.rho);
+    const lt = el('text', {x:lx, y:66, 'text-anchor':'middle', 'font-size':15, 'font-weight':650, style:'fill:var(--fa)'}, g);
+    lt.textContent = st.liq[lang] + ' ' + grp(st.liq.rho);
+    const bx = X(st.body.rho);
+    el('path', {d:`M${bx} 30 l-7 -11 h14z`, fill:st.body.c, stroke:'var(--ink)', 'stroke-width':1.2}, g);
+    const bt = el('text', {x:bx, y:14, 'text-anchor':'middle', 'font-size':15, 'font-weight':650, style:'fill:var(--ink)'}, g);
+    bt.textContent = st.body[lang] + ' ' + grp(st.body.rho);
+    // Підписи не виходять за край
+    for (const tx of [lt, bt]){
+      const w = tx.getComputedTextLength ? tx.getComputedTextLength() : 0, x = +tx.getAttribute('x');
+      if (x - w/2 < 2) tx.setAttribute('x', 2 + w/2);
+      if (x + w/2 > 998) tx.setAttribute('x', 998 - w/2);
+    }
+  }
+
+  /* Кнопки вибору */
+  function renderChips(){
+    const mk = (box, list, cur, cls, onPick) => {
+      box.innerHTML = '';
+      for (const it of list){
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip ' + cls;
+        b.setAttribute('aria-pressed', String(it === cur));
+        b.innerHTML = `<i style="background:${it.c}"></i><span>${it[lang]}</span><small>${grp(it.rho)}</small>`;
+        b.addEventListener('click', () => onPick(it));
+        box.appendChild(b);
+      }
+    };
+    mk($('bodies'), BODIES, st.body, 'bod', it => { st.body = it; reset(); });
+    mk($('liquids'), LIQUIDS, st.liq, 'liq', it => { st.liq = it; reset(); });
+  }
+
+  function renderStatic(){
+    $('sizeV').textContent = st.a + ' ' + U('cm');
+    $('rulerU').textContent = U('cm');
+    document.querySelectorAll('[data-pred]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pred === st.pred)));
+    $('drop').disabled = st.phase !== 'hang';
+  }
+
+  function renderAll(){ renderChips(); renderStatic(); drawTexture(); render(); renderMsg(); renderScale(); }
+
+  /* =====================================================================
+     6. КЕРУВАННЯ
+     ===================================================================== */
+  function reset(){
+    st.phase = 'hang'; st.v = 0; st.y = hangY(); st.pred = null; st.judged = false; st.still = 0;
+    renderAll();
+  }
+  function drop(){
+    if (st.phase !== 'hang') return;
+    st.phase = 'free'; st.y = hangY(); st.v = 0; st.judged = false; st.still = 0; st.t0 = performance.now();
+    renderStatic(); renderMsg();
+  }
+  document.querySelectorAll('[data-pred]').forEach(b => b.addEventListener('click', () => {
+    if (st.phase !== 'hang') reset();
+    st.pred = b.dataset.pred;
+    renderStatic(); renderMsg();
+    drop();
+  }));
+  $('drop').addEventListener('click', drop);
+  $('lift').addEventListener('click', reset);
+  $('size').addEventListener('input', e => {
+    st.a = +e.target.value;
+    if (st.phase !== 'hang'){ st.y = Math.min(VBOT, st.y); st.v = 0; st.still = 0; if (st.y - A() < 0) st.y = A(); }
+    renderStatic(); drawTexture(); render(); renderMsg();
+  });
+
+  // Перетягування кубика
+  const svg = $('svg');
+  let dragOff = 0;
+  function svgY(e){
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    return p.matrixTransform(svg.getScreenCTM().inverse()).y;
+  }
+  $('cube').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (st.phase === 'hang'){ st.y = hangY(); }
+    st.phase = 'drag'; st.v = 0; st.judged = false;
+    dragOff = st.y - svgY(e);
+    $('cube').classList.add('drag');
+    $('cube').setPointerCapture(e.pointerId);
+    renderStatic(); renderMsg(); render();
+  });
+  $('cube').addEventListener('pointermove', e => {
+    if (st.phase !== 'drag') return;
+    st.y = Math.max(A() + 2, Math.min(VBOT, svgY(e) + dragOff));
+    render();
+  });
+  const endDrag = () => {
+    if (st.phase !== 'drag') return;
+    st.phase = 'free'; st.v = 0; st.still = 0; st.t0 = performance.now();
+    $('cube').classList.remove('drag');
+    renderStatic(); renderMsg(); render();
+  };
+  $('cube').addEventListener('pointerup', endDrag);
+  $('cube').addEventListener('pointercancel', endDrag);
+
+  // Головний цикл
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (st.phase === 'free'){
+      step(dt);
+      const settled = Math.abs(st.v) < 4 && Math.abs(accel(st.y, 0)) < 300 || (st.y >= VBOT && st.v === 0);
+      st.still = settled ? st.still + dt : 0;
+      if (!st.judged && (st.still > 0.35 || now - st.t0 > 6000)){ st.judged = true; renderMsg(); }
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+     7. МОВА І ТЕМА
+     ===================================================================== */
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    // Індекси сил: т/A укр., g/A англ.
+    $('lbT').querySelector('tspan').textContent = lang === 'uk' ? 'т' : 'g';
+    document.querySelectorAll('.tile .n sub').forEach(s => {
+      const m = {'т':'g', 'р':'l', 'зан':'sub'}, back = {'g':'т', 'l':'р', 'sub':'зан'};
+      if (lang === 'en' && m[s.textContent]) s.textContent = m[s.textContent];
+      if (lang === 'uk' && back[s.textContent]) s.textContent = back[s.textContent];
+    });
+    renderAll(); renderThemeBtn();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('float-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function renderThemeBtn(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(v){ document.documentElement.dataset.theme = v === 'dark' ? 'dark' : 'light'; }
+  $('themeBtn').addEventListener('click', () => {
+    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(n); store.set('sc-theme', n); renderThemeBtn(); renderScale();
+  });
+
+  /* =====================================================================
+     8. СТАРТ: мова й тема — з адреси (?lang=en&theme=dark), потім збережені, інакше типові
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('float-lang')] ? store.get('float-lang') : 'uk');
+  st.y = hangY();
+  $('size').value = st.a;
+  applyLang();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

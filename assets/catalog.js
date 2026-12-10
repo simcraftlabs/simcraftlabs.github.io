@@ -377,6 +377,28 @@ window.SIMCRAFT = {
       added: "2026-11-27"
     },
     {
+      id: "floating-bodies-7",
+      title: "Умови плавання тіл",
+      subject: "physics",
+      grades: [7],
+      topic: "Тиск",
+      type: "simulation",
+      summary: "Тоне, плаває всередині чи спливає? Учень передбачає, відпускає кубик у рідину і порівнює густину тіла з густиною рідини.",
+      features: [
+        "12 тіл (від корка до золота) і 8 рідин (від бензину до ртуті)",
+        "Спершу передбачення, потім перевірка з поясненням",
+        "Сили Fт, FA і N на кубику, частка зануреного об'єму Vзан / V = ρт / ρр",
+        "Кубик можна тягнути мишею чи пальцем",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/FLOATING-BODIES-7/FLOATING-BODIES-7.html",
+      download: "archives/FLOATING-BODIES-7.zip",
+      size: "17 КБ",
+      thumb: "assets/thumbs/floating-bodies-7.png",
+      mobile: true,
+      added: "2026-12-10"
+    },
+    {
       id: "gas-buoyancy-7",
       title: "Плавучість газів",
       subject: "physics",
