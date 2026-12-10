@@ -72,7 +72,7 @@
   .icon-btn svg{width:18px;height:18px}
 
   /* ===== Вибір тіла й рідини ===== */
-  .pick{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px;margin-bottom:8px}
+  .pick{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px}
   .pick h2{font-size:13px;font-weight:650;margin:0 0 6px;color:var(--muted)}
   .chips{display:flex;flex-wrap:wrap;gap:5px}
   .chip{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;
@@ -87,9 +87,10 @@
   .size b{font-variant-numeric:tabular-nums;min-width:4.5em}
 
   /* ===== Сцена і панель ===== */
-  .main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start}
-  .scene{background:var(--scene2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  .scene svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:start}
+  /* Посудина «прилипає» до верху екрана: її видно, поки гортаєш вибір і показники */
+  .scene{background:var(--scene2);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:sticky;top:6px;z-index:2}
+  .scene svg{display:block;width:100%;height:auto;max-height:calc(100vh - 16px);margin:0 auto;user-select:none;-webkit-user-select:none}
   #cube{cursor:grab;touch-action:none}
   #cube.drag{cursor:grabbing}
   .side{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -109,6 +110,7 @@
   .row .btn{flex:1 1 auto}
 
   .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.4;min-height:66px}
+  .msg .note{color:var(--muted);font-size:13px;margin-top:4px}
   .msg .good{color:var(--ok);font-weight:700} .msg .bad{color:var(--bad);font-weight:700}
 
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -132,6 +134,12 @@
 
   @media (max-width:820px){
     .main{grid-template-columns:1fr}
+    .scene{top:0;box-shadow:0 0 0 6px var(--bg)}
+    .scene svg{max-height:42vh}
+  }
+  /* Низький екран: посудина не прилипає, інакше не лишається місця для кнопок */
+  @media (max-height:560px){
+    .scene{position:static}
   }
   @media (max-width:480px){
     .wrap{padding:8px 6px}
@@ -180,19 +188,6 @@
     </div>
   </header>
 
-  <section class="pick">
-    <h2 data-i18n="bodyH"></h2>
-    <div class="chips" id="bodies"></div>
-    <div class="size">
-      <label for="size" data-i18n="sizeL"></label>
-      <input id="size" type="range" min="2" max="12" step="1" value="6">
-      <b id="sizeV"></b>
-    </div>
-  </section>
-  <section class="pick">
-    <h2 data-i18n="liqH"></h2>
-    <div class="chips" id="liquids"></div>
-  </section>
 
   <div class="main">
     <section class="scene">
@@ -249,6 +244,19 @@
     </section>
 
     <div class="side">
+      <section class="pick">
+        <h2 data-i18n="bodyH"></h2>
+        <div class="chips" id="bodies"></div>
+        <div class="size">
+          <label for="size" data-i18n="sizeL"></label>
+          <input id="size" type="range" min="2" max="12" step="1" value="6">
+          <b id="sizeV"></b>
+        </div>
+      </section>
+      <section class="pick">
+        <h2 data-i18n="liqH"></h2>
+        <div class="chips" id="liquids"></div>
+      </section>
       <section class="predict">
         <h2 data-i18n="predH"></h2>
         <div class="pbtns">
@@ -336,7 +344,7 @@
     uk: {
       docTitle:'Умови плавання тіл',
       title:'Умови плавання тіл',
-      sub:'Обери кубик і рідину, передбач, що станеться, — і відпусти кубик. Порівняй густину тіла з густиною рідини.',
+      sub:'Обери кубик і рідину, передбач, що станеться, — і відпусти кубик. Потім змінюй тіло чи рідину просто під час досліду й порівнюй густини.',
       bodyH:'Тіло (кубик)', liqH:'Рідина в посудині', sizeL:'Довжина ребра кубика:',
       sceneAria:'Посудина з рідиною і кубиком, на кубику показано сили',
       predH:'Що станеться з кубиком у рідині?',
@@ -350,6 +358,7 @@
       chosen:'Твоє передбачення: «{p}». Тепер відпусти кубик.',
       wait:'Кубик рухається…',
       good:'Правильно!', bad:'Не зовсім.',
+      tryOther:'Обери інше тіло чи рідину — кубик лишиться в посудині.',
       vSink:'ρ тіла ({b}) > ρ рідини ({l}). Навіть коли кубик повністю занурений, F<sub>т</sub> > F<sub>A</sub> — тому тіло <b>тоне</b> і лягає на дно. Дно підтримує його силою N = F<sub>т</sub> − F<sub>A</sub>.',
       vInside:'ρ тіла = ρ рідини ({b}). Коли кубик повністю занурений, F<sub>A</sub> = F<sub>т</sub> — тіло <b>плаває всередині рідини</b> на будь-якій глибині. Перетягни його вище чи нижче — і перевір.',
       vFloat:'ρ тіла ({b}) < ρ рідини ({l}). Повністю занурений кубик виштовхується (F<sub>A</sub> > F<sub>т</sub>), тому тіло <b>спливає</b> і плаває на поверхні. Під рідиною лишається <b>{p} %</b> об\'єму: V<sub>зан</sub> / V = ρ<sub>т</sub> / ρ<sub>р</sub> = {r}.',
@@ -365,7 +374,7 @@
     en: {
       docTitle:'Conditions for floating',
       title:'Conditions for floating',
-      sub:'Choose a cube and a liquid, predict what will happen — then release the cube. Compare the density of the body with the density of the liquid.',
+      sub:'Choose a cube and a liquid, predict what will happen — then release the cube. Then change the body or the liquid right during the experiment and compare densities.',
       bodyH:'Body (cube)', liqH:'Liquid in the vessel', sizeL:'Cube edge length:',
       sceneAria:'A vessel with liquid and a cube; the forces on the cube are shown',
       predH:'What will the cube do in the liquid?',
@@ -379,6 +388,7 @@
       chosen:'Your prediction: “{p}”. Now release the cube.',
       wait:'The cube is moving…',
       good:'Correct!', bad:'Not quite.',
+      tryOther:'Pick another body or liquid — the cube stays in the vessel.',
       vSink:'ρ of body ({b}) > ρ of liquid ({l}). Even when the cube is fully submerged, F<sub>g</sub> > F<sub>A</sub> — so the body <b>sinks</b> to the bottom. The bottom supports it with N = F<sub>g</sub> − F<sub>A</sub>.',
       vInside:'ρ of body = ρ of liquid ({b}). When fully submerged, F<sub>A</sub> = F<sub>g</sub> — the body <b>floats inside the liquid</b> at any depth. Drag it higher or lower to check.',
       vFloat:'ρ of body ({b}) < ρ of liquid ({l}). A fully submerged cube is pushed up (F<sub>A</sub> > F<sub>g</sub>), so the body <b>rises</b> and floats on the surface. <b>{p} %</b> of its volume stays under the surface: V<sub>sub</sub> / V = ρ<sub>b</sub> / ρ<sub>l</sub> = {r}.',
@@ -596,7 +606,7 @@
     let s = tr === 'sink' ? t('vSink', {b, l}) : tr === 'inside' ? t('vInside', {b})
       : t('vFloat', {b, l, p: dec((r * 100).toFixed(r < .1 ? 1 : 0)), r: dec(r.toFixed(r < .1 ? 3 : 2))});
     if (st.pred) s = (st.pred === tr ? `<span class="good">✓ ${t('good')}</span> ` : `<span class="bad">✗ ${t('bad')}</span> `) + s;
-    m.innerHTML = s;
+    m.innerHTML = s + `<div class="note">${t('tryOther')}</div>`;
   }
 
   /* Шкала густин (логарифмічна, 100…20 000 кг/м³) */
@@ -640,8 +650,8 @@
         box.appendChild(b);
       }
     };
-    mk($('bodies'), BODIES, st.body, 'bod', it => { st.body = it; reset(); });
-    mk($('liquids'), LIQUIDS, st.liq, 'liq', it => { st.liq = it; reset(); });
+    mk($('bodies'), BODIES, st.body, 'bod', it => { st.body = it; change(); });
+    mk($('liquids'), LIQUIDS, st.liq, 'liq', it => { st.liq = it; change(); });
   }
 
   function renderStatic(){
@@ -658,6 +668,15 @@
      ===================================================================== */
   function reset(){
     st.phase = 'hang'; st.v = 0; st.y = hangY(); st.pred = null; st.judged = false; st.still = 0;
+    renderAll();
+  }
+  // Інше тіло чи рідина. Якщо кубик уже в рідині — він лишається там, де був,
+  // і сам переходить до нового положення рівноваги (спливає, тоне чи зависає).
+  function change(){
+    if (st.phase !== 'hang'){
+      st.v = 0; st.still = 0; st.judged = false; st.pred = null; st.t0 = performance.now();
+      if (st.phase !== 'drag') st.phase = 'free';
+    }
     renderAll();
   }
   function drop(){

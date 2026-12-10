@@ -393,7 +393,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/physics/FLOATING-BODIES-7/FLOATING-BODIES-7.html",
       download: "archives/FLOATING-BODIES-7.zip",
-      size: "17 КБ",
+      size: "18 КБ",
       thumb: "assets/thumbs/floating-bodies-7.png",
       mobile: true,
       added: "2026-12-10"
