@@ -134,7 +134,7 @@
     .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
     h1{font-size:18px}
     .sub{font-size:13px}
-    .hud .b{font-size:17px}
+    .hud .b{font-size:15.5px}
     .hud .s{font-size:12px}
     .hint{display:none}
     .stg{font-size:12.5px}
@@ -579,7 +579,7 @@
     } else {
       const k = 1 + L;
       small = t('stageN')(3, names[2]) + ' — ' + t('layers')(k, N);
-      big = `${N} × ${N} × ${k} = <span class="eq">${fmt(N*N*k)} ${u}³</span>`;
+      big = `${N} ${u} × ${N} ${u} × ${k} ${u} = <span class="eq">${fmt(N*N*k)} ${u}³</span>`;
     }
     const key = [lang, unit, s.i, L, s.done].join('|');
     if (key === lastKey) return;
