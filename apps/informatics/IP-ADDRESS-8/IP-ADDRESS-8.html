@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<!--
+  IP-адреса: що означають цифри
+  =============================
+  Інтерактивний застосунок до теми «Комп'ютерні мережі» (інформатика 8–11 класів).
+
+  Три вкладки:
+    • «Схема і пакет» — школа, дім, провайдер, Інтернет. Чотири рівні мережі
+      (пристрій → локальна мережа → провайдер → Інтернет), клік на пристрій
+      показує його адреси, анімація пакета показує, як роутер підміняє адреси (NAT);
+    • «Розбір адреси» — введи IP-адресу: чотири числа, двійковий запис, номер мережі
+      й номер пристрою, тип адреси, маска (у поглибленому режимі — будь-який префікс);
+    • «Тренажер» — нескінченні випадкові завдання з поясненням.
+
+  Перемикач «Простий / Поглиблений»: простий — для 8–9 класів (маска завжди
+  255.255.255.0, без двійкової арифметики), поглиблений — для 10–11 класів
+  (маска, префікс, двійковий запис, адреса мережі, широкомовна адреса, NAT із портами).
+
+  Адреси на схемі умовні.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?mode=simple | adv            — режим (типово simple)
+    ?tab=scheme | parse | drill   — відкрити вкладку
+    ?ip=10.0.5.20/8               — адреса для вкладки «Розбір адреси»
+    ?theme=light | dark           — тема
+  Опубліковано: https://simcraftlabs.github.io/apps/informatics/IP-ADDRESS-8/IP-ADDRESS-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/informatics/IP-ADDRESS-8/IP-ADDRESS-8.html"
+            width="100%" height="1000" style="border:0" loading="lazy" title="IP-адреса: що означають цифри"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP-адреса: що означають цифри</title>
+<style>
+  /* ===== Кольори тем ===== */
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#5f6d7b; --card:#ffffff; --line:#d5dee7;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --net:#1d6fd6; --host:#d9700c; --pkt:#7c3aed; --ok:#18884f; --bad:#d23f45;
+    --ok-bg:#e6f6ec; --bad-bg:#fdeced; --msg-bg:#fff8e8; --msg-line:#f0dfb6;
+    --z-school:#e9f2fd; --z-home:#fdf1e3; --z-isp:#eef5e6; --z-net:#f2edfb;
+    --edge:#aab6c3; --code:#eef2f6;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --net:#5ea4ff; --host:#f5a046; --pkt:#a98bff; --ok:#46c98a; --bad:#ff6b70;
+    --ok-bg:#163326; --bad-bg:#3a1c1f; --msg-bg:#2c2616; --msg-line:#54472a;
+    --z-school:#18273a; --z-home:#33261a; --z-isp:#1f2c1b; --z-net:#262036;
+    --edge:#4c5866; --code:#262d36;
+    color-scheme:dark;
+  }
+
+  /* ===== Загальне ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 24px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  h1{font-size:23px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 10px}
+  .controls{display:flex;gap:8px;align-items:center;flex:none;flex-wrap:wrap}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:650;
+    padding:7px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .seg button small{font-weight:500;opacity:.8}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:38px;height:38px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+  .icon-btn svg{width:19px;height:19px}
+  code,.mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+
+  /* ===== Вкладки ===== */
+  .tabs{display:flex;gap:6px;margin:6px 0 12px;border-bottom:2px solid var(--line);overflow-x:auto}
+  .tabs button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:650;font-size:16px;
+    padding:10px 16px;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;white-space:nowrap}
+  .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+  .tabs button:focus-visible,.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  [role="tabpanel"][hidden]{display:none}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .card h2{font-size:17px;margin:0 0 6px}
+  .card h3{font-size:15px;margin:10px 0 4px}
+  .muted{color:var(--muted)}
+  .btn{appearance:none;font:inherit;font-weight:650;font-size:15px;padding:9px 14px;border-radius:10px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:42px}
+  .btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.pulse:not(:disabled){animation:pulse 1.3s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(31,122,224,.5)}50%{box-shadow:0 0 0 7px rgba(31,122,224,0)}}
+  select,input[type="text"]{font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);min-height:42px}
+  label.chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:15px}
+  label.chk input{width:18px;height:18px}
+
+  /* кольори частин адреси */
+  .n{color:var(--net);font-weight:700}
+  .h{color:var(--host);font-weight:700}
+  .ipbig{font:700 26px/1.2 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.5px;margin:4px 0}
+  .chip{display:inline-block;font-size:13px;font-weight:650;padding:2px 9px;border-radius:20px;background:var(--ghost);color:var(--ink);vertical-align:middle}
+  .chip.priv{background:var(--z-school);color:var(--net)}
+  .chip.pub{background:var(--z-net);color:var(--pkt)}
+  .chip.spec{background:var(--msg-bg);color:var(--host)}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:15px}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0;font-weight:600;word-break:break-word}
+  .note{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:10px;padding:8px 11px;font-size:15px;margin-top:8px}
+
+  /* ===== Вкладка 1: схема ===== */
+  .map{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+  .map svg{display:block;width:100%;min-width:660px;height:auto;user-select:none}
+  .map text{fill:var(--ink);font-size:15.5px;font-weight:600;text-anchor:middle;font-family:inherit}
+  .map .node text{paint-order:stroke;stroke-width:5px;stroke-linejoin:round}
+  .map .z-school text{stroke:var(--z-school)} .map .z-home text{stroke:var(--z-home)} .map .z-isp text{stroke:var(--z-isp)} .map .z-net text{stroke:var(--z-net)}
+  .map text.ip{fill:var(--muted);font-size:14px;font-weight:600;font-family:ui-monospace,Consolas,Menlo,monospace}
+  .map text.zl{font-size:17px;font-weight:700;text-anchor:start}
+  .map text.zl tspan.m{font-weight:600;fill:var(--muted);font-family:ui-monospace,Consolas,Menlo,monospace;font-size:14px}
+  .map text.wan{fill:var(--pkt);font-size:14.5px;font-family:ui-monospace,Consolas,Menlo,monospace;font-weight:700}
+  .map .zone rect{stroke:transparent;stroke-width:3;transition:stroke .25s,opacity .25s}
+  .map .zone.hi rect{stroke:var(--accent)}
+  .map line{stroke:var(--edge);stroke-width:2.5;transition:stroke .2s}
+  .map line.wl{stroke-dasharray:6 5}
+  .map line.on{stroke:var(--pkt);stroke-width:4}
+  .map .node{cursor:pointer;transition:opacity .25s}
+  .map .node .bgc{fill:transparent;stroke:transparent;stroke-width:3}
+  .map .node:hover .bgc,.map .node:focus-visible .bgc{fill:var(--ghost)}
+  .map .node.sel .bgc{stroke:var(--accent);fill:var(--card)}
+  .map .node:focus{outline:none}
+  .map .dim{opacity:.28}
+  .map .flash .bgc{fill:var(--msg-bg);stroke:var(--host)}
+  symbol *{fill:var(--card);stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  symbol .d{fill:currentColor;stroke:none}
+  symbol .nf{fill:none}
+  .i-dev{color:var(--accent)} .i-net{color:var(--ink)} .i-srv{color:var(--ok)}
+
+  .stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);gap:10px;align-items:start}
+  .pcard .pbar select{flex-basis:100%}
+  .maphint{display:none;margin:4px 2px 0;font-size:13.5px;color:var(--muted)}
+  .map text.zl.r{text-anchor:end}
+  .map text.cap{fill:var(--muted);font-size:15px;font-weight:500;font-style:italic}
+  .levels{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .levels button{flex:1 1 160px;text-align:left;appearance:none;font:inherit;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);border-radius:12px;padding:8px 12px;cursor:pointer;min-height:52px}
+  .levels button b{display:block;font-size:15px}
+  .levels button span{font-size:13px;color:var(--muted)}
+  .levels button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+  .grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:start}
+  .levtxt p{margin:4px 0 0}
+  .levtxt .adv{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .seen{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .seen span{font-size:14px;background:var(--ghost);border-radius:8px;padding:3px 9px}
+
+  .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pbar select{flex:1 1 260px;min-width:0;max-width:100%}
+  .env{display:flex;flex-direction:column;gap:6px;margin:10px 0 6px}
+  .env .f{border:2px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--bg);transition:background .3s,border-color .3s}
+  .env .f small{display:block;color:var(--muted);font-size:12.5px}
+  .env .f b{font:700 18px/1.3 ui-monospace,Consolas,Menlo,monospace}
+  .env .f b i{font-style:normal;color:var(--muted);font-weight:600}
+  .env .arr{display:none}
+  .env .f.chg{border-color:var(--pkt);background:var(--z-net)}
+  .env .lbl{font-size:13px;color:var(--muted);margin-bottom:-2px}
+  .step{min-height:96px;font-size:16px;margin-top:6px}
+  .step .adv{color:var(--muted);font-size:15px;margin-top:6px}
+
+  /* ===== Вкладка 2: розбір ===== */
+  .inrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .inrow input[type="text"]{flex:1 1 220px;font:700 20px ui-monospace,Consolas,Menlo,monospace;max-width:360px}
+  .pfx{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pfx input{width:180px}
+  .pfx output{font:700 16px ui-monospace,Consolas,Menlo,monospace}
+  .ex{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+  .ex button{appearance:none;font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--ghost);color:var(--ink);border-radius:20px;padding:5px 11px;cursor:pointer}
+  .err{margin-top:10px;background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:9px 12px;font-weight:600}
+  .octs{display:flex;align-items:stretch;gap:4px;margin:12px 0 4px;flex-wrap:wrap;justify-content:center}
+  .oct{flex:1 1 0;min-width:130px;max-width:240px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 8px 10px;text-align:center}
+  .oct.bad{border-color:var(--bad)}
+  .oct .num{font:700 34px/1.1 ui-monospace,Consolas,Menlo,monospace}
+  .oct .cap{font-size:13px;color:var(--muted);min-height:18px}
+  .oct.net{border-color:var(--net)} .oct.net .num{color:var(--net)}
+  .oct.host{border-color:var(--host)} .oct.host .num{color:var(--host)}
+  .oct.mix{border-image:linear-gradient(90deg,var(--net),var(--host)) 1;border-radius:0}
+  .dot{align-self:flex-end;font:700 34px/1 ui-monospace,Consolas,Menlo,monospace;color:var(--muted);padding-bottom:12px}
+  .bits{display:flex;justify-content:center;gap:2px;margin-top:6px}
+  .bits button{appearance:none;width:22px;height:30px;padding:0;border-radius:5px;border:1px solid var(--line);cursor:pointer;
+    font:700 15px ui-monospace,Consolas,Menlo,monospace;color:var(--ink);background:var(--bg)}
+  .bits button.on{color:#fff}
+  .bits button.bn.on{background:var(--net);border-color:var(--net)}
+  .bits button.bh.on{background:var(--host);border-color:var(--host)}
+  .bits button.bn{border-bottom:3px solid var(--net)} .bits button.bh{border-bottom:3px solid var(--host)}
+  [data-theme="dark"] .bits button.on{color:#0b1420}
+  .wts{display:flex;justify-content:center;gap:2px;margin-top:2px}
+  .wts span{width:22px;font-size:9.5px;color:var(--muted);text-align:center}
+  .legend{display:flex;gap:16px;justify-content:center;font-size:14px;margin:4px 0 10px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .info2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-top:10px}
+  .info2 p{margin:4px 0}
+
+  /* ===== Вкладка 3: тренажер ===== */
+  .drill{max-width:780px;margin:0 auto}
+  .score{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .score b{font-size:18px}
+  .q{font-size:18px;margin:2px 0 10px}
+  .q .ipq{font:700 22px ui-monospace,Consolas,Menlo,monospace;background:var(--code);padding:1px 8px;border-radius:6px;white-space:nowrap}
+  .cfg{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;background:var(--code);border-radius:10px;padding:10px 14px;margin:6px 0 10px;
+    font:600 17px ui-monospace,Consolas,Menlo,monospace;max-width:440px}
+  .cfg span{color:var(--muted);font-family:"Segoe UI",system-ui,sans-serif;font-weight:500;font-size:15px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+  .opts .btn{text-align:left;min-height:50px;font-size:16px}
+  .opts .btn.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .opts .btn.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+  .ans{display:flex;gap:8px;flex-wrap:wrap}
+  .ans input{font:700 20px ui-monospace,Consolas,Menlo,monospace;flex:1 1 200px;max-width:340px}
+  .fb{margin-top:12px;border-radius:12px;padding:10px 14px;font-size:16px}
+  .fb.ok{background:var(--ok-bg);border:1px solid var(--ok)}
+  .fb.no{background:var(--bad-bg);border:1px solid var(--bad)}
+  .fb b.t{display:block;font-size:17px;margin-bottom:2px}
+  .fb.ok b.t{color:var(--ok)} .fb.no b.t{color:var(--bad)}
+  .nextrow{margin-top:12px;display:flex;justify-content:flex-end}
+
+  @media (max-width:1000px){
+    .stage{grid-template-columns:minmax(0,1fr)}
+    .pcard .pbar select{flex-basis:260px}
+  }
+  @media (max-width:720px){ .maphint{display:block} }
+  @media (max-width:820px){
+    .grid2{grid-template-columns:minmax(0,1fr)}
+    h1{font-size:20px}
+  }
+  @media (max-width:560px){
+    .wrap{padding:10px 8px 20px}
+    .oct{min-width:calc(50% - 18px)}
+    .dot{display:none}
+    .ipbig{font-size:22px}
+    .tabs button{padding:9px 10px;font-size:15px}
+    .tabs .lg{display:none}
+    .seg button{padding:6px 8px;font-size:13px}
+  }
+  @media print{.tabs,.controls,.pbar{display:none}}
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>IP-адреса: що означають цифри</h1>
+      <p class="sub">Від одного комп'ютера до всього Інтернету: як влаштована адреса, хто її видає і як вона змінюється дорогою.</p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Рівень складності">
+        <button type="button" data-mode="simple" aria-pressed="true">Простий <small>8–9 кл.</small></button>
+        <button type="button" data-mode="adv" aria-pressed="false">Поглиблений <small>10–11 кл.</small></button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Розділи">
+    <button type="button" role="tab" id="t-scheme" aria-controls="p-scheme" aria-selected="true">1. Схема<span class="lg"> і пакет</span></button>
+    <button type="button" role="tab" id="t-parse" aria-controls="p-parse" aria-selected="false">2. Розбір<span class="lg"> адреси</span></button>
+    <button type="button" role="tab" id="t-drill" aria-controls="p-drill" aria-selected="false">3. Тренажер</button>
+  </nav>
+
+  <!-- ===================== ВКЛАДКА 1 ===================== -->
+  <section role="tabpanel" id="p-scheme" aria-labelledby="t-scheme">
+    <div class="stage">
+    <div class="mapcol">
+    <div class="map">
+      <svg id="sv" viewBox="0 0 1000 560" role="group" aria-label="Схема: шкільна мережа, домашня мережа, провайдер, Інтернет">
+        <defs>
+          <symbol id="i-pc" viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="24" rx="3"/><path d="M17 41h14M24 32v9"/></symbol>
+          <symbol id="i-laptop" viewBox="0 0 48 48"><rect x="10" y="10" width="28" height="20" rx="2"/><path d="M4 34h40l-3 5H7z"/></symbol>
+          <symbol id="i-printer" viewBox="0 0 48 48"><rect x="13" y="5" width="22" height="11"/><rect x="5" y="16" width="38" height="17" rx="3"/><rect x="13" y="27" width="22" height="14"/><circle class="d" cx="36" cy="22" r="1.8"/></symbol>
+          <symbol id="i-phone" viewBox="0 0 48 48"><rect x="14" y="3" width="20" height="42" rx="4"/><circle class="d" cx="24" cy="39" r="1.8"/></symbol>
+          <symbol id="i-switch" viewBox="0 0 48 48"><rect x="3" y="15" width="42" height="18" rx="3"/><g class="d"><rect x="8" y="26" width="4" height="3"/><rect x="15" y="26" width="4" height="3"/><rect x="22" y="26" width="4" height="3"/><rect x="29" y="26" width="4" height="3"/><rect x="36" y="26" width="4" height="3"/></g><circle class="d" cx="9" cy="20" r="1.5"/></symbol>
+          <symbol id="i-router" viewBox="0 0 48 48"><rect x="4" y="26" width="40" height="14" rx="3"/><path d="M12 26V12M36 26V12"/><circle class="d" cx="13" cy="33" r="1.8"/><circle class="d" cx="20" cy="33" r="1.8"/></symbol>
+          <symbol id="i-wifi" viewBox="0 0 48 48"><rect x="4" y="30" width="40" height="12" rx="3"/><path class="nf" d="M13 20a16 16 0 0 1 22 0M18 25a9 9 0 0 1 12 0M24 29v-1"/><circle class="d" cx="13" cy="36" r="1.8"/><circle class="d" cx="20" cy="36" r="1.8"/></symbol>
+          <symbol id="i-server" viewBox="0 0 48 48"><rect x="9" y="5" width="30" height="11" rx="2"/><rect x="9" y="18" width="30" height="11" rx="2"/><rect x="9" y="31" width="30" height="11" rx="2"/><circle class="d" cx="15" cy="10.5" r="1.8"/><circle class="d" cx="15" cy="23.5" r="1.8"/><circle class="d" cx="15" cy="36.5" r="1.8"/></symbol>
+        </defs>
+        <g id="zs"></g><g id="ls"></g><g id="ws"></g><g id="ns"></g>
+        <g id="pk" style="display:none" aria-hidden="true">
+          <circle r="15" id="pkc"/>
+          <path d="M-8 -5h16v11h-16z M-8 -5l8 6 8-6" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+      </svg>
+    </div>
+    <p class="maphint">↔ Схему можна гортати вбік. Натисни на пристрій, щоб побачити його адресу.</p>
+    </div>
+    <div class="card pcard">
+      <h2>Мандрівка пакета</h2>
+      <div class="pbar">
+        <select id="scn" aria-label="Звідки й куди йде пакет">
+          <option value="s1">ПК-1 → принтер (та сама мережа)</option>
+          <option value="s2">ПК-1 → сервер сайту (через Інтернет)</option>
+          <option value="s3">Ноутбук удома → сервер сайту</option>
+          <option value="s4">Телефон удома → «шкільний» 192.168.1.11</option>
+        </select>
+        <button type="button" class="btn p" id="go">▶ Надіслати</button>
+        <button type="button" class="btn" id="next" disabled>Далі ▶</button>
+      </div>
+      <div class="pbar" style="margin-top:8px">
+        <label class="chk"><input type="checkbox" id="stepMode" checked> Покроково (кнопка «Далі» або пробіл)</label>
+        <div class="seg" role="group" aria-label="Швидкість" id="spSeg">
+          <button type="button" data-sp="0.6" aria-pressed="false">Повільно</button>
+          <button type="button" data-sp="1" aria-pressed="true">Звичайно</button>
+          <button type="button" data-sp="2" aria-pressed="false">Швидко</button>
+        </div>
+      </div>
+      <div class="env" id="env"></div>
+      <div class="step" id="step" aria-live="polite"></div>
+    </div>
+    </div>
+
+    <div class="levels" role="group" aria-label="Рівні мережі">
+      <button type="button" data-lev="1"><b>1. Пристрій</b><span>адреса — як номер будинку</span></button>
+      <button type="button" data-lev="2"><b>2. Локальна мережа</b><span>кабінет, школа, дім — «вулиця»</span></button>
+      <button type="button" data-lev="3"><b>3. Провайдер</b><span>вихід назовні — «пошта міста»</span></button>
+      <button type="button" data-lev="4"><b>4. Інтернет</b><span>мережа мереж — «пошта світу»</span></button>
+    </div>
+
+    <div class="grid2">
+      <div class="card levtxt" id="levCard" aria-live="polite"></div>
+      <div class="card" id="devCard" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ===================== ВКЛАДКА 2 ===================== -->
+  <section role="tabpanel" id="p-parse" aria-labelledby="t-parse" hidden>
+    <div class="card">
+      <div class="inrow">
+        <label for="ipIn" style="font-weight:650">IP-адреса:</label>
+        <input type="text" id="ipIn" value="192.168.1.11" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="ipErr">
+        <div class="pfx adv-only">
+          <label for="pfx">Маска: /<span id="pfxN">24</span></label>
+          <input type="range" id="pfx" min="8" max="30" value="24">
+          <output id="pfxM">255.255.255.0</output>
+        </div>
+      </div>
+      <div class="ex" id="ex"></div>
+      <div class="err" id="ipErr" hidden></div>
+    </div>
+
+    <div id="parseOut">
+      <div class="octs" id="octs"></div>
+      <div class="legend" id="legend"></div>
+      <div style="text-align:center" class="simple-only"><label class="chk"><input type="checkbox" id="showBin"> Показати двійковий запис — як адресу бачить комп'ютер</label></div>
+      <div class="info2">
+        <div class="card" id="sumCard"></div>
+        <div class="card" id="whyCard"></div>
+      </div>
+    </div>
+    <div class="info2">
+      <div class="card">
+        <h2>Чому кожне число — від 0 до 255?</h2>
+        <p>Комп'ютер зберігає кожне з чотирьох чисел в <b>одному байті</b> — це 8 бітів (нулів і одиниць).
+          8 бітів дають 2<sup>8</sup> = <b>256</b> різних комбінацій: від <code>00000000</code> = 0 до <code>11111111</code> = 255.
+          Тому числа 256 чи 300 в IP-адресі бути не може.</p>
+        <p>Уся адреса — 4 байти = <b>32 біти</b>. Отже, різних адрес IPv4 лише 2<sup>32</sup> = 4&nbsp;294&nbsp;967&nbsp;296 — приблизно 4,3 мільярда. Людей і пристроїв на Землі більше!</p>
+      </div>
+      <div class="card">
+        <h2>А що таке IPv6?</h2>
+        <p>Адреси IPv4 закінчилися ще в 2010-х. Тому придумали нову версію — <b>IPv6</b>. Її адреса має не 32, а <b>128 бітів</b>
+          і записується вісьмома групами шістнадцяткових цифр через двокрапку:</p>
+        <p class="mono" style="font-weight:700;font-size:17px;word-break:break-all">2001:0db8:85a3:0000:0000:8a2e:0370:7334</p>
+        <p>Скорочено нулі пропускають: <code>2001:db8:85a3::8a2e:370:7334</code>. Адрес IPv6 — 2<sup>128</sup> ≈ 3,4·10<sup>38</sup>: вистачить кожній піщинці на Землі.
+          Сьогодні IPv4 та IPv6 працюють разом, а NAT допомагає IPv4 протриматися.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ВКЛАДКА 3 ===================== -->
+  <section role="tabpanel" id="p-drill" aria-labelledby="t-drill" hidden>
+    <div class="drill">
+      <div class="score">
+        <div>Правильно: <b id="scR">0</b> з <b id="scT">0</b> <span class="muted" id="scS"></span></div>
+        <button type="button" class="btn" id="scReset">Почати спочатку</button>
+      </div>
+      <div class="card">
+        <div class="muted" id="qKind" style="font-size:14px;font-weight:650"></div>
+        <div class="q" id="qText"></div>
+        <div id="qBody"></div>
+        <div class="fb" id="fb" hidden aria-live="polite"></div>
+        <div class="nextrow"><button type="button" class="btn p" id="qNext">Наступне завдання ▶</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+  const shuffle = arr => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const fmtN = n => n.toLocaleString('uk-UA');
+
+  let mode = 'simple';           // 'simple' | 'adv'
+  const ADV = () => mode === 'adv';
+
+  /* =====================================================================
+     1. РОБОТА З АДРЕСАМИ
+     ===================================================================== */
+  const toInt = o => ((o[0]*256 + o[1])*256 + o[2])*256 + o[3];
+  const toOct = n => [Math.floor(n/16777216)%256, Math.floor(n/65536)%256, Math.floor(n/256)%256, n%256];
+  const maskInt = p => p === 0 ? 0 : (0xFFFFFFFF << (32-p)) >>> 0;
+  const andI = (a,b) => (a & b) >>> 0;
+  const ipStr = o => o.join('.');
+  const bin8 = n => n.toString(2).padStart(8,'0');
+  const maskStr = p => ipStr(toOct(maskInt(p)));
+  const netOf = (o,p) => toOct(andI(toInt(o), maskInt(p)));
+  const bcOf = (o,p) => toOct((andI(toInt(o), maskInt(p)) | (~maskInt(p) >>> 0)) >>> 0);
+  const hostsOf = p => Math.pow(2, 32-p) - 2;
+
+  // Розбирає рядок. Повертає {ok, oct, pre, err, bad}
+  function parseIP(raw){
+    let s = String(raw).trim(), pre = null;
+    if (!s) return {ok:false, err:'Введи адресу, наприклад 192.168.1.11'};
+    const m = s.match(/^(.*?)\s*\/\s*(\d{1,2})$/);
+    if (m){ s = m[1]; pre = +m[2]; }
+    if (/,/.test(s)) return {ok:false, err:'Числа в IP-адресі розділяють крапками, а не комами.'};
+    const parts = s.split('.');
+    if (parts.length !== 4) return {ok:false, err:`В IP-адресі має бути рівно 4 числа через крапку, а тут ${parts.length}.`};
+    const oct = [];
+    for (let i=0;i<4;i++){
+      const p = parts[i].trim();
+      if (p === '') return {ok:false, bad:i, err:'Між крапками пропущено число.'};
+      if (!/^\d+$/.test(p)) return {ok:false, bad:i, err:`«${esc(p)}» — не число. В IP-адресі лише цифри й крапки.`};
+      const v = parseInt(p,10);
+      if (v > 255) return {ok:false, bad:i, oct:parts, err:`${v} — забагато! Кожне число займає 8 бітів, тому найбільше можливе — 255.`};
+      oct.push(v);
+    }
+    if (pre !== null && (pre < 0 || pre > 32)) return {ok:false, err:`Префікс /${pre} неможливий: в адресі всього 32 біти.`};
+    return {ok:true, oct, pre};
+  }
+
+  // Тип адреси
+  function classify(o){
+    const [a,b] = o;
+    if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168))
+      return {k:'priv', c:'priv', t:'Приватна', d:'Діє лише всередині локальної мережі (школа, дім, офіс). В Інтернеті її не видно, тому такі самі адреси є в мільйонах інших мереж.'};
+    if (a === 127) return {k:'lo', c:'spec', t:'Сам собі (localhost)', d:'Адреса 127.x.x.x означає «цей самий комп\'ютер». Пакет на неї не виходить із пристрою — так програми перевіряють себе.'};
+    if (a === 169 && b === 254) return {k:'apipa', c:'spec', t:'Аварійна (APIPA)', d:'Комп\'ютер не отримав адресу від роутера й призначив собі сам. Інтернету, найімовірніше, немає: перевір кабель, Wi-Fi або роутер.'};
+    if (a === 100 && b >= 64 && b <= 127) return {k:'cgnat', c:'spec', t:'Спільна адреса провайдера (CGNAT)', d:'Провайдер видав роутеру внутрішню адресу й сам ховає багатьох абонентів за однією публічною.'};
+    if (toInt(o) === 0) return {k:'zero', c:'spec', t:'Невизначена', d:'0.0.0.0 означає «адреси ще немає» або «будь-яка адреса». Пристрою її не дають.'};
+    if (toInt(o) === 4294967295) return {k:'bc', c:'spec', t:'Широкомовна', d:'255.255.255.255 — «усім у цій мережі одразу». Пристрою її не дають.'};
+    if (a >= 224 && a <= 239) return {k:'multi', c:'spec', t:'Групова (multicast)', d:'Адреса для розсилання одразу групі пристроїв (наприклад, IPTV). Окремому пристрою її не дають.'};
+    if (a >= 240) return {k:'res', c:'spec', t:'Зарезервована', d:'Ці адреси відкладено «на майбутнє», у звичайних мережах їх не використовують.'};
+    if (a === 0) return {k:'res', c:'spec', t:'Службова', d:'Адреси 0.x.x.x службові, пристроям їх не дають.'};
+    return {k:'pub', c:'pub', t:'Публічна', d:'Видно в Інтернеті. Кожна публічна адреса — єдина у світі. Її видає провайдер, а провайдерам — регіональні реєстри (для Європи — RIPE NCC).'};
+  }
+
+  // Адреса з кольорами: мережа синім, пристрій помаранчевим (по октетах; для простого режиму /24)
+  function colorIP(ip, pre){
+    const o = typeof ip === 'string' ? ip.split('.').map(Number) : ip;
+    if (pre == null) return esc(ipStr(o));
+    const full = Math.floor(pre/8);
+    return o.map((v,i) => i < full ? `<span class="n">${v}</span>` : (i === full && pre % 8 ? `<span>${v}</span>` : `<span class="h">${v}</span>`)).join('.');
+  }
+
+  /* =====================================================================
+     2. СХЕМА
+     ===================================================================== */
+  const ZONES = {
+    school:{x:16,y:16,w:430,h:322,f:'--z-school',t:'Школа',m:'локальна мережа 192.168.1.0/24',ms:'локальна мережа 192.168.1.x'},
+    home:{x:16,y:362,w:430,h:186,f:'--z-home',t:'Дім',m:'локальна мережа 192.168.1.0/24',ms:'локальна мережа 192.168.1.x'},
+    isp:{x:478,y:220,w:205,h:150,f:'--z-isp',t:'Провайдер',m:'',ms:'',r:1},
+    net:{x:704,y:16,w:282,h:532,f:'--z-net',t:'Інтернет',m:'',ms:''}
+  };
+  const N = {
+    pc1:{x:80,y:82,ic:'pc',cl:'i-dev',z:'school',n:'ПК-1',ip:'192.168.1.11',mac:'3C:52:82:4A:10:0B'},
+    pc2:{x:80,y:172,ic:'pc',cl:'i-dev',z:'school',n:'ПК-2',ip:'192.168.1.12',mac:'3C:52:82:4A:10:0C'},
+    prn:{x:80,y:262,ic:'printer',cl:'i-dev',z:'school',n:'Принтер',ip:'192.168.1.200',mac:'00:1B:A9:7E:21:C8'},
+    tl:{x:250,y:262,ic:'laptop',cl:'i-dev',z:'school',n:'Ноутбук учителя',ip:'192.168.1.50',mac:'8C:16:45:2F:90:32'},
+    sw:{x:250,y:140,ic:'switch',cl:'i-net',z:'school',n:'Комутатор',ip:'',up:true},
+    r1:{x:380,y:140,ic:'router',cl:'i-net',z:'school',n:'Роутер школи',ip:'192.168.1.1',wan:'85.238.100.17',mac:'00:1A:2B:3C:4D:01',up:true},
+    hl:{x:85,y:425,ic:'laptop',cl:'i-dev',z:'home',n:'Ноутбук удома',ip:'192.168.1.11',mac:'F4:6D:04:B1:77:0B'},
+    hp:{x:235,y:478,ic:'phone',cl:'i-dev',z:'home',n:'Телефон',ip:'192.168.1.23',mac:'A4:C3:F0:5E:12:17'},
+    r2:{x:380,y:450,ic:'wifi',cl:'i-net',z:'home',n:'Wi-Fi роутер',ip:'192.168.1.1',wan:'85.238.103.9',mac:'50:C7:BF:11:22:01'},
+    isp:{x:580,y:300,ic:'router',cl:'i-net',z:'isp',n:'Роутер провайдера',ip:'85.238.100.1'},
+    bb:{x:790,y:300,ic:'router',cl:'i-net',z:'net',n:'Магістральний роутер',ip:'80.81.192.1'},
+    srv:{x:905,y:150,ic:'server',cl:'i-srv',z:'net',n:'Сервер сайту',ip:'185.31.20.7',up:true},
+    gs:{x:932,y:300,ic:'server',cl:'i-srv',z:'net',n:'Сервер гри',ip:'51.75.3.14'}
+  };
+  const E = [['pc1','sw'],['pc2','sw'],['prn','sw'],['tl','sw'],['sw','r1'],['r1','isp'],
+             ['hl','r2',1],['hp','r2',1],['r2','isp'],['isp','bb'],['bb','srv'],['bb','gs']];
+  const edgeId = (a,b) => { const e = E.find(e => (e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a)); return e ? `e-${e[0]}-${e[1]}` : null; };
+
+  const DESC = {
+    pc1:{r:'Комп\'ютер учня в кабінеті інформатики.', from:'Адресу автоматично видав роутер школи, коли комп\'ютер увімкнули (служба DHCP).'},
+    pc2:{r:'Ще один комп\'ютер у кабінеті.', from:'Адресу видав роутер школи (DHCP). Номер мережі такий самий, як у ПК-1, — відрізняється лише номер пристрою.'},
+    prn:{r:'Мережевий принтер.', from:'Принтеру адресу зазвичай задають вручну й закріплюють, щоб вона не змінювалася — інакше комп\'ютери його «загублять».'},
+    tl:{r:'Ноутбук учителя в тій самій шкільній мережі.', from:'Адресу видав роутер школи (DHCP).'},
+    sw:{r:'Комутатор (світч) з\'єднує кабелями пристрої однієї мережі.', from:'IP-адреса йому для передавання пакетів не потрібна: він лише передає пакет потрібному пристрою.',
+        adv:'Комутатор працює з MAC-адресами (канальний рівень). Керовані комутатори мають IP-адресу лише для налаштування через браузер.'},
+    r1:{r:'Роутер (маршрутизатор) з\'єднує шкільну мережу з провайдером.', from:'Має дві адреси: внутрішню — шлюз для всіх пристроїв школи, і зовнішню (публічну), яку видав провайдер.'},
+    hl:{r:'Домашній ноутбук.', from:'Його адреса 192.168.1.11 така сама, як у ПК-1 у школі! Це не заважає: це різні локальні мережі, і в Інтернеті їх ховають різні роутери.'},
+    hp:{r:'Телефон, підключений до домашнього Wi-Fi.', from:'Адресу видав домашній Wi-Fi роутер (DHCP).'},
+    r2:{r:'Домашній Wi-Fi роутер.', from:'Усередині має адресу 192.168.1.1 (як і роутер школи!), а назовні — публічну адресу від провайдера.'},
+    isp:{r:'Роутер провайдера — компанії, що дає доступ до Інтернету.', from:'Провайдер видає роутерам клієнтів публічні адреси зі свого блоку.'},
+    bb:{r:'Магістральний роутер — «вузлова станція» Інтернету.', from:'З\'єднує мережі різних провайдерів і країн, знає маршрути до мереж усього світу.'},
+    srv:{r:'Сервер, на якому зберігається сайт.', from:'Його адреса публічна, щоб будь-хто міг його знайти. Браузер дізнається цю адресу за ім\'ям сайту через службу DNS.'},
+    gs:{r:'Ще один сервер в Інтернеті.', from:'Усі публічні адреси у світі різні — двох однакових немає.'}
+  };
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function buildMap(){
+    let z = '';
+    for (const k in ZONES){
+      const o = ZONES[k], m = ADV() ? o.m : o.ms;
+      z += `<g class="zone" id="z-${k}"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="18" fill="var(${o.f})"/>`+
+           `<text class="zl${o.r?' r':''}" x="${o.r ? o.x+o.w-14 : o.x+14}" y="${o.y+24}">${o.t}${m ? ` <tspan class="m">· ${m}</tspan>` : ''}</text></g>`;
+    }
+    z += `<text class="cap" x="845" y="440">…і мільйони інших мереж</text><text class="cap" x="845" y="462">та мільярди пристроїв</text>`;
+    $('zs').innerHTML = z;
+    let l = '';
+    for (const [a,b,w] of E){ const A=N[a],B=N[b]; l += `<line id="e-${a}-${b}" class="${w?'wl':''}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`; }
+    $('ls').innerHTML = l;
+    $('ws').innerHTML = `<text class="wan" x="540" y="203">${ADV()?'WAN ':''}${N.r1.wan}</text><text class="wan" x="540" y="422">${ADV()?'WAN ':''}${N.r2.wan}</text>`;
+    let g = '';
+    for (const k in N){
+      const o = N[k], ty = o.up ? -52 : 46;
+      const ipl = o.ip ? o.ip : (k === 'sw' ? '(без IP)' : '');
+      g += `<g id="n-${k}" class="node ${o.cl} z-${o.z}" transform="translate(${o.x},${o.y})" tabindex="0" role="button" aria-label="${o.n}${o.ip?', '+o.ip:''}">`+
+           `<rect class="bgc" x="-29" y="-28" width="58" height="56" rx="12"/>`+
+           `<use href="#i-${o.ic}" x="-24" y="-24" width="48" height="48"/>`+
+           `<text y="${ty}">${o.n}</text><text class="ip" y="${ty+16}">${ipl}</text></g>`;
+    }
+    $('ns').innerHTML = g;
+    for (const k in N){
+      const el = $('n-'+k);
+      el.addEventListener('click', () => selectDev(k));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); selectDev(k); } });
+    }
+    paintMap();
+  }
+
+  /* ----- рівні ----- */
+  let level = 1, selDev = 'pc1';
+  const LEV = {
+    1:{zones:[], t:'1. Пристрій'},
+    2:{zones:['school','home'], t:'2. Локальна мережа'},
+    3:{zones:['isp'], nodes:['r1','r2','isp'], t:'3. Провайдер'},
+    4:{zones:['net'], nodes:['isp','r1','r2'], t:'4. Інтернет'}
+  };
+  function levText(){
+    const d = N[selDev].ip && N[selDev].z !== 'net' && N[selDev].z !== 'isp' ? selDev : 'pc1', o = N[d];
+    if (level === 1) return {
+      s:`<p>Кожен пристрій у мережі має <b>IP-адресу</b> — чотири числа через крапку. За нею інші пристрої знаходять його, як листоноша знаходить будинок за адресою.</p>
+         <p class="ipbig">${colorIP(o.ip,24)}</p>
+         <p><b>${o.n}</b>: <span class="n">${o.ip.split('.').slice(0,3).join('.')}</span> — номер мережі («вулиця»), <span class="h">${o.ip.split('.')[3]}</span> — номер пристрою («будинок»).
+         ${DESC[d].from}</p>`,
+      a:`Окрім IP-адреси, роутер (служба DHCP) видає пристрою <b>маску</b> 255.255.255.0, адресу <b>шлюзу</b> 192.168.1.1 і адресу DNS-сервера.
+         А ще в мережевої карти є <b>MAC-адреса</b> (${o.mac}) — її записав виробник, і вона не залежить від мережі. IP-адреса — «де ти зараз», MAC — «хто ти».`,
+      seen:[`${o.n}: ${o.ip}`]
+    };
+    if (level === 2) return {
+      s:`<p>Усі пристрої школи — в одній <b>локальній мережі</b>. Їхні адреси починаються однаково: <span class="n">192.168.1</span> — це <b>номер мережі</b> («назва вулиці»).
+         Останнє число — <b>номер пристрою</b> («номер будинку»): <span class="h">11, 12, 50, 200</span>. Пристрої однієї мережі обмінюються даними напряму через комутатор, без роутера.</p>
+         <p>Подивись униз: удома теж мережа 192.168.1.x, і там теж є пристрій <b>.11</b>! Це не помилка: такі адреси <b>приватні</b> — вони діють лише всередині своєї мережі й не виходять в Інтернет.</p>`,
+      a:`Маска 255.255.255.0 (/24) означає: перші 24 біти адреси — номер мережі, останні 8 — номер пристрою. 8 бітів дають 256 варіантів, але <b>.0</b> — адреса самої мережі,
+         а <b>.255</b> — широкомовна («усім одразу»), тож для пристроїв лишається <b>254</b> адреси. Приватні діапазони: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.`,
+      seen:['Школа: 192.168.1.1 … 192.168.1.254','Дім: 192.168.1.1 … 192.168.1.254']
+    };
+    if (level === 3) return {
+      s:`<p>Роутер стоїть на межі двох світів, тому має <b>дві адреси</b>: усередині — <span class="mono">192.168.1.1</span>, а назовні — <b class="mono" style="color:var(--pkt)">85.238.100.17</b>.
+         Зовнішню, <b>публічну</b>, адресу видав провайдер.</p>
+         <p>Усі комп'ютери школи виходять в Інтернет під цією <b>однією</b> адресою: роутер підміняє в пакеті адресу відправника й запам'ятовує, кому потім повернути відповідь. Це називається <b>NAT</b>.</p>`,
+      a:`Щоб розрізнити, чия відповідь, роутер записує в таблицю NAT пару «внутрішня адреса:порт ↔ зовнішній порт» (наприклад, 192.168.1.11:51234 ↔ 85.238.100.17:40001).
+         Провайдер отримує блоки адрес від регіонального реєстру (для Європи — RIPE NCC) і роздає їх клієнтам. Буває, що провайдер і сам ховає клієнтів за NAT — тоді в роутера адреса з діапазону 100.64.0.0/10 (CGNAT).`,
+      seen:['Школа назовні: 85.238.100.17','Дім назовні: 85.238.103.9','Провайдер: 85.238.100.1']
+    };
+    return {
+      s:`<p>В Інтернеті кожна публічна адреса — <b>єдина у світі</b>, як повна адреса з країною й містом. Сервер сайту має адресу <span class="mono"><b>185.31.20.7</b></span>.</p>
+         <p>Сервер бачить запит від <b class="mono" style="color:var(--pkt)">85.238.100.17</b> (школа), а про 192.168.1.11 нічого не знає. Магістральні роутери передають пакет між мережами провайдерів, поки він не дійде куди треба.</p>`,
+      a:`Усього адрес IPv4 — 2<sup>32</sup> ≈ 4,3 млрд, і вони майже закінчилися. Тому й придумали NAT та нову версію — IPv6 (128 бітів, див. вкладку «Розбір адреси»).
+         Ім'я сайту (наприклад, <span class="mono">school.example</span>) перетворює на IP-адресу служба <b>DNS</b>.`,
+      seen:['Сервер сайту: 185.31.20.7','Сервер гри: 51.75.3.14','Сервер бачить школу як 85.238.100.17']
+    };
+  }
+  function renderLevel(){
+    document.querySelectorAll('[data-lev]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.lev === level)));
+    const L = levText();
+    $('levCard').innerHTML = `<h2>${LEV[level].t}</h2>${L.s}${ADV() ? `<p class="adv">${L.a}</p>` : ''}<div class="seen">${L.seen.map(s => `<span class="mono">${s}</span>`).join('')}</div>`;
+    paintMap();
+  }
+  function paintMap(){
+    if (running) return;
+    const L = LEV[level];
+    for (const k in ZONES) $('z-'+k).classList.toggle('hi', L.zones.includes(k));
+    for (const k in N){
+      let on;
+      if (level === 1) on = k === (N[selDev].ip && !['net','isp'].includes(N[selDev].z) ? selDev : 'pc1');
+      else if (level === 2) on = N[k].z === 'school' || N[k].z === 'home';
+      else on = L.nodes.includes(k) || L.zones.includes(N[k].z);
+      $('n-'+k).classList.toggle('dim', !on);
+      $('n-'+k).classList.toggle('sel', k === selDev);
+    }
+    $('ws').classList.toggle('dim', level < 3);
+    document.querySelectorAll('#ls line').forEach(l => l.classList.toggle('dim', level === 1));
+  }
+
+  /* ----- картка пристрою ----- */
+  function selectDev(k){
+    selDev = k;
+    renderDev();
+    if (level === 1) renderLevel(); else paintMap();
+  }
+  function renderDev(){
+    const k = selDev, o = N[k], D = DESC[k];
+    let h = `<h2>${o.n}</h2><p class="muted" style="margin:0">${D.r}</p>`;
+    const lan = o.ip && o.ip.startsWith('192.168.');
+    if (k === 'sw'){
+      h += `<p class="ipbig muted">без IP</p><p>${D.from}</p>${ADV() ? `<p class="muted">${D.adv}</p>` : ''}`;
+    } else {
+      if (o.wan){
+        h += `<h3>Усередині (локальна мережа)</h3><p class="ipbig">${colorIP(o.ip,24)} <span class="chip priv">Приватна</span></p>`+
+             `<h3>Назовні (Інтернет)</h3><p class="ipbig" style="color:var(--pkt)">${o.wan} <span class="chip pub">Публічна</span></p>`;
+      } else {
+        const c = classify(o.ip.split('.').map(Number));
+        h += `<p class="ipbig">${lan ? colorIP(o.ip,24) : o.ip} <span class="chip ${c.c}">${c.t}</span></p>`;
+      }
+      if (lan && !o.wan) h += `<p style="margin:2px 0">Мережа <b class="n">${o.ip.split('.').slice(0,3).join('.')}</b> · пристрій № <b class="h">${o.ip.split('.')[3]}</b></p>`;
+      h += `<p>${D.from}</p>`;
+      if (ADV()){
+        h += '<dl class="kv">';
+        if (lan){
+          h += `<dt>Маска</dt><dd class="mono">255.255.255.0 (/24)</dd>`;
+          if (!o.wan) h += `<dt>Шлюз</dt><dd class="mono">192.168.1.1</dd>`;
+        }
+        if (o.mac) h += `<dt>MAC-адреса</dt><dd class="mono">${o.mac}</dd>`;
+        h += `<dt>Двійковий запис</dt><dd class="mono" style="font-size:13px">${o.ip.split('.').map(v => bin8(+v)).join('.')}</dd></dl>`;
+      }
+      h += `<p style="margin:10px 0 0"><button type="button" class="btn" id="toParse">Розібрати адресу ${o.ip} →</button></p>`;
+    }
+    h += `<p class="muted" style="font-size:13.5px;margin:10px 0 0">Натисни на будь-який пристрій на схемі. Адреси на схемі умовні.</p>`;
+    $('devCard').innerHTML = h;
+    const tp = $('toParse');
+    if (tp) tp.onclick = () => { $('ipIn').value = o.ip; if (ADV()) $('pfx').value = lan ? 24 : 24; showTab('parse'); renderParse(); };
+  }
+
+  /* ----- мандрівка пакета ----- */
+  const PUB = '85.238.100.17', HOME = '85.238.103.9', SRV = '185.31.20.7';
+  const SCN = {
+    s1:[
+      {n:'pc1', e:{s:'192.168.1.11',sp:50112,d:'192.168.1.200',dp:9100},
+       t:'ПК-1 (192.168.1.11) надсилає документ на принтер 192.168.1.200. Спершу він порівнює номери мереж: <span class="n">192.168.1</span> і <span class="n">192.168.1</span> — однакові! Отже, принтер у тій самій мережі, роутер не потрібен.',
+       a:'Порівняння робиться за маскою /24: 192.168.1.11 AND 255.255.255.0 = 192.168.1.0, і для принтера теж 192.168.1.0.'},
+      {n:'sw', t:'Комутатор з\'єднує пристрої локальної мережі. Він пам\'ятає, хто до якого гнізда підключений, і передає пакет тільки принтеру.',
+       a:'Комутатор дивиться не на IP, а на MAC-адресу отримувача. MAC принтера ПК-1 дізнався заздалегідь, запитавши в мережі: «Хто має 192.168.1.200?» (протокол ARP).'},
+      {n:'prn', t:'Принтер отримав пакет і друкує. Пакет жодного разу не виходив за межі шкільної мережі, і його адреси не змінювалися.'}
+    ],
+    s2:[
+      {n:'pc1', e:{s:'192.168.1.11',sp:51234,d:SRV,dp:443},
+       t:'ПК-1 відкриває сайт. Сервер сайту має адресу 185.31.20.7. Номер мережі інший (185.31.20 ≠ <span class="n">192.168.1</span>), тож пакет треба віддати роутеру — <b>шлюзу</b> 192.168.1.1.',
+       a:'Порт 443 — «двері» для захищених сайтів (HTTPS). Порт 51234 ПК-1 вибрав сам, щоб знати, якій вкладці браузера належить відповідь.'},
+      {n:'sw', t:'Комутатор передає пакет роутеру школи.'},
+      {n:'r1', e:{s:PUB,sp:40001,d:SRV,dp:443}, chg:'s',
+       t:'<b>NAT.</b> Роутер школи підміняє адресу відправника: замість приватної 192.168.1.11 ставить свою публічну <b>85.238.100.17</b>. Приватні адреси в Інтернет не пускають.',
+       a:'У таблицю NAT роутер записує: 192.168.1.11:51234 ↔ порт 40001. За цим записом він потім поверне відповідь саме ПК-1.'},
+      {n:'isp', t:'Роутер провайдера бачить адресу отримувача 185.31.20.7 — це не його клієнт, тож він передає пакет далі, у бік Інтернету.'},
+      {n:'bb', t:'Магістральний роутер знає маршрути до мереж усього світу й передає пакет у мережу, де стоїть сервер.'},
+      {n:'srv', e:{s:SRV,sp:443,d:PUB,dp:40001}, chg:'sd', back:true,
+       t:'Сервер отримав запит від <b>85.238.100.17</b> — про ПК-1 і його адресу 192.168.1.11 він не знає. Сервер надсилає сторінку назад: тепер відправник — сервер, а отримувач — роутер школи.'},
+      {n:'bb', back:true, t:'Відповідь іде назад через Інтернет…'},
+      {n:'isp', back:true, t:'…через провайдера: 85.238.100.17 — його клієнт, школа.'},
+      {n:'r1', e:{s:SRV,sp:443,d:'192.168.1.11',dp:51234}, chg:'d', back:true,
+       t:'Роутер школи дивиться у свою таблицю NAT: цю відповідь чекає ПК-1. Він повертає в пакет адресу отримувача <b>192.168.1.11</b>.'},
+      {n:'sw', back:true, t:'Комутатор передає пакет ПК-1.'},
+      {n:'pc1', back:true, t:'ПК-1 отримав сторінку сайту! Зверни увагу: в Інтернеті пакет мав інші адреси, ніж у шкільній мережі.'}
+    ],
+    s3:[
+      {n:'hl', e:{s:'192.168.1.11',sp:49800,d:SRV,dp:443},
+       t:'Ноутбук удома має адресу <b>192.168.1.11</b> — таку саму, як ПК-1 у школі! Він теж відкриває сайт 185.31.20.7 і віддає пакет своєму роутеру.'},
+      {n:'r2', e:{s:HOME,sp:40001,d:SRV,dp:443}, chg:'s',
+       t:'<b>NAT.</b> Домашній Wi-Fi роутер підміняє адресу відправника на свою публічну: <b>85.238.103.9</b>.',
+       a:'Цікаво: зовнішній порт знову 40001, як у школі. Це не заважає, бо публічні адреси різні — пара «адреса:порт» однакова не буває.'},
+      {n:'isp', t:'Провайдер передає пакет далі, в Інтернет.'},
+      {n:'bb', t:'Магістральний роутер веде пакет до мережі сервера.'},
+      {n:'srv', e:{s:SRV,sp:443,d:HOME,dp:40001}, chg:'sd', back:true,
+       t:'Сервер бачить запит від <b>85.238.103.9</b>. Від школи запити приходять з 85.238.100.17. Тому сервер не плутає два пристрої з однаковою адресою 192.168.1.11: в Інтернеті в них різні публічні адреси.'},
+      {n:'bb', back:true, t:'Відповідь повертається…'},
+      {n:'isp', back:true, t:'…через провайдера…'},
+      {n:'r2', e:{s:SRV,sp:443,d:'192.168.1.11',dp:49800}, chg:'d', back:true,
+       t:'Домашній роутер за своєю таблицею NAT повертає адресу отримувача 192.168.1.11.'},
+      {n:'hl', back:true, t:'Сторінка відкрилася на домашньому ноутбуці.'}
+    ],
+    s4:[
+      {n:'hp', e:{s:'192.168.1.23',sp:52000,d:'192.168.1.11',dp:445},
+       t:'Телефон удома хоче надіслати фото на шкільний ПК-1. Учень пам\'ятає його адресу — <b>192.168.1.11</b> — і вводить її. Номер мережі такий самий, як у телефона: 192.168.1!'},
+      {n:'r2', t:'Wi-Fi роутер бачить: 192.168.1.11 — адреса з <b>його власної</b> мережі. Отже, пакет треба передати комусь удома, а не в Інтернет.'},
+      {n:'hl', t:'Пакет потрапив до <b>домашнього ноутбука</b>, а не до школи! Приватна адреса діє лише всередині своєї мережі. Ззовні шкільний ПК-1 не видно — його ховає роутер школи (NAT).',
+       a:'Щоб дістатися до шкільного ПК ззовні, звертаються на публічну адресу школи 85.238.100.17, а на роутері налаштовують переадресацію порту або VPN.'}
+    ]
+  };
+
+  let running = false, runId = 0, waiter = null, speed = 1;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const pk = $('pk'), pkc = $('pkc');
+  function chk(id){ if (id !== runId) throw new Error('stop'); }
+
+  function renderEnv(e, chg, empty){
+    if (empty){
+      $('env').innerHTML = `<div class="lbl">«Конверт» пакета: хто надсилає і кому</div><div class="f"><small>Від кого (відправник)</small><b class="muted">—</b></div><span class="arr">→</span><div class="f"><small>Кому (отримувач)</small><b class="muted">—</b></div>`;
+      return;
+    }
+    const f = (ip, port) => {
+      const lan = ip.startsWith('192.168.');
+      return `${lan ? colorIP(ip,24) : `<span style="color:var(--pkt)">${ip}</span>`}${ADV() ? `<i>:${port}</i>` : ''}`;
+    };
+    $('env').innerHTML = `<div class="lbl">«Конверт» пакета: хто надсилає і кому</div>`+
+      `<div class="f${chg && chg.includes('s') ? ' chg' : ''}"><small>Від кого (відправник)</small><b>${f(e.s,e.sp)}</b></div><span class="arr">→</span>`+
+      `<div class="f${chg && chg.includes('d') ? ' chg' : ''}"><small>Кому (отримувач)</small><b>${f(e.d,e.dp)}</b></div>`;
+  }
+  function say(st){
+    $('step').innerHTML = `<div>${st.t}</div>${ADV() && st.a ? `<div class="adv">${st.a}</div>` : ''}`;
+  }
+  function placePk(x,y){ pk.setAttribute('transform', `translate(${x},${y})`); }
+  function move(a, b, id){
+    return new Promise((res, rej) => {
+      const A = N[a], B = N[b], d = Math.hypot(B.x-A.x, B.y-A.y), dur = d / (0.32*speed), t0 = performance.now();
+      (function f(t){
+        if (id !== runId) return rej(new Error('stop'));
+        const k = Math.min(1, Math.max(0, (t-t0)/dur)), q = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+        placePk(A.x+(B.x-A.x)*q, A.y+(B.y-A.y)*q);
+        k < 1 ? requestAnimationFrame(f) : res();
+      })(t0);
+    });
+  }
+  function waitStep(id, st){
+    if ($('stepMode').checked){
+      $('next').disabled = false; $('next').classList.add('pulse');
+      const ae = document.activeElement;
+      if (!ae || ae === document.body || ae.id === 'go' || ae.id === 'next') $('next').focus({preventScroll:true});
+      return new Promise(res => { waiter = () => { waiter = null; $('next').disabled = true; $('next').classList.remove('pulse'); res(); }; });
+    }
+    const len = (st.t + (ADV() && st.a ? st.a : '')).replace(/<[^>]+>/g,'').length;
+    return sleep((1400 + len*38) / speed).then(() => chk(id));
+  }
+  function flash(k){ const el = $('n-'+k); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 900); }
+
+  async function play(){
+    const id = ++runId; if (waiter) waiter();
+    running = true;
+    const S = SCN[$('scn').value];
+    $('go').textContent = '■ Стоп';
+    // підсвітити шлях
+    document.querySelectorAll('#ls line').forEach(l => l.classList.remove('on','dim'));
+    for (const k in N) $('n-'+k).classList.remove('dim','sel');
+    for (const k in ZONES) $('z-'+k).classList.remove('hi');
+    $('ws').classList.remove('dim');
+    for (let i=1;i<S.length;i++){ const eid = edgeId(S[i-1].n, S[i].n); if (eid) $(eid).classList.add('on'); }
+    let env = null;
+    try{
+      pk.style.display = '';
+      for (let i=0;i<S.length;i++){
+        const st = S[i];
+        pkc.setAttribute('fill', st.back ? 'var(--ok)' : 'var(--pkt)');
+        if (i === 0) placePk(N[st.n].x, N[st.n].y);
+        else await move(S[i-1].n, st.n, id);
+        chk(id);
+        if (st.e) env = st.e;
+        renderEnv(env, st.chg);
+        if (st.chg) flash(st.n);
+        say(st);
+        if (i < S.length-1) await waitStep(id, st);
+        chk(id);
+      }
+    } catch(e){ if (e.message !== 'stop') throw e; return; }
+    finally{
+      if (id === runId){ running = false; $('go').textContent = '▶ Надіслати ще раз'; $('next').disabled = true; $('next').classList.remove('pulse'); }
+    }
+  }
+  function stop(silent){
+    runId++; if (waiter){ const w = waiter; waiter = null; w(); }
+    running = false; pk.style.display = 'none';
+    $('go').textContent = '▶ Надіслати'; $('next').disabled = true; $('next').classList.remove('pulse');
+    document.querySelectorAll('#ls line').forEach(l => l.classList.remove('on'));
+    if (!silent){ renderEnv(null,null,true); $('step').innerHTML = scnIntro(); }
+    paintMap();
+  }
+  function scnIntro(){
+    return '<span class="muted">Обери, звідки й куди йде пакет, і натисни «Надіслати». Стеж, як змінюються адреси в «конверті».</span>';
+  }
+  $('go').addEventListener('click', () => { if (running) stop(); else play(); });
+  $('next').addEventListener('click', () => { if (waiter) waiter(); });
+  $('scn').addEventListener('change', () => stop());
+  $('stepMode').addEventListener('change', () => { if (!$('stepMode').checked && waiter) waiter(); });
+  document.querySelectorAll('#spSeg button').forEach(b => b.addEventListener('click', () => {
+    speed = +b.dataset.sp;
+    document.querySelectorAll('#spSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  document.addEventListener('keydown', e => {
+    if (!waiter || $('p-scheme').hidden) return;
+    const tg = e.target.tagName;
+    if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter'){
+      if (tg === 'BUTTON' && !['next','go'].includes(e.target.id) && e.key !== 'ArrowRight') return;
+      e.preventDefault(); waiter();
+    }
+  });
+  document.querySelectorAll('[data-lev]').forEach(b => b.addEventListener('click', () => {
+    level = +b.dataset.lev; if (running) stop(); renderLevel();
+  }));
+
+  /* =====================================================================
+     3. РОЗБІР АДРЕСИ
+     ===================================================================== */
+  const EX_S = ['192.168.1.11','192.168.1.1','192.168.1.255','85.238.100.17','10.0.5.20','127.0.0.1','169.254.12.7','192.168.1.300'];
+  const EX_A = ['192.168.1.11/24','10.0.5.20/8','172.16.40.130/26','85.238.100.17/22','100.72.15.3/10','192.168.1.300'];
+  function renderExamples(){
+    $('ex').innerHTML = '<span class="muted" style="align-self:center;font-size:14px">Приклади:</span>' + (ADV() ? EX_A : EX_S).map(s => `<button type="button">${s}</button>`).join('');
+    $('ex').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { $('ipIn').value = b.textContent; renderParse(); }));
+  }
+  let pfxNote = '';
+  function curPrefix(r){
+    pfxNote = '';
+    if (!ADV()){
+      if (r.pre != null && r.pre !== 24) pfxNote = `У простому режимі маска завжди 255.255.255.0 (/24). Префікс /${r.pre} враховується в поглибленому режимі.`;
+      return 24;
+    }
+    if (r.pre != null){
+      let p = r.pre;
+      if (p < 8 || p > 30){ pfxNote = `Повзунок маски працює від /8 до /30, тому /${p} замінено на /${p<8?8:30}.`; p = p < 8 ? 8 : 30; }
+      $('pfx').value = p;
+    }
+    return +$('pfx').value;
+  }
+  function renderParse(){
+    const r = parseIP($('ipIn').value);
+    const err = $('ipErr');
+    const p = curPrefix(r);
+    $('pfxN').textContent = p; $('pfxM').textContent = maskStr(p);
+    if (!r.ok){
+      err.hidden = false; err.innerHTML = r.err;
+      $('parseOut').style.opacity = .35;
+      // підсвітити зайве число
+      if (r.bad != null) document.querySelectorAll('.oct').forEach((el,i) => el.classList.toggle('bad', i === r.bad));
+      return;
+    }
+    err.hidden = !pfxNote; err.innerHTML = pfxNote;
+    $('parseOut').style.opacity = 1;
+    const o = r.oct, showBits = ADV() || $('showBin').checked;
+    const names = ['1-ше число','2-ге число','3-тє число','4-те число'];
+    let h = '';
+    for (let i=0;i<4;i++){
+      const lo = i*8, hi = lo+8;
+      const cls = p >= hi ? 'net' : (p <= lo ? 'host' : 'mix');
+      const cap = cls === 'net' ? 'мережа' : (cls === 'host' ? 'пристрій' : 'мережа + пристрій');
+      let bits = '';
+      if (showBits){
+        bits = '<div class="bits">';
+        for (let j=0;j<8;j++){
+          const v = (o[i] >> (7-j)) & 1, isNet = lo + j < p;
+          bits += `<button type="button" class="${isNet?'bn':'bh'}${v?' on':''}" data-o="${i}" data-b="${7-j}" aria-label="біт ${lo+j+1}: ${v}">${v}</button>`;
+        }
+        bits += '</div><div class="wts">' + [128,64,32,16,8,4,2,1].map(w => `<span>${w}</span>`).join('') + '</div>';
+      }
+      h += (i ? '<span class="dot">.</span>' : '') + `<div class="oct ${cls}"><div class="cap">${names[i]}</div><div class="num">${o[i]}</div><div class="cap">${cap}</div>${bits}</div>`;
+    }
+    $('octs').innerHTML = h;
+    $('octs').querySelectorAll('.bits button').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.o, bit = +b.dataset.b, o2 = o.slice();
+      o2[i] = o2[i] ^ (1 << bit);
+      $('ipIn').value = ipStr(o2) + (ADV() ? '/' + p : '');
+      renderParse();
+    }));
+    $('legend').innerHTML = `<span><i style="background:var(--net)"></i>номер мережі${ADV() ? ` (${p} біт.)` : ' («вулиця»)'}</span><span><i style="background:var(--host)"></i>номер пристрою${ADV() ? ` (${32-p} біт.)` : ' («будинок»)'}</span>`;
+
+    // Підсумок
+    const c = classify(o), net = netOf(o,p), bc = bcOf(o,p), ipI = toInt(o);
+    let s = `<h2>Що це за адреса</h2><p class="ipbig">${colorIP(o,p)}${ADV() ? `<span class="muted">/${p}</span>` : ''}</p>`;
+    s += `<p><span class="chip ${c.c}">${c.t}</span> ${c.d}</p>`;
+    let warn = '';
+    const special = !['priv','pub','cgnat'].includes(c.k);
+    if (!special){
+      if (ipI === toInt(net)) warn = ADV() ? `Це <b>адреса мережі</b> (усі біти пристрою — нулі). Пристрою її не дають.` : `Закінчується на <b>0</b> — це номер самої мережі. Пристрою таку адресу не дають.`;
+      else if (ipI === toInt(bc)) warn = ADV() ? `Це <b>широкомовна адреса</b> (усі біти пристрою — одиниці): пакет на неї отримають усі в мережі. Пристрою її не дають.` : `Закінчується на <b>255</b> — це адреса «усім у мережі одразу». Пристрою таку адресу не дають.`;
+      else if (ipI === toInt(net) + 1) warn = `Перша адреса мережі — зазвичай її дають <b>роутеру</b> (шлюзу).`;
+    }
+    if (!ADV()){
+      s += `<dl class="kv"><dt>Номер мережі</dt><dd class="mono"><span class="n">${o.slice(0,3).join('.')}</span></dd>`+
+           `<dt>Номер пристрою</dt><dd class="mono"><span class="h">${o[3]}</span></dd>`+
+           `<dt>Маска</dt><dd class="mono">255.255.255.0</dd></dl>`;
+      s += `<p class="muted" style="font-size:14.5px">У шкільних і домашніх мережах майже завжди маска 255.255.255.0: перші три числа — мережа, останнє — пристрій.</p>`;
+    } else {
+      s += `<dl class="kv">`+
+        `<dt>Маска</dt><dd class="mono">${maskStr(p)} (/${p})</dd>`+
+        `<dt>Адреса мережі</dt><dd class="mono">${ipStr(net)}/${p}</dd>`+
+        `<dt>Широкомовна</dt><dd class="mono">${ipStr(bc)}</dd>`+
+        `<dt>Адреси пристроїв</dt><dd class="mono">${ipStr(toOct(toInt(net)+1))} … ${ipStr(toOct(toInt(bc)-1))}</dd>`+
+        `<dt>Скільки пристроїв</dt><dd>2<sup>${32-p}</sup> − 2 = <b>${fmtN(hostsOf(p))}</b></dd></dl>`;
+    }
+    if (warn) s += `<div class="note">${warn}</div>`;
+    $('sumCard').innerHTML = s;
+
+    // Пояснення
+    let w;
+    if (!ADV()){
+      w = `<h2>Як читати адресу</h2>
+        <p>IP-адреса схожа на поштову: <span class="n">192.168.1</span> — «вулиця» (номер мережі), <span class="h">11</span> — «будинок» (номер пристрою).
+        Пристрої з однаковим номером мережі — «сусіди»: вони обмінюються даними напряму. Щоб надіслати пакет в іншу мережу, його віддають роутеру.</p>
+        <p>Номерів пристроїв у такій мережі — від 1 до 254 (0 — номер мережі, 255 — «усім одразу»).</p>`;
+      if ($('showBin').checked) w += `<p>Кожне число — це 8 бітів. Натискай на біти, щоб їх змінити, і дивись, як змінюється число: 1 у стовпчику додає його «вагу» (128, 64, … 1).</p>`;
+    } else {
+      const mo = toOct(maskInt(p));
+      w = `<h2>Як знайти адресу мережі</h2>
+        <p>Маска /${p} — це ${p} одиниць, а потім ${32-p} нулів. Адресу мережі отримують побітовим <b>AND</b> адреси й маски: де в масці 1 — біт лишається, де 0 — стає 0.</p>
+        <div class="mono" style="font-size:12.5px;overflow-x:auto;white-space:pre;background:var(--code);padding:8px 10px;border-radius:8px">`+
+        `IP    ${o.map(bin8).join('.')}\nмаска ${mo.map(bin8).join('.')}\nAND   ${net.map(bin8).join('.')}\n      = ${ipStr(net)}</div>
+        <p>Два пристрої в одній мережі, якщо в них однакова адреса мережі. Натискай на біти вгорі — змінюй адресу й дивись, коли вона «вийде» за межі мережі.</p>`;
+    }
+    $('whyCard').innerHTML = w;
+  }
+  $('ipIn').addEventListener('input', renderParse);
+  $('pfx').addEventListener('input', () => {
+    const v = $('ipIn').value.replace(/\s*\/\s*\d*\s*$/, '');
+    if (parseIP(v).ok) $('ipIn').value = v + '/' + $('pfx').value;
+    renderParse();
+  });
+  $('showBin').addEventListener('change', renderParse);
+
+  /* =====================================================================
+     4. ТРЕНАЖЕР
+     ===================================================================== */
+  const privIP = () => pick([() => [192,168,rnd(0,5),rnd(2,250)], () => [10,rnd(0,40),rnd(0,255),rnd(2,250)], () => [172,rnd(16,31),rnd(0,255),rnd(2,250)]])();
+  const pubIP = () => { let o; do { o = [pick([5,31,37,46,62,77,78,80,85,91,93,109,128,151,176,178,185,193,195,212,213,217]), rnd(0,255), rnd(0,255), rnd(2,250)]; } while (classify(o).k !== 'pub'); return o; };
+  const ipq = s => `<span class="ipq">${s}</span>`;
+
+  const TASKS = {
+    valid(){
+      const ok = Math.random() < .45;
+      let s, why;
+      if (ok){
+        const o = Math.random() < .5 ? privIP() : pubIP();
+        if (Math.random() < .4) o[rnd(0,3)] = pick([0,255,250]);
+        if (o[0] === 0) o[0] = 10;
+        s = ipStr(o); why = `Так: тут 4 числа через крапку, і кожне від 0 до 255.`;
+      } else {
+        const o = privIP(), kind = rnd(0,4);
+        if (kind === 0){ const i = rnd(1,3); o[i] = rnd(256,399); s = ipStr(o); why = `Ні: ${o[i]} більше за 255. Кожне число займає 8 бітів, а 8 бітів вміщують лише числа від 0 до 255.`; }
+        else if (kind === 1){ s = o.slice(0,3).join('.'); why = `Ні: тут лише 3 числа, а в IPv4-адресі їх завжди 4.`; }
+        else if (kind === 2){ s = ipStr(o) + '.' + rnd(1,9); why = `Ні: тут 5 чисел, а в IPv4-адресі їх завжди 4.`; }
+        else if (kind === 3){ s = o.join(','); why = `Ні: числа розділено комами. В IP-адресі між числами ставлять крапки.`; }
+        else { o[2] = 1000 + rnd(0,200); s = ipStr(o); why = `Ні: ${o[2]} — чотиризначне число, а найбільше можливе — 255.`; }
+      }
+      return {k:'Чи може бути така адреса?', q:`Чи може існувати така IPv4-адреса? ${ipq(s)}`,
+        opts:['Так, може','Ні, не може'], ans: ok ? 0 : 1, why};
+    },
+    same24(){
+      const a = [192,168,rnd(0,9),rnd(2,250)], same = Math.random() < .5, b = a.slice();
+      if (same){ do b[3] = rnd(2,250); while (b[3] === a[3]); }
+      else { b[2] = (a[2] + rnd(1,5)) % 10; b[3] = Math.random() < .5 ? a[3] : rnd(2,250); }
+      const why = same
+        ? `Так: перші три числа (номер мережі) однакові — <span class="n">${a.slice(0,3).join('.')}</span>. Відрізняється лише номер пристрою.`
+        : `Ні: номери мереж різні — <span class="n">${a.slice(0,3).join('.')}</span> і <span class="n">${b.slice(0,3).join('.')}</span>.${b[3]===a[3]?' Те, що останні числа однакові, нічого не означає.':''} Пакет між ними піде через роутер.`;
+      return {k:'Одна мережа?', q:`Маска 255.255.255.0. Чи в одній локальній мережі пристрої ${ipq(ipStr(a))} і ${ipq(ipStr(b))}?`,
+        opts:['Так, в одній','Ні, в різних'], ans: same ? 0 : 1, why};
+    },
+    privpub(){
+      const priv = Math.random() < .5, o = priv ? privIP() : pubIP(), c = classify(o);
+      const why = priv
+        ? `Приватна: адреси ${o[0]===192?'192.168.x.x':o[0]===10?'10.x.x.x':'172.16.x.x – 172.31.x.x'} діють лише в локальних мережах. В Інтернеті їх не видно.`
+        : `Публічна: вона не належить до приватних діапазонів (10.x.x.x, 172.16–31.x.x, 192.168.x.x). ${c.d}`;
+      return {k:'Приватна чи публічна?', q:`Яка це адреса? ${ipq(ipStr(o))}`,
+        opts:['Приватна (лише в локальній мережі)','Публічна (видно в Інтернеті)'], ans: priv ? 0 : 1, why};
+    },
+    part(){
+      const o = [192,168,rnd(0,9),rnd(2,250)], askNet = Math.random() < .5;
+      const right = askNet ? o.slice(0,3).join('.') : String(o[3]);
+      const pool = shuffle([o.slice(0,3).join('.'), String(o[3]), o.slice(0,2).join('.'), o.slice(1).join('.')]);
+      return {k:'Мережа і пристрій', q:`Маска 255.255.255.0. Яка частина адреси ${ipq(ipStr(o))} — номер ${askNet?'<b>мережі</b>':'<b>пристрою</b>'}?`,
+        opts:pool, ans:pool.indexOf(right), mono:true,
+        why:`За маски 255.255.255.0 перші три числа — номер мережі (<span class="n">${o.slice(0,3).join('.')}</span>), останнє — номер пристрою (<span class="h">${o[3]}</span>).`};
+    },
+    fix(){
+      const net = [192,168,rnd(0,5)], host = rnd(10,199);
+      let ip = [...net,host], mask = '255.255.255.0', gw = [...net,1], ans = 3, why;
+      const kind = rnd(0,6);
+      if (kind === 0){ ip[3] = rnd(256,300); ans = 0; why = `Помилка в IP-адресі: ${ip[3]} більше за 255.`; }
+      else if (kind === 1){ gw[2] = (net[2]+1) % 6; ans = 2; why = `Помилка у шлюзі: шлюз ${ipStr(gw)} з іншої мережі (${gw.slice(0,3).join('.')} ≠ ${net.join('.')}). Шлюз (роутер) завжди має бути в тій самій мережі, що й комп'ютер.`; }
+      else if (kind === 2){ ip = gw.slice(); ans = 0; why = `Помилка в IP-адресі: вона збігається з адресою роутера ${ipStr(gw)}. Дві однакові адреси в одній мережі — конфлікт: пакети не знатимуть, куди йти.`; }
+      else if (kind === 3){ ip[3] = pick([0,255]); ans = 0; why = ip[3] === 0 ? `Помилка в IP-адресі: на 0 закінчується номер самої мережі, пристрою таку адресу не дають.` : `Помилка в IP-адресі: адреса на 255 — «усім у мережі одразу», пристрою таку не дають.`; }
+      else if (kind === 4){ mask = pick(['255.255.256.0','255.0.255.0','255.255.255.255']); ans = 1; why = mask === '255.255.256.0' ? `Помилка в масці: числа 256 бути не може.` : mask === '255.0.255.0' ? `Помилка в масці: у масці спершу йдуть усі «255», а потім нулі — розриву бути не може.` : `Помилка в масці: 255.255.255.255 означає мережу з одного пристрою — ні з ким не зв'язатися. У шкільній мережі має бути 255.255.255.0.`; }
+      else { why = `Усе правильно: адреса з тієї самої мережі, що й шлюз ${ipStr(gw)}, номер пристрою від 1 до 254, маска стандартна.`; }
+      return {k:'Знайди помилку', q:`Учень налаштував шкільний ПК вручну. Де помилка?`,
+        cfg:[['IP-адреса',ipStr(ip)],['Маска',mask],['Шлюз',ipStr(gw)]],
+        opts:['В IP-адресі','У масці','У шлюзі','Помилки немає'], ans, why};
+    },
+    // ---- поглиблені ----
+    d2b(){
+      const v = rnd(1,254);
+      const parts = []; for (let w=128; w>=1; w/=2) if (v & w) parts.push(w);
+      return {k:'Двійковий запис', q:`Запиши число ${ipq(v)} у двійковому вигляді (8 бітів).`, input:true, ph:'наприклад 10101010',
+        check:s => /^[01]{1,8}$/.test(s) && parseInt(s,2) === v, show:bin8(v),
+        why:`${v} = ${parts.join(' + ')} → <b class="mono">${bin8(v)}</b>.`};
+    },
+    b2d(){
+      const v = rnd(1,254), b = bin8(v);
+      const parts = []; for (let i=0;i<8;i++) if (b[i] === '1') parts.push(128>>i);
+      return {k:'Двійковий запис', q:`Яке десяткове число записано ${ipq(b)}?`, input:true, ph:'число від 0 до 255',
+        check:s => +s === v && /^\d+$/.test(s), show:String(v),
+        why:`Додаємо «ваги» стовпчиків, де стоять одиниці: ${parts.join(' + ')} = <b>${v}</b>.`};
+    },
+    hosts(){
+      const p = pick([20,22,23,24,25,26,27,28,29,30]), n = hostsOf(p);
+      return {k:'Розмір мережі', q:`Скільки пристроїв можна підключити до мережі з маскою ${ipq('/'+p)} (${maskStr(p)})?`, input:true, ph:'число',
+        check:s => +s.replace(/\s/g,'') === n, show:fmtN(n),
+        why:`На номер пристрою лишається 32 − ${p} = ${32-p} бітів → 2<sup>${32-p}</sup> = ${fmtN(n+2)} адрес. Мінус адреса мережі й широкомовна: <b>${fmtN(n)}</b>.`};
+    },
+    netaddr(){
+      const p = pick([8,16,24,25,26,27,28]), o = Math.random()<.5 ? privIP() : pubIP(), net = netOf(o,p);
+      const idx = Math.min(3, Math.floor(p/8));
+      return {k:'Адреса мережі', q:`Яка адреса мережі для ${ipq(ipStr(o)+'/'+p)}?`, input:true, ph:'наприклад 192.168.1.0',
+        check:s => { const r = parseIP(s.replace(/\/\d+$/,'')); return r.ok && ipStr(r.oct) === ipStr(net); }, show:ipStr(net),
+        why: p % 8 === 0
+          ? `Маска /${p} = ${maskStr(p)}: перші ${p/8} числа лишаються, решта стають нулями → <b class="mono">${ipStr(net)}</b>.`
+          : `Маска /${p} = ${maskStr(p)}. У ${idx+1}-му числі: ${o[idx]} AND ${toOct(maskInt(p))[idx]} = ${net[idx]} (${bin8(o[idx])} AND ${bin8(toOct(maskInt(p))[idx])}). Відповідь: <b class="mono">${ipStr(net)}</b>.`};
+    },
+    sameP(){
+      const p = pick([16,25,26,27,28]), a = privIP();
+      const b = a.slice();
+      if (p === 16){ b[2] = rnd(0,255); b[3] = rnd(1,254); if (Math.random()<.5) b[1] = (b[1]+1)%256; }
+      else { const blk = Math.pow(2, 32-p); b[3] = Math.random()<.5 ? (Math.floor(a[3]/blk)*blk + rnd(1, blk-2)) : rnd(1,254); }
+      const na = netOf(a,p), nb = netOf(b,p), same = ipStr(na) === ipStr(nb);
+      return {k:'Одна мережа? (поглиблено)', q:`Чи в одній мережі ${ipq(ipStr(a)+'/'+p)} і ${ipq(ipStr(b)+'/'+p)}?`,
+        opts:['Так, в одній','Ні, в різних'], ans: same ? 0 : 1,
+        why:`Адреса мережі першого: <b class="mono">${ipStr(na)}</b>, другого: <b class="mono">${ipStr(nb)}</b> — ${same?'однакові, отже, в одній мережі.':'різні, отже, в різних мережах.'}`};
+    }
+  };
+  const POOL_S = ['valid','same24','privpub','part','fix'];
+  const POOL_A = ['valid','fix','d2b','b2d','hosts','netaddr','sameP','sameP','netaddr','hosts'];
+  let task = null, answered = false, score = {r:0,t:0,streak:0}, lastKind = '';
+
+  function newTask(){
+    let k; const pool = ADV() ? POOL_A : POOL_S;
+    do k = pick(pool); while (k === lastKind && pool.length > 1);
+    lastKind = k; task = TASKS[k](); answered = false;
+    $('qKind').textContent = task.k;
+    $('qText').innerHTML = task.q;
+    let h = '';
+    if (task.cfg) h += `<div class="cfg">${task.cfg.map(([a,b]) => `<span>${a}</span><b>${b}</b>`).join('')}</div>`;
+    if (task.input){
+      h += `<form class="ans" id="ansF" autocomplete="off"><input type="text" id="ansIn" placeholder="${task.ph}" inputmode="${task.k==='Адреса мережі'?'decimal':'numeric'}" spellcheck="false" aria-label="Відповідь"><button class="btn p" type="submit">Перевірити</button></form>`;
+    } else {
+      h += `<div class="opts">${task.opts.map((o,i) => `<button type="button" class="btn${task.mono?' mono':''}" data-i="${i}">${o}</button>`).join('')}</div>`;
+    }
+    $('qBody').innerHTML = h;
+    $('fb').hidden = true;
+    if (task.input){
+      $('ansF').addEventListener('submit', e => { e.preventDefault(); const v = $('ansIn').value.trim(); if (v) answer(task.check(v)); });
+      if (!matchMedia('(pointer:coarse)').matches) $('ansIn').focus();
+    } else {
+      $('qBody').querySelectorAll('.opts .btn').forEach(b => b.addEventListener('click', () => {
+        if (answered) return;
+        const i = +b.dataset.i;
+        $('qBody').querySelectorAll('.opts .btn').forEach((x,j) => { x.disabled = true; if (j === task.ans) x.classList.add('right'); else if (j === i) x.classList.add('wrong'); x.style.opacity = 1; });
+        answer(i === task.ans);
+      }));
+    }
+  }
+  function answer(ok){
+    if (answered) return; answered = true;
+    score.t++; if (ok){ score.r++; score.streak++; } else score.streak = 0;
+    renderScore();
+    if (task.input){ $('ansIn').disabled = true; $('ansF').querySelector('button').disabled = true; }
+    const fb = $('fb'); fb.hidden = false; fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    fb.innerHTML = `<b class="t">${ok ? 'Правильно!' : 'Не зовсім.'}</b>${!ok && task.input ? `Правильна відповідь: <b class="mono">${task.show}</b>. ` : ''}${task.why}`;
+    $('qNext').focus();
+  }
+  function renderScore(){
+    $('scR').textContent = score.r; $('scT').textContent = score.t;
+    $('scS').textContent = score.streak >= 3 ? `· ${score.streak} поспіль!` : '';
+  }
+  $('qNext').addEventListener('click', newTask);
+  $('scReset').addEventListener('click', () => { score = {r:0,t:0,streak:0}; renderScore(); newTask(); });
+
+  /* =====================================================================
+     5. ВКЛАДКИ, РЕЖИМ, ТЕМА
+     ===================================================================== */
+  const TABS = ['scheme','parse','drill'];
+  function showTab(t){
+    if (!TABS.includes(t)) t = 'scheme';
+    TABS.forEach(x => { $('t-'+x).setAttribute('aria-selected', String(x === t)); $('t-'+x).tabIndex = x === t ? 0 : -1; $('p-'+x).hidden = x !== t; });
+    if (t !== 'scheme' && running) stop();
+    if (t === 'drill' && !task) newTask();
+  }
+  TABS.forEach((x,i) => {
+    $('t-'+x).addEventListener('click', () => showTab(x));
+    $('t-'+x).addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+        const n = TABS[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; showTab(n); $('t-'+n).focus();
+      }
+    });
+  });
+
+  function setMode(m, user){
+    mode = m === 'adv' ? 'adv' : 'simple';
+    if (user) store.set('ip-address-mode', mode);
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    document.querySelectorAll('.adv-only').forEach(el => el.style.display = ADV() ? '' : 'none');
+    document.querySelectorAll('.simple-only').forEach(el => el.style.display = ADV() ? 'none' : '');
+    if (running) stop(true);
+    buildMap(); renderLevel(); renderDev();
+    if (!running){ renderEnv(null,null,true); $('step').innerHTML = scnIntro(); }
+    // адреса в полі: у поглибленому показуємо префікс
+    const v = $('ipIn').value.trim(), r = parseIP(v);
+    if (ADV() && r.ok && r.pre == null) $('ipIn').value = v + '/' + $('pfx').value;
+    if (!ADV() && r.ok && r.pre != null) $('ipIn').value = ipStr(r.oct);
+    renderExamples(); renderParse();
+    if (task) newTask();
+  }
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode, true)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function setTheme(v){
+    document.documentElement.dataset.theme = v === 'dark' ? 'dark' : 'light';
+    const dark = v === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.title = dark ? 'Світла тема' : 'Темна тема'; b.setAttribute('aria-label', b.title);
+  }
+  $('themeBtn').addEventListener('click', () => {
+    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(n); store.set('sc-theme', n);
+  });
+
+  /* ===== Старт ===== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  if (qs.get('ip')) $('ipIn').value = qs.get('ip');
+  const qm = qs.get('mode');
+  setMode(qm === 'adv' || qm === 'advanced' ? 'adv' : (qm === 'simple' ? 'simple' : (store.get('ip-address-mode') || 'simple')));
+  showTab(qs.get('tab') || 'scheme');
+})();
+</script>
+</body>
+</html>
