@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<!--
+  Джерела струму
+  ==============
+  Симуляція до теми «Електричний струм. Джерела електричного струму» (фізика, 8 клас).
+
+  Що показує:
+    • учень обирає джерело струму: ГЕС, вітряк, сонячна панель, термопара або батарейка;
+    • регулює те, що дає енергію: воду (затвор), вітер, сонячне світло, полум'я
+      або кількість батарейок;
+    • анімація показує, як працює джерело, а ланцюжок — яка енергія
+      перетворюється на електричну і далі в лампі на світло й тепло;
+    • у колі лампа (3,5 В; 0,28 А), вольтметр, амперметр і ключ;
+      напруга, сила струму й потужність змінюються разом із повзунком.
+
+  Модель: кожне джерело — це ЕРС і внутрішній опір (сонячна панель — джерело,
+  струм якого пропорційний освітленості). Опір лампи сталий, 12,5 Ом.
+  Числа — для моделей на демонстраційному столі, а не для справжньої ГЕС.
+  Термопара хромель — алюмель: 41 мкВ на кожен градус різниці температур.
+  Розряд батарейок прискорено.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en                              — мова інтерфейсу (типово uk)
+    ?theme=light | dark                        — тема (типово light)
+    ?src=hydro | wind | solar | thermo | battery — джерело, з якого почати
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/CURRENT-SOURCES-8/CURRENT-SOURCES-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/CURRENT-SOURCES-8/CURRENT-SOURCES-8.html?lang=uk"
+            width="100%" height="1000" style="border:0" loading="lazy" title="Джерела струму"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Джерела струму</title>
+<style>
+  /* ===== Кольори тем ===== */
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ok:#2e9d62; --bad:#d9482b; --msg-bg:#fff8e8; --msg-line:#f0dfb6;
+    --wire:#475569; --board:#ffffff;
+    /* види енергії */
+    --e-mech:#1f7ae0; --e-light:#d99a00; --e-heat:#e0482f; --e-chem:#2e9d62; --e-elec:#8b5cf6; --e-dev:#7b8a98;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ok:#4cc38a; --bad:#ff6a4d; --msg-bg:#2c2616; --msg-line:#54472a;
+    --wire:#aab6c3; --board:#1e242b;
+    --e-mech:#5aa2ff; --e-light:#f2bd2c; --e-heat:#ff6a4d; --e-chem:#4cc38a; --e-elec:#a78bfa; --e-dev:#8d9cab;
+    color-scheme:dark;
+  }
+
+  /* ===== Загальне ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:14px 14px 10px}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:21px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ===== Сцена і панель ===== */
+  .main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:start}
+  /* ліва колонка (сцена й числа) «прилипає» до верху екрана, поки гортаєш праву */
+  .left{display:flex;flex-direction:column;gap:8px;position:sticky;top:6px;min-width:0}
+  .scene{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .scene svg{display:block;width:100%;height:auto;max-height:calc(100vh - 16px);margin:0 auto;user-select:none;-webkit-user-select:none}
+  #swHit{cursor:pointer}
+  .side{display:flex;flex-direction:column;gap:8px;min-width:0}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px}
+  .card h2{font-size:13px;font-weight:650;margin:0 0 7px;color:var(--muted)}
+
+  /* вибір джерела */
+  .srcs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .src{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;
+    border-radius:11px;padding:6px 3px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.15;text-align:center}
+  .src svg{width:30px;height:30px}
+  .src:hover{border-color:var(--accent)}
+  .src[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+
+  /* регулятор */
+  .ctl label.lab{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
+  .ctl .val{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:2px}
+  .ctl .val small{font-weight:600;color:var(--muted);font-size:13px}
+  .ctl input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:0}
+  .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:-2px}
+  .extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px;font-size:13.5px}
+  .extra[hidden]{display:none}
+  .btn{appearance:none;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;
+    background:var(--ghost);color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+  .swrow{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;font-weight:600;cursor:pointer}
+  .swrow input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+
+  /* ланцюжок перетворень енергії */
+  .chain .head{font-size:15.5px;font-weight:700;margin:0 0 8px;line-height:1.3}
+  .chain .head b{padding:1px 6px;border-radius:7px;color:#fff;white-space:nowrap}
+  .nodes{display:flex;align-items:stretch;gap:0}
+  .node{flex:1 1 0;min-width:0;border:1.5px solid var(--line);border-top:5px solid var(--k,var(--e-dev));border-radius:10px;padding:6px 6px 7px;
+    background:var(--bg);transition:opacity .25s}
+  .node .k{font-size:12.5px;font-weight:700;color:var(--k);line-height:1.2}
+  .node .d{font-size:11.5px;color:var(--muted);line-height:1.25;margin-top:2px}
+  .node.dim{opacity:.45}
+  .arr{flex:0 0 20px;align-self:center;height:14px;position:relative;margin:0 1px}
+  .arr::after{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left:7px solid var(--arc,var(--muted));border-right:0}
+  .arr i{position:absolute;left:0;right:6px;top:4px;height:6px;border-radius:3px;
+    background:repeating-linear-gradient(90deg,var(--arc,var(--muted)) 0 6px,transparent 6px 10px);background-size:10px 6px;
+    animation:flow 1s linear infinite;animation-play-state:paused}
+  .arr.off{opacity:.3}
+  @keyframes flow{from{background-position:0 0}to{background-position:10px 0}}
+
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.42;margin-top:8px}
+  .msg .warn{color:var(--bad);font-weight:700}
+  .life{font-size:13px;color:var(--muted);line-height:1.4;margin-top:7px}
+  .life b{color:var(--ink)}
+
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+  .tile.w2{grid-column:span 2}
+  .tile.w3{grid-column:1 / -1}
+  .tile .t{font-size:12.5px;color:var(--muted)}
+  .tile .q{font-size:19px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .n{font-size:12px;color:var(--muted);margin-top:1px}
+  .bar{height:8px;border-radius:4px;background:var(--ghost);overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c2410c,#f59e0b,#fde68a);transition:width .15s}
+
+  .foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+
+  /* SVG */
+  .lbl{font-size:11.5px;font-weight:650}
+  .lblw{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2.5px}
+  .lbld{fill:#1f2933;paint-order:stroke;stroke:rgba(255,255,255,.7);stroke-width:2.5px}
+  .bd{fill:var(--ink)}
+  .bdm{fill:var(--muted)}
+
+  @media (max-width:880px){
+    .main{grid-template-columns:1fr}
+    .left{display:contents}
+    .scene{order:0} .side{order:1} .tiles{order:2}
+    .scene svg{max-height:46vh}
+  }
+  @media (max-height:600px){ .left{position:relative} }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
+    h1{font-size:18px}
+    .src{font-size:11px;padding:5px 1px 4px}
+    .src svg{width:24px;height:24px}
+    .nodes{flex-wrap:wrap;gap:4px}
+    .node{flex:1 1 40%}
+    .arr{display:none}
+    .tiles{grid-template-columns:1fr 1fr}
+    .tile.w2{grid-column:1 / -1}
+    .tile .q{font-size:16px}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Джерела струму</h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="left">
+    <section class="scene">
+      <svg id="svg" viewBox="0 0 640 420" role="img" data-i18n-aria="sceneAria">
+        <defs>
+          <linearGradient id="dayG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7fb8ea"/><stop offset="1" stop-color="#d6ecfa"/>
+          </linearGradient>
+          <linearGradient id="roomG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#efe6d8"/><stop offset="1" stop-color="#e2d5c1"/>
+          </linearGradient>
+          <radialGradient id="glowG">
+            <stop offset="0" stop-color="#fffbe0" stop-opacity="1"/>
+            <stop offset=".3" stop-color="#ffe17a" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#ffb000" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="sunG">
+            <stop offset="0" stop-color="#fff6c4"/><stop offset=".55" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffb300"/>
+          </radialGradient>
+          <radialGradient id="sunHalo">
+            <stop offset="0" stop-color="#ffe680" stop-opacity=".7"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="flameG" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#3b82f6"/><stop offset=".22" stop-color="#ffb02e"/>
+            <stop offset=".7" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ffd166" stop-opacity=".2"/>
+          </linearGradient>
+          <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4f9ad8"/><stop offset="1" stop-color="#245f96"/>
+          </linearGradient>
+        </defs>
+
+        <!-- тло (небо або кімната) -->
+        <rect id="bg" width="640" height="420" fill="url(#dayG)"/>
+
+        <!-- ============ ГЕС ============ -->
+        <g id="g-hydro">
+          <rect x="0" y="350" width="640" height="70" fill="#7c9a5a"/>
+          <path d="M0 140 H150 V352 H0Z" fill="url(#waterG)"/>
+          <g id="hRipples" stroke="#cfe6fa" stroke-width="1.5" stroke-linecap="round" opacity=".6">
+            <path d="M14 152h22M60 160h18M100 150h24M30 175h16"/>
+          </g>
+          <polygon points="144,118 180,118 238,352 144,352" fill="#bcc2ca" stroke="#8a9099" stroke-width="1.5"/>
+          <path d="M150 130 H176" stroke="#8a9099" stroke-width="2"/>
+          <!-- нижній б'єф -->
+          <path d="M238 334 H392 V356 H238Z" fill="url(#waterG)"/>
+          <!-- будівля ГЕС -->
+          <rect x="236" y="232" width="98" height="120" fill="#dfe3e8" stroke="#8a9099" stroke-width="1.5"/>
+          <path d="M230 232 L285 212 L340 232Z" fill="#9aa3ad"/>
+          <!-- водовід -->
+          <line x1="150" y1="250" x2="262" y2="318" stroke="#6b7280" stroke-width="18"/>
+          <line id="hPipeW" x1="150" y1="250" x2="262" y2="318" stroke="#3b82c4" stroke-width="11"/>
+          <rect x="262" y="330" width="40" height="14" fill="#3b82c4" id="hOutW"/>
+          <g id="hDrops" fill="#e3f2ff"></g>
+          <!-- затвор -->
+          <line id="hRope" x1="140" y1="122" x2="140" y2="236" stroke="#4b5563" stroke-width="1.5"/>
+          <rect id="hGate" x="133" y="238" width="14" height="26" rx="2" fill="#4b5563"/>
+          <!-- турбіна і генератор -->
+          <circle cx="276" cy="326" r="20" fill="#cfd6de" stroke="#4b5563" stroke-width="2"/>
+          <g id="hTurb" stroke="#374151" stroke-width="3" stroke-linecap="round">
+            <path d="M276 326 l0 -16 M276 326 l14 8 M276 326 l-14 8 M276 326 l0 16 M276 326 l14 -8 M276 326 l-14 -8"/>
+          </g>
+          <circle cx="276" cy="326" r="4" fill="#374151"/>
+          <line x1="276" y1="306" x2="276" y2="282" stroke="#374151" stroke-width="4"/>
+          <circle cx="276" cy="264" r="20" fill="#f3f4f6" stroke="#374151" stroke-width="2"/>
+          <text x="276" y="270" text-anchor="middle" font-size="16" font-weight="800" fill="#374151">G</text>
+          <path d="M296 258 H360 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+          <path d="M296 270 H350 V330 H396" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+          <text class="lbl lblw" x="10" y="132" data-i18n="hRes"></text>
+          <text class="lbl lbld" x="160" y="110" data-i18n="hDam"></text>
+          <text class="lbl lblw" x="50" y="282" text-anchor="middle" data-i18n="hGate"></text>
+          <path d="M86 276 L130 252" stroke="#fff" stroke-width="1.2" opacity=".8"/>
+          <text class="lbl lbld" x="285" y="206" text-anchor="middle" data-i18n="hGen"></text>
+          <text class="lbl lbld" x="306" y="306" text-anchor="middle" data-i18n="hTurb"></text>
+        </g>
+
+        <!-- ============ ВІТРЯК ============ -->
+        <g id="g-wind">
+          <g id="wClouds" fill="#fff" opacity=".9">
+            <g id="wc1"><ellipse cx="0" cy="0" rx="34" ry="12"/><ellipse cx="14" cy="-8" rx="20" ry="12"/></g>
+            <g id="wc2"><ellipse cx="0" cy="0" rx="26" ry="9"/><ellipse cx="-10" cy="-6" rx="15" ry="9"/></g>
+          </g>
+          <path d="M0 350 Q120 328 240 350 T640 346 V420 H0Z" fill="#7ea55a"/>
+          <g id="wTree">
+            <rect x="57" y="318" width="7" height="34" fill="#7a5230"/>
+            <ellipse cx="60" cy="304" rx="22" ry="26" fill="#4d7d38"/>
+          </g>
+          <polygon points="186,352 200,352 196,150 190,150" fill="#eef0f3" stroke="#9ca3af" stroke-width="1.2"/>
+          <rect x="178" y="136" width="40" height="17" rx="6" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="204" y="148.5" text-anchor="middle" font-size="10" font-weight="800" fill="#6b7280">G</text>
+          <g id="wBlades" fill="#fbfbfc" stroke="#9ca3af" stroke-width="1.1">
+            <path d="M182 144 C176 120 178 80 182 46 C188 80 190 120 186 144Z"/>
+            <path d="M182 144 C176 120 178 80 182 46 C188 80 190 120 186 144Z" transform="rotate(120 183 144)"/>
+            <path d="M182 144 C176 120 178 80 182 46 C188 80 190 120 186 144Z" transform="rotate(240 183 144)"/>
+          </g>
+          <circle cx="183" cy="144" r="6.5" fill="#e5e7eb" stroke="#9ca3af"/>
+          <g id="wStreaks" stroke="#2f6aa3" stroke-width="2" stroke-linecap="round"></g>
+          <path d="M197 300 H360 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+          <path d="M197 312 H350 V330 H396" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+          <text class="lbl lbld" x="224" y="140" data-i18n="wGen"></text>
+          <text class="lbl lbld" x="208" y="380" data-i18n="wTower"></text>
+          <text id="wStorm" x="190" y="34" text-anchor="middle" font-size="14" font-weight="800" fill="#b91c1c" class="lbld"></text>
+        </g>
+
+        <!-- ============ СОНЯЧНА ПАНЕЛЬ ============ -->
+        <g id="g-solar">
+          <g id="sStars" fill="#fff">
+            <circle cx="30" cy="40" r="1.3"/><circle cx="90" cy="70" r="1"/><circle cx="150" cy="30" r="1.4"/>
+            <circle cx="220" cy="60" r="1"/><circle cx="300" cy="35" r="1.3"/><circle cx="350" cy="90" r="1"/>
+            <circle cx="60" cy="120" r="1"/><circle cx="260" cy="110" r="1.2"/><circle cx="430" cy="20" r="1"/>
+            <circle cx="520" cy="14" r="1.2"/><circle cx="610" cy="22" r="1"/>
+          </g>
+          <g id="sSun">
+            <circle r="56" fill="url(#sunHalo)"/>
+            <circle r="24" fill="url(#sunG)"/>
+          </g>
+          <g id="sPhot" fill="#ffd84a"></g>
+          <rect id="sGround" x="0" y="350" width="640" height="70" fill="#7ea55a"/>
+          <line x1="226" y1="300" x2="226" y2="352" stroke="#6b7280" stroke-width="5"/>
+          <line x1="180" y1="312" x2="180" y2="352" stroke="#6b7280" stroke-width="4"/>
+          <polygon points="130,262 286,214 318,292 162,340" fill="#1e3a8a" stroke="#cbd5e1" stroke-width="3"/>
+          <g stroke="#7aa2e8" stroke-width="1" opacity=".85">
+            <path d="M161 252.5 L193 330.5 M192 243 L224 321 M223 233.5 L255 311.5 M255 224 L287 302"/>
+            <path d="M138 281.5 L294 233.5 M146 301 L302 253 M154 320.5 L310 272.5"/>
+          </g>
+          <polygon id="sShine" points="130,262 286,214 318,292 162,340" fill="#fff" opacity="0"/>
+          <rect x="300" y="290" width="16" height="12" rx="2" fill="#374151"/>
+          <path d="M316 293 H360 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+          <path d="M316 299 H350 V330 H396" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+          <text class="lbl lbld" x="176" y="372" data-i18n="sPanel"></text>
+        </g>
+
+        <!-- ============ КІМНАТА (термопара, батарейка) ============ -->
+        <g id="g-room">
+          <rect x="0" y="0" width="640" height="420" fill="url(#roomG)"/>
+          <rect x="0" y="360" width="640" height="60" fill="#b08a5e"/>
+          <rect x="0" y="360" width="640" height="5" fill="#94724c"/>
+        </g>
+
+        <!-- ============ ТЕРМОПАРА ============ -->
+        <g id="g-thermo">
+          <!-- пальник -->
+          <path d="M132 362 Q130 318 158 312 L158 298 H182 L182 312 Q210 318 208 362Z" fill="#d6edf7" stroke="#8aa4b3" stroke-width="1.5"/>
+          <path d="M136 362 Q135 336 160 330 H180 Q205 336 204 362Z" fill="#a7d3ea" opacity=".8"/>
+          <rect x="164" y="290" width="12" height="10" fill="#e8e0c8" stroke="#9a8f70"/>
+          <g id="tFlame"><path d="M0 0 C-15 -10 -13 -42 0 -76 C13 -42 15 -10 0 0Z" fill="url(#flameG)"/>
+            <path d="M0 0 C-6 -4 -6 -18 0 -30 C6 -18 6 -4 0 0Z" fill="#60a5fa" opacity=".8"/></g>
+          <!-- одна термопара -->
+          <g id="tOne">
+            <path d="M110 120 V170 L170 246" fill="none" stroke="#b59a5a" stroke-width="4" stroke-linecap="round"/>
+            <path d="M230 120 V170 L170 246" fill="none" stroke="#8fa3b5" stroke-width="4" stroke-linecap="round"/>
+            <circle id="tJ" cx="170" cy="246" r="6" fill="#9ca3af"/>
+            <text class="lbl bd" x="46" y="160" data-i18n="tChromel"></text>
+            <text class="lbl bd" x="238" y="160" data-i18n="tAlumel"></text>
+          </g>
+          <!-- батарея термопар -->
+          <g id="tMany">
+            <rect x="102" y="158" width="136" height="12" rx="3" fill="#9ca3af"/>
+            <g stroke="#7b8490" stroke-width="2"><path d="M108 158v-10M120 158v-10M132 158v-10M144 158v-10M156 158v-10M168 158v-10M180 158v-10M192 158v-10M204 158v-10M216 158v-10M228 158v-10"/></g>
+            <g id="tZig" stroke-width="3" stroke-linecap="round"></g>
+            <g id="tJs"></g>
+            <path d="M110 120 V172" stroke="#b59a5a" stroke-width="3"/>
+            <path d="M230 120 V172" stroke="#8fa3b5" stroke-width="3"/>
+            <text class="lbl bd" x="244" y="168" data-i18n="tRad"></text>
+            <text class="lbl bd" x="170" y="136" text-anchor="middle" data-i18n="tMany"></text>
+          </g>
+          <path d="M110 120 V92 H360 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+          <path d="M230 120 V106 H350 V330 H396" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+          <text class="lbl bd" x="236" y="86" data-i18n="tCold"></text>
+          <text id="tTemp" class="lbl" x="250" y="254" font-size="13" fill="#b91c1c"></text>
+          <text class="lbl bdm" x="250" y="270" data-i18n="tHot"></text>
+          <text class="lbl bd" x="214" y="352" data-i18n="tBurner"></text>
+        </g>
+
+        <!-- ============ БАТАРЕЙКА ============ -->
+        <g id="g-battery">
+          <!-- «Усередині батарейки» -->
+          <rect x="40" y="56" width="300" height="168" rx="12" fill="#fff" stroke="#9ca3af" stroke-width="1.5" opacity=".95"/>
+          <text class="lbl" x="190" y="76" text-anchor="middle" fill="#374151" data-i18n="bIn"></text>
+          <rect x="60" y="88" width="260" height="120" rx="8" fill="#e9e3cf" stroke="#9a8f70"/>
+          <rect id="bZn" x="60" y="88" width="34" height="120" rx="6" fill="#9ca3af"/>
+          <rect x="246" y="88" width="74" height="120" rx="6" fill="#3f3f46"/>
+          <rect x="276" y="88" width="14" height="120" fill="#18181b"/>
+          <g id="bIons"></g>
+          <text class="lbl" x="77" y="232" text-anchor="middle" fill="#374151" data-i18n="bZn"></text>
+          <text class="lbl" x="170" y="150" text-anchor="middle" fill="#6b5b2e" data-i18n="bEl"></text>
+          <text class="lbl" x="283" y="232" text-anchor="middle" fill="#374151" data-i18n="bC"></text>
+          <!-- тримач і батарейки -->
+          <rect x="18" y="270" width="346" height="58" rx="8" fill="#3f4652"/>
+          <g id="bCells"></g>
+          <path id="bLeadM" d="" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+          <path d="M358 299 H370 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+          <text class="lbl bd" x="20" y="388" data-i18n="bHolder"></text>
+        </g>
+
+        <!-- ============ ЩИТОК З КОЛОМ ============ -->
+        <rect x="386" y="26" width="244" height="368" rx="14" style="fill:var(--board);stroke:var(--line)" fill-opacity=".93" stroke-width="1.5"/>
+        <!-- лампа: сяйво під дротами -->
+        <circle id="glow" cx="508" cy="62" r="100" fill="url(#glowG)" opacity="0"/>
+        <!-- дроти -->
+        <path d="M396 330 H470 M540 330 H600 V110 H420 V200 H396" fill="none" style="stroke:var(--wire)" stroke-width="3" stroke-linejoin="round"/>
+        <!-- вольтметр підключено до клем джерела (до ключа), тому він показує напругу й тоді, коли коло розімкнене -->
+        <path d="M450 110 V215 H478 M508 245 V290 H440 V330" fill="none" style="stroke:var(--wire)" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="450" cy="110" r="3" style="fill:var(--wire)"/><circle cx="440" cy="330" r="3" style="fill:var(--wire)"/>
+        <!-- електрони -->
+        <path id="eDots" d="M396 330 H470 M540 330 H600 V110 H420 V200 H396" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="0.1 16"/>
+        <!-- лампа -->
+        <g id="lamp">
+          <path d="M495 110 V90 H521 V110" style="fill:var(--board);stroke:var(--wire)" stroke-width="2"/>
+          <path d="M497 94h22M497 99h22M497 104h22" stroke="#9ca3af" stroke-width="1.5"/>
+          <path id="bulb" d="M497 90 C497 82 484 76 484 62 A24 24 0 1 1 532 62 C532 76 519 82 519 90Z" fill="#fff" fill-opacity=".35" stroke="#9ca3af" stroke-width="1.5"/>
+          <path d="M502 88 L502 66 M514 88 L514 66" stroke="#8b8b8b" stroke-width="1.3"/>
+          <path id="fil" d="M502 66 l2 -5 2 5 2 -5 2 5 2 -5 2 5" fill="none" stroke="#666" stroke-width="1.8" stroke-linejoin="round"/>
+        </g>
+        <text class="bdm" x="508" y="128" text-anchor="middle" font-size="11" id="lampLbl"></text>
+        <!-- вольтметр -->
+        <g>
+          <circle cx="508" cy="215" r="30" style="fill:var(--board);stroke:var(--wire)" stroke-width="2"/>
+          <path d="M489 213 A22 22 0 0 1 527 213" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+          <line id="vNeedle" x1="508" y1="224" x2="508" y2="198" stroke="#dc2626" stroke-width="2" stroke-linecap="round" transform="rotate(-55 508 224)"/>
+          <circle cx="508" cy="224" r="2.5" fill="#dc2626"/>
+          <text x="508" y="239" text-anchor="middle" font-size="12" font-weight="800" class="bd">V</text>
+          <text id="vRange" x="474" y="256" text-anchor="end" font-size="10" class="bdm"></text>
+        </g>
+        <!-- амперметр -->
+        <g>
+          <circle cx="600" cy="262" r="24" style="fill:var(--board);stroke:var(--wire)" stroke-width="2"/>
+          <path d="M585 260 A17 17 0 0 1 615 260" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+          <line id="aNeedle" x1="600" y1="268" x2="600" y2="248" stroke="#dc2626" stroke-width="2" stroke-linecap="round" transform="rotate(-55 600 268)"/>
+          <circle cx="600" cy="268" r="2.3" fill="#dc2626"/>
+          <text x="600" y="281" text-anchor="middle" font-size="11" font-weight="800" class="bd">A</text>
+          <text id="aRange" x="594" y="310" text-anchor="end" font-size="10" class="bdm"></text>
+        </g>
+        <!-- ключ -->
+        <g id="sw">
+          <circle cx="470" cy="330" r="4" style="fill:var(--wire)"/>
+          <circle cx="540" cy="330" r="4" style="fill:var(--wire)"/>
+          <line id="swLever" x1="470" y1="330" x2="540" y2="330" style="stroke:var(--wire)" stroke-width="3.5" stroke-linecap="round"/>
+          <rect id="swHit" x="458" y="296" width="94" height="46" fill="transparent"><title></title></rect>
+          <text class="bdm" x="505" y="358" text-anchor="middle" font-size="11" data-i18n="swLbl"></text>
+        </g>
+        <!-- клеми -->
+        <circle cx="396" cy="200" r="6" fill="#dc2626"/><text x="408" y="194" font-size="14" font-weight="800" fill="#dc2626">+</text>
+        <circle cx="396" cy="330" r="6" fill="#1d4ed8"/><text x="408" y="324" font-size="15" font-weight="800" fill="#1d4ed8">−</text>
+        <circle cx="400" cy="380" r="3" fill="#38bdf8"/><text class="bdm" x="408" y="384" font-size="10.5" data-i18n="eLeg"></text>
+      </svg>
+    </section>
+    <div class="tiles">
+      <div class="tile"><div class="t" data-i18n="uT"></div><div class="q" id="tU"></div><div class="n" data-i18n="uN"></div></div>
+      <div class="tile"><div class="t" data-i18n="iT"></div><div class="q" id="tI"></div><div class="n" data-i18n="iN"></div></div>
+      <div class="tile"><div class="t" data-i18n="pT"></div><div class="q" id="tP"></div><div class="n">P = U · I</div></div>
+      <div class="tile"><div class="t" id="xT"></div><div class="q" id="tX"></div><div class="n" id="xN"></div></div>
+      <div class="tile w2"><div class="t" data-i18n="bT"></div><div class="q" id="tB"></div><div class="bar"><i id="bBar"></i></div></div>
+    </div>
+    </div>
+
+    <div class="side">
+      <section class="card">
+        <h2 data-i18n="srcH"></h2>
+        <div class="srcs" id="srcs"></div>
+      </section>
+
+      <section class="card ctl">
+        <label class="lab" for="rng" id="rngL"></label>
+        <div class="val" id="rngV"></div>
+        <input id="rng" type="range">
+        <div class="ticks" id="ticks"></div>
+        <div class="extra" id="exThermo" hidden>
+          <span data-i18n="nPairs"></span>
+          <div class="seg" role="group" id="pairs">
+            <button type="button" data-n="1" aria-pressed="false" data-i18n="n1"></button>
+            <button type="button" data-n="100" aria-pressed="true" data-i18n="n100"></button>
+          </div>
+        </div>
+        <div class="extra" id="exBattery" hidden>
+          <button type="button" class="btn" id="newBat" data-i18n="newBat"></button>
+          <span class="bdm" style="color:var(--muted);font-size:12.5px" data-i18n="fast"></span>
+        </div>
+        <label class="swrow"><input type="checkbox" id="swChk" checked><span data-i18n="swChk"></span></label>
+      </section>
+
+      <section class="card chain">
+        <p class="head" id="head"></p>
+        <div class="nodes" id="nodes"></div>
+        <div class="msg" id="msg" aria-live="polite"></div>
+        <p class="life" id="life"></p>
+      </section>
+
+    </div>
+  </div>
+
+  <p class="foot" data-i18n="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function mix(c1, c2, t){            // змішати два кольори #rrggbb
+    const p = c => [1,3,5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const a = p(c1), b = p(c2);
+    return '#' + a.map((v, i) => Math.round(lerp(v, b[i], clamp(t, 0, 1))).toString(16).padStart(2, '0')).join('');
+  }
+
+  /* =====================================================================
+     1. ЛАМПА І ДЖЕРЕЛА
+     Лампа: 3,5 В; 0,28 А → R = 12,5 Ом, номінальна потужність ≈ 1 Вт.
+     ===================================================================== */
+  const R_LAMP = 12.5, P_NOM = 3.5 * 0.28;
+  const SEEBECK = 41e-6;               // хромель — алюмель, В/К
+  const T_ROOM = 20;
+  const BAT_ENERGY = 20;               // «енергія» однієї батарейки в моделі, Дж (час прискорено)
+
+  // Регулятори: межі, крок, типове значення
+  const CTL = {
+    hydro:   {min:0, max:100,  step:1,   def:60},
+    wind:    {min:0, max:30,   step:0.5, def:9},
+    solar:   {min:0, max:1000, step:10,  def:800},
+    thermo:  {min:0, max:100,  step:1,   def:75},
+    battery: {min:1, max:3,    step:1,   def:2},
+  };
+  // Вид енергії на вході й колір
+  const KIND = {hydro:'mech', wind:'mech', solar:'light', thermo:'heat', battery:'chem'};
+  const ORDER = ['hydro', 'wind', 'solar', 'thermo', 'battery'];
+
+  const ICONS = {
+    hydro:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h8l5 18H4z"/><path d="M17 23c3 0 3 2 6 2s3-2 6-2"/><path d="M4 14h8M4 19h9"/></svg>',
+    wind:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 13v16M13 29h6"/><circle cx="16" cy="12" r="1.8"/><path d="M16 10.5 17 2.5M17.4 12.8l7 3.6M14.6 12.8 7.6 16.4"/></svg>',
+    solar:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7" r="3"/><path d="M8 1.5v1.5M2.5 7H4M3.8 2.8l1 1M12.2 2.8l-1 1"/><path d="M9 26 13 14h16l-4 12z"/><path d="M11 20h16M19 14l-2 12"/><path d="M18 26v4M14 30h8"/></svg>',
+    thermo:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v8l7 9M23 3v8l-7 9"/><path d="M16 30c-4 0-6-3-4.5-6.5L16 18l4.5 5.5C22 27 20 30 16 30z"/></svg>',
+    battery:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="9" y="6" width="14" height="23" rx="2.5"/><path d="M13 3h6v3h-6zM16 11v6M13 14h6M13 24h6"/></svg>',
+  };
+
+  /* =====================================================================
+     2. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle:'Джерела струму',
+      title:'Джерела струму',
+      sub:'Обери джерело й регулюй воду, вітер, сонце чи полум\'я. Подивись, яка енергія перетворюється на електричну, — і як світиться лампочка.',
+      sceneAria:'Джерело струму, з\'єднане з лампою, вольтметром, амперметром і ключем',
+      srcH:'Джерело струму',
+      src:{hydro:'ГЕС', wind:'Вітряк', solar:'Сонячна панель', thermo:'Термопара', battery:'Батарейка'},
+      ctlL:{hydro:'Затвор: скільки води пропускаємо до турбіни', wind:'Швидкість вітру', solar:'Сонячне світло (освітленість)',
+            thermo:'Полум\'я пальника', battery:'Кількість батарейок (з\'єднані послідовно)'},
+      ticks:{hydro:['закрито','відкрито'], wind:['0','10','20','30 м/с'], solar:['ніч','хмарно','ясно','полудень'],
+             thermo:['погашено','сильне'], battery:['1','2','3']},
+      nPairs:'Термопар:', n1:'1 термопара', n100:'100 термопар',
+      newBat:'Нові батарейки', fast:'Час прискорено',
+      swChk:'Ключ замкнено', swLbl:'ключ', eLeg:'рух електронів',
+      hRes:'Водосховище', hDam:'Гребля', hGate:'Затвор', hGen:'Генератор', hTurb:'Турбіна',
+      wGen:'генератор', wTower:'Вітрова турбіна', wStorm:'Буря! Вітряк зупинено',
+      sPanel:'Сонячна панель (фотоелементи)',
+      tChromel:'хромель', tAlumel:'алюмель', tRad:'радіатор', tMany:'100 термопар (показано 10)',
+      tCold:'холодні кінці, 20 °C', tHot:'гарячий спай', tBurner:'пальник',
+      bIn:'Усередині батарейки', bZn:'цинк (−)', bEl:'електроліт', bC:'вугілля (+)', bHolder:'Батарейки по 1,5 В', bEmpty:'порожньо',
+      lamp:'лампа 3,5 В; 0,28 А',
+      kind:{mech:'Механічна', light:'Світлова', heat:'Внутрішня (теплова)', chem:'Хімічна', elec:'Електрична'},
+      headPre:'Перетворення енергії:', headArrow:'→', elecLow:'електрична',
+      chain:{
+        hydro:[['mech','Механічна енергія води','вода піднята греблею й падає вниз'],
+               ['dev','Турбіна + генератор','вода крутить турбіну, генератор дає струм'],
+               ['elec','Електрична енергія','струм іде по дротах'],
+               ['out','Світло й тепло','лампа світить і нагрівається']],
+        wind:[['mech','Механічна енергія вітру','рухоме повітря тисне на лопаті'],
+              ['dev','Вітроколесо + генератор','лопаті крутять генератор'],
+              ['elec','Електрична енергія','струм іде по дротах'],
+              ['out','Світло й тепло','лампа світить і нагрівається']],
+        solar:[['light','Світлова енергія','сонячне світло падає на панель'],
+               ['dev','Фотоелементи','світло вивільняє електрони в кремнії'],
+               ['elec','Електрична енергія','струм іде по дротах'],
+               ['out','Світло й тепло','лампа світить і нагрівається']],
+        thermo:[['heat','Внутрішня енергія','полум\'я нагріває спай'],
+                ['dev','Термопара','спай двох різних металів'],
+                ['elec','Електрична енергія','струм іде по дротах'],
+                ['out','Світло й тепло','лампа світить і нагрівається']],
+        battery:[['chem','Хімічна енергія','речовини в батарейці реагують'],
+                 ['dev','Гальванічний елемент','цинк віддає електрони'],
+                 ['elec','Електрична енергія','струм іде по дротах'],
+                 ['out','Світло й тепло','лампа світить і нагрівається']],
+      },
+      outK:'Світлова й теплова',
+      life:{
+        hydro:'<b>У житті:</b> ГЕС на Дніпрі й Дністрі. Великий плюс — воду в водосховищі можна «притримати» й увімкнути ГЕС саме тоді, коли електрики бракує.',
+        wind:'<b>У житті:</b> вітрові електростанції на півдні України та в Карпатах. Висота щогли — до 150 м, лопаті — понад 60 м.',
+        solar:'<b>У житті:</b> сонячні електростанції, панелі на дахах будинків і шкіл, калькулятори й садові ліхтарики.',
+        thermo:'<b>У житті:</b> термопари вимірюють температуру в печах і двигунах, а в газових котлах і плитах термопара тримає газ увімкненим, поки горить полум\'я.',
+        battery:'<b>У житті:</b> батарейки й акумулятори — у пультах, ліхтариках, годинниках, телефонах.',
+      },
+      msg:{
+        open:'Коло розімкнене. Вольтметр показує напругу джерела, але струму немає — лампа не світиться. Замкни ключ.',
+        hydro0:'Затвор закрито: вода не тече, турбіна стоїть — струму немає.',
+        hydroSpin:'Турбіна ще розкручується…',
+        hydro:'Вода падає з висоти греблі й крутить турбіну, а генератор перетворює механічну енергію на електричну. Більше води — швидше обертання — більша напруга.',
+        wind0:'Вітер заслабкий: лопаті не можуть розкрутити генератор.',
+        windSpin:'Ротор розкручується…',
+        wind:'Вітер крутить лопаті, а генератор перетворює механічну енергію на електричну. Вітер удвічі сильніший — потужність приблизно у 8 разів більша.',
+        windMax:'Генератор працює на повну потужність. Сильніший вітер уже нічого не додає: лопаті повертаються, щоб не перевантажити вітряк.',
+        windStorm:'Буря! Понад 25 м/с вітряк автоматично зупиняється, щоб його не зламало. Струму немає.',
+        solar0:'Ніч: світла немає — панель не дає струму.',
+        solarLow:'Світла мало — панель дає слабкий струм, лампа ледь жевріє або не світиться.',
+        solar:'Світло вивільняє електрони в кремнієвих пластинах панелі — виникає струм. Що більше світла, то більший струм.',
+        thermo0:'Полум\'я погашено: спай і вільні кінці мають однакову температуру — напруги немає.',
+        thermoHeat:'Спай ще нагрівається…',
+        thermo1:'Одна термопара дає лише кілька мілівольт — цього замало для лампи. Напругу видно тільки на чутливому приладі. Обери «100 термопар».',
+        thermo:'Нагрітий спай двох різних металів створює напругу. Сто термопар з\'єднано послідовно — їхні напруги додаються. Що гарячіше полум\'я, то більша напруга.',
+        battery0:'Батарейки розрядилися: хімічна енергія вичерпалась, цинк майже весь прореагував. Натисни «Нові батарейки».',
+        batteryLow:'Батарейки сідають — напруга падає, лампа тьмяніє.',
+        battery:'У батарейці відбувається хімічна реакція: цинк віддає електрони. Батарейки з\'єднано послідовно — їхні напруги додаються.',
+        over:' <span class="warn">Напруга більша за 3,5 В: лампа світить яскравіше, ніж розраховано, і може перегоріти.</span>',
+      },
+      uT:'Напруга', uN:'на клемах джерела', iT:'Сила струму', iN:'у колі', pT:'Потужність',
+      bT:'Яскравість лампи', bOf:'від номінальної',
+      x:{hydro:['Обертання турбіни','об/хв'], wind:['Обертання ротора','об/хв'], solar:['Освітленість','Вт/м²'],
+         thermo:['Температура спаю','°C'], battery:['Заряд батарейок','%']},
+      xN:{hydro:'модель на столі', wind:'модель на столі', solar:'на панелі', thermo:'холодні кінці: 20 °C', battery:''},
+      windW:[[0.3,'штиль'],[5.5,'слабкий вітер'],[10.8,'помірний вітер'],[17.2,'сильний вітер'],[25,'шторм'],[99,'ураган']],
+      solarW:[[0.5,'ніч'],[150,'сутінки'],[450,'хмарно'],[850,'ясно'],[2000,'ясний полудень']],
+      hydroW:[[0.5,'затвор закрито'],[100,'витрата води {p}']],
+      cells:'{n} × 1,5 В = {u} В',
+      flameT:'спай ≈ {t} °C',
+      units:{V:'В', mV:'мВ', A:'А', mA:'мА', W:'Вт', mW:'мВт', uW:'мкВт'},
+      foot:'Джерело струму — пристрій, у якому якась енергія перетворюється на електричну. Числа — для моделей на демонстраційному столі з однією лампою 3,5 В; 0,28 А: справжня ГЕС у мільйони разів потужніша. Термопара хромель — алюмель: 41 мкВ на градус різниці температур. Розряд батарейок прискорено.',
+      toDark:'Темна тема', toLight:'Світла тема', swTitle:'Клацни, щоб замкнути чи розімкнути коло',
+    },
+    en: {
+      docTitle:'Sources of Electric Current',
+      title:'Sources of Electric Current',
+      sub:'Pick a source and control the water, wind, sunlight or flame. See which kind of energy turns into electrical energy — and watch the bulb light up.',
+      sceneAria:'A current source connected to a bulb, a voltmeter, an ammeter and a switch',
+      srcH:'Current source',
+      src:{hydro:'Hydro plant', wind:'Wind turbine', solar:'Solar panel', thermo:'Thermocouple', battery:'Battery'},
+      ctlL:{hydro:'Gate: how much water flows to the turbine', wind:'Wind speed', solar:'Sunlight (irradiance)',
+            thermo:'Burner flame', battery:'Number of cells (in series)'},
+      ticks:{hydro:['closed','open'], wind:['0','10','20','30 m/s'], solar:['night','cloudy','clear','noon'],
+             thermo:['off','strong'], battery:['1','2','3']},
+      nPairs:'Thermocouples:', n1:'1 thermocouple', n100:'100 thermocouples',
+      newBat:'New batteries', fast:'Time is sped up',
+      swChk:'Switch closed', swLbl:'switch', eLeg:'electron flow',
+      hRes:'Reservoir', hDam:'Dam', hGate:'Gate', hGen:'Generator', hTurb:'Turbine',
+      wGen:'generator', wTower:'Wind turbine', wStorm:'Storm! Turbine stopped',
+      sPanel:'Solar panel (photocells)',
+      tChromel:'chromel', tAlumel:'alumel', tRad:'heat sink', tMany:'100 thermocouples (10 shown)',
+      tCold:'cold ends, 20 °C', tHot:'hot junction', tBurner:'burner',
+      bIn:'Inside a battery', bZn:'zinc (−)', bEl:'electrolyte', bC:'carbon (+)', bHolder:'1.5 V cells', bEmpty:'empty',
+      lamp:'bulb 3.5 V; 0.28 A',
+      kind:{mech:'Mechanical', light:'Light', heat:'Internal (thermal)', chem:'Chemical', elec:'Electrical'},
+      headPre:'Energy conversion:', headArrow:'→', elecLow:'electrical',
+      chain:{
+        hydro:[['mech','Mechanical energy of water','water held high by the dam falls down'],
+               ['dev','Turbine + generator','water spins the turbine, the generator makes current'],
+               ['elec','Electrical energy','current flows through the wires'],
+               ['out','Light and heat','the bulb shines and gets hot']],
+        wind:[['mech','Mechanical energy of wind','moving air pushes the blades'],
+              ['dev','Rotor + generator','the blades spin the generator'],
+              ['elec','Electrical energy','current flows through the wires'],
+              ['out','Light and heat','the bulb shines and gets hot']],
+        solar:[['light','Light energy','sunlight falls on the panel'],
+               ['dev','Photocells','light frees electrons in silicon'],
+               ['elec','Electrical energy','current flows through the wires'],
+               ['out','Light and heat','the bulb shines and gets hot']],
+        thermo:[['heat','Internal energy','the flame heats the junction'],
+                ['dev','Thermocouple','a junction of two different metals'],
+                ['elec','Electrical energy','current flows through the wires'],
+                ['out','Light and heat','the bulb shines and gets hot']],
+        battery:[['chem','Chemical energy','substances in the cell react'],
+                 ['dev','Galvanic cell','zinc gives away electrons'],
+                 ['elec','Electrical energy','current flows through the wires'],
+                 ['out','Light and heat','the bulb shines and gets hot']],
+      },
+      outK:'Light and heat',
+      life:{
+        hydro:'<b>In real life:</b> hydro plants on big rivers. A big advantage: water can be kept in the reservoir and used exactly when electricity is needed.',
+        wind:'<b>In real life:</b> wind farms on coasts and hills. Towers are up to 150 m tall, blades over 60 m long.',
+        solar:'<b>In real life:</b> solar power plants, panels on roofs of homes and schools, calculators and garden lights.',
+        thermo:'<b>In real life:</b> thermocouples measure temperature in furnaces and engines; in gas boilers and stoves a thermocouple keeps the gas on while the flame burns.',
+        battery:'<b>In real life:</b> batteries power remotes, torches, clocks and phones.',
+      },
+      msg:{
+        open:'The circuit is open. The voltmeter shows the source voltage, but there is no current — the bulb is off. Close the switch.',
+        hydro0:'The gate is closed: no water flows, the turbine stands still — no current.',
+        hydroSpin:'The turbine is speeding up…',
+        hydro:'Water falls from the height of the dam and spins the turbine; the generator turns mechanical energy into electrical energy. More water — faster spinning — higher voltage.',
+        wind0:'The wind is too weak to turn the generator.',
+        windSpin:'The rotor is speeding up…',
+        wind:'The wind spins the blades; the generator turns mechanical energy into electrical energy. Twice the wind speed gives about 8 times the power.',
+        windMax:'The generator runs at full power. Stronger wind adds nothing: the blades turn so the turbine is not overloaded.',
+        windStorm:'Storm! Above 25 m/s the turbine stops automatically so it does not break. No current.',
+        solar0:'Night: no light — the panel gives no current.',
+        solarLow:'Little light — the panel gives a weak current, the bulb barely glows or stays dark.',
+        solar:'Light frees electrons in the silicon wafers of the panel — a current appears. More light, more current.',
+        thermo0:'The flame is off: the junction and the free ends have the same temperature — no voltage.',
+        thermoHeat:'The junction is still heating up…',
+        thermo1:'One thermocouple gives only a few millivolts — too little for a bulb. Only a sensitive meter shows it. Choose “100 thermocouples”.',
+        thermo:'A heated junction of two different metals creates a voltage. A hundred thermocouples are in series — their voltages add up. A hotter flame gives a higher voltage.',
+        battery0:'The cells are flat: the chemical energy is used up, almost all the zinc has reacted. Press “New batteries”.',
+        batteryLow:'The cells are running down — the voltage drops and the bulb dims.',
+        battery:'A chemical reaction runs inside the cell: zinc gives away electrons. The cells are in series — their voltages add up.',
+        over:' <span class="warn">The voltage is above 3.5 V: the bulb shines brighter than designed and may burn out.</span>',
+      },
+      uT:'Voltage', uN:'across the source', iT:'Current', iN:'in the circuit', pT:'Power',
+      bT:'Bulb brightness', bOf:'of rated',
+      x:{hydro:['Turbine speed','rpm'], wind:['Rotor speed','rpm'], solar:['Irradiance','W/m²'],
+         thermo:['Junction temperature','°C'], battery:['Battery charge','%']},
+      xN:{hydro:'tabletop model', wind:'tabletop model', solar:'on the panel', thermo:'cold ends: 20 °C', battery:''},
+      windW:[[0.3,'calm'],[5.5,'light wind'],[10.8,'moderate wind'],[17.2,'strong wind'],[25,'gale'],[99,'hurricane']],
+      solarW:[[0.5,'night'],[150,'twilight'],[450,'cloudy'],[850,'clear'],[2000,'clear noon']],
+      hydroW:[[0.5,'gate closed'],[100,'water flow {p}']],
+      cells:'{n} × 1.5 V = {u} V',
+      flameT:'junction ≈ {t} °C',
+      units:{V:'V', mV:'mV', A:'A', mA:'mA', W:'W', mW:'mW', uW:'µW'},
+      foot:'A current source is a device in which some kind of energy is turned into electrical energy. Numbers are for tabletop models with one 3.5 V; 0.28 A bulb: a real hydro plant is millions of times more powerful. Chromel–alumel thermocouple: 41 µV per degree of temperature difference. Battery discharge is sped up.',
+      toDark:'Dark theme', toLight:'Light theme', swTitle:'Click to close or open the circuit',
+    }
+  };
+  let lang = 'uk';
+  const T = () => I18N[lang];
+  const t = (k, p = {}) => String(I18N[lang][k] ?? I18N.uk[k]).replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  const dec = s => lang === 'uk' ? String(s).replace('.', ',') : String(s);
+  const fx = (x, d) => dec(x.toFixed(d));
+
+  /* =====================================================================
+     3. СТАН
+     ===================================================================== */
+  const st = {
+    src:'hydro', closed:true,
+    val:{}, n:100,                // n — кількість термопар
+    rpm:{hydro:0, wind:0}, Tj:T_ROOM,
+    q:1,                          // заряд батарейок 0…1
+    angH:0, angW:0, eOff:0,
+    U:0, I:0, P:0, E:0, vN:-55, aN:-55,
+  };
+  ORDER.forEach(k => st.val[k] = CTL[k].def);
+
+  /* =====================================================================
+     4. ФІЗИКА: ЕРС і внутрішній опір кожного джерела
+     ===================================================================== */
+  function cellEmf(q){                 // ЕРС однієї батарейки залежно від заряду
+    if (q <= 0) return 0;
+    let e = 1.25 + 0.3 * q;
+    if (q < 0.1) e *= q / 0.1;          // наприкінці напруга різко падає
+    return e;
+  }
+  function physics(dt){
+    const v = st.val, k = st.src;
+    // інерція: турбіна, ротор і спай змінюються не миттєво
+    const gate = v.hydro / 100;
+    const hT = gate < 0.03 ? 0 : 1500 * gate;
+    st.rpm.hydro += (hT - st.rpm.hydro) * (1 - Math.exp(-dt / 0.9));
+    const w = v.wind;
+    const wT = (w < 3 || w > 25) ? 0 : 600 * Math.min(1, Math.pow(w / 12, 1.5));
+    st.rpm.wind += (wT - st.rpm.wind) * (1 - Math.exp(-dt / (wT < st.rpm.wind && w > 25 ? 0.3 : 1.2)));
+    const flame = v.thermo / 100;
+    const tT = T_ROOM + 880 * flame;
+    st.Tj += (tT - st.Tj) * (1 - Math.exp(-dt / 1.8));
+
+    let E = 0, r = 1, Isc = Infinity;
+    if (k === 'hydro'){ E = 4.0 * st.rpm.hydro / 1500; r = 1.5; }
+    else if (k === 'wind'){ E = 4.0 * st.rpm.wind / 600; r = 1.5; }
+    else if (k === 'solar'){
+      const G = v.solar;
+      E = G > 0 ? Math.max(0, 4.2 * (1 + 0.05 * Math.log(G / 1000))) : 0;
+      Isc = 0.28 * G / 1000; r = 0.5;
+    }
+    else if (k === 'thermo'){ E = st.n * SEEBECK * (st.Tj - T_ROOM); r = st.n * 0.03 + 0.1; }
+    else if (k === 'battery'){ E = v.battery * cellEmf(st.q); r = 0.3 * v.battery; }
+
+    let I = st.closed ? Math.min(E / (R_LAMP + r), Isc) : 0;
+    const U = st.closed ? I * R_LAMP : E;
+    if (k === 'battery' && st.closed && I > 0){
+      // хімічна енергія витрачається (час прискорено)
+      st.q = Math.max(0, st.q - (E * I / v.battery) / BAT_ENERGY * dt);
+    }
+    st.E = E; st.U = U; st.I = I; st.P = U * I;
+  }
+
+  /* =====================================================================
+     5. ФОРМАТУВАННЯ ВЕЛИЧИН
+     ===================================================================== */
+  const Un = () => T().units;
+  function fV(u){ if (u < 0.5) return fx(u * 1000, u < 0.0995 ? 1 : 0) + ' ' + Un().mV; return fx(u, 2) + ' ' + Un().V; }
+  function fI(i){ if (i <= 0) return '0 ' + Un().A; if (i < 0.02) return fx(i * 1000, 2) + ' ' + Un().mA; return fx(i, 3) + ' ' + Un().A; }
+  function fP(p){
+    if (p <= 0) return '0 ' + Un().W;
+    if (p < 0.001) return fx(p * 1e6, p < 1e-5 ? 1 : 0) + ' ' + Un().uW;
+    if (p < 0.1) return fx(p * 1000, 0) + ' ' + Un().mW;
+    return fx(p, 2) + ' ' + Un().W;
+  }
+  const grp = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'uk' ? ' ' : ',');
+  function words(list, x){ for (const [lim, w] of list) if (x < lim) return w; return list[list.length - 1][1]; }
+
+  /* =====================================================================
+     6. МАЛЮВАННЯ ДЖЕРЕЛ
+     ===================================================================== */
+  function el(tag, attrs, parent){
+    const e = document.createElementNS(NS, tag);
+    for (const a in attrs) e.setAttribute(a, attrs[a]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // --- ГЕС: краплі в водоводі й на виході
+  const H_PATH = [[150,250],[262,318],[276,330],[300,337],[392,340]];
+  const hLens = []; let hTot = 0;
+  for (let i = 1; i < H_PATH.length; i++){
+    const d = Math.hypot(H_PATH[i][0] - H_PATH[i-1][0], H_PATH[i][1] - H_PATH[i-1][1]); hLens.push(d); hTot += d;
+  }
+  function hAt(u){
+    let s = u * hTot;
+    for (let i = 0; i < hLens.length; i++){
+      if (s <= hLens[i]){ const f = s / hLens[i], a = H_PATH[i], b = H_PATH[i+1]; return [lerp(a[0],b[0],f), lerp(a[1],b[1],f)]; }
+      s -= hLens[i];
+    }
+    return H_PATH[H_PATH.length - 1];
+  }
+  const hDrops = [];
+  for (let i = 0; i < 16; i++) hDrops.push({u:i / 16, e:el('circle', {r:2.4}, $('hDrops'))});
+
+  // --- Вітряк: смуги вітру
+  const wStreaks = [];
+  for (let i = 0; i < 11; i++){
+    wStreaks.push({x:Math.random() * 420 - 40, y:40 + Math.random() * 290, s:0.7 + Math.random() * 0.6,
+                   e:el('line', {}, $('wStreaks'))});
+  }
+  let cloudX = [40, 290];
+
+  // --- Сонце: фотони
+  const sPhot = [];
+  for (let i = 0; i < 22; i++){
+    const f1 = Math.random(), f2 = Math.random();
+    // точка на панелі (білінійно між кутами)
+    const A=[130,262], B=[286,214], C=[318,292], D=[162,340];
+    const top = [lerp(A[0],B[0],f1), lerp(A[1],B[1],f1)], bot = [lerp(D[0],C[0],f1), lerp(D[1],C[1],f1)];
+    sPhot.push({u:Math.random(), tx:lerp(top[0],bot[0],f2), ty:lerp(top[1],bot[1],f2), e:el('circle', {r:2.6}, $('sPhot'))});
+  }
+
+  // --- Термобатарея: зигзаг з 10 термопар
+  (function(){
+    const z = $('tZig'), js = $('tJs');
+    for (let i = 0; i < 10; i++){
+      const x0 = 110 + i * 12;
+      el('line', {x1:x0, y1:172, x2:x0 + 6, y2:244, stroke:'#b59a5a'}, z);
+      el('line', {x1:x0 + 6, y1:244, x2:x0 + 12, y2:172, stroke:'#8fa3b5'}, z);
+      el('circle', {cx:x0 + 6, cy:244, r:3.2, fill:'#9ca3af', class:'hj'}, js);
+    }
+  })();
+  function junctionColor(T){
+    if (T < 300) return mix('#9ca3af', '#7f1d1d', (T - 20) / 280);
+    if (T < 600) return mix('#7f1d1d', '#ef4444', (T - 300) / 300);
+    return mix('#ef4444', '#fde68a', (T - 600) / 300);
+  }
+
+  // --- Батарейка: йони в розрізі
+  const bIons = [];
+  for (let i = 0; i < 14; i++){
+    bIons.push({u:Math.random(), y:96 + Math.random() * 104, e:el('circle', {r:3, fill:i % 2 ? '#2563eb' : '#ea580c', opacity:.8}, $('bIons'))});
+  }
+  function drawCells(){
+    const g = $('bCells'); g.innerHTML = '';
+    const n = st.val.battery, W = 104, x1 = 352;
+    for (let i = 0; i < 3; i++){
+      const x = x1 - (i + 1) * (W + 7);             // справа наліво
+      if (i >= n){
+        el('rect', {x:x + 4, y:282, width:W, height:34, rx:7, fill:'none', stroke:'#8b93a0', 'stroke-dasharray':'4 4'}, g);
+        const tx = el('text', {x:x + 4 + W / 2, y:304, 'text-anchor':'middle', 'font-size':11, fill:'#aab2bf'}, g);
+        tx.textContent = T().bEmpty;
+        continue;
+      }
+      el('rect', {x:x + 4, y:282, width:W, height:34, rx:7, fill:'#1f2937'}, g);
+      el('rect', {x:x + 4 + W * 0.42, y:282, width:W * 0.58, height:34, rx:0, fill:'#d97706'}, g);
+      el('rect', {x:x + 4 + W - 7, y:282, width:7, height:34, rx:3, fill:'#d97706'}, g);
+      el('rect', {x:x + 4 + W, y:292, width:6, height:14, rx:2, fill:'#cbd5e1'}, g);       // «+»
+      const q = el('rect', {x:x + 10, y:310, width:(W - 14) * st.q, height:3, rx:1.5, fill:st.q > 0.25 ? '#22c55e' : '#ef4444', class:'qbar'}, g);
+      const tx = el('text', {x:x + 4 + W * 0.7, y:303, 'text-anchor':'middle', 'font-size':12, 'font-weight':800, fill:'#1f2937'}, g);
+      tx.textContent = dec('1.5') + ' ' + Un().V;
+      const tm = el('text', {x:x + 22, y:303, 'text-anchor':'middle', 'font-size':14, 'font-weight':800, fill:'#e5e7eb'}, g);
+      tm.textContent = '−';
+    }
+    const xl = x1 - n * (W + 7) + 4;                  // лівий («мінус») кінець першої батарейки
+    $('bLeadM').setAttribute('d', `M${xl} 299 H${xl - 8} V346 H372 V330 H396`);
+  }
+
+  /* =====================================================================
+     7. ВІДОБРАЖЕННЯ
+     ===================================================================== */
+  let lastMsg = '';
+  function setNeedle(id, frac, key){
+    const target = -55 + 110 * clamp(frac, 0, 1.05);
+    st[key] += (target - st[key]) * 0.25;
+    const n = $(id), c = n.getAttribute('x1') + ' ' + n.getAttribute('y1');
+    n.setAttribute('transform', `rotate(${st[key].toFixed(2)} ${c})`);
+  }
+  function pickRange(x, list){ for (const r of list) if (x <= r * 0.98) return r; return list[list.length - 1]; }
+  function rangeText(fs, unitBig, unitSmall){
+    return fs < 0.1 ? '0…' + dec(String(+(fs * 1000).toFixed(0))) + ' ' + unitSmall : '0…' + dec(String(fs)) + ' ' + unitBig;
+  }
+
+  function drawScene(dt){
+    const k = st.src, v = st.val, tm = performance.now() / 1000;
+    // ГЕС
+    if (k === 'hydro'){
+      const gate = v.hydro / 100, sp = st.rpm.hydro / 1500;
+      $('hGate').setAttribute('y', 238 - 30 * gate);
+      $('hRope').setAttribute('y2', 238 - 30 * gate);
+      $('hPipeW').setAttribute('opacity', gate > 0.02 ? 1 : 0.25);
+      $('hOutW').setAttribute('opacity', sp > 0.02 ? 1 : 0.2);
+      st.angH = (st.angH + sp * 540 * dt) % 360;
+      $('hTurb').setAttribute('transform', `rotate(${st.angH.toFixed(1)} 276 326)`);
+      hDrops.forEach(d => {
+        d.u = (d.u + sp * 0.5 * dt) % 1;
+        const p = hAt(d.u);
+        d.e.setAttribute('cx', p[0].toFixed(1)); d.e.setAttribute('cy', p[1].toFixed(1));
+        d.e.setAttribute('opacity', sp > 0.02 ? 0.85 : 0);
+      });
+    }
+    // Вітряк
+    if (k === 'wind'){
+      const w = v.wind, sp = st.rpm.wind / 600;
+      st.angW = (st.angW + sp * 420 * dt) % 360;
+      $('wBlades').setAttribute('transform', `rotate(${st.angW.toFixed(1)} 183 144)`);
+      const storm = clamp((w - 15) / 12, 0, 1);
+      $('bg').setAttribute('fill', storm > 0 ? mix('#8ec5f2', '#6b7785', storm) : 'url(#dayG)');
+      wStreaks.forEach(s => {
+        s.x += (40 + w * 22) * s.s * dt;
+        if (s.x > 420){ s.x = -60; s.y = 40 + Math.random() * 290; }
+        const L = 8 + w * 2.2 * s.s;
+        s.e.setAttribute('x1', s.x.toFixed(1)); s.e.setAttribute('x2', (s.x + L).toFixed(1));
+        s.e.setAttribute('y1', s.y.toFixed(1)); s.e.setAttribute('y2', s.y.toFixed(1));
+        s.e.setAttribute('opacity', (clamp(w / 10, 0, 1) * 0.5).toFixed(2));
+      });
+      cloudX = cloudX.map(x => { x += (3 + w * 2.5) * dt; return x > 430 ? -50 : x; });
+      $('wc1').setAttribute('transform', `translate(${cloudX[0].toFixed(1)} 54)`);
+      $('wc2').setAttribute('transform', `translate(${cloudX[1].toFixed(1)} 92)`);
+      const bend = Math.min(w, 30) * 0.9 + Math.sin(tm * (1.5 + w * 0.15)) * w * 0.12;
+      $('wTree').setAttribute('transform', `translate(60 352) skewX(${(-bend).toFixed(2)}) translate(-60 -352)`);
+      $('wStorm').textContent = w > 25 ? T().wStorm : '';
+    }
+    // Сонце
+    if (k === 'solar'){
+      const s = v.solar / 1000;
+      const sky = s < 0.15 ? mix('#0b1530', '#e9a27a', s / 0.15) : mix('#e9a27a', '#7fb8ea', (s - 0.15) / 0.5);
+      $('bg').setAttribute('fill', sky);
+      $('sStars').setAttribute('opacity', clamp(1 - s * 8, 0, 1));
+      const sx = 60 + 40 * s, sy = 372 - 300 * Math.pow(s, 0.55);
+      $('sSun').setAttribute('transform', `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+      $('sGround').setAttribute('fill', mix('#26371d', '#7ea55a', s * 2));
+      $('sShine').setAttribute('opacity', (0.18 * s).toFixed(3));
+      const nOn = Math.round(sPhot.length * Math.min(1, s * 1.1));
+      sPhot.forEach((p, i) => {
+        p.u += dt * 0.9;
+        if (p.u > 1) p.u -= 1;
+        p.e.setAttribute('cx', lerp(sx, p.tx, p.u).toFixed(1));
+        p.e.setAttribute('cy', lerp(sy, p.ty, p.u).toFixed(1));
+        p.e.setAttribute('opacity', i < nOn && s > 0 ? (0.95 - 0.5 * p.u).toFixed(2) : 0);
+      });
+    }
+    // Термопара
+    if (k === 'thermo'){
+      const f = v.thermo / 100, wide = st.n === 100;
+      const fl = f <= 0 ? 0 : (0.35 + 0.65 * f) * (1 + Math.sin(tm * 13) * 0.04 + Math.sin(tm * 7.3) * 0.03);
+      $('tFlame').setAttribute('transform', `translate(170 290) scale(${(wide ? 4.4 : 1) * (0.7 + 0.3 * fl)} ${fl})`);
+      $('tFlame').setAttribute('opacity', f > 0 ? 1 : 0);
+      $('tOne').style.display = wide ? 'none' : '';
+      $('tMany').style.display = wide ? '' : 'none';
+      const jc = junctionColor(st.Tj);
+      $('tJ').setAttribute('fill', jc);
+      document.querySelectorAll('#tJs .hj').forEach(c => c.setAttribute('fill', jc));
+      $('tTemp').textContent = 't ≈ ' + grp(st.Tj) + ' °C';
+    }
+    // Батарейка
+    if (k === 'battery'){
+      $('bZn').setAttribute('width', (8 + 26 * st.q).toFixed(1));
+      const sp = st.I / 0.28;
+      bIons.forEach((b, i) => {
+        b.u = (b.u + sp * 0.35 * dt) % 1;
+        const dir = i % 2 ? 1 : -1;                       // одні йони рухаються до вугілля, інші — до цинку
+        const x = dir > 0 ? lerp(100, 240, b.u) : lerp(240, 100, b.u);
+        b.e.setAttribute('cx', x.toFixed(1)); b.e.setAttribute('cy', b.y.toFixed(1));
+        b.e.setAttribute('opacity', st.q > 0 ? 0.75 : 0.15);
+      });
+      document.querySelectorAll('#bCells .qbar').forEach(r => {
+        r.setAttribute('width', ((104 - 14) * st.q).toFixed(1));
+        r.setAttribute('fill', st.q > 0.25 ? '#22c55e' : '#ef4444');
+      });
+    }
+
+    // --- Коло: електрони, лампа, прилади
+    st.eOff -= clamp(st.I / 0.28, 0, 1.6) * 70 * dt;
+    $('eDots').setAttribute('stroke-dashoffset', st.eOff.toFixed(1));
+    $('eDots').setAttribute('opacity', st.closed ? 1 : 0.35);
+
+    const pr = st.P / P_NOM;
+    const b = clamp((pr - 0.04) / 0.96, 0, 1.6);
+    $('glow').setAttribute('opacity', clamp(b * 1.1, 0, 1).toFixed(3));
+    $('glow').setAttribute('r', (40 + 70 * Math.min(b, 1.5)).toFixed(1));
+    $('bulb').setAttribute('fill', b > 0.02 ? mix('#ffffff', '#fff1a8', b) : '#ffffff');
+    $('bulb').setAttribute('fill-opacity', (0.35 + 0.6 * Math.min(1, b)).toFixed(2));
+    const fc = pr < 0.008 ? '#666666' : pr < 0.12 ? mix('#5a1d0e', '#c2410c', pr / 0.12)
+             : pr < 0.5 ? mix('#c2410c', '#ffb02e', (pr - 0.12) / 0.38) : mix('#ffb02e', '#fffbe6', (pr - 0.5) / 0.6);
+    $('fil').setAttribute('stroke', fc);
+
+    const vfs = pickRange(st.U, [0.05, 0.5, 5]);
+    setNeedle('vNeedle', st.U / vfs, 'vN');
+    $('vRange').textContent = rangeText(vfs, Un().V, Un().mV);
+    const afs = pickRange(st.I, [0.005, 0.05, 0.5]);
+    setNeedle('aNeedle', st.I / afs, 'aN');
+    $('aRange').textContent = rangeText(afs, Un().A, Un().mA);
+    $('swLever').setAttribute('transform', st.closed ? '' : 'rotate(-28 470 330)');
+  }
+
+  // Панель: числа, ланцюжок, пояснення
+  function srcActivity(){                 // наскільки «працює» вхід (для першої стрілки ланцюжка)
+    const v = st.val;
+    switch (st.src){
+      case 'hydro': return st.rpm.hydro / 1500;
+      case 'wind': return st.rpm.wind / 600;
+      case 'solar': return v.solar / 1000;
+      case 'thermo': return st.n === 100 ? (st.Tj - T_ROOM) / 880 : 0.15 * (st.Tj - T_ROOM) / 880;
+      case 'battery': return st.closed && st.q > 0 ? Math.min(1, st.P / P_NOM) : 0;
+    }
+    return 0;
+  }
+  function setArrow(a, level){
+    a.classList.toggle('off', level < 0.01);
+    const i = a.querySelector('i');
+    i.style.animationPlayState = level < 0.01 ? 'paused' : 'running';
+    i.style.animationDuration = (0.25 + 0.9 * (1 - clamp(level, 0, 1))).toFixed(2) + 's';
+  }
+  function message(){
+    const k = st.src, v = st.val, M = T().msg;
+    let m;
+    if (k === 'hydro') m = v.hydro < 3 ? M.hydro0 : (st.rpm.hydro < 1500 * v.hydro / 100 * 0.8 ? M.hydroSpin : M.hydro);
+    else if (k === 'wind') m = v.wind > 25 ? M.windStorm : v.wind < 3 ? M.wind0 : st.rpm.wind < 0.8 * 600 * Math.min(1, Math.pow(v.wind / 12, 1.5)) ? M.windSpin : v.wind >= 12 ? M.windMax : M.wind;
+    else if (k === 'solar') m = v.solar <= 0 ? M.solar0 : v.solar < 300 ? M.solarLow : M.solar;
+    else if (k === 'thermo') m = v.thermo <= 0 && st.Tj < 40 ? M.thermo0 : st.n === 1 ? M.thermo1 : (st.Tj < T_ROOM + 880 * v.thermo / 100 - 60 ? M.thermoHeat : M.thermo);
+    else m = st.q <= 0 ? M.battery0 : st.q < 0.12 ? M.batteryLow : M.battery;
+    // розімкнений ключ важливіший за все, крім «джерело не працює»
+    const dead = (k === 'hydro' && v.hydro < 3) || (k === 'wind' && (v.wind < 3 || v.wind > 25)) || (k === 'solar' && v.solar <= 0) || (k === 'battery' && st.q <= 0);
+    if (!st.closed && !dead) m = M.open;
+    if (st.closed && st.U > 3.6) m += M.over;
+    return m;
+  }
+
+  function renderPanel(){
+    const k = st.src, L = T();
+    $('tU').textContent = fV(st.U);
+    $('tI').textContent = fI(st.I);
+    $('tP').textContent = fP(st.P);
+    const v = st.val;
+    let x;
+    if (k === 'hydro') x = grp(st.rpm.hydro);
+    else if (k === 'wind') x = grp(st.rpm.wind);
+    else if (k === 'solar') x = grp(v.solar);
+    else if (k === 'thermo') x = grp(st.Tj);
+    else x = grp(st.q * 100);
+    $('tX').textContent = x + ' ' + L.x[k][1];
+    const pr = st.P / P_NOM;
+    $('tB').textContent = grp(pr * 100) + ' % ' + L.bOf;
+    $('bBar').style.width = clamp(pr * 100, 0, 100) + '%';
+
+    const act = srcActivity(), el2 = clamp(pr, 0, 1);
+    const arrs = document.querySelectorAll('#nodes .arr');
+    if (arrs.length === 3){
+      setArrow(arrs[0], act);
+      setArrow(arrs[1], st.closed ? Math.max(el2, st.P > 1e-7 ? 0.02 : 0) : 0);
+      setArrow(arrs[2], el2);
+    }
+    const nodes = document.querySelectorAll('#nodes .node');
+    if (nodes.length === 4){
+      nodes[0].classList.toggle('dim', act < 0.01);
+      nodes[1].classList.toggle('dim', act < 0.01);
+      nodes[2].classList.toggle('dim', st.P < 1e-7);
+      nodes[3].classList.toggle('dim', pr < 0.04);
+    }
+    const m = message();
+    if (m !== lastMsg){ $('msg').innerHTML = m; lastMsg = m; }
+  }
+
+  function renderChain(){
+    const k = st.src, L = T(), kind = KIND[k];
+    const col = `var(--e-${kind})`;
+    $('head').innerHTML = `${L.headPre} <b style="background:${col}">${L.kind[kind].toLowerCase()}</b> ${L.headArrow} <b style="background:var(--e-elec)">${L.elecLow}</b>`;
+    const kv = {mech:'var(--e-mech)', light:'var(--e-light)', heat:'var(--e-heat)', chem:'var(--e-chem)', elec:'var(--e-elec)', dev:'var(--e-dev)', out:'var(--e-light)'};
+    const parts = L.chain[k].map(([kk, ttl, d], i) => {
+      const kname = kk === 'dev' ? '' : kk === 'out' ? L.outK : L.kind[kk];
+      return `<div class="node" style="--k:${kv[kk]}"><div class="k">${ttl}</div><div class="d">${d}</div></div>` +
+        (i < 3 ? `<div class="arr" style="--arc:${i === 0 ? kv[kind] : 'var(--e-elec)'}" aria-hidden="true"><i></i></div>` : '');
+    });
+    $('nodes').innerHTML = parts.join('');
+    $('life').innerHTML = L.life[k];
+    lastMsg = '';
+  }
+
+  function renderControl(){
+    const k = st.src, c = CTL[k], L = T(), r = $('rng');
+    r.min = c.min; r.max = c.max; r.step = c.step; r.value = st.val[k];
+    $('rngL').textContent = L.ctlL[k];
+    $('ticks').innerHTML = L.ticks[k].map(s => `<span>${s}</span>`).join('');
+    $('exThermo').hidden = k !== 'thermo';
+    $('exBattery').hidden = k !== 'battery';
+    document.querySelectorAll('#pairs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === st.n)));
+    renderVal();
+  }
+  function renderVal(){
+    const k = st.src, v = st.val[k], L = T();
+    let s;
+    if (k === 'hydro') s = v < 0.5 ? L.hydroW[0][1] : `${v} % <small>· ${L.hydroW[1][1].replace('{p}', v + ' %')}</small>`;
+    else if (k === 'wind') s = `${fx(v, v % 1 ? 1 : 0)} ${lang === 'uk' ? 'м/с' : 'm/s'} <small>· ${words(L.windW, v)}</small>`;
+    else if (k === 'solar') s = `${grp(v)} ${lang === 'uk' ? 'Вт/м²' : 'W/m²'} <small>· ${words(L.solarW, v)}</small>`;
+    else if (k === 'thermo') s = `${v} % <small>· ${t('flameT', {t:grp(T_ROOM + 880 * v / 100)})}</small>`;
+    else s = t('cells', {n:v, u:dec(String(1.5 * v))});
+    if (k === 'hydro' && v < 0.5) s = L.hydroW[0][1];
+    $('rngV').innerHTML = s;
+    $('xT').textContent = L.x[k][0];
+    $('xN').textContent = L.xN[k];
+  }
+
+  function showSource(){
+    const k = st.src;
+    ['hydro','wind','solar','thermo','battery'].forEach(s => $('g-' + s).style.display = s === k ? '' : 'none');
+    $('g-room').style.display = (k === 'thermo' || k === 'battery') ? '' : 'none';
+    $('bg').setAttribute('fill', 'url(#dayG)');
+    document.querySelectorAll('#srcs .src').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === k)));
+    if (k === 'battery') drawCells();
+    renderControl(); renderChain();
+  }
+
+  function renderSrcButtons(){
+    $('srcs').innerHTML = ORDER.map(k =>
+      `<button type="button" class="src" data-src="${k}" aria-pressed="${k === st.src}">${ICONS[k]}<span>${T().src[k]}</span></button>`).join('');
+    document.querySelectorAll('#srcs .src').forEach(b => b.addEventListener('click', () => {
+      st.src = b.dataset.src; store.set('csrc-src', st.src); showSource();
+    }));
+  }
+
+  /* =====================================================================
+     8. ПОДІЇ
+     ===================================================================== */
+  $('rng').addEventListener('input', e => {
+    st.val[st.src] = +e.target.value;
+    if (st.src === 'battery') drawCells();
+    renderVal();
+  });
+  function setClosed(c){ st.closed = c; $('swChk').checked = c; }
+  $('swChk').addEventListener('change', e => setClosed(e.target.checked));
+  $('swHit').addEventListener('click', () => setClosed(!st.closed));
+  document.querySelectorAll('#pairs button').forEach(b => b.addEventListener('click', () => {
+    st.n = +b.dataset.n; renderControl();
+  }));
+  $('newBat').addEventListener('click', () => { st.q = 1; drawCells(); });
+
+  /* =====================================================================
+     9. ЦИКЛ АНІМАЦІЇ
+     ===================================================================== */
+  let last = performance.now(), panelT = 0;
+  function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    physics(dt);
+    drawScene(dt);
+    panelT += dt;
+    if (panelT > 0.1){ panelT = 0; renderPanel(); }
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+     10. МОВА І ТЕМА
+     ===================================================================== */
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $('lampLbl').textContent = t('lamp');
+    $('swHit').querySelector('title').textContent = t('swTitle');
+    renderSrcButtons(); showSource(); renderThemeBtn(); renderPanel();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('csrc-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function renderThemeBtn(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(v){ document.documentElement.dataset.theme = v === 'dark' ? 'dark' : 'light'; }
+  $('themeBtn').addEventListener('click', () => {
+    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(n); store.set('sc-theme', n); renderThemeBtn();
+  });
+
+  /* =====================================================================
+     11. СТАРТ: мова, тема й джерело — з адреси, потім збережені, інакше типові
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('csrc-lang')] ? store.get('csrc-lang') : 'uk');
+  const s0 = qs.get('src') || store.get('csrc-src');
+  if (ORDER.includes(s0)) st.src = s0;
+  // джерело одразу «розігріте», щоб лампа світила з першої секунди
+  st.rpm.hydro = 1500 * st.val.hydro / 100;
+  st.rpm.wind = 600 * Math.min(1, Math.pow(st.val.wind / 12, 1.5));
+  st.Tj = T_ROOM + 880 * st.val.thermo / 100;
+  applyLang();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
