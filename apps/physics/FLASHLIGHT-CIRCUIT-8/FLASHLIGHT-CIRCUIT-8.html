@@ -60,10 +60,10 @@
 
   .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   h1{font-size:21px;margin:0 0 2px;font-weight:650}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .sub{color:var(--muted);font-size:16px;margin:0 0 10px;line-height:1.35}
   .controls{display:flex;gap:8px;align-items:center;flex:none}
   .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
-  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:650;
     padding:5px 9px;border-radius:8px;cursor:pointer}
   .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
   .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
@@ -74,10 +74,10 @@
   .left{display:flex;flex-direction:column;gap:8px;position:sticky;top:6px;min-width:0}
   .side{display:flex;flex-direction:column;gap:8px;min-width:0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
-  .card h2{font-size:13px;font-weight:650;margin:0 0 4px;color:var(--muted)}
+  .card h2{font-size:15px;font-weight:650;margin:0 0 4px;color:var(--muted)}
   .pic{padding:6px 8px 4px}
   .pic svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
-  .info{font-size:13.5px;line-height:1.4;min-height:2.9em;padding:2px 2px 0}
+  .info{font-size:15.5px;line-height:1.4;min-height:2.9em;padding:2px 2px 0}
 
   /* SVG-деталі */
   [data-click]{cursor:pointer}
@@ -88,46 +88,48 @@
   .wire{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   .strip{fill:none;stroke:var(--brass);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
   .tag circle{fill:var(--card);stroke:var(--muted);stroke-width:1.4}
-  .tag text{font-size:11px;font-weight:800;fill:var(--ink)}
+  .tag text{font-size:12.5px;font-weight:800;fill:var(--ink)}
   .tag.broken circle{fill:#fee2e2;stroke:#dc2626}
   .tag.broken text{fill:#b91c1c}
   .brk{display:none}
   .brk.on{display:inline}
-  .cap{font-size:11.5px;fill:var(--muted)}
+  .cap{font-size:13px;fill:var(--muted)}
+  #cut .cap{font-size:17px}
+  #cut .tag text{font-size:15px}
   /* анімація й позначки не заважають клікати по деталях під ними */
   #cutGlow,#cutDots,#cutArrows,#schGlow,#schDots,#schArrows,.brk,#glow,#beam,.cap{pointer-events:none}
 
   /* Керування */
-  .bigbtn{appearance:none;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+  .bigbtn{appearance:none;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;
     width:100%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:8px}
   .bigbtn[aria-pressed="true"]{background:#dc2626;color:#fff}
   .bigbtn:active{transform:translateY(1px)}
-  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:9px;font-size:13.5px}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:9px;font-size:15.5px}
   .row > span:first-child{min-width:7.2em;color:var(--muted);font-weight:600}
-  .btn{appearance:none;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-weight:650;font-size:13px;cursor:pointer;
+  .btn{appearance:none;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-weight:650;font-size:15px;cursor:pointer;
     background:var(--bg);color:var(--ink)}
   .btn:hover{border-color:var(--accent)}
   .btn[aria-pressed="true"]{border-color:#dc2626;background:#fee2e2;color:#991b1b}
   [data-theme="dark"] .btn[aria-pressed="true"]{background:#3b1d1d;color:#fca5a5}
   .btn.plain{border-color:transparent;background:var(--ghost)}
-  .hint{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.35}
+  .hint{font-size:14.5px;color:var(--muted);margin-top:5px;line-height:1.35}
 
-  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.42}
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:16px;line-height:1.42}
   .msg b.ok{color:var(--ok)} .msg b.bad{color:var(--bad)}
 
   .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
-  .tile .t{font-size:12.5px;color:var(--muted)}
+  .tile .t{font-size:14.5px;color:var(--muted)}
   .tile .q{font-size:19px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tile .n{font-size:12px;color:var(--muted);margin-top:1px;line-height:1.25}
+  .tile .n{font-size:14px;color:var(--muted);margin-top:1px;line-height:1.25}
 
   .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
-  .lg{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 5px;border-radius:8px;cursor:default}
+  .lg{display:flex;align-items:center;gap:8px;font-size:15px;padding:3px 5px;border-radius:8px;cursor:default}
   .lg:hover,.lg.hot2{background:var(--ghost)}
   .lg svg{width:46px;height:26px;flex:none}
   .lg svg *{stroke:var(--ink);fill:none}
 
-  .foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .foot{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
 
   @media (max-width:880px){
     .main{grid-template-columns:1fr}
@@ -137,7 +139,7 @@
     .wrap{padding:8px 6px}
     .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
     h1{font-size:18px}
-    .tile .q{font-size:16px}
+    .tile .q{font-size:18.5px}
     .row > span:first-child{min-width:100%}
   }
 </style>
@@ -272,15 +274,15 @@
           <g class="brk" id="cbA"><circle cx="512" cy="125" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M508 121l8 8M516 121l-8 8" stroke="#dc2626" stroke-width="2"/></g>
           <g class="brk" id="cbB"><circle cx="450" cy="82" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M446 78l8 8M454 78l-8 8" stroke="#dc2626" stroke-width="2"/></g>
           <g class="brk" id="cbC"><circle cx="190" cy="82" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M186 78l8 8M194 78l-8 8" stroke="#dc2626" stroke-width="2"/></g>
-          <g class="tag" id="ctA" data-part="A" data-click="A" tabindex="0" role="button"><line x1="512" y1="133" x2="512" y2="196" style="stroke:var(--muted)" stroke-width="1"/><circle cx="512" cy="206" r="10"/><text x="512" y="210" text-anchor="middle">A</text></g>
-          <g class="tag" id="ctB" data-part="B" data-click="B" tabindex="-1"><line x1="450" y1="64" x2="450" y2="52" style="stroke:var(--muted)" stroke-width="1"/><circle cx="450" cy="42" r="10"/><text x="450" y="46" text-anchor="middle">B</text></g>
-          <g class="tag" id="ctC" data-part="C" data-click="C" tabindex="-1"><line x1="190" y1="64" x2="190" y2="52" style="stroke:var(--muted)" stroke-width="1"/><circle cx="190" cy="42" r="10"/><text x="190" y="46" text-anchor="middle">C</text></g>
+          <g class="tag" id="ctA" data-part="A" data-click="A" tabindex="0" role="button"><line x1="512" y1="133" x2="512" y2="196" style="stroke:var(--muted)" stroke-width="1"/><circle cx="512" cy="206" r="12"/><text x="512" y="211" text-anchor="middle">A</text></g>
+          <g class="tag" id="ctB" data-part="B" data-click="B" tabindex="-1"><line x1="450" y1="64" x2="450" y2="52" style="stroke:var(--muted)" stroke-width="1"/><circle cx="450" cy="42" r="12"/><text x="450" y="47" text-anchor="middle">B</text></g>
+          <g class="tag" id="ctC" data-part="C" data-click="C" tabindex="-1"><line x1="190" y1="64" x2="190" y2="52" style="stroke:var(--muted)" stroke-width="1"/><circle cx="190" cy="42" r="12"/><text x="190" y="47" text-anchor="middle">C</text></g>
 
           <text class="cap" x="78" y="204" text-anchor="middle" data-i18n="capSpring"></text>
           <text class="cap" x="196" y="204" text-anchor="middle" data-i18n="capB1"></text>
           <text class="cap" x="404" y="204" text-anchor="middle" data-i18n="capB2"></text>
           <text class="cap" x="600" y="228" text-anchor="middle" data-i18n="capLamp" id="capLamp"></text>
-          <text class="cap" x="398" y="42" data-i18n="capBtn"></text>
+          <text class="cap" x="324" y="45" text-anchor="end" data-i18n="capBtn"></text>
         </svg>
       </section>
 
@@ -552,8 +554,8 @@
       el('rect', {x:s + 200, y:114, width:8, height:22, rx:2, fill:'#cbd5e1'}, fl);
       el('text', {class:'cm', y:132, 'text-anchor':'middle', 'font-size':22, 'font-weight':800, fill:'#e5e7eb'}, g);
       el('text', {class:'cp', y:131, 'text-anchor':'middle', 'font-size':20, 'font-weight':800, fill:'#1f2937'}, g);
-      el('text', {class:'cv', y:130, 'text-anchor':'middle', 'font-size':13, 'font-weight':800, fill:'#1f2937'}, g);
-      el('text', {class:'cn', y:130, 'text-anchor':'middle', 'font-size':13, 'font-weight':800, fill:'#9ca3af'}, g);
+      el('text', {class:'cv', y:131, 'text-anchor':'middle', 'font-size':15, 'font-weight':800, fill:'#1f2937'}, g);
+      el('text', {class:'cn', y:131, 'text-anchor':'middle', 'font-size':15, 'font-weight':800, fill:'#9ca3af'}, g);
       el('rect', {x:s, y:94, width:208, height:62, fill:'transparent'}, g);
     }
     g.querySelector('.flip').style.transform = f ? 'scaleX(-1)' : '';

@@ -4,13 +4,14 @@
   ===========
   Тренажер до теми «Електричне коло. Схеми електричних кіл» (фізика, 8 клас).
 
-  10 коротких завдань з автоперевіркою, від простого до складного:
+  10 коротких завдань з автоперевіркою, від простого до складного
+  (параметром ?tasks= можна показати лише частину):
     • «Склади схему»: за малюнком кола учень перетягує умовні знаки на порожні
       місця схеми (або торкається знака, а потім місця);
     • «Обери малюнок»: за схемою учень обирає правильний малюнок кола з чотирьох.
   Елементи: гальванічний елемент, батарея, лампа, ключ, дзвоник, резистор,
   амперметр, вольтметр. Спершу кола без розгалужень, наприкінці — з паралельними
-  ділянками. Наприкінці — підсумок «N з 10» з переліком завдань, ім'ям і датою
+  ділянками. Наприкінці — підсумок «N з 10» (або з N показаних) з переліком завдань, ім'ям і датою
   (для знімка екрана вчителеві).
 
   Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
@@ -19,6 +20,9 @@
   Параметри адреси (для вбудовування):
     ?lang=uk | en        — мова інтерфейсу (типово uk)
     ?theme=light | dark  — тема (типово light)
+    ?tasks=1 | 1-5 | 6-7 | 1,2,4,5 — лише ці завдання (без параметра — усі 10).
+                           Лічильник «Завдання 1 з N» і підсумок рахуються з показаних завдань,
+                           на панелі — лише потрібні умовні знаки.
   Опубліковано: https://simcraftlabs.github.io/apps/physics/CIRCUIT-READING-8/CIRCUIT-READING-8.html
   Приклад для Moodle:
     <iframe src="https://simcraftlabs.github.io/apps/physics/CIRCUIT-READING-8/CIRCUIT-READING-8.html?lang=uk"
@@ -52,10 +56,10 @@
   .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 10px}
   .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   h1{font-size:21px;margin:0 0 2px;font-weight:650}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .sub{color:var(--muted);font-size:16px;margin:0 0 10px;line-height:1.35}
   .controls{display:flex;gap:8px;align-items:center;flex:none}
   .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
-  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:650;
     padding:5px 9px;border-radius:8px;cursor:pointer}
   .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
   .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
@@ -64,19 +68,19 @@
 
   /* прогрес */
   .prog{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-wrap:wrap}
-  .prog b{font-size:15px}
+  .prog b{font-size:17px}
   .dots{display:flex;gap:5px}
   .dots i{width:22px;height:8px;border-radius:4px;background:var(--ghost);display:block}
   .dots i.cur{background:var(--accent)}
   .dots i.ok{background:var(--ok)} .dots i.bad{background:var(--bad)}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-  .task h2{font-size:16px;margin:0 0 3px}
-  .task .ins{font-size:14px;color:var(--muted);margin:0 0 10px;line-height:1.4}
+  .task h2{font-size:18.5px;margin:0 0 3px}
+  .task .ins{font-size:16px;color:var(--muted);margin:0 0 10px;line-height:1.4}
   .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .fig{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
   .fig.pic{background:var(--table)}
-  .fig .cap{font-size:12.5px;font-weight:650;color:var(--muted);padding:6px 9px 0}
+  .fig .cap{font-size:14.5px;font-weight:650;color:var(--muted);padding:6px 9px 0}
   .fig svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
   .one{margin:0}
 
@@ -92,13 +96,13 @@
   .slot.bad .box{fill:var(--bad-bg);stroke:var(--bad);stroke-dasharray:none}
   .slot:focus{outline:none}
   .slot .q{font-size:17px;font-weight:800;fill:var(--muted)}
-  .need{font-size:11px;font-weight:700;fill:var(--bad)}
+  .need{font-size:12.5px;font-weight:700;fill:var(--bad)}
 
   /* палітра знаків */
   .pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:stretch}
-  .pal .lab{width:100%;font-size:13px;font-weight:650;color:var(--muted)}
+  .pal .lab{width:100%;font-size:15px;font-weight:650;color:var(--muted)}
   .sym{appearance:none;border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:4px 6px;cursor:grab;
-    display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;font-size:11.5px;color:var(--ink);min-width:74px;touch-action:none}
+    display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;font-size:13px;color:var(--ink);min-width:74px;touch-action:none}
   .sym svg{width:62px;height:38px}
   .sym:hover{border-color:var(--accent)}
   .sym[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,122,224,.25)}
@@ -107,7 +111,7 @@
   .ghost{position:fixed;pointer-events:none;z-index:50;background:var(--paper);border:1.5px solid var(--accent);border-radius:10px;padding:3px;
     box-shadow:0 6px 18px rgba(0,0,0,.2);transform:translate(-50%,-50%)}
   .ghost svg{width:62px;height:38px;display:block}
-  .chk{display:flex;align-items:center;gap:7px;font-size:13.5px;margin-top:8px;cursor:pointer;width:max-content}
+  .chk{display:flex;align-items:center;gap:7px;font-size:15.5px;margin-top:8px;cursor:pointer;width:max-content}
   .chk input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
 
   /* варіанти малюнків */
@@ -118,36 +122,36 @@
   .opt:hover{border-color:var(--accent)}
   .opt svg{display:block;width:100%;height:auto}
   .opt .lt{position:absolute;left:7px;top:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;
-    font-weight:800;font-size:14px;padding:1px 8px}
+    font-weight:800;font-size:16px;padding:1px 8px}
   .opt.ok{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
   .opt.bad{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-bg)}
   .opt:disabled{cursor:default}
-  .opt .why{display:none;font-size:12.5px;line-height:1.35;padding:6px 9px;background:var(--card);border-top:1px solid var(--line)}
+  .opt .why{display:none;font-size:14.5px;line-height:1.35;padding:6px 9px;background:var(--card);border-top:1px solid var(--line)}
   .opt.ok .why,.opt.bad .why{display:block}
 
   .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-  .btn{appearance:none;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;
+  .btn{appearance:none;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;
     background:var(--ghost);color:var(--ink)}
   .btn.main{background:var(--accent);color:var(--accent-ink)}
   .btn:disabled{opacity:.45;cursor:default}
   .btn:active:not(:disabled){transform:translateY(1px)}
-  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.42;margin-top:10px}
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:16px;line-height:1.42;margin-top:10px}
   .msg:empty{display:none}
   .msg b.ok{color:var(--ok)} .msg b.bad{color:var(--bad)}
 
   /* підсумок */
   .sum{text-align:center}
   .sum .big{font-size:44px;font-weight:800;margin:6px 0 0}
-  .sum .grade{font-size:15px;color:var(--muted);margin:2px 0 12px}
-  .sum ol{text-align:left;max-width:520px;margin:0 auto 12px;padding-left:24px;font-size:14px;line-height:1.7}
+  .sum .grade{font-size:17px;color:var(--muted);margin:2px 0 12px}
+  .sum ol{text-align:left;max-width:520px;margin:0 auto 12px;padding-left:24px;font-size:16px;line-height:1.7}
   .sum li .r{font-weight:800;margin-right:6px}
   .sum li .r.ok{color:var(--ok)} .sum li .r.bad{color:var(--bad)}
   .sum li small{color:var(--muted)}
-  .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 auto 10px;font-size:14px}
-  .who input{font:inherit;font-size:15px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-width:240px}
-  .stamp{font-size:12.5px;color:var(--muted)}
+  .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 auto 10px;font-size:16px}
+  .who input{font:inherit;font-size:17px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-width:240px}
+  .stamp{font-size:14.5px;color:var(--muted)}
 
-  .foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .foot{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
 
   @media (max-width:760px){
     .pair,.pickwrap{grid-template-columns:1fr}
@@ -219,7 +223,7 @@
   const I18N = {
     uk: {
       docTitle:'Читаю схему', title:'Читаю схему',
-      sub:'10 коротких завдань: склади схему за малюнком кола і знайди малюнок, що відповідає схемі.',
+      sub:'Короткі завдання з автоперевіркою: склади схему за малюнком кола і знайди малюнок, що відповідає схемі.',
       task:'Завдання {n} з {m}',
       buildH:'Склади схему за малюнком',
       buildIns:'Розглянь, які прилади є на малюнку. Перетягни умовні знаки на порожні місця схеми — або торкнися знака, а потім місця. Схему накреслено так само, як розставлено прилади.',
@@ -260,7 +264,7 @@
     },
     en: {
       docTitle:'Reading Circuit Diagrams', title:'Reading Circuit Diagrams',
-      sub:'10 short tasks: draw the diagram for a picture of a circuit, and find the picture that matches a diagram.',
+      sub:'Short self-checking tasks: draw the diagram for a picture of a circuit, and find the picture that matches a diagram.',
       task:'Task {n} of {m}',
       buildH:'Draw the diagram from the picture',
       buildIns:'Look at the devices in the picture. Drag circuit symbols onto the empty places of the diagram — or tap a symbol and then a place. The diagram is laid out the same way as the devices.',
@@ -334,7 +338,7 @@
   /* =====================================================================
      3. ЗАВДАННЯ
      ===================================================================== */
-  const TASKS = [
+  const ALL_TASKS = [
     {type:'build', L:'L1', el:['cell','lamp','switch']},
     {type:'pick', L:'L1', el:['battery','bell','switch'], opts:[
       {L:'L1', el:['battery','bell','switch'], ok:true, why:'right'},
@@ -362,7 +366,31 @@
       {L:'L5', el:['battery','lamp','switch','lamp'], why:'swBranch'}]},
     {type:'build', L:'L5', el:['battery','lamp','switch','bell']},
   ];
-  const PALETTE = ['cell','battery','lamp','switch','bell','resistor','ammeter','voltmeter'];
+  ALL_TASKS.forEach((tk, k) => tk.n = k + 1);       // номер завдання в повному наборі
+
+  // ?tasks=1 | 1-5 | 1,2,4,5 | 1-2,6-7 — які завдання показати (без параметра — усі)
+  function pickTasks(q){
+    if (!q) return ALL_TASKS;
+    const set = new Set();
+    for (const part of q.split(/[,;\s]+/)){
+      const m = part.match(/^(\d+)(?:[-–](\d+))?$/);
+      if (!m) continue;
+      let a = +m[1], b = m[2] ? +m[2] : a;
+      if (a > b) [a, b] = [b, a];
+      for (let k = a; k <= b; k++) if (k >= 1 && k <= ALL_TASKS.length) set.add(k);
+    }
+    return set.size ? ALL_TASKS.filter(tk => set.has(tk.n)) : ALL_TASKS;
+  }
+  const TASKS = pickTasks(new URLSearchParams(location.search).get('tasks'));
+
+  // Умовні знаки на панелі: основні елементи кола + ті, що трапляються в показаних завданнях.
+  // Так на занятті 7 учень не бачить амперметра, вольтметра й резистора, яких ще не вивчав.
+  const ALL_PALETTE = ['cell','battery','lamp','switch','bell','resistor','ammeter','voltmeter'];
+  const PALETTE = (() => {
+    const need = new Set(['cell','battery','lamp','switch','bell']);
+    TASKS.forEach(tk => tk.el.forEach(e => need.add(e)));
+    return ALL_PALETTE.filter(e => need.has(e));
+  })();
 
   /* =====================================================================
      4. МАЛЮВАННЯ
@@ -598,7 +626,7 @@
     renderProg();
     if (st.done) return renderSummary();
     const tk = TASKS[st.i], L = T(), s = $('stage');
-    const name = L.tasks[st.i + 1];
+    const name = L.tasks[tk.n];
     if (tk.type === 'build'){
       s.innerHTML = `<section class="card task">
         <h2>${st.i + 1}. ${L.buildH}: ${name.toLowerCase()}</h2>
@@ -753,7 +781,7 @@
 
   function renderSummary(){
     const L = T(), n = st.res.filter(r => r && r.ok).length, m = TASKS.length;
-    const g = L.grades[n <= 4 ? 0 : n <= 6 ? 1 : n <= 8 ? 2 : 3];
+    const f = n / m, g = L.grades[f <= 0.4 ? 0 : f <= 0.6 ? 1 : f <= 0.8 ? 2 : 3];
     const d = new Date().toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
     const who = store.get('cread-who') || '';
     $('stage').innerHTML = `<section class="card sum">
@@ -763,7 +791,7 @@
       <div class="who"><label for="who">${L.who}</label><input id="who" type="text" placeholder="${L.whoPh}" autocomplete="off"></div>
       <ol>${TASKS.map((tk, k) => {
         const r = st.res[k] || {ok:false};
-        return `<li><span class="r ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</span>${L.tasks[k + 1]}${r.hint ? ` <small>(${L.hintMark})</small>` : ''}</li>`;
+        return `<li><span class="r ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</span>${L.tasks[tk.n]}${r.hint ? ` <small>(${L.hintMark})</small>` : ''}</li>`;
       }).join('')}</ol>
       <div class="stamp">${t('stamp', {d})}</div>
       <div class="bar" style="justify-content:center"><button type="button" class="btn main" id="again">${L.again}</button></div>

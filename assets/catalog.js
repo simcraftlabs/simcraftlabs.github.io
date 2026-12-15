@@ -605,11 +605,12 @@ window.SIMCRAFT = {
         "Вибір малюнка з чотирьох із поясненням кожної помилки",
         "Елемент, батарея, лампа, ключ, дзвоник, резистор, амперметр, вольтметр; наприкінці — паралельні вітки",
         "Підсумок «N з 10» з ім'ям і датою — для знімка екрана вчителеві",
+        "Завдання для конкретного заняття: ?tasks=1, ?tasks=1-5 тощо",
         "Українська й англійська, світла й темна теми"
       ],
       open: "apps/physics/CIRCUIT-READING-8/CIRCUIT-READING-8.html",
       download: "archives/CIRCUIT-READING-8.zip",
-      size: "17 КБ",
+      size: "18 КБ",
       thumb: "assets/thumbs/circuit-reading-8.png",
       mobile: true,
       added: "2026-12-15"

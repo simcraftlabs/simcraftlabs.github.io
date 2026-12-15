@@ -64,10 +64,10 @@
 
   .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   h1{font-size:21px;margin:0 0 2px;font-weight:650}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .sub{color:var(--muted);font-size:16px;margin:0 0 10px;line-height:1.35}
   .controls{display:flex;gap:8px;align-items:center;flex:none}
   .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
-  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:650;
     padding:5px 9px;border-radius:8px;cursor:pointer}
   .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
   .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
@@ -84,38 +84,38 @@
   .side{display:flex;flex-direction:column;gap:8px;min-width:0}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 10px}
-  .card h2{font-size:13px;font-weight:650;margin:0 0 7px;color:var(--muted)}
+  .card h2{font-size:15px;font-weight:650;margin:0 0 7px;color:var(--muted)}
 
   /* вибір джерела */
   .srcs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-  .src{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;
+  .src{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;
     border-radius:11px;padding:6px 3px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.15;text-align:center}
   .src svg{width:30px;height:30px}
   .src:hover{border-color:var(--accent)}
   .src[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 
   /* регулятор */
-  .ctl label.lab{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
-  .ctl .val{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:2px}
-  .ctl .val small{font-weight:600;color:var(--muted);font-size:13px}
+  .ctl label.lab{display:block;font-size:16px;font-weight:650;margin-bottom:4px}
+  .ctl .val{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:2px}
+  .ctl .val small{font-weight:600;color:var(--muted);font-size:15px}
   .ctl input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:0}
-  .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:-2px}
-  .extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px;font-size:13.5px}
+  .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:-2px}
+  .extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px;font-size:15.5px}
   .extra[hidden]{display:none}
-  .btn{appearance:none;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;
+  .btn{appearance:none;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-weight:650;font-size:15.5px;cursor:pointer;
     background:var(--ghost);color:var(--ink)}
   .btn:active{transform:translateY(1px)}
-  .swrow{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;font-weight:600;cursor:pointer}
+  .swrow{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:16px;font-weight:600;cursor:pointer}
   .swrow input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
 
   /* ланцюжок перетворень енергії */
-  .chain .head{font-size:15.5px;font-weight:700;margin:0 0 8px;line-height:1.3}
+  .chain .head{font-size:18px;font-weight:700;margin:0 0 8px;line-height:1.3}
   .chain .head b{padding:1px 6px;border-radius:7px;color:#fff;white-space:nowrap}
   .nodes{display:flex;align-items:stretch;gap:0}
   .node{flex:1 1 0;min-width:0;border:1.5px solid var(--line);border-top:5px solid var(--k,var(--e-dev));border-radius:10px;padding:6px 6px 7px;
     background:var(--bg);transition:opacity .25s}
-  .node .k{font-size:12.5px;font-weight:700;color:var(--k);line-height:1.2}
-  .node .d{font-size:11.5px;color:var(--muted);line-height:1.25;margin-top:2px}
+  .node .k{font-size:14.5px;font-weight:700;color:var(--k);line-height:1.2}
+  .node .d{font-size:13px;color:var(--muted);line-height:1.25;margin-top:2px}
   .node.dim{opacity:.45}
   .arr{flex:0 0 20px;align-self:center;height:14px;position:relative;margin:0 1px}
   .arr::after{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left:7px solid var(--arc,var(--muted));border-right:0}
@@ -125,25 +125,25 @@
   .arr.off{opacity:.3}
   @keyframes flow{from{background-position:0 0}to{background-position:10px 0}}
 
-  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.42;margin-top:8px}
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:16px;line-height:1.42;margin-top:8px}
   .msg .warn{color:var(--bad);font-weight:700}
-  .life{font-size:13px;color:var(--muted);line-height:1.4;margin-top:7px}
+  .life{font-size:15px;color:var(--muted);line-height:1.4;margin-top:7px}
   .life b{color:var(--ink)}
 
   .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
   .tile.w2{grid-column:span 2}
   .tile.w3{grid-column:1 / -1}
-  .tile .t{font-size:12.5px;color:var(--muted)}
+  .tile .t{font-size:14.5px;color:var(--muted)}
   .tile .q{font-size:19px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tile .n{font-size:12px;color:var(--muted);margin-top:1px}
+  .tile .n{font-size:14px;color:var(--muted);margin-top:1px}
   .bar{height:8px;border-radius:4px;background:var(--ghost);overflow:hidden;margin-top:5px}
   .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c2410c,#f59e0b,#fde68a);transition:width .15s}
 
-  .foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .foot{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
 
   /* SVG */
-  .lbl{font-size:11.5px;font-weight:650}
+  .lbl{font-size:16px;font-weight:650}
   .lblw{fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2.5px}
   .lbld{fill:#1f2933;paint-order:stroke;stroke:rgba(255,255,255,.7);stroke-width:2.5px}
   .bd{fill:var(--ink)}
@@ -160,14 +160,14 @@
     .wrap{padding:8px 6px}
     .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
     h1{font-size:18px}
-    .src{font-size:11px;padding:5px 1px 4px}
+    .src{font-size:12.5px;padding:5px 1px 4px}
     .src svg{width:24px;height:24px}
     .nodes{flex-wrap:wrap;gap:4px}
     .node{flex:1 1 40%}
     .arr{display:none}
     .tiles{grid-template-columns:1fr 1fr}
     .tile.w2{grid-column:1 / -1}
-    .tile .q{font-size:16px}
+    .tile .q{font-size:18.5px}
   }
 </style>
 <script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -277,7 +277,7 @@
           <text class="lbl lblw" x="50" y="282" text-anchor="middle" data-i18n="hGate"></text>
           <path d="M86 276 L130 252" stroke="#fff" stroke-width="1.2" opacity=".8"/>
           <text class="lbl lbld" x="285" y="206" text-anchor="middle" data-i18n="hGen"></text>
-          <text class="lbl lbld" x="306" y="306" text-anchor="middle" data-i18n="hTurb"></text>
+          <text class="lbl lbld" x="276" y="370" text-anchor="middle" data-i18n="hTurb"></text>
         </g>
 
         <!-- ============ ВІТРЯК ============ -->
@@ -333,7 +333,7 @@
           <rect x="300" y="290" width="16" height="12" rx="2" fill="#374151"/>
           <path d="M316 293 H360 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
           <path d="M316 299 H350 V330 H396" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
-          <text class="lbl lbld" x="176" y="372" data-i18n="sPanel"></text>
+          <text class="lbl lbld" x="14" y="372" data-i18n="sPanel"></text>
         </g>
 
         <!-- ============ КІМНАТА (термопара, батарейка) ============ -->
@@ -372,9 +372,9 @@
           </g>
           <path d="M110 120 V92 H360 V200 H396" fill="none" stroke="#c2410c" stroke-width="2.5"/>
           <path d="M230 120 V106 H350 V330 H396" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
-          <text class="lbl bd" x="236" y="86" data-i18n="tCold"></text>
-          <text id="tTemp" class="lbl" x="250" y="254" font-size="13" fill="#b91c1c"></text>
-          <text class="lbl bdm" x="250" y="270" data-i18n="tHot"></text>
+          <text class="lbl bd" x="378" y="86" text-anchor="end" data-i18n="tCold"></text>
+          <text id="tTemp" class="lbl" x="238" y="254" fill="#b91c1c"></text>
+          <text class="lbl bdm" x="238" y="272" data-i18n="tHot"></text>
           <text class="lbl bd" x="214" y="352" data-i18n="tBurner"></text>
         </g>
 
@@ -418,15 +418,15 @@
           <path d="M502 88 L502 66 M514 88 L514 66" stroke="#8b8b8b" stroke-width="1.3"/>
           <path id="fil" d="M502 66 l2 -5 2 5 2 -5 2 5 2 -5 2 5" fill="none" stroke="#666" stroke-width="1.8" stroke-linejoin="round"/>
         </g>
-        <text class="bdm" x="508" y="128" text-anchor="middle" font-size="11" id="lampLbl"></text>
+        <text class="bdm" x="525" y="132" text-anchor="middle" font-size="14" id="lampLbl"></text>
         <!-- вольтметр -->
         <g>
           <circle cx="508" cy="215" r="30" style="fill:var(--board);stroke:var(--wire)" stroke-width="2"/>
           <path d="M489 213 A22 22 0 0 1 527 213" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
           <line id="vNeedle" x1="508" y1="224" x2="508" y2="198" stroke="#dc2626" stroke-width="2" stroke-linecap="round" transform="rotate(-55 508 224)"/>
           <circle cx="508" cy="224" r="2.5" fill="#dc2626"/>
-          <text x="508" y="239" text-anchor="middle" font-size="12" font-weight="800" class="bd">V</text>
-          <text id="vRange" x="474" y="256" text-anchor="end" font-size="10" class="bdm"></text>
+          <text x="508" y="239" text-anchor="middle" font-size="14" font-weight="800" class="bd">V</text>
+          <text id="vRange" x="474" y="258" text-anchor="end" font-size="13" class="bdm"></text>
         </g>
         <!-- амперметр -->
         <g>
@@ -434,8 +434,8 @@
           <path d="M585 260 A17 17 0 0 1 615 260" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
           <line id="aNeedle" x1="600" y1="268" x2="600" y2="248" stroke="#dc2626" stroke-width="2" stroke-linecap="round" transform="rotate(-55 600 268)"/>
           <circle cx="600" cy="268" r="2.3" fill="#dc2626"/>
-          <text x="600" y="281" text-anchor="middle" font-size="11" font-weight="800" class="bd">A</text>
-          <text id="aRange" x="594" y="310" text-anchor="end" font-size="10" class="bdm"></text>
+          <text x="600" y="281" text-anchor="middle" font-size="13" font-weight="800" class="bd">A</text>
+          <text id="aRange" x="594" y="312" text-anchor="end" font-size="13" class="bdm"></text>
         </g>
         <!-- ключ -->
         <g id="sw">
@@ -443,12 +443,12 @@
           <circle cx="540" cy="330" r="4" style="fill:var(--wire)"/>
           <line id="swLever" x1="470" y1="330" x2="540" y2="330" style="stroke:var(--wire)" stroke-width="3.5" stroke-linecap="round"/>
           <rect id="swHit" x="458" y="296" width="94" height="46" fill="transparent"><title></title></rect>
-          <text class="bdm" x="505" y="358" text-anchor="middle" font-size="11" data-i18n="swLbl"></text>
+          <text class="bdm" x="505" y="358" text-anchor="middle" font-size="14" data-i18n="swLbl"></text>
         </g>
         <!-- клеми -->
         <circle cx="396" cy="200" r="6" fill="#dc2626"/><text x="408" y="194" font-size="14" font-weight="800" fill="#dc2626">+</text>
         <circle cx="396" cy="330" r="6" fill="#1d4ed8"/><text x="408" y="324" font-size="15" font-weight="800" fill="#1d4ed8">−</text>
-        <circle cx="400" cy="380" r="3" fill="#38bdf8"/><text class="bdm" x="408" y="384" font-size="10.5" data-i18n="eLeg"></text>
+        <circle cx="400" cy="380" r="3" fill="#38bdf8"/><text class="bdm" x="408" y="384" font-size="13.5" data-i18n="eLeg"></text>
       </svg>
     </section>
     <div class="tiles">
