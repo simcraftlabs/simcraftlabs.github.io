@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<!--
+  Читаю схему
+  ===========
+  Тренажер до теми «Електричне коло. Схеми електричних кіл» (фізика, 8 клас).
+
+  10 коротких завдань з автоперевіркою, від простого до складного:
+    • «Склади схему»: за малюнком кола учень перетягує умовні знаки на порожні
+      місця схеми (або торкається знака, а потім місця);
+    • «Обери малюнок»: за схемою учень обирає правильний малюнок кола з чотирьох.
+  Елементи: гальванічний елемент, батарея, лампа, ключ, дзвоник, резистор,
+  амперметр, вольтметр. Спершу кола без розгалужень, наприкінці — з паралельними
+  ділянками. Наприкінці — підсумок «N з 10» з переліком завдань, ім'ям і датою
+  (для знімка екрана вчителеві).
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/CIRCUIT-READING-8/CIRCUIT-READING-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/CIRCUIT-READING-8/CIRCUIT-READING-8.html?lang=uk"
+            width="100%" height="900" style="border:0" loading="lazy" title="Читаю схему"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Читаю схему</title>
+<style>
+  /* ===== Кольори тем ===== */
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ok:#2e9d62; --ok-bg:#e3f5ea; --bad:#d9482b; --bad-bg:#fde8e3; --msg-bg:#fff8e8; --msg-line:#f0dfb6;
+    --table:#f4ecdf; --paper:#ffffff; --wk:#1f2937;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ok:#4cc38a; --ok-bg:#173326; --bad:#ff6a4d; --bad-bg:#3a1f1a; --msg-bg:#2c2616; --msg-line:#54472a;
+    --table:#3a342b; --paper:#1e242b; --wk:#a3adb8;
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 10px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:21px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* прогрес */
+  .prog{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-wrap:wrap}
+  .prog b{font-size:15px}
+  .dots{display:flex;gap:5px}
+  .dots i{width:22px;height:8px;border-radius:4px;background:var(--ghost);display:block}
+  .dots i.cur{background:var(--accent)}
+  .dots i.ok{background:var(--ok)} .dots i.bad{background:var(--bad)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .task h2{font-size:16px;margin:0 0 3px}
+  .task .ins{font-size:14px;color:var(--muted);margin:0 0 10px;line-height:1.4}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fig{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+  .fig.pic{background:var(--table)}
+  .fig .cap{font-size:12.5px;font-weight:650;color:var(--muted);padding:6px 9px 0}
+  .fig svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .one{margin:0}
+
+  /* знаки на схемі */
+  .w{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .wf{fill:var(--ink)}
+  .wb{fill:var(--paper)}
+  .slot{cursor:pointer}
+  .slot .box{fill:var(--ghost);stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4}
+  .slot:hover .box,.slot:focus-visible .box{stroke:var(--accent);fill:rgba(31,122,224,.08)}
+  .slot.filled .box{fill:var(--paper);stroke:transparent}
+  .slot.ok .box{fill:var(--ok-bg);stroke:var(--ok);stroke-dasharray:none}
+  .slot.bad .box{fill:var(--bad-bg);stroke:var(--bad);stroke-dasharray:none}
+  .slot:focus{outline:none}
+  .slot .q{font-size:17px;font-weight:800;fill:var(--muted)}
+  .need{font-size:11px;font-weight:700;fill:var(--bad)}
+
+  /* палітра знаків */
+  .pal{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:stretch}
+  .pal .lab{width:100%;font-size:13px;font-weight:650;color:var(--muted)}
+  .sym{appearance:none;border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:4px 6px;cursor:grab;
+    display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;font-size:11.5px;color:var(--ink);min-width:74px;touch-action:none}
+  .sym svg{width:62px;height:38px}
+  .sym:hover{border-color:var(--accent)}
+  .sym[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,122,224,.25)}
+  .sym .nm{display:none}
+  .names .sym .nm{display:block}
+  .ghost{position:fixed;pointer-events:none;z-index:50;background:var(--paper);border:1.5px solid var(--accent);border-radius:10px;padding:3px;
+    box-shadow:0 6px 18px rgba(0,0,0,.2);transform:translate(-50%,-50%)}
+  .ghost svg{width:62px;height:38px;display:block}
+  .chk{display:flex;align-items:center;gap:7px;font-size:13.5px;margin-top:8px;cursor:pointer;width:max-content}
+  .chk input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+
+  /* варіанти малюнків */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pickwrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px;align-items:start}
+  .opt{appearance:none;border:2px solid var(--line);border-radius:12px;padding:0;background:var(--table);cursor:pointer;overflow:hidden;
+    position:relative;font:inherit;color:var(--ink);text-align:left}
+  .opt:hover{border-color:var(--accent)}
+  .opt svg{display:block;width:100%;height:auto}
+  .opt .lt{position:absolute;left:7px;top:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;
+    font-weight:800;font-size:14px;padding:1px 8px}
+  .opt.ok{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
+  .opt.bad{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-bg)}
+  .opt:disabled{cursor:default}
+  .opt .why{display:none;font-size:12.5px;line-height:1.35;padding:6px 9px;background:var(--card);border-top:1px solid var(--line)}
+  .opt.ok .why,.opt.bad .why{display:block}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .btn{appearance:none;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;
+    background:var(--ghost);color:var(--ink)}
+  .btn.main{background:var(--accent);color:var(--accent-ink)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.42;margin-top:10px}
+  .msg:empty{display:none}
+  .msg b.ok{color:var(--ok)} .msg b.bad{color:var(--bad)}
+
+  /* підсумок */
+  .sum{text-align:center}
+  .sum .big{font-size:44px;font-weight:800;margin:6px 0 0}
+  .sum .grade{font-size:15px;color:var(--muted);margin:2px 0 12px}
+  .sum ol{text-align:left;max-width:520px;margin:0 auto 12px;padding-left:24px;font-size:14px;line-height:1.7}
+  .sum li .r{font-weight:800;margin-right:6px}
+  .sum li .r.ok{color:var(--ok)} .sum li .r.bad{color:var(--bad)}
+  .sum li small{color:var(--muted)}
+  .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:0 auto 10px;font-size:14px}
+  .who input{font:inherit;font-size:15px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-width:240px}
+  .stamp{font-size:12.5px;color:var(--muted)}
+
+  .foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+
+  @media (max-width:760px){
+    .pair,.pickwrap{grid-template-columns:1fr}
+    .one{max-width:420px;margin:0 auto}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
+    h1{font-size:18px}
+    .opts{gap:6px}
+    .sym{min-width:64px;padding:3px 4px}
+    .sym svg{width:52px;height:32px}
+    .dots i{width:14px}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Читаю схему</h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <div class="prog" id="prog"><b id="progT"></b><div class="dots" id="dots"></div></div>
+  <main id="stage"></main>
+  <p class="foot" data-i18n="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+
+  /* =====================================================================
+     1. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle:'Читаю схему', title:'Читаю схему',
+      sub:'10 коротких завдань: склади схему за малюнком кола і знайди малюнок, що відповідає схемі.',
+      task:'Завдання {n} з {m}',
+      buildH:'Склади схему за малюнком',
+      buildIns:'Розглянь, які прилади є на малюнку. Перетягни умовні знаки на порожні місця схеми — або торкнися знака, а потім місця. Схему накреслено так само, як розставлено прилади.',
+      pickH:'Обери малюнок за схемою',
+      pickIns:'Яке коло зібрано за цією схемою? Обери малюнок.',
+      picCap:'Малюнок кола', schCap:'Схема', pal:'Умовні знаки', names:'Показати назви знаків (підказка)',
+      check:'Перевірити', clear:'Очистити', next:'Далі', finish:'Підсумок',
+      fillAll:'Заповни всі порожні місця ({k} ще порожні).',
+      okBuild:'<b class="ok">Правильно!</b> Схема відповідає малюнку.',
+      badBuild:'<b class="bad">Є помилки</b> ({k}): під червоними місцями написано, що там має бути. Можеш виправити й перевірити ще раз — у підсумок піде перша спроба.',
+      okPick:'<b class="ok">Правильно!</b>',
+      badPick:'<b class="bad">Не цей малюнок.</b> Правильний обведено зеленим.',
+      sumH:'Підсумок', grades:['Варто повторити умовні позначення й спробувати ще раз.','Непогано, але є що підтягнути.','Добре! Майже все правильно.','Чудово! Ти вмієш читати схеми.'],
+      hintMark:'з підказкою', who:'Прізвище, ім\'я, клас:', whoPh:'напр. Іваненко Оля, 8-Б', again:'Почати знову',
+      stamp:'Виконано: {d}',
+      el:{cell:'гальванічний елемент', battery:'батарея', lamp:'лампа', switch:'ключ', bell:'дзвоник', resistor:'резистор',
+          ammeter:'амперметр', voltmeter:'вольтметр', wire:'провід'},
+      tasks:{
+        1:'Найпростіше коло', 2:'Коло з дзвоником', 3:'Коло з резистором', 4:'Коло з амперметром', 5:'Дзвоник і амперметр',
+        6:'Амперметр і вольтметр', 7:'Де вольтметр?', 8:'Дві лампи паралельно', 9:'Паралельно чи послідовно?', 10:'Лампа й дзвоник у різних вітках'
+      },
+      why:{
+        lampNotBell:'Тут лампа, а на схемі — дзвоник (півколо).',
+        noSwitch:'Тут немає ключа, а на схемі він є.',
+        cellNotBat:'Тут один гальванічний елемент, а на схемі — батарея з двох.',
+        vNotA:'Тут вольтметр, а на схемі — амперметр (буква A).',
+        bellNotLamp:'Тут дзвоник, а на схемі — лампа (коло з хрестиком).',
+        swapAV:'Тут амперметр і вольтметр помінялися місцями: вольтметр вмикають паралельно лампі, амперметр — послідовно.',
+        resNotLamp:'Тут резистор, а на схемі — лампа.',
+        noV:'Тут немає вольтметра, а на схемі він підключений паралельно лампі.',
+        series:'Тут лампи з\'єднано послідовно (одна за одною), а на схемі — паралельно (у двох вітках).',
+        bellBranch:'Тут в одній з віток дзвоник, а на схемі — дві лампи.',
+        swBranch:'Тут ключ стоїть в одній з віток, а на схемі — у спільній частині кола.',
+        right:'Усе збігається зі схемою.',
+      },
+      foot:'Умовні позначення — як у підручниках фізики 8 класу. На схемі прилади розташовано так само, як на малюнку. У підсумок іде перша спроба кожного завдання.',
+      toDark:'Темна тема', toLight:'Світла тема', slotAria:'Порожнє місце на схемі',
+    },
+    en: {
+      docTitle:'Reading Circuit Diagrams', title:'Reading Circuit Diagrams',
+      sub:'10 short tasks: draw the diagram for a picture of a circuit, and find the picture that matches a diagram.',
+      task:'Task {n} of {m}',
+      buildH:'Draw the diagram from the picture',
+      buildIns:'Look at the devices in the picture. Drag circuit symbols onto the empty places of the diagram — or tap a symbol and then a place. The diagram is laid out the same way as the devices.',
+      pickH:'Choose the picture for the diagram',
+      pickIns:'Which circuit is built from this diagram? Choose a picture.',
+      picCap:'Picture of the circuit', schCap:'Diagram', pal:'Circuit symbols', names:'Show symbol names (hint)',
+      check:'Check', clear:'Clear', next:'Next', finish:'Results',
+      fillAll:'Fill all the empty places ({k} still empty).',
+      okBuild:'<b class="ok">Correct!</b> The diagram matches the picture.',
+      badBuild:'<b class="bad">There are mistakes</b> ({k}): the red places show what belongs there. You can fix them and check again — the first attempt counts.',
+      okPick:'<b class="ok">Correct!</b>',
+      badPick:'<b class="bad">Not this picture.</b> The right one is outlined in green.',
+      sumH:'Results', grades:['Revise the symbols and try again.','Not bad, but there is room to improve.','Good! Almost everything is right.','Excellent! You can read circuit diagrams.'],
+      hintMark:'with hint', who:'Name, class:', whoPh:'e.g. Olha Ivanenko, 8B', again:'Start again',
+      stamp:'Done: {d}',
+      el:{cell:'cell', battery:'battery', lamp:'bulb', switch:'switch', bell:'bell', resistor:'resistor',
+          ammeter:'ammeter', voltmeter:'voltmeter', wire:'wire'},
+      tasks:{
+        1:'The simplest circuit', 2:'A circuit with a bell', 3:'A circuit with a resistor', 4:'A circuit with an ammeter', 5:'A bell and an ammeter',
+        6:'An ammeter and a voltmeter', 7:'Where is the voltmeter?', 8:'Two bulbs in parallel', 9:'Parallel or series?', 10:'A bulb and a bell in different branches'
+      },
+      why:{
+        lampNotBell:'This one has a bulb, but the diagram shows a bell (half circle).',
+        noSwitch:'This one has no switch, but the diagram has one.',
+        cellNotBat:'This one has a single cell, but the diagram shows a battery of two.',
+        vNotA:'This one has a voltmeter, but the diagram shows an ammeter (letter A).',
+        bellNotLamp:'This one has a bell, but the diagram shows a bulb (circle with a cross).',
+        swapAV:'Here the ammeter and voltmeter are swapped: a voltmeter is connected in parallel to the bulb, an ammeter in series.',
+        resNotLamp:'This one has a resistor, but the diagram shows a bulb.',
+        noV:'This one has no voltmeter, but the diagram has one in parallel to the bulb.',
+        series:'Here the bulbs are in series (one after another), but the diagram shows them in parallel (two branches).',
+        bellBranch:'Here one branch has a bell, but the diagram shows two bulbs.',
+        swBranch:'Here the switch is in one branch, but the diagram has it in the common part of the circuit.',
+        right:'Everything matches the diagram.',
+      },
+      foot:'Symbols follow Grade 8 physics textbooks. On the diagram the devices are placed the same way as in the picture. The first attempt of each task counts.',
+      toDark:'Dark theme', toLight:'Light theme', slotAria:'Empty place on the diagram',
+    }
+  };
+  let lang = 'uk';
+  const T = () => I18N[lang];
+  const t = (k, p = {}) => String(I18N[lang][k] ?? I18N.uk[k]).replace(/\{(\w+)\}/g, (_, x) => p[x]);
+
+  /* =====================================================================
+     2. РОЗКЛАДКИ КІЛ (однакові для схеми й малюнка)
+     slot: місце приладу; a — лівий/верхній кінець, b — правий/нижній.
+     wires: ламані між кінцями місць ('s1.a') і вузлами ('j1').
+     ===================================================================== */
+  const LAYOUTS = {
+    // одне коло, 3 прилади
+    L1:{slots:[{x:200,y:50,d:'h'},{x:310,y:130,d:'v'},{x:200,y:210,d:'h'}], j:{},
+        wires:[['s0.b',[310,50],'s1.a'],['s1.b',[310,210],'s2.b'],['s2.a',[90,210],[90,50],'s0.a']]},
+    // одне коло, 4 прилади
+    L2:{slots:[{x:200,y:50,d:'h'},{x:310,y:130,d:'v'},{x:200,y:210,d:'h'},{x:90,y:130,d:'v'}], j:{},
+        wires:[['s0.b',[310,50],'s1.a'],['s1.b',[310,210],'s2.b'],['s2.a',[90,210],'s3.b'],['s3.a',[90,50],'s0.a']]},
+    // 4 прилади + вольтметр паралельно приладу праворуч
+    L3:{slots:[{x:170,y:50,d:'h'},{x:270,y:130,d:'v'},{x:170,y:210,d:'h'},{x:70,y:130,d:'v'},{x:350,y:130,d:'v'}],
+        j:{j1:[270,80], j2:[270,180]},
+        wires:[['s0.b',[270,50],'j1'],['j1','s1.a'],['s1.b','j2'],['j2',[270,210],'s2.b'],['s2.a',[70,210],'s3.b'],['s3.a',[70,50],'s0.a'],
+               ['j1',[350,80],'s4.a'],['s4.b',[350,180],'j2']]},
+    // джерело й ключ у спільній частині, два прилади паралельно
+    L4:{slots:[{x:160,y:50,d:'h'},{x:160,y:210,d:'h'},{x:260,y:130,d:'v'},{x:340,y:130,d:'v'}],
+        j:{j1:[260,50], j2:[260,210]},
+        wires:[['s0.b','j1'],['j1','s2.a'],['s2.b','j2'],['j1',[340,50],'s3.a'],['s3.b',[340,210],'j2'],['j2','s1.b'],['s1.a',[70,210],[70,50],'s0.a']]},
+    // джерело; вітка 1 — прилад; вітка 2 — ключ і прилад
+    L5:{slots:[{x:160,y:50,d:'h'},{x:260,y:130,d:'v'},{x:340,y:95,d:'v'},{x:340,y:170,d:'v'}],
+        j:{j1:[260,50], j2:[260,210]},
+        wires:[['s0.b','j1'],['j1','s1.a'],['s1.b','j2'],['j1',[340,50],'s2.a'],['s2.b','s3.a'],['s3.b',[340,210],'j2'],['j2',[70,210],[70,50],'s0.a']]},
+  };
+
+  /* =====================================================================
+     3. ЗАВДАННЯ
+     ===================================================================== */
+  const TASKS = [
+    {type:'build', L:'L1', el:['cell','lamp','switch']},
+    {type:'pick', L:'L1', el:['battery','bell','switch'], opts:[
+      {L:'L1', el:['battery','bell','switch'], ok:true, why:'right'},
+      {L:'L1', el:['battery','lamp','switch'], why:'lampNotBell'},
+      {L:'L1', el:['battery','bell','wire'], why:'noSwitch'},
+      {L:'L1', el:['cell','bell','switch'], why:'cellNotBat'}]},
+    {type:'build', L:'L2', el:['battery','lamp','switch','resistor']},
+    {type:'pick', L:'L2', el:['battery','lamp','switch','ammeter'], opts:[
+      {L:'L2', el:['battery','lamp','switch','ammeter'], ok:true, why:'right'},
+      {L:'L2', el:['battery','lamp','switch','voltmeter'], why:'vNotA'},
+      {L:'L2', el:['battery','bell','switch','ammeter'], why:'bellNotLamp'},
+      {L:'L2', el:['battery','lamp','wire','ammeter'], why:'noSwitch'}]},
+    {type:'build', L:'L2', el:['cell','bell','switch','ammeter']},
+    {type:'build', L:'L3', el:['battery','lamp','switch','ammeter','voltmeter']},
+    {type:'pick', L:'L3', el:['battery','lamp','switch','ammeter','voltmeter'], opts:[
+      {L:'L3', el:['battery','lamp','switch','ammeter','voltmeter'], ok:true, why:'right'},
+      {L:'L3', el:['battery','lamp','switch','voltmeter','ammeter'], why:'swapAV'},
+      {L:'L3', el:['battery','resistor','switch','ammeter','voltmeter'], why:'resNotLamp'},
+      {L:'L2', el:['battery','lamp','switch','ammeter'], why:'noV'}]},
+    {type:'build', L:'L4', el:['battery','switch','lamp','lamp']},
+    {type:'pick', L:'L4', el:['battery','switch','lamp','lamp'], opts:[
+      {L:'L4', el:['battery','switch','lamp','lamp'], ok:true, why:'right'},
+      {L:'L2', el:['battery','lamp','switch','lamp'], why:'series'},
+      {L:'L4', el:['battery','switch','lamp','bell'], why:'bellBranch'},
+      {L:'L5', el:['battery','lamp','switch','lamp'], why:'swBranch'}]},
+    {type:'build', L:'L5', el:['battery','lamp','switch','bell']},
+  ];
+  const PALETTE = ['cell','battery','lamp','switch','bell','resistor','ammeter','voltmeter'];
+
+  /* =====================================================================
+     4. МАЛЮВАННЯ
+     ===================================================================== */
+  function el(tag, attrs, parent){
+    const e = document.createElementNS(NS, tag);
+    for (const a in attrs) e.setAttribute(a, attrs[a]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const L = (g, x1, y1, x2, y2, w) => el('line', {x1, y1, x2, y2, class:'w', 'stroke-width':w || 2.4}, g);
+
+  // Умовний знак у локальних координатах: виводи на x = ±22, y = 0; rot — кут повороту місця
+  function symbol(type, g, rot = 0){
+    switch (type){
+      case 'cell':
+        L(g,-22,0,-4,0); L(g,4,0,22,0); L(g,-4,-13,-4,13); L(g,4,-7,4,7,5.5); break;
+      case 'battery':
+        L(g,-22,0,-11,0); L(g,-11,-13,-11,13); L(g,-5,-7,-5,7,5.5); L(g,-5,0,5,0);
+        L(g,5,-13,5,13); L(g,11,-7,11,7,5.5); L(g,11,0,22,0); break;
+      case 'lamp':
+        L(g,-22,0,-11,0); L(g,11,0,22,0);
+        el('circle', {r:11, class:'w wb'}, g); L(g,-7.8,-7.8,7.8,7.8,2); L(g,7.8,-7.8,-7.8,7.8,2); break;
+      case 'switch':
+        L(g,-22,0,-12,0); L(g,-12,0,11,-11); L(g,12,0,22,0);
+        el('circle', {cx:-12, r:2.8, class:'wf'}, g); el('circle', {cx:12, r:2.8, class:'w wb', 'stroke-width':1.8}, g); break;
+      case 'bell':
+        L(g,-22,0,-11,0); L(g,11,0,22,0);
+        el('path', {d:'M-11 0 A11 11 0 0 1 11 0 Z', class:'w wb'}, g); break;
+      case 'resistor':
+        L(g,-22,0,-14,0); L(g,14,0,22,0); el('rect', {x:-14, y:-6, width:28, height:12, class:'w wb'}, g); break;
+      case 'ammeter': case 'voltmeter': {
+        L(g,-22,0,-11,0); L(g,11,0,22,0); el('circle', {r:11, class:'w wb'}, g);
+        const tx = el('text', {'text-anchor':'middle', y:5, 'font-size':14, 'font-weight':800, class:'wf', transform:`rotate(${-rot})`}, g);
+        tx.textContent = type === 'ammeter' ? 'A' : 'V'; break; }
+      case 'wire':
+        L(g,-22,0,22,0); break;
+    }
+  }
+
+  // Прилад «на столі»: малюнок, клеми — у TERM
+  const TERM = {cell:[[-21,10],[21,10]], battery:[[-21,12],[21,12]], lamp:[[-17,14],[17,14]], switch:[[-18,13],[18,13]],
+                bell:[[-17,14],[17,14]], resistor:[[-21,8],[21,8]], ammeter:[[-12,16],[12,16]], voltmeter:[[-12,16],[12,16]], wire:[[-16,0],[16,0]]};
+  function screw(g, x, y){
+    el('circle', {cx:x, cy:y, r:3.6, fill:'#cbd5e1', stroke:'#6b7280', 'stroke-width':1.2}, g);
+    el('line', {x1:x - 2, y1:y, x2:x + 2, y2:y, stroke:'#6b7280', 'stroke-width':1}, g);
+  }
+  function picture(type, g){
+    const base = (y1, y2) => el('rect', {x:-23, y:y1, width:46, height:y2 - y1, rx:3, fill:'#a87b4f', stroke:'#7a5634'}, g);
+    switch (type){
+      case 'cell':
+        el('rect', {x:-24, y:0, width:48, height:20, rx:4, fill:'#4b5563'}, g);
+        el('rect', {x:-16, y:3, width:30, height:14, rx:3, fill:'#1f2937'}, g);
+        el('rect', {x:-4, y:3, width:18, height:14, fill:'#d97706'}, g);
+        el('rect', {x:14, y:6.5, width:3, height:7, fill:'#cbd5e1'}, g);
+        break;
+      case 'battery':
+        el('rect', {x:-24, y:-14, width:48, height:34, rx:4, fill:'#4b5563'}, g);
+        for (const y of [-11, 3]){
+          el('rect', {x:-16, y, width:30, height:12, rx:3, fill:'#1f2937'}, g);
+          el('rect', {x:-4, y, width:18, height:12, fill:'#d97706'}, g);
+          el('rect', {x:14, y:y + 3, width:3, height:6, fill:'#cbd5e1'}, g);
+        }
+        break;
+      case 'lamp':
+        base(8, 20);
+        el('rect', {x:-8, y:-2, width:16, height:11, rx:2, fill:'#9ca3af', stroke:'#6b7280'}, g);
+        el('path', {d:'M-6 -2 C-6 -6 -13 -9 -13 -17 A13 13 0 1 1 13 -17 C13 -9 6 -6 6 -2Z', fill:'#fffbe6', 'fill-opacity':.85, stroke:'#9ca3af', 'stroke-width':1.3}, g);
+        el('path', {d:'M-3 -4 V-15 M3 -4 V-15 M-3 -15 l1.5 -3 1.5 3 1.5 -3 1.5 3', fill:'none', stroke:'#8b6b3d', 'stroke-width':1.1}, g);
+        break;
+      case 'switch':
+        base(8, 18);
+        el('rect', {x:-16, y:-2, width:6, height:11, fill:'#9ca3af'}, g);
+        el('path', {d:'M9 9 V-2 H11 V3 H13 V-2 H15 V9Z', fill:'#9ca3af'}, g);
+        el('line', {x1:-13, y1:0, x2:8, y2:-18, stroke:'#b0b7c1', 'stroke-width':3.5, 'stroke-linecap':'round'}, g);
+        el('circle', {cx:9, cy:-19, r:4, fill:'#1f2937'}, g);
+        break;
+      case 'bell':
+        base(8, 20);
+        el('path', {d:'M-12 8 A13 13 0 0 1 14 8Z', fill:'#e0b33c', stroke:'#a37a17', 'stroke-width':1.2}, g);
+        el('circle', {cx:1, cy:-5, r:2.5, fill:'#a37a17'}, g);
+        el('line', {x1:-18, y1:8, x2:-15, y2:-8, stroke:'#6b7280', 'stroke-width':1.8}, g);
+        el('circle', {cx:-14.5, cy:-9.5, r:3, fill:'#6b7280'}, g);
+        break;
+      case 'resistor':
+        el('line', {x1:-21, y1:8, x2:21, y2:8, stroke:'#9ca3af', 'stroke-width':2}, g);
+        el('rect', {x:-13, y:2, width:26, height:12, rx:5, fill:'#e8d3a6', stroke:'#b08f55'}, g);
+        [[-8,'#7c3aed'],[-3,'#111827'],[2,'#dc2626'],[8,'#d4a017']].forEach(([x, c]) => el('rect', {x, y:2, width:2.6, height:12, fill:c}, g));
+        break;
+      case 'ammeter': case 'voltmeter': {
+        el('rect', {x:-22, y:-22, width:44, height:42, rx:6, fill:'#e5e7eb', stroke:'#6b7280', 'stroke-width':1.2}, g);
+        el('rect', {x:-17, y:-18, width:34, height:22, rx:3, fill:'#fff', stroke:'#9ca3af'}, g);
+        el('path', {d:'M-12 0 A14 14 0 0 1 12 0', fill:'none', stroke:'#6b7280', 'stroke-width':1}, g);
+        el('line', {x1:0, y1:2, x2:7, y2:-11, stroke:'#dc2626', 'stroke-width':1.5}, g);
+        const tx = el('text', {x:0, y:13, 'text-anchor':'middle', 'font-size':11, 'font-weight':800, fill:'#1f2937'}, g);
+        tx.textContent = type === 'ammeter' ? 'A' : 'V';
+        const p = el('text', {x:-12, y:11, 'text-anchor':'middle', 'font-size':8, 'font-weight':800, fill:'#dc2626'}, g); p.textContent = '+';
+        const m = el('text', {x:12, y:11, 'text-anchor':'middle', 'font-size':9, 'font-weight':800, fill:'#1f2937'}, g); m.textContent = '−';
+        break; }
+    }
+    if (type !== 'wire') TERM[type].forEach(([x, y]) => screw(g, x, y));
+  }
+
+  // Плавна крива через точки (Catmull-Rom → Безьє)
+  function smooth(pts){
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++){
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0]} ${p2[1]}`;
+    }
+    return d;
+  }
+
+  /*
+    Намалювати коло.
+    mode 'sch' — схема (знаки, прямі проводи), 'pic' — малюнок (прилади, гнучкі проводи).
+    opts.slots — масив для місць, які треба заповнити: значення або null.
+  */
+  function drawCircuit(svg, layoutId, els, mode, opts = {}){
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', mode === 'pic' ? '28 14 364 236' : '0 0 400 260');
+    const lay = LAYOUTS[layoutId];
+    const end = (ref, forPic) => {
+      if (typeof ref !== 'string') return ref;
+      if (ref[0] === 'j') return lay.j[ref];
+      const [s, e] = ref.split('.'), i = +s.slice(1), sl = lay.slots[i];
+      if (forPic){
+        const tm = TERM[els[i]][e === 'a' ? 0 : 1];
+        return [sl.x + tm[0], sl.y + tm[1]];
+      }
+      return sl.d === 'h' ? [sl.x + (e === 'a' ? -22 : 22), sl.y] : [sl.x, sl.y + (e === 'a' ? -22 : 22)];
+    };
+    if (mode === 'sch'){
+      const wg = el('g', {}, svg);
+      lay.wires.forEach(w => {
+        const pts = w.map(p => end(p, false));
+        el('polyline', {points:pts.map(p => p.join(',')).join(' '), class:'w'}, wg);
+      });
+      Object.values(lay.j).forEach(([x, y]) => el('circle', {cx:x, cy:y, r:3.8, class:'wf'}, svg));
+      lay.slots.forEach((sl, i) => {
+        const rot = sl.d === 'v' ? 90 : 0;
+        const g = el('g', {transform:`translate(${sl.x} ${sl.y}) rotate(${rot})`}, svg);
+        if (opts.slots){
+          const v = opts.slots[i];
+          g.setAttribute('class', 'slot' + (v ? ' filled' : '') + (opts.marks && opts.marks[i] ? ' ' + opts.marks[i] : ''));
+          g.dataset.slot = i; g.setAttribute('tabindex', 0); g.setAttribute('role', 'button');
+          g.setAttribute('aria-label', v ? T().el[v] : T().slotAria);
+          el('rect', {class:'box', x:-24, y:-17, width:48, height:34, rx:7}, g);
+          if (v) symbol(v, g, rot);
+          else { const q = el('text', {class:'q', 'text-anchor':'middle', y:6, transform:`rotate(${-rot})`}, g); q.textContent = '?'; }
+          if (opts.need && opts.need[i]){
+            const n = el('text', {class:'need', 'text-anchor':'middle', transform:`rotate(${-rot}) translate(0 ${sl.d === 'v' ? 0 : 30})`,
+                                  x:sl.d === 'v' ? 0 : 0, y:sl.d === 'v' ? 0 : 0}, svg);
+            n.setAttribute('transform', `translate(${sl.x + (sl.d === 'v' ? 0 : 0)} ${sl.y + (sl.d === 'v' ? 34 : 30)})`);
+            n.textContent = T().el[opts.need[i]];
+          }
+        } else symbol(els[i], g, rot);
+      });
+    } else {
+      // малюнок: спершу проводи, зверху прилади
+      const cols = ['#c0392b', 'var(--wk)', '#2563eb', '#16a34a', '#c0392b', 'var(--wk)', '#2563eb', '#a16207'];
+      const wg = el('g', {}, svg);
+      lay.wires.forEach((w, k) => {
+        const pts = w.map((p, idx) => {
+          const q = end(p, true);
+          return q;
+        });
+        // для вертикальних місць провід огинає прилад збоку
+        const out = [];
+        pts.forEach((p, idx) => {
+          const ref = w[idx];
+          if (typeof ref === 'string' && ref[0] === 's'){
+            const [s, e] = ref.split('.'), sl = lay.slots[+s.slice(1)];
+            if (sl.d === 'v'){
+              const side = e === 'a' ? -1 : 1, wp = [sl.x + side * 34, sl.y + (e === 'a' ? -26 : 34)];
+              if (idx === 0){ out.push(p); out.push(wp); return; }
+              out.push(wp); out.push(p); return;
+            }
+          }
+          out.push(p);
+        });
+        el('path', {d:smooth(out), fill:'none', style:'stroke:' + cols[k % cols.length], 'stroke-width':3, 'stroke-linecap':'round'}, wg);
+      });
+      Object.values(lay.j).forEach(([x, y]) => screw(svg, x, y));
+      lay.slots.forEach((sl, i) => {
+        const g = el('g', {transform:`translate(${sl.x} ${sl.y})`}, svg);
+        if (els[i] === 'wire'){
+          const a = end('s' + i + '.a', true), b = end('s' + i + '.b', true);
+          el('path', {d:smooth([a, b]), style:'stroke:var(--wk)', 'stroke-width':3, fill:'none'}, svg);
+        } else picture(els[i], g);
+      });
+    }
+  }
+
+  // мінізнак для палітри
+  function symSvg(type){
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '-28 -17 56 34'); s.setAttribute('aria-hidden', 'true');
+    symbol(type, el('g', {}, s));
+    return s;
+  }
+
+  /* =====================================================================
+     5. ХІД ТРЕНАЖЕРА
+     ===================================================================== */
+  const st = {i:0, res:[], slots:[], marks:null, need:null, sel:null, names:false, used:[], order:[], picked:null, done:false};
+
+  function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function start(){
+    st.i = 0; st.res = []; st.used = []; st.done = false;
+    st.order = TASKS.map(tk => tk.type === 'pick' ? shuffle(tk.opts.map((_, k) => k)) : null);
+    load();
+  }
+  function load(){
+    const tk = TASKS[st.i];
+    st.slots = tk.type === 'build' ? tk.el.map(() => null) : [];
+    st.marks = null; st.need = null; st.sel = null; st.picked = null;
+    render();
+  }
+
+  function renderProg(){
+    const m = TASKS.length;
+    $('progT').textContent = st.done ? T().sumH : t('task', {n:st.i + 1, m});
+    $('dots').innerHTML = TASKS.map((_, k) => {
+      const r = st.res[k], c = r === undefined ? (k === st.i && !st.done ? 'cur' : '') : (r.ok ? 'ok' : 'bad');
+      return `<i class="${c}"></i>`;
+    }).join('');
+  }
+
+  function render(){
+    renderProg();
+    if (st.done) return renderSummary();
+    const tk = TASKS[st.i], L = T(), s = $('stage');
+    const name = L.tasks[st.i + 1];
+    if (tk.type === 'build'){
+      s.innerHTML = `<section class="card task">
+        <h2>${st.i + 1}. ${L.buildH}: ${name.toLowerCase()}</h2>
+        <p class="ins">${L.buildIns}</p>
+        <div class="pair">
+          <div class="fig pic"><div class="cap">${L.picCap}</div><svg id="pic" role="img" aria-label="${L.picCap}"></svg></div>
+          <div class="fig"><div class="cap">${L.schCap}</div><svg id="sch" role="group" aria-label="${L.schCap}"></svg></div>
+        </div>
+        <div class="pal ${st.names ? 'names' : ''}" id="pal"><div class="lab">${L.pal}</div></div>
+        <label class="chk"><input type="checkbox" id="names" ${st.names ? 'checked' : ''}><span>${L.names}</span></label>
+        <div class="bar">
+          <button type="button" class="btn main" id="check">${L.check}</button>
+          <button type="button" class="btn" id="clear">${L.clear}</button>
+          <button type="button" class="btn" id="next" ${st.res[st.i] ? '' : 'disabled'}>${st.i === TASKS.length - 1 ? L.finish : L.next}</button>
+        </div>
+        <div class="msg" id="msg" aria-live="polite"></div>
+      </section>`;
+      drawCircuit($('pic'), tk.L, tk.el, 'pic');
+      drawSch();
+      const pal = $('pal');
+      PALETTE.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'sym'; b.dataset.sym = p; b.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-label', st.names ? L.el[p] : '?');
+        b.appendChild(symSvg(p));
+        const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = L.el[p]; b.appendChild(nm);
+        pal.appendChild(b);
+        bindDrag(b);
+      });
+      $('names').addEventListener('change', e => {
+        st.names = e.target.checked; pal.classList.toggle('names', st.names);
+        if (st.names) st.used[st.i] = true;
+        pal.querySelectorAll('.sym').forEach(b => b.setAttribute('aria-label', st.names ? L.el[b.dataset.sym] : '?'));
+      });
+      $('check').addEventListener('click', checkBuild);
+      $('clear').addEventListener('click', () => { st.slots = st.slots.map(() => null); st.marks = null; st.need = null; $('msg').innerHTML = ''; drawSch(); });
+      $('next').addEventListener('click', next);
+    } else {
+      s.innerHTML = `<section class="card task">
+        <h2>${st.i + 1}. ${L.pickH}: ${name.toLowerCase()}</h2>
+        <p class="ins">${L.pickIns}</p>
+        <div class="pickwrap">
+          <div class="fig one"><div class="cap">${L.schCap}</div><svg id="sch" role="img" aria-label="${L.schCap}"></svg></div>
+          <div class="opts" id="opts"></div>
+        </div>
+        <div class="bar"><button type="button" class="btn main" id="next" ${st.res[st.i] ? '' : 'disabled'}>${st.i === TASKS.length - 1 ? L.finish : L.next}</button></div>
+        <div class="msg" id="msg" aria-live="polite"></div>
+      </section>`;
+      drawCircuit($('sch'), tk.L, tk.el, 'sch');
+      const box = $('opts'), letters = lang === 'uk' ? ['А','Б','В','Г'] : ['A','B','C','D'];
+      st.order[st.i].forEach((k, n) => {
+        const o = tk.opts[k];
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'opt'; b.dataset.k = k;
+        b.innerHTML = `<span class="lt">${letters[n]}</span>`;
+        const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('role', 'img'); sv.setAttribute('aria-label', letters[n]);
+        b.appendChild(sv); drawCircuit(sv, o.L, o.el, 'pic');
+        const why = document.createElement('div'); why.className = 'why'; why.textContent = L.why[o.why]; b.appendChild(why);
+        b.addEventListener('click', () => pick(k));
+        box.appendChild(b);
+      });
+      if (st.picked !== null) showPick();
+      $('next').addEventListener('click', next);
+    }
+  }
+
+  function drawSch(){
+    const tk = TASKS[st.i];
+    drawCircuit($('sch'), tk.L, tk.el, 'sch', {slots:st.slots, marks:st.marks, need:st.need});
+    $('sch').querySelectorAll('.slot').forEach(g => {
+      g.addEventListener('click', () => slotClick(+g.dataset.slot));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); slotClick(+g.dataset.slot); } });
+    });
+  }
+  function place(i, sym){
+    st.slots[i] = sym;
+    if (st.marks){ st.marks[i] = null; st.need[i] = null; }
+    drawSch();
+  }
+  function slotClick(i){
+    if (st.sel) place(i, st.sel);
+    else if (st.slots[i]) place(i, null);
+  }
+  function select(sym){
+    st.sel = st.sel === sym ? null : sym;
+    document.querySelectorAll('#pal .sym').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sym === st.sel)));
+  }
+
+  // Перетягування (миша й палець); короткий дотик — вибір знака
+  function bindDrag(btn){
+    btn.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const sym = btn.dataset.sym, x0 = e.clientX, y0 = e.clientY;
+      let ghost = null, moved = false;
+      btn.setPointerCapture(e.pointerId);
+      const move = ev => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        moved = true;
+        if (!ghost){ ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.appendChild(symSvg(sym)); document.body.appendChild(ghost); }
+        ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+        document.querySelectorAll('.slot').forEach(s => s.classList.remove('over'));
+      };
+      const up = ev => {
+        btn.removeEventListener('pointermove', move); btn.removeEventListener('pointerup', up); btn.removeEventListener('pointercancel', up);
+        if (ghost) ghost.remove();
+        if (!moved){ select(sym); return; }
+        const tgt = document.elementFromPoint(ev.clientX, ev.clientY);
+        const slot = tgt && tgt.closest && tgt.closest('.slot');
+        if (slot) place(+slot.dataset.slot, sym);
+      };
+      btn.addEventListener('pointermove', move); btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
+    });
+    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(btn.dataset.sym); } });
+  }
+
+  function checkBuild(){
+    const tk = TASKS[st.i], L = T();
+    const empty = st.slots.filter(v => !v).length;
+    if (empty){ $('msg').innerHTML = t('fillAll', {k:empty}); return; }
+    st.marks = st.slots.map((v, k) => v === tk.el[k] ? 'ok' : 'bad');
+    st.need = st.slots.map((v, k) => v === tk.el[k] ? null : tk.el[k]);
+    const bad = st.marks.filter(m => m === 'bad').length;
+    if (!st.res[st.i]) st.res[st.i] = {ok:bad === 0, hint:!!st.used[st.i]};
+    $('msg').innerHTML = bad ? t('badBuild', {k:bad}) : L.okBuild;
+    $('next').disabled = false;
+    drawSch(); renderProg();
+  }
+
+  function pick(k){
+    if (st.picked !== null) return;
+    st.picked = k;
+    const ok = !!TASKS[st.i].opts[k].ok;
+    if (!st.res[st.i]) st.res[st.i] = {ok, hint:false};
+    showPick(); renderProg();
+  }
+  function showPick(){
+    const tk = TASKS[st.i];
+    document.querySelectorAll('#opts .opt').forEach(b => {
+      const k = +b.dataset.k, o = tk.opts[k];
+      b.disabled = true;
+      if (o.ok) b.classList.add('ok');
+      else if (k === st.picked) b.classList.add('bad');
+    });
+    $('msg').innerHTML = tk.opts[st.picked].ok ? T().okPick : T().badPick;
+    $('next').disabled = false;
+  }
+
+  function next(){
+    if (st.i < TASKS.length - 1){ st.i++; load(); window.scrollTo({top:0, behavior:'smooth'}); }
+    else { st.done = true; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+  }
+
+  function renderSummary(){
+    const L = T(), n = st.res.filter(r => r && r.ok).length, m = TASKS.length;
+    const g = L.grades[n <= 4 ? 0 : n <= 6 ? 1 : n <= 8 ? 2 : 3];
+    const d = new Date().toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+    const who = store.get('cread-who') || '';
+    $('stage').innerHTML = `<section class="card sum">
+      <h2>${L.sumH}</h2>
+      <div class="big">${n} / ${m}</div>
+      <div class="grade">${g}</div>
+      <div class="who"><label for="who">${L.who}</label><input id="who" type="text" placeholder="${L.whoPh}" autocomplete="off"></div>
+      <ol>${TASKS.map((tk, k) => {
+        const r = st.res[k] || {ok:false};
+        return `<li><span class="r ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</span>${L.tasks[k + 1]}${r.hint ? ` <small>(${L.hintMark})</small>` : ''}</li>`;
+      }).join('')}</ol>
+      <div class="stamp">${t('stamp', {d})}</div>
+      <div class="bar" style="justify-content:center"><button type="button" class="btn main" id="again">${L.again}</button></div>
+    </section>`;
+    $('who').value = who;
+    $('who').addEventListener('input', e => store.set('cread-who', e.target.value));
+    $('again').addEventListener('click', start);
+  }
+
+  /* =====================================================================
+     6. МОВА І ТЕМА
+     ===================================================================== */
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    renderThemeBtn();
+    // перемалювати, зберігши відповіді
+    const keepSlots = st.slots.slice(), keepPicked = st.picked, keepMarks = st.marks, keepNeed = st.need;
+    render();
+    if (!st.done && TASKS[st.i].type === 'build'){ st.slots = keepSlots; st.marks = keepMarks; st.need = keepNeed; drawSch();
+      if (st.res[st.i]){ const bad = (st.marks || []).filter(m => m === 'bad').length; $('msg').innerHTML = bad ? t('badBuild', {k:bad}) : T().okBuild; } }
+    if (!st.done && TASKS[st.i].type === 'pick' && keepPicked !== null){ st.picked = keepPicked; showPick(); }
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('cread-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function renderThemeBtn(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(v){ document.documentElement.dataset.theme = v === 'dark' ? 'dark' : 'light'; }
+  $('themeBtn').addEventListener('click', () => {
+    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(n); store.set('sc-theme', n); renderThemeBtn();
+  });
+
+  /* =====================================================================
+     7. СТАРТ
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('cread-lang')] ? store.get('cread-lang') : 'uk');
+  document.documentElement.lang = lang;
+  document.title = t('docTitle');
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  renderThemeBtn();
+  start();
+})();
+</script>
+</body>
+</html>
