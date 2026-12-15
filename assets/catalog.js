@@ -571,6 +571,28 @@ window.SIMCRAFT = {
       added: "2026-12-15"
     },
     {
+      id: "flashlight-circuit-8",
+      title: "Ліхтарик: коло і схема",
+      subject: "physics",
+      grades: [8],
+      topic: "Електричні явища",
+      type: "simulation",
+      summary: "Ліхтарик у розрізі й поруч його схема: натискаєш кнопку — лампа світиться, а той самий шлях струму підсвічується і в ліхтарику, і на схемі.",
+      features: [
+        "Однакові позначки A, B, C у ліхтарику й на схемі; наведи на деталь — підсвітиться її умовний знак",
+        "Перемикач «рух електронів / напрям струму»",
+        "Батарейку можна вставити навпаки, контакт чи провідник — роз'єднати",
+        "Лампа розжарювання або світлодіод, який світить лише в один бік",
+        "Умовні позначення з підручника; українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/FLASHLIGHT-CIRCUIT-8/FLASHLIGHT-CIRCUIT-8.html",
+      download: "archives/FLASHLIGHT-CIRCUIT-8.zip",
+      size: "19 КБ",
+      thumb: "assets/thumbs/flashlight-circuit-8.png",
+      mobile: true,
+      added: "2026-12-15"
+    },
+    {
       id: "galvanic-cell-8",
       title: "Гальванічний елемент",
       subject: "physics",

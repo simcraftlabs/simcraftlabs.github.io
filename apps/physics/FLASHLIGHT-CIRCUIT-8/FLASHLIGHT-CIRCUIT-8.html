@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<!--
+  Ліхтарик: коло і схема
+  ======================
+  Симуляція до теми «Електричне коло. Схеми електричних кіл» (фізика, 8 клас).
+
+  Що показує:
+    • кишеньковий ліхтарик у розрізі (2 батарейки, пружина, металеві пластини,
+      кнопка, лампа) і поруч — схему цього ж кола умовними позначеннями;
+    • натискаєш кнопку — лампа світиться, а шлях струму підсвічується і в ліхтарику,
+      і на схемі; перемикач «рух електронів / напрям струму»;
+    • батарейку можна вставити навпаки, контакт A чи провідник B, C — роз'єднати;
+    • лампа розжарювання або світлодіод (світлодіод пропускає струм лише в один бік);
+    • наведи на деталь ліхтарика — на схемі підсвітиться її умовний знак, і навпаки.
+
+  Модель: батарейка — 1,5 В, внутрішній опір 0,4 Ом; лампа 2,5 В; 0,3 А;
+  білий світлодіод відкривається при напрузі близько 2,75 В.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+    ?show=e | i          — показувати рух електронів (e) чи напрям струму (i)
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/FLASHLIGHT-CIRCUIT-8/FLASHLIGHT-CIRCUIT-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/FLASHLIGHT-CIRCUIT-8/FLASHLIGHT-CIRCUIT-8.html?lang=uk"
+            width="100%" height="1000" style="border:0" loading="lazy" title="Ліхтарик: коло і схема"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ліхтарик: коло і схема</title>
+<style>
+  /* ===== Кольори тем ===== */
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ok:#2e9d62; --bad:#d9482b; --msg-bg:#fff8e8; --msg-line:#f0dfb6;
+    --scene:#f7f9fb; --inside:#eef1f4; --shell:#4b5563; --brass:#c08a3e;
+    --elec:#0284c7; --cur:#ea580c;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ok:#4cc38a; --bad:#ff6a4d; --msg-bg:#2c2616; --msg-line:#54472a;
+    --scene:#181d23; --inside:#262d35; --shell:#5b6573; --brass:#d29a4c;
+    --elec:#38bdf8; --cur:#fb923c;
+    color-scheme:dark;
+  }
+
+  /* ===== Загальне ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:14px 14px 10px}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:21px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.35}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  .main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;align-items:start}
+  .left{display:flex;flex-direction:column;gap:8px;position:sticky;top:6px;min-width:0}
+  .side{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+  .card h2{font-size:13px;font-weight:650;margin:0 0 4px;color:var(--muted)}
+  .pic{padding:6px 8px 4px}
+  .pic svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .info{font-size:13.5px;line-height:1.4;min-height:2.9em;padding:2px 2px 0}
+
+  /* SVG-деталі */
+  [data-click]{cursor:pointer}
+  [data-click]:focus{outline:none}
+  [data-click]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .hot{filter:drop-shadow(0 0 2px #f59e0b) drop-shadow(0 0 5px #f59e0b)}
+  .flip{transform-box:fill-box;transform-origin:center;transition:transform .45s ease}
+  .wire{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .strip{fill:none;stroke:var(--brass);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+  .tag circle{fill:var(--card);stroke:var(--muted);stroke-width:1.4}
+  .tag text{font-size:11px;font-weight:800;fill:var(--ink)}
+  .tag.broken circle{fill:#fee2e2;stroke:#dc2626}
+  .tag.broken text{fill:#b91c1c}
+  .brk{display:none}
+  .brk.on{display:inline}
+  .cap{font-size:11.5px;fill:var(--muted)}
+  /* анімація й позначки не заважають клікати по деталях під ними */
+  #cutGlow,#cutDots,#cutArrows,#schGlow,#schDots,#schArrows,.brk,#glow,#beam,.cap{pointer-events:none}
+
+  /* Керування */
+  .bigbtn{appearance:none;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+    width:100%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:8px}
+  .bigbtn[aria-pressed="true"]{background:#dc2626;color:#fff}
+  .bigbtn:active{transform:translateY(1px)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:9px;font-size:13.5px}
+  .row > span:first-child{min-width:7.2em;color:var(--muted);font-weight:600}
+  .btn{appearance:none;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-weight:650;font-size:13px;cursor:pointer;
+    background:var(--bg);color:var(--ink)}
+  .btn:hover{border-color:var(--accent)}
+  .btn[aria-pressed="true"]{border-color:#dc2626;background:#fee2e2;color:#991b1b}
+  [data-theme="dark"] .btn[aria-pressed="true"]{background:#3b1d1d;color:#fca5a5}
+  .btn.plain{border-color:transparent;background:var(--ghost)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.35}
+
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.42}
+  .msg b.ok{color:var(--ok)} .msg b.bad{color:var(--bad)}
+
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+  .tile .t{font-size:12.5px;color:var(--muted)}
+  .tile .q{font-size:19px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tile .n{font-size:12px;color:var(--muted);margin-top:1px;line-height:1.25}
+
+  .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+  .lg{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 5px;border-radius:8px;cursor:default}
+  .lg:hover,.lg.hot2{background:var(--ghost)}
+  .lg svg{width:46px;height:26px;flex:none}
+  .lg svg *{stroke:var(--ink);fill:none}
+
+  .foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+
+  @media (max-width:880px){
+    .main{grid-template-columns:1fr}
+    .left{position:relative}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 10px;margin-bottom:4px}
+    h1{font-size:18px}
+    .tile .q{font-size:16px}
+    .row > span:first-child{min-width:100%}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Ліхтарик: коло і схема</h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="left">
+      <!-- ============ ЛІХТАРИК У РОЗРІЗІ ============ -->
+      <section class="card pic">
+        <h2 data-i18n="cutH"></h2>
+        <svg id="cut" viewBox="0 0 760 232" role="img" data-i18n-aria="cutAria">
+          <defs>
+            <linearGradient id="reflG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#eef2f6"/><stop offset=".5" stop-color="#b9c2cc"/><stop offset="1" stop-color="#eef2f6"/>
+            </linearGradient>
+            <radialGradient id="glowG">
+              <stop offset="0" stop-color="#fffbe0" stop-opacity="1"/>
+              <stop offset=".35" stop-color="#ffe17a" stop-opacity=".7"/>
+              <stop offset="1" stop-color="#ffb000" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="glowLed">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset=".35" stop-color="#dbeafe" stop-opacity=".75"/>
+              <stop offset="1" stop-color="#93c5fd" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="beamWarm" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffe9a0" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="beamCool" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#eaf3ff" stop-opacity=".9"/><stop offset="1" stop-color="#eaf3ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="760" height="232" style="fill:var(--scene)"/>
+          <polygon id="beam" points="680,40 760,4 760,228 680,206" fill="url(#beamWarm)" opacity="0"/>
+
+          <!-- корпус -->
+          <rect x="20" y="62" width="44" height="124" rx="14" style="fill:var(--shell)"/>
+          <rect x="56" y="74" width="502" height="100" style="fill:var(--inside)"/>
+          <rect x="56" y="62" width="502" height="12" style="fill:var(--shell)"/>
+          <rect x="56" y="174" width="502" height="12" style="fill:var(--shell)"/>
+          <!-- голова з відбивачем -->
+          <polygon points="556,62 676,30 676,218 556,186" style="fill:var(--shell)"/>
+          <polygon points="560,76 670,42 670,206 560,172" fill="url(#reflG)"/>
+          <rect x="668" y="38" width="12" height="172" rx="3" fill="#bfe3f5" opacity=".75"/>
+          <rect x="546" y="84" width="6" height="82" fill="#6b7280"/>
+
+          <!-- кнопка -->
+          <path d="M314 62 V48 Q314 44 318 44 H382 Q386 44 386 48 V62Z" style="fill:var(--shell)"/>
+          <rect x="320" y="50" width="60" height="26" style="fill:var(--inside)"/>
+          <g id="cSw" data-part="sw" data-click="sw" tabindex="0" role="button">
+            <rect id="btnCap" x="332" y="32" width="36" height="14" rx="5" fill="#ef4444"/>
+            <line id="plunger" x1="350" y1="46" x2="350" y2="66" stroke="#9ca3af" stroke-width="3"/>
+            <rect id="bridge" x="320" y="64" width="62" height="5" rx="2" style="fill:var(--brass)"/>
+            <rect x="310" y="28" width="80" height="58" fill="transparent"/>
+          </g>
+
+          <!-- пластини B і C, пружина -->
+          <g data-part="B" data-click="B" tabindex="0" role="button">
+            <path id="stripB" class="strip" d=""/>
+            <rect x="380" y="74" width="156" height="16" fill="transparent"/>
+          </g>
+          <g data-part="C" data-click="C" tabindex="0" role="button">
+            <path id="stripC" class="strip" d=""/>
+            <rect x="60" y="74" width="262" height="16" fill="transparent"/>
+            <rect x="60" y="102" width="34" height="46" fill="transparent"/>
+            <rect x="62" y="106" width="6" height="38" style="fill:var(--brass)"/>
+            <polyline points="68,125 71,108 75,142 79,108 83,142 87,108 90,125 93,125" fill="none" stroke="#9ca3af" stroke-width="2.6" stroke-linejoin="round"/>
+          </g>
+
+          <!-- батарейки -->
+          <g id="cell1" data-part="cell1" data-click="cell1" tabindex="0" role="button"></g>
+          <g id="cell2" data-part="cell2" data-click="cell2" tabindex="0" role="button"></g>
+
+          <!-- лампа -->
+          <circle id="glow" cx="574" cy="125" r="70" fill="url(#glowG)" opacity="0"/>
+          <g id="lampG" data-part="lamp" data-click="A" tabindex="-1">
+            <rect x="508" y="118" width="7" height="14" rx="2" fill="#9ca3af"/>
+            <rect x="514" y="110" width="34" height="30" rx="3" fill="#c0c6cf" stroke="#8b939e"/>
+            <path d="M520 110v30M527 110v30M534 110v30M541 110v30" stroke="#8b939e" stroke-width="1.2"/>
+            <g id="incG">
+              <ellipse id="bulb" cx="574" cy="125" rx="26" ry="20" fill="#fff" fill-opacity=".4" stroke="#9ca3af" stroke-width="1.5"/>
+              <path d="M548 120 L566 120 M548 130 L566 130" stroke="#8b8b8b" stroke-width="1.3"/>
+              <path id="fil" d="M566 120 l3 5 3 -5 3 5 3 -5 3 5 -3 5 -3 -5 -3 5 -3 -5" fill="none" stroke="#666" stroke-width="1.6" stroke-linejoin="round"/>
+            </g>
+            <g id="ledG">
+              <path d="M548 118 H566 M548 132 H566" stroke="#9ca3af" stroke-width="2"/>
+              <path id="ledDome" d="M566 111 H580 A14 14 0 0 1 580 139 H566Z" fill="#eef6ff" fill-opacity=".7" stroke="#9ca3af" stroke-width="1.5"/>
+              <rect x="564" y="109" width="4" height="32" fill="#9ca3af"/>
+              <path d="M570 121 h6 v8 h-6z" fill="#facc15"/>
+            </g>
+          </g>
+
+          <!-- шлях струму -->
+          <path id="cutGlow" d="M508 125 H568 L540 112 H530 V82 H64 V125 H508" fill="none" stroke="#fbbf24" stroke-width="11" stroke-linejoin="round" opacity="0"/>
+          <path id="cutDots" d="M508 125 H568 L540 112 H530 V82 H64 V125 H508" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="cutArrows"></g>
+
+          <!-- позначки A, B, C і розриви -->
+          <g class="brk" id="cbA"><circle cx="512" cy="125" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M508 121l8 8M516 121l-8 8" stroke="#dc2626" stroke-width="2"/></g>
+          <g class="brk" id="cbB"><circle cx="450" cy="82" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M446 78l8 8M454 78l-8 8" stroke="#dc2626" stroke-width="2"/></g>
+          <g class="brk" id="cbC"><circle cx="190" cy="82" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M186 78l8 8M194 78l-8 8" stroke="#dc2626" stroke-width="2"/></g>
+          <g class="tag" id="ctA" data-part="A" data-click="A" tabindex="0" role="button"><line x1="512" y1="133" x2="512" y2="196" style="stroke:var(--muted)" stroke-width="1"/><circle cx="512" cy="206" r="10"/><text x="512" y="210" text-anchor="middle">A</text></g>
+          <g class="tag" id="ctB" data-part="B" data-click="B" tabindex="-1"><line x1="450" y1="64" x2="450" y2="52" style="stroke:var(--muted)" stroke-width="1"/><circle cx="450" cy="42" r="10"/><text x="450" y="46" text-anchor="middle">B</text></g>
+          <g class="tag" id="ctC" data-part="C" data-click="C" tabindex="-1"><line x1="190" y1="64" x2="190" y2="52" style="stroke:var(--muted)" stroke-width="1"/><circle cx="190" cy="42" r="10"/><text x="190" y="46" text-anchor="middle">C</text></g>
+
+          <text class="cap" x="78" y="204" text-anchor="middle" data-i18n="capSpring"></text>
+          <text class="cap" x="196" y="204" text-anchor="middle" data-i18n="capB1"></text>
+          <text class="cap" x="404" y="204" text-anchor="middle" data-i18n="capB2"></text>
+          <text class="cap" x="600" y="228" text-anchor="middle" data-i18n="capLamp" id="capLamp"></text>
+          <text class="cap" x="398" y="42" data-i18n="capBtn"></text>
+        </svg>
+      </section>
+
+      <!-- ============ СХЕМА ============ -->
+      <section class="card pic">
+        <h2 data-i18n="schH"></h2>
+        <svg id="sch" viewBox="0 0 520 226" role="img" data-i18n-aria="schAria">
+          <rect width="520" height="226" fill="transparent"/>
+          <path id="schGlow" d="M290 50 H410 V190 H110 V50 H290" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linejoin="round" opacity="0"/>
+          <g data-part="A" data-click="A" tabindex="0" role="button"><path id="wA" class="wire" d=""/><rect x="292" y="40" width="126" height="20" fill="transparent"/><rect x="400" y="40" width="20" height="62" fill="transparent"/></g>
+          <g data-part="B" data-click="B" tabindex="0" role="button"><path id="wB" class="wire" d=""/><rect x="400" y="138" width="20" height="60" fill="transparent"/><rect x="292" y="180" width="126" height="20" fill="transparent"/></g>
+          <g data-part="C" data-click="C" tabindex="0" role="button"><path id="wC" class="wire" d=""/><rect x="100" y="40" width="20" height="160" fill="transparent"/><rect x="100" y="40" width="128" height="20" fill="transparent"/><rect x="100" y="180" width="128" height="20" fill="transparent"/></g>
+          <path class="wire" d="M240 50 H280"/>
+          <!-- елементи батареї -->
+          <g id="sCell1" data-part="cell1" data-click="cell1" tabindex="0" role="button"></g>
+          <g id="sCell2" data-part="cell2" data-click="cell2" tabindex="0" role="button"></g>
+          <text class="cap" x="260" y="104" text-anchor="middle" data-i18n="schBat"></text>
+          <!-- лампа / світлодіод -->
+          <g data-part="lamp">
+            <g id="sLamp">
+              <circle cx="410" cy="120" r="16" style="fill:var(--card);stroke:var(--ink)" stroke-width="2.6"/>
+              <path d="M398.7 108.7 L421.3 131.3 M421.3 108.7 L398.7 131.3" style="stroke:var(--ink)" stroke-width="2.4"/>
+            </g>
+            <g id="sLed" style="stroke:var(--ink)" stroke-width="2.4" fill="none">
+              <path d="M410 104 V110 M410 130 V136"/>
+              <path d="M397 110 H423 L410 130Z" style="fill:var(--card)"/>
+              <path d="M397 130 H423"/>
+              <path d="M422 117 L434 109 M427 109 h7 v7 M424 124 L436 116 M429 116 h7 v7" stroke-width="1.6"/>
+            </g>
+          </g>
+          <!-- ключ -->
+          <g data-part="sw" data-click="sw" tabindex="0" role="button">
+            <line id="sLever" x1="230" y1="190" x2="288" y2="190" style="stroke:var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="230" cy="190" r="3.6" style="fill:var(--ink)"/>
+            <circle cx="290" cy="190" r="3.6" style="fill:var(--card);stroke:var(--ink)" stroke-width="2"/>
+            <rect x="222" y="150" width="76" height="50" fill="transparent"/>
+          </g>
+          <!-- рух -->
+          <path id="schDots" d="M290 50 H410 V190 H110 V50 H290" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="schArrows"></g>
+          <!-- розриви й позначки -->
+          <g class="brk" id="sbA"><circle cx="360" cy="50" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M356 46l8 8M364 46l-8 8" stroke="#dc2626" stroke-width="2"/></g>
+          <g class="brk" id="sbB"><circle cx="410" cy="165" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M406 161l8 8M414 161l-8 8" stroke="#dc2626" stroke-width="2"/></g>
+          <g class="brk" id="sbC"><circle cx="110" cy="120" r="9" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/><path d="M106 116l8 8M114 116l-8 8" stroke="#dc2626" stroke-width="2"/></g>
+          <g class="tag" id="stA" data-part="A" data-click="A" tabindex="-1"><circle cx="360" cy="28" r="10"/><text x="360" y="32" text-anchor="middle">A</text></g>
+          <g class="tag" id="stB" data-part="B" data-click="B" tabindex="-1"><circle cx="438" cy="165" r="10"/><text x="438" y="169" text-anchor="middle">B</text></g>
+          <g class="tag" id="stC" data-part="C" data-click="C" tabindex="-1"><circle cx="82" cy="120" r="10"/><text x="82" y="124" text-anchor="middle">C</text></g>
+          <text class="cap" x="260" y="216" text-anchor="middle" data-i18n="schSw"></text>
+          <text class="cap" x="440" y="124" data-i18n="schLamp" id="schLampT"></text>
+        </svg>
+        <div class="info" id="info" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="side">
+      <section class="card">
+        <button type="button" class="bigbtn" id="power" aria-pressed="false"></button>
+        <div class="row"><span data-i18n="showL"></span>
+          <div class="seg" role="group" id="showSeg">
+            <button type="button" data-show="e" aria-pressed="true" data-i18n="showE"></button>
+            <button type="button" data-show="i" aria-pressed="false" data-i18n="showI"></button>
+          </div>
+        </div>
+        <div class="hint" id="showHint"></div>
+        <div class="row"><span data-i18n="lampL"></span>
+          <div class="seg" role="group" id="lampSeg">
+            <button type="button" data-lamp="inc" aria-pressed="true" data-i18n="lampInc"></button>
+            <button type="button" data-lamp="led" aria-pressed="false" data-i18n="lampLed"></button>
+          </div>
+        </div>
+        <div class="row"><span data-i18n="batL"></span>
+          <button type="button" class="btn" id="flip1" aria-pressed="false"></button>
+          <button type="button" class="btn" id="flip2" aria-pressed="false"></button>
+        </div>
+        <div class="row"><span data-i18n="brkL"></span>
+          <button type="button" class="btn" id="bA" aria-pressed="false" data-i18n="brkA"></button>
+          <button type="button" class="btn" id="bB" aria-pressed="false" data-i18n="brkB"></button>
+          <button type="button" class="btn" id="bC" aria-pressed="false" data-i18n="brkC"></button>
+        </div>
+        <div class="row"><button type="button" class="btn plain" id="reset" data-i18n="reset"></button></div>
+      </section>
+
+      <div class="msg" id="msg" aria-live="polite"></div>
+
+      <div class="tiles">
+        <div class="tile"><div class="t" data-i18n="tUt"></div><div class="q" id="tU"></div><div class="n" id="tUn"></div></div>
+        <div class="tile"><div class="t" data-i18n="tIt"></div><div class="q" id="tI"></div><div class="n" id="tIn"></div></div>
+        <div class="tile"><div class="t" id="tLt"></div><div class="q" id="tL"></div><div class="n" id="tLn"></div></div>
+      </div>
+
+      <section class="card">
+        <h2 data-i18n="legH"></h2>
+        <div class="legend">
+          <div class="lg" data-leg="cell"><svg viewBox="0 0 46 26"><path d="M2 13 H19 M27 13 H44" stroke-width="2"/><path d="M19 4 V22" stroke-width="2"/><path d="M27 8 V18" stroke-width="5"/></svg><span data-i18n="lgCell"></span></div>
+          <div class="lg" data-leg="lamp"><svg viewBox="0 0 46 26"><path d="M2 13 H14 M32 13 H44" stroke-width="2"/><circle cx="23" cy="13" r="9" stroke-width="2"/><path d="M16.6 6.6 L29.4 19.4 M29.4 6.6 L16.6 19.4" stroke-width="1.8"/></svg><span data-i18n="lgLamp"></span></div>
+          <div class="lg" data-leg="led"><svg viewBox="0 0 46 26"><path d="M2 13 H15 M29 13 H44" stroke-width="2"/><path d="M15 5 V21 L29 13Z" stroke-width="1.8"/><path d="M29 5 V21" stroke-width="2"/><path d="M27 4 l6 -3 M31 7 l6 -3" stroke-width="1.3"/></svg><span data-i18n="lgLed"></span></div>
+          <div class="lg" data-leg="sw"><svg viewBox="0 0 46 26"><path d="M2 18 H12 M34 18 H44" stroke-width="2"/><path d="M12 18 L32 8" stroke-width="2"/><circle cx="12" cy="18" r="2" style="fill:var(--ink)"/><circle cx="34" cy="18" r="2"/></svg><span data-i18n="lgSw"></span></div>
+          <div class="lg" data-leg="wire"><svg viewBox="0 0 46 26"><path d="M2 13 H44" stroke-width="2"/></svg><span data-i18n="lgWire"></span></div>
+          <div class="lg" data-leg="join"><svg viewBox="0 0 46 26"><path d="M2 13 H44 M23 13 V24" stroke-width="2"/><circle cx="23" cy="13" r="2.6" style="fill:var(--ink)"/></svg><span data-i18n="lgJoin"></span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot" data-i18n="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  /* =====================================================================
+     1. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle:'Ліхтарик: коло і схема', title:'Ліхтарик: коло і схема',
+      sub:'Ліхтарик у розрізі й схема того самого кола. Натисни кнопку — побачиш, яким шляхом іде струм. Переверни батарейку чи від\'єднай провідник і подивись, що зміниться.',
+      cutH:'Ліхтарик у розрізі', schH:'Схема електричного кола ліхтарика',
+      cutAria:'Кишеньковий ліхтарик у розрізі: дві батарейки, пружина, металеві пластини, кнопка й лампа',
+      schAria:'Схема кола ліхтарика: батарея з двох елементів, лампа, ключ і провідники A, B, C',
+      capSpring:'пружина', capB1:'батарейка 1', capB2:'батарейка 2', capLamp:'лампа', capLed:'світлодіод', capBtn:'кнопка',
+      schBat:'батарея (2 елементи)', schSw:'ключ (кнопка)', schLamp:'лампа', schLed:'світлодіод',
+      powerOn:'Натиснути кнопку ліхтарика', powerOff:'Вимкнути ліхтарик',
+      showL:'Показувати:', showE:'рух електронів', showI:'напрям струму',
+      hintE:'Електрони рухаються від «−» батареї через коло до «+».',
+      hintI:'За напрям струму домовилися вважати рух від «+» до «−» — протилежно до руху електронів.',
+      lampL:'Лампа:', lampInc:'розжарювання', lampLed:'світлодіод',
+      batL:'Батарейки:', flip:'⇄ Перевернути {n}', flipped:'⇄ {n}: навпаки',
+      brkL:'Роз\'єднати:', brkA:'A', brkB:'B', brkC:'C', reset:'↺ Усе як було',
+      tUt:'Напруга батареї', tIt:'Сила струму', tLtInc:'Лампа', tLtLed:'Світлодіод',
+      lampOn:'світить', lampOff:'не світить',
+      uSum:'1,5 В + 1,5 В', uDiff:'1,5 В − 1,5 В', uRev:'обидві навпаки',
+      cw:'на схемі — за годинниковою стрілкою', ccw:'на схемі — проти годинникової стрілки', noI:'струму немає',
+      lampN:'2,5 В; 0,3 А', ledN:'світить лише в один бік',
+      legH:'Умовні позначення на схемах',
+      lgCell:'гальванічний елемент', lgLamp:'лампа розжарювання', lgLed:'світлодіод', lgSw:'ключ (вимикач)',
+      lgWire:'з\'єднувальний провід', lgJoin:'з\'єднання проводів',
+      infoDef:'Наведи на деталь ліхтарика або на знак на схемі — підсвітиться її пара. Клацни по батарейці, кнопці чи провіднику A, B, C, щоб змінити коло.',
+      part:{
+        cell1:'<b>Батарейка 1</b> — гальванічний елемент. На схемі: довга тонка риска — «+», коротка товста — «−». Її «−» притискає пружина. Клацни, щоб вставити навпаки.',
+        cell2:'<b>Батарейка 2</b> — гальванічний елемент. Її «+» торкається лампи (контакт A). Клацни, щоб вставити навпаки.',
+        lamp:'<b>Лампа розжарювання.</b> На схемі — коло з хрестиком. Струм нагріває тоненьку нитку, і вона світиться.',
+        led:'<b>Світлодіод.</b> На схемі — трикутник з рискою і стрілками світла. Пропускає струм лише в напрямку трикутника.',
+        sw:'<b>Кнопка</b> — це вимикач. На схемі — ключ. Натиснута кнопка з\'єднує пластини B і C. Клацни, щоб увімкнути чи вимкнути.',
+        A:'<b>Контакт A:</b> «+» батарейки 2 торкається центрального контакту лампи. На схемі — провід від «+» батареї до лампи. Клацни, щоб роз\'єднати чи з\'єднати.',
+        B:'<b>Провідник B:</b> металева пластина від цоколя лампи до кнопки. На схемі — провід від лампи до ключа. Клацни, щоб від\'єднати чи приєднати.',
+        C:'<b>Провідник C:</b> пластина від кнопки до пружини, а пружина притискає «−» батарейки 1. На схемі — провід від ключа до «−» батареї. Клацни, щоб від\'єднати чи приєднати.',
+        wire:'<b>Провідники</b> A, B, C — у ліхтарику це металеві пластини, пружина й контакти. На схемі їх малюють прямими лініями.',
+        join:'<b>З\'єднання проводів</b> позначають жирною крапкою. У ліхтарику таких розгалужень немає: це просте коло без розгалужень.',
+      },
+      brkName:{A:'контакт A (лампа не торкається батарейки)', B:'провідник B (від лампи до кнопки)', C:'провідник C (від кнопки до пружини)'},
+      msg:{
+        off:'Кнопку не натиснуто: коло <b class="bad">розімкнене</b>, струму немає. Натисни кнопку ліхтарика.',
+        offBrk:'Кнопку не натиснуто, а ще в колі є розрив: {list}.',
+        brk:'Коло <b class="bad">розірване</b>: {list}. Струм не може пройти, тому лампа не світить. Знайди цей розрив на схемі.',
+        one:'Батарейку {n} вставлено <b class="bad">навпаки</b>. Її напруга віднімається: 1,5 В − 1,5 В = 0 В. Коло замкнене, але струму немає.',
+        bothInc:'Обидві батарейки навпаки — а лампа <b class="ok">світить</b>: лампі розжарювання байдуже, у який бік іде струм. Але напрям руху змінився — подивись на схему.',
+        bothLed:'Обидві батарейки навпаки — світлодіод <b class="bad">не світить</b>: він пропускає струм лише в напрямку трикутника на схемі (від «+» до «−»).',
+        okInc:'Коло <b class="ok">замкнене</b>: лампа світить. {dir} Той самий шлях підсвічено і в ліхтарику, і на схемі.',
+        okLed:'Коло <b class="ok">замкнене</b>: світлодіод світить, бо струм іде в напрямку його трикутника. {dir}',
+        dirE:'Електрони рухаються від «−» батарейки 1 через пружину, кнопку й {lamp} до «+» батарейки 2.', lampAcc:{inc:'лампу', led:'світлодіод'},
+        dirI:'Струм іде від «+» батарейки 2 через {lamp}, пластину B, кнопку й пластину C до «−» батарейки 1.',
+      },
+      foot:'Модель: батарейка — 1,5 В, внутрішній опір 0,4 Ом; лампа розжарювання 2,5 В; 0,3 А; білий світлодіод відкривається при напрузі близько 2,75 В. Умовні позначення — як у підручниках фізики 8 класу.',
+      toDark:'Темна тема', toLight:'Світла тема',
+    },
+    en: {
+      docTitle:'Flashlight: Circuit and Diagram', title:'Flashlight: Circuit and Diagram',
+      sub:'A cut-away flashlight and the diagram of the same circuit. Press the button to see the path of the current. Turn a battery round or disconnect a conductor and see what changes.',
+      cutH:'Cut-away flashlight', schH:'Circuit diagram of the flashlight',
+      cutAria:'A cut-away pocket flashlight: two cells, a spring, metal strips, a button and a bulb',
+      schAria:'Circuit diagram: a battery of two cells, a bulb, a switch and conductors A, B, C',
+      capSpring:'spring', capB1:'cell 1', capB2:'cell 2', capLamp:'bulb', capLed:'LED', capBtn:'button',
+      schBat:'battery (2 cells)', schSw:'switch (button)', schLamp:'bulb', schLed:'LED',
+      powerOn:'Press the flashlight button', powerOff:'Switch the flashlight off',
+      showL:'Show:', showE:'electron flow', showI:'current direction',
+      hintE:'Electrons move from “−” of the battery through the circuit to “+”.',
+      hintI:'By convention, current flows from “+” to “−” — opposite to the electrons.',
+      lampL:'Lamp:', lampInc:'filament bulb', lampLed:'LED',
+      batL:'Cells:', flip:'⇄ Turn {n} round', flipped:'⇄ {n}: reversed',
+      brkL:'Disconnect:', brkA:'A', brkB:'B', brkC:'C', reset:'↺ Reset',
+      tUt:'Battery voltage', tIt:'Current', tLtInc:'Bulb', tLtLed:'LED',
+      lampOn:'on', lampOff:'off',
+      uSum:'1.5 V + 1.5 V', uDiff:'1.5 V − 1.5 V', uRev:'both reversed',
+      cw:'clockwise on the diagram', ccw:'anticlockwise on the diagram', noI:'no current',
+      lampN:'2.5 V; 0.3 A', ledN:'works one way only',
+      legH:'Circuit symbols',
+      lgCell:'cell', lgLamp:'filament bulb', lgLed:'LED', lgSw:'switch',
+      lgWire:'connecting wire', lgJoin:'wire junction',
+      infoDef:'Point at a part of the flashlight or a symbol on the diagram — its pair lights up. Click a cell, the button or conductor A, B, C to change the circuit.',
+      part:{
+        cell1:'<b>Cell 1</b> — a galvanic cell. On the diagram: the long thin line is “+”, the short thick line is “−”. The spring presses on its “−”. Click to turn it round.',
+        cell2:'<b>Cell 2</b> — a galvanic cell. Its “+” touches the bulb (contact A). Click to turn it round.',
+        lamp:'<b>Filament bulb.</b> On the diagram: a circle with a cross. The current heats a thin filament until it glows.',
+        led:'<b>LED.</b> On the diagram: a triangle with a bar and light arrows. It lets current through only in the direction of the triangle.',
+        sw:'<b>The button</b> is a switch. On the diagram: a switch symbol. The pressed button joins strips B and C. Click to switch on or off.',
+        A:'<b>Contact A:</b> “+” of cell 2 touches the centre contact of the bulb. On the diagram: the wire from “+” of the battery to the bulb. Click to break or join.',
+        B:'<b>Conductor B:</b> a metal strip from the bulb base to the button. On the diagram: the wire from the bulb to the switch. Click to disconnect or connect.',
+        C:'<b>Conductor C:</b> a strip from the button to the spring; the spring presses on “−” of cell 1. On the diagram: the wire from the switch to “−” of the battery. Click to disconnect or connect.',
+        wire:'<b>Conductors</b> A, B, C — in the flashlight they are metal strips, a spring and contacts. On the diagram they are drawn as straight lines.',
+        join:'<b>A wire junction</b> is shown with a bold dot. A flashlight has none: it is a simple circuit without branches.',
+      },
+      brkName:{A:'contact A (the bulb does not touch the cell)', B:'conductor B (bulb to button)', C:'conductor C (button to spring)'},
+      msg:{
+        off:'The button is not pressed: the circuit is <b class="bad">open</b>, there is no current. Press the flashlight button.',
+        offBrk:'The button is not pressed, and there is also a break: {list}.',
+        brk:'The circuit is <b class="bad">broken</b>: {list}. Current cannot pass, so the bulb is off. Find the break on the diagram.',
+        one:'Cell {n} is <b class="bad">reversed</b>. Its voltage is subtracted: 1.5 V − 1.5 V = 0 V. The circuit is closed, but there is no current.',
+        bothInc:'Both cells are reversed — and the bulb is <b class="ok">on</b>: a filament bulb does not care which way current flows. But the direction has changed — look at the diagram.',
+        bothLed:'Both cells are reversed — the LED is <b class="bad">off</b>: it passes current only in the direction of the triangle on the diagram (from “+” to “−”).',
+        okInc:'The circuit is <b class="ok">closed</b>: the bulb is on. {dir} The same path is lit in the flashlight and on the diagram.',
+        okLed:'The circuit is <b class="ok">closed</b>: the LED is on because current flows in the direction of its triangle. {dir}',
+        dirE:'Electrons move from “−” of cell 1 through the spring, the button and the {lamp} to “+” of cell 2.', lampAcc:{inc:'bulb', led:'LED'},
+        dirI:'Current flows from “+” of cell 2 through the {lamp}, strip B, the button and strip C to “−” of cell 1.',
+      },
+      foot:'Model: each cell is 1.5 V with 0.4 Ω internal resistance; filament bulb 2.5 V; 0.3 A; a white LED turns on at about 2.75 V. Symbols follow Grade 8 physics textbooks.',
+      toDark:'Dark theme', toLight:'Light theme',
+    }
+  };
+  let lang = 'uk';
+  const T = () => I18N[lang];
+  const t = (k, p = {}) => String(I18N[lang][k] ?? I18N.uk[k]).replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  const dec = s => lang === 'uk' ? String(s).replace('.', ',') : String(s);
+
+  /* =====================================================================
+     2. СТАН І ФІЗИКА
+     ===================================================================== */
+  const st = {on:false, show:'e', lamp:'inc', flip:[false, false], brk:{A:false, B:false, C:false},
+              I:0, E:3, off1:0, off2:0};
+  const R_LAMP = 2.5 / 0.3, R_IN = 0.4, V_LED = 2.75, R_LED = 2.5;
+
+  function solve(){
+    const E = (st.flip[0] ? -1.5 : 1.5) + (st.flip[1] ? -1.5 : 1.5);
+    const closed = st.on && !st.brk.A && !st.brk.B && !st.brk.C;
+    let I = 0;
+    if (closed){
+      if (st.lamp === 'inc') I = E / (R_LAMP + 2 * R_IN);
+      else I = E > V_LED ? (E - V_LED) / (R_LED + 2 * R_IN) : 0;   // світлодіод: лише в прямому напрямку
+    }
+    st.E = E; st.I = I; st.closed = closed;
+  }
+
+  /* =====================================================================
+     3. МАЛЮВАННЯ
+     ===================================================================== */
+  function el(tag, attrs, parent){
+    const e = document.createElementNS(NS, tag);
+    for (const a in attrs) e.setAttribute(a, attrs[a]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // Батарейка в ліхтарику: «−» ліворуч, «+» (виступ) праворуч; перевернута — навпаки
+  function drawCutCell(i){
+    const g = $('cell' + (i + 1)), s = i === 0 ? 92 : 300, f = st.flip[i];
+    if (!g.firstChild){
+      const fl = el('g', {class:'flip'}, g);
+      el('rect', {x:s, y:96, width:200, height:58, rx:6, fill:'#1f2937'}, fl);
+      el('rect', {x:s + 74, y:96, width:126, height:58, fill:'#d97706'}, fl);
+      el('rect', {x:s + 194, y:96, width:6, height:58, rx:2, fill:'#cbd5e1'}, fl);
+      el('rect', {x:s + 200, y:114, width:8, height:22, rx:2, fill:'#cbd5e1'}, fl);
+      el('text', {class:'cm', y:132, 'text-anchor':'middle', 'font-size':22, 'font-weight':800, fill:'#e5e7eb'}, g);
+      el('text', {class:'cp', y:131, 'text-anchor':'middle', 'font-size':20, 'font-weight':800, fill:'#1f2937'}, g);
+      el('text', {class:'cv', y:130, 'text-anchor':'middle', 'font-size':13, 'font-weight':800, fill:'#1f2937'}, g);
+      el('text', {class:'cn', y:130, 'text-anchor':'middle', 'font-size':13, 'font-weight':800, fill:'#9ca3af'}, g);
+      el('rect', {x:s, y:94, width:208, height:62, fill:'transparent'}, g);
+    }
+    g.querySelector('.flip').style.transform = f ? 'scaleX(-1)' : '';
+    const m = g.querySelector('.cm'), p = g.querySelector('.cp'), v = g.querySelector('.cv'), n = g.querySelector('.cn');
+    m.textContent = '−'; p.textContent = '+'; v.textContent = dec('1.5') + ' V'; n.textContent = '№' + (i + 1);
+    // написи не перевертаються — переставляємо їх
+    m.setAttribute('x', f ? s + 188 : s + 20);  m.setAttribute('fill', f ? '#1f2937' : '#e5e7eb');
+    p.setAttribute('x', f ? s + 24 : s + 184);  p.setAttribute('fill', f ? '#e5e7eb' : '#1f2937');
+    v.setAttribute('x', f ? s + 78 : s + 132);  v.setAttribute('fill', f ? '#e5e7eb' : '#1f2937');
+    n.setAttribute('x', f ? s + 150 : s + 50);  n.setAttribute('fill', f ? '#1f2937' : '#9ca3af');
+  }
+  // Елемент на схемі: довга тонка риска «+», коротка товста «−»
+  function drawSchCell(i){
+    const g = $('sCell' + (i + 1)), x = i === 0 ? 230 : 280, f = st.flip[i];
+    g.innerHTML = '';
+    el('rect', {x:x - 12, y:22, width:34, height:58, fill:'transparent'}, g);
+    const xm = f ? x + 10 : x, xp = f ? x : x + 10;        // де «−» і де «+»
+    el('rect', {x:x - 2, y:42, width:14, height:16, style:'fill:var(--card)'}, g);
+    el('line', {x1:xp, y1:30, x2:xp, y2:70, style:'stroke:var(--ink)', 'stroke-width':2.4}, g);
+    el('line', {x1:xm, y1:39, x2:xm, y2:61, style:'stroke:var(--ink)', 'stroke-width':6}, g);
+    const tp = el('text', {x:xp + (f ? -6 : 6), y:30, 'text-anchor':'middle', 'font-size':13, 'font-weight':800, style:'fill:var(--ink)'}, g);
+    tp.textContent = '+';
+    const tm = el('text', {x:xm + (f ? 7 : -7), y:34, 'text-anchor':'middle', 'font-size':14, 'font-weight':800, style:'fill:var(--ink)'}, g);
+    tm.textContent = '−';
+    const tn = el('text', {x:x + 5, y:86, 'text-anchor':'middle', 'font-size':11.5, style:'fill:var(--muted)'}, g);
+    tn.textContent = (i + 1);
+  }
+
+  function drawWires(){
+    const b = st.brk;
+    $('stripB').setAttribute('d', b.B ? 'M530 112 V82 H460 L456 74 M440 82 H378' : 'M530 112 V82 H378');
+    $('stripC').setAttribute('d', b.C ? 'M322 82 H200 L196 74 M180 82 H64 V112' : 'M322 82 H64 V112');
+    $('lampG').setAttribute('transform', b.A ? 'translate(12 0)' : '');
+    $('wA').setAttribute('d', b.A ? 'M290 50 H350 M370 50 H410 V104' : 'M290 50 H410 V104');
+    $('wB').setAttribute('d', b.B ? 'M410 136 V155 M410 175 V190 H290' : 'M410 136 V190 H290');
+    $('wC').setAttribute('d', b.C ? 'M230 190 H110 V130 M110 110 V50 H230' : 'M230 190 H110 V50 H230');
+    ['A','B','C'].forEach(k => {
+      $('cb' + k).classList.toggle('on', b[k]); $('sb' + k).classList.toggle('on', b[k]);
+      $('ct' + k).classList.toggle('broken', b[k]); $('st' + k).classList.toggle('broken', b[k]);
+      const btn = $('b' + k); btn.setAttribute('aria-pressed', String(b[k]));
+    });
+  }
+
+  function drawSwitch(){
+    $('btnCap').setAttribute('y', st.on ? 38 : 32);
+    $('plunger').setAttribute('y1', st.on ? 52 : 46);
+    $('plunger').setAttribute('y2', st.on ? 78 : 66);
+    $('bridge').setAttribute('y', st.on ? 78 : 64);
+    $('sLever').setAttribute('transform', st.on ? '' : 'rotate(-28 230 190)');
+    const p = $('power');
+    p.setAttribute('aria-pressed', String(st.on));
+    p.textContent = st.on ? t('powerOff') : t('powerOn');
+  }
+
+  function drawLamp(){
+    const led = st.lamp === 'led';
+    $('incG').style.display = led ? 'none' : '';
+    $('ledG').style.display = led ? '' : 'none';
+    $('sLamp').style.display = led ? 'none' : '';
+    $('sLed').style.display = led ? '' : 'none';
+    $('capLamp').textContent = t(led ? 'capLed' : 'capLamp');
+    $('schLampT').textContent = t(led ? 'schLed' : 'schLamp');
+    $('glow').setAttribute('fill', led ? 'url(#glowLed)' : 'url(#glowG)');
+    $('beam').setAttribute('fill', led ? 'url(#beamCool)' : 'url(#beamWarm)');
+    document.querySelectorAll('#lampSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lamp === st.lamp)));
+    $('tLt').textContent = t(led ? 'tLtLed' : 'tLtInc');
+  }
+
+  // Стрілки напрямку вздовж контуру
+  function placeArrows(pathId, groupId, fracs){
+    const p = $(pathId), g = $(groupId), L = p.getTotalLength();
+    g.innerHTML = '';
+    fracs.forEach(f => {
+      const a = p.getPointAtLength(L * f), b = p.getPointAtLength(L * f + 1);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      const w = el('g', {'data-ang':ang, 'data-x':a.x, 'data-y':a.y}, g);
+      el('path', {d:'M-7 -6 L6 0 L-7 6Z'}, w);
+    });
+  }
+
+  function renderState(){
+    solve();
+    const I = st.I, flows = Math.abs(I) > 1e-6, led = st.lamp === 'led';
+    // яскравість
+    const b = led ? (I > 0.005 ? 1 : 0) : clamp(Math.abs(I) / 0.33, 0, 1.1) ** 2;
+    $('glow').setAttribute('opacity', (Math.min(1, b)).toFixed(2));
+    $('beam').setAttribute('opacity', (Math.min(1, b) * 0.9).toFixed(2));
+    $('bulb').setAttribute('fill', b > 0.05 ? '#fff4b8' : '#ffffff');
+    $('bulb').setAttribute('fill-opacity', b > 0.05 ? 0.9 : 0.4);
+    $('fil').setAttribute('stroke', b > 0.05 ? '#ffb02e' : '#666');
+    $('ledDome').setAttribute('fill', b > 0.05 ? '#ffffff' : '#eef6ff');
+    // шлях
+    ['cutGlow', 'schGlow'].forEach(id => $(id).setAttribute('opacity', flows ? 0.45 : 0));
+    const elec = st.show === 'e';
+    ['cutDots', 'schDots'].forEach(id => {
+      const d = $(id);
+      d.setAttribute('stroke', elec ? 'var(--elec)' : 'var(--cur)');
+      d.setAttribute('stroke-width', elec ? 5.5 : 4);
+      d.setAttribute('stroke-dasharray', elec ? '0.1 15' : '9 16');
+      d.setAttribute('stroke-linecap', elec ? 'round' : 'butt');
+      // електрони є в провідниках завжди; «струм» видно лише коли він іде
+      d.setAttribute('opacity', elec ? (flows ? 1 : 0.35) : (flows ? 1 : 0));
+    });
+    // стрілки: напрям струму (додатний — за годинниковою на схемі) або протилежний для електронів
+    const dir = (I >= 0 ? 1 : -1) * (elec ? -1 : 1);
+    ['cutArrows', 'schArrows'].forEach(id => {
+      const g = $(id);
+      g.style.display = flows ? '' : 'none';
+      g.setAttribute('fill', elec ? 'var(--elec)' : 'var(--cur)');
+      g.querySelectorAll('g').forEach(w => {
+        const ang = +w.dataset.ang + (dir < 0 ? 180 : 0);
+        w.setAttribute('transform', `translate(${(+w.dataset.x).toFixed(1)} ${(+w.dataset.y).toFixed(1)}) rotate(${ang.toFixed(1)})`);
+      });
+    });
+    st.dir = dir; st.flows = flows;
+    renderPanel(b);
+  }
+
+  function renderPanel(b){
+    const L = T(), M = L.msg, I = st.I, led = st.lamp === 'led';
+    // плитки
+    const E = st.E;
+    $('tU').textContent = dec(Math.abs(E).toFixed(1).replace('.0', '')) + ' ' + (lang === 'uk' ? 'В' : 'V');
+    $('tUn').textContent = (st.flip[0] && st.flip[1]) ? L.uRev : (st.flip[0] || st.flip[1]) ? L.uDiff : L.uSum;
+    const aI = Math.abs(I);
+    $('tI').textContent = aI < 1e-6 ? '0 ' + (lang === 'uk' ? 'А' : 'A') : dec(aI.toFixed(aI < 0.1 ? 3 : 2)) + ' ' + (lang === 'uk' ? 'А' : 'A');
+    $('tIn').textContent = aI < 1e-6 ? L.noI : (I > 0 ? L.cw : L.ccw);
+    $('tL').textContent = b > 0.05 ? L.lampOn : L.lampOff;
+    $('tL').style.color = b > 0.05 ? 'var(--ok)' : 'var(--muted)';
+    $('tLn').textContent = led ? L.ledN : L.lampN;
+    // пояснення
+    const brks = ['A','B','C'].filter(k => st.brk[k]).map(k => L.brkName[k]).join('; ');
+    const nFlip = st.flip.filter(Boolean).length;
+    let m;
+    if (!st.on) m = brks ? M.off + ' ' + M.offBrk.replace('{list}', brks) : M.off;
+    else if (brks) m = M.brk.replace('{list}', brks);
+    else if (nFlip === 1) m = M.one.replace('{n}', st.flip[0] ? 1 : 2);
+    else if (nFlip === 2) m = led ? M.bothLed : M.bothInc;
+    else m = (led ? M.okLed : M.okInc).replace('{dir}', (st.show === 'e' ? M.dirE : M.dirI).replace('{lamp}', M.lampAcc[st.lamp]));
+    $('msg').innerHTML = m;
+    // кнопки батарейок
+    [0, 1].forEach(i => {
+      const btn = $('flip' + (i + 1));
+      btn.textContent = t(st.flip[i] ? 'flipped' : 'flip', {n:i + 1});
+      btn.setAttribute('aria-pressed', String(st.flip[i]));
+    });
+    document.querySelectorAll('#showSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.show === st.show)));
+    $('showHint').textContent = st.show === 'e' ? L.hintE : L.hintI;
+  }
+
+  function renderAll(){
+    drawCutCell(0); drawCutCell(1); drawSchCell(0); drawSchCell(1);
+    drawWires(); drawSwitch(); drawLamp(); renderState();
+  }
+
+  /* =====================================================================
+     4. ВЗАЄМОДІЯ
+     ===================================================================== */
+  function act(what){
+    if (what === 'sw') st.on = !st.on;
+    else if (what === 'cell1' || what === 'cell2'){ const i = what === 'cell1' ? 0 : 1; st.flip[i] = !st.flip[i]; }
+    else if (what in st.brk) st.brk[what] = !st.brk[what];
+    renderAll();
+  }
+  $('power').addEventListener('click', () => act('sw'));
+  $('flip1').addEventListener('click', () => act('cell1'));
+  $('flip2').addEventListener('click', () => act('cell2'));
+  ['A','B','C'].forEach(k => $('b' + k).addEventListener('click', () => act(k)));
+  $('reset').addEventListener('click', () => {
+    st.on = false; st.flip = [false, false]; st.brk = {A:false, B:false, C:false}; renderAll();
+  });
+  document.querySelectorAll('#showSeg button').forEach(b => b.addEventListener('click', () => { st.show = b.dataset.show; renderState(); }));
+  document.querySelectorAll('#lampSeg button').forEach(b => b.addEventListener('click', () => { st.lamp = b.dataset.lamp; drawLamp(); renderState(); }));
+
+  document.querySelectorAll('[data-click]').forEach(e => {
+    e.addEventListener('click', ev => { ev.stopPropagation(); act(e.dataset.click); showInfo(e.dataset.part); });
+    e.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); act(e.dataset.click); showInfo(e.dataset.part); }
+    });
+  });
+
+  // Підсвічування пари «деталь ↔ умовний знак»
+  const GROUP = {cell:['cell1','cell2'], lamp:['lamp'], led:['lamp'], sw:['sw'], wire:['A','B','C'], join:[]};
+  let infoTimer = 0;
+  function hot(parts){
+    document.querySelectorAll('.hot').forEach(e => e.classList.remove('hot'));
+    parts.forEach(p => document.querySelectorAll(`svg [data-part="${p}"]`).forEach(e => e.classList.add('hot')));
+  }
+  function showInfo(part, legKey){
+    clearTimeout(infoTimer);
+    if (!part){ hot([]); $('info').innerHTML = t('infoDef'); return; }
+    const key = part === 'lamp' && st.lamp === 'led' ? 'led' : part;
+    hot(legKey ? GROUP[legKey] : [part]);
+    $('info').innerHTML = T().part[legKey || key];
+  }
+  document.querySelectorAll('svg [data-part]').forEach(e => {
+    e.addEventListener('mouseenter', () => showInfo(e.dataset.part));
+    e.addEventListener('focus', () => showInfo(e.dataset.part));
+    e.addEventListener('mouseleave', () => { infoTimer = setTimeout(() => showInfo(null), 1800); });
+  });
+  document.querySelectorAll('.lg').forEach(e => {
+    const k = e.dataset.leg;
+    e.addEventListener('mouseenter', () => showInfo(GROUP[k][0] || 'x', k));
+    e.addEventListener('click', () => showInfo(GROUP[k][0] || 'x', k));
+    e.addEventListener('mouseleave', () => { infoTimer = setTimeout(() => showInfo(null), 1800); });
+  });
+
+  /* =====================================================================
+     5. АНІМАЦІЯ РУХУ
+     ===================================================================== */
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (st.flows){
+      const v = 55 * clamp(Math.abs(st.I) / 0.33, 0.55, 1.3);
+      // dashoffset зменшується — рисочки рухуються вздовж контуру (за напрямом струму)
+      st.off1 -= st.dir * v * dt; st.off2 -= st.dir * v * 0.8 * dt;
+      $('cutDots').setAttribute('stroke-dashoffset', st.off1.toFixed(1));
+      $('schDots').setAttribute('stroke-dashoffset', st.off2.toFixed(1));
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+     6. МОВА І ТЕМА
+     ===================================================================== */
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    showInfo(null); renderAll(); renderThemeBtn();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('flash-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function renderThemeBtn(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(v){ document.documentElement.dataset.theme = v === 'dark' ? 'dark' : 'light'; }
+  $('themeBtn').addEventListener('click', () => {
+    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(n); store.set('sc-theme', n); renderThemeBtn();
+  });
+
+  /* =====================================================================
+     7. СТАРТ
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('flash-lang')] ? store.get('flash-lang') : 'uk');
+  if (qs.get('show') === 'i') st.show = 'i';
+  placeArrows('cutDots', 'cutArrows', [0.08, 0.3, 0.55, 0.8]);
+  placeArrows('schDots', 'schArrows', [0.15, 0.4, 0.62, 0.88]);
+  applyLang();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
