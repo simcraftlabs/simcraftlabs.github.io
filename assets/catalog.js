@@ -571,6 +571,28 @@ window.SIMCRAFT = {
       added: "2026-12-15"
     },
     {
+      id: "electron-counter-8",
+      title: "Лічильник електронів",
+      subject: "physics",
+      grades: [8],
+      topic: "Електричні явища",
+      type: "simulation",
+      summary: "Електрони проходять крізь переріз проводу, лічильник рахує їх за секунду. Звідси q = N·e і сила струму — і порівняння з амперметром.",
+      features: [
+        "Збільшений провід: електрони рухаються, йони стоять, лічильник і секундомір на перерізі",
+        "1–4 батарейки: що більше батарейок, то частіше проходять електрони й більша сила струму",
+        "Обчислення крок за кроком: N → q = N·e → I = q/t і покази амперметра",
+        "Режим «Порахуй сам»: учень 5 секунд рахує електрони, обчислює q та I, застосунок перевіряє",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/physics/ELECTRON-COUNTER-8/ELECTRON-COUNTER-8.html",
+      download: "archives/ELECTRON-COUNTER-8.zip",
+      size: "15 КБ",
+      thumb: "assets/thumbs/electron-counter-8.png",
+      mobile: true,
+      added: "2026-12-15"
+    },
+    {
       id: "circuit-reading-8",
       title: "Читаю схему",
       subject: "physics",
