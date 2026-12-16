@@ -13,7 +13,7 @@
     • готові картини, зокрема дві пластини з порошинкою між ними.
 
   Модель: поле точкових зарядів, сила ∝ q / r². Лінії будуються методом Рунге — Кутти
-  4-го порядку з кроком 3 px. Пластини — це ряд із 13 однакових зарядів.
+  4-го порядку з кроком 3 px. Пластини: 13 намальованих зарядів, поле — суцільної зарядженої смуги.
   Пробний заряд і порошинка картини поля не змінюють.
 
   Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень.
@@ -306,6 +306,7 @@
     const r = cv.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = Math.max(200, r.width); H = Math.max(200, r.height);
+    if (typeof placePlates === 'function') placePlates();
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     dirty = true; schedule();
   }
@@ -319,24 +320,42 @@
      E = Σ q·r⃗ / r³ (без коефіцієнта: чисел у симуляції немає)
      ===================================================================== */
   // Активні заряди в пікселях: [x, y, q, R, plate].
-  // Заряд пластини — довга заряджена нитка, перпендикулярна до екрана (пластина має й глибину),
-  // тому його поле спадає як 1/r. Ряд таких ниток — справжня пластина: поза парою пластин поле
-  // майже зникає, а між ними однакове. PLATE_K підібрано так, щоб поле між пластинами було «середнім».
-  let act = [], PLATE_K = 0;
-  const PLATE_Q = 0.25;                       // 2 лінії на кожен заряд пластини (13 зарядів → 26 ліній)
+  // Пластина для розрахунку — суцільна рівномірно заряджена смуга (як ряд дуже густо поставлених
+  // заряджених ниток, перпендикулярних до екрана), її поле рахуємо точною формулою.
+  // Кружечки «+» і «−» на пластині лише намальовано. Поза парою пластин поле майже зникає, а між ними однакове.
+  // PLATE_K підібрано так, щоб поле між пластинами було «середнім».
+  let act = [], strips = [], PLATE_K = 0;
+  const PLATE_Q = 0.25;                       // умовний заряд одного намальованого кружечка пластини
   function activate(){
     act = st.charges.filter(c => !c.out).map(c => { const [x, y] = px(c); return [x, y, c.q, radius(c), c.plate]; });
-    const pl = st.charges.filter(c => c.plate && c.q > 0).map(c => c.x * W).sort((a, b) => a - b);
-    const sp = pl.length > 1 ? (pl[pl.length - 1] - pl[0]) / (pl.length - 1) : 40;
-    PLATE_K = 2.2e-4 * sp / (4 * Math.PI * PLATE_Q);
+    strips = [];
+    [1, -1].forEach(sg => {
+      const pl = act.filter(a => a[4] && Math.sign(a[2]) === sg);
+      if (!pl.length) return;
+      const xs = pl.map(a => a[0]).sort((a, b) => a - b);
+      const sp = xs.length > 1 ? (xs[xs.length - 1] - xs[0]) / (xs.length - 1) : 40;
+      PLATE_K = 2.2e-4 * sp / (4 * Math.PI * PLATE_Q);
+      // лінійна густина заряду смуги: заряд одного кружечка «розмазано» на крок між ними
+      strips.push({ a: xs[0] - sp / 2, b: xs[xs.length - 1] + sp / 2, y: pl[0][1], lam: sg * PLATE_K * PLATE_Q / sp, sg, sp, xs });
+    });
   }
   function field(x, y){
     let ex = 0, ey = 0;
     for (let i = 0; i < act.length; i++){
-      const a = act[i], dx = x - a[0], dy = y - a[1], r2 = dx * dx + dy * dy;
+      const a = act[i];
+      if (a[4]) continue;                     // пластини — окремо, суцільною смугою
+      const dx = x - a[0], dy = y - a[1], r2 = dx * dx + dy * dy;
       if (r2 < 1e-6) continue;
-      const f = a[4] ? PLATE_K * a[2] / r2 : a[2] / (r2 * Math.sqrt(r2));
+      const f = a[2] / (r2 * Math.sqrt(r2));
       ex += f * dx; ey += f * dy;
+    }
+    // смуга від a до b на висоті y0: інтеграл від λ·(u, d)/(u² + d²) по її довжині
+    for (let i = 0; i < strips.length; i++){
+      const S = strips[i];
+      let d = y - S.y; if (Math.abs(d) < 1e-3) d = d < 0 ? -1e-3 : 1e-3;
+      const ua = x - S.a, ub = x - S.b;
+      ex += S.lam * 0.5 * Math.log((ua * ua + d * d) / (ub * ub + d * d));
+      ey += S.lam * (Math.atan(ua / d) - Math.atan(ub / d));
     }
     return [ex, ey];
   }
@@ -365,17 +384,18 @@
         const a = act[j];
         if (a[2] * s < 0 && (x - a[0]) ** 2 + (y - a[1]) ** 2 < a[3] * a[3]) return { pts, end: 'sink' };
       }
+      for (let j = 0; j < strips.length; j++){        // лінія дійшла до пластини протилежного знаку
+        const S = strips[j];
+        if (S.sg * s < 0 && x >= S.a && x <= S.b && Math.abs(y - S.y) < 7) return { pts, end: 'sink' };
+      }
     }
     return { pts, end: 'max' };
   }
 
-  // Кути, з яких починаються лінії: рівномірно по колу, 8 на одиницю заряду.
-  // У заряду пластини коло повертаємо так, щоб лінії стояли симетрично відносно напрямку
-  // на іншу пластину: тоді між пластинами вони лягають рівномірно, через рівні проміжки.
+  // Кути, з яких починаються лінії вільного заряду: рівномірно по колу, 8 на одиницю заряду.
   function seeds(a){
     const n = Math.round(LINES_PER_UNIT * Math.abs(a[2])), out = [];
-    const base = a[4] ? (a[2] > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.PI : 0;   // «+» пластина зверху, «−» знизу
-    for (let k = 0; k < n; k++) out.push(base + 2 * Math.PI * (k + 0.5) / n);
+    for (let k = 0; k < n; k++) out.push(2 * Math.PI * (k + 0.5) / n);
     return out;
   }
 
@@ -384,14 +404,22 @@
     activate();
     paths = [];
     if (!act.length) return;
-    // 1) від кожного «+»: 8 ліній на одиницю заряду, рівномірно по колу
+    // 1) від кожного вільного «+»: 8 ліній на одиницю заряду, рівномірно по колу
     act.forEach(a => {
-      if (a[2] <= 0) return;
+      if (a[2] <= 0 || a[4]) return;
       seeds(a).forEach(th => paths.push(trace(a[0] + (a[3] + 1) * Math.cos(th), a[1] + (a[3] + 1) * Math.sin(th), 1).pts));
     });
-    // 2) до кожного «−»: лінії, що приходять з-за краю поля (ті, що прийшли з «+», уже намальовано)
+    // 1б) від «+»-пластини: рівномірно вздовж її внутрішнього краю (того, що до «−»-пластини)
+    const sPos = strips.find(S => S.sg > 0), sNeg = strips.find(S => S.sg < 0);
+    if (sPos){
+      const toward = sNeg ? Math.sign(sNeg.y - sPos.y) || 1 : 1;
+      // 13 ліній з однаковим кроком; крайні трохи відступають від країв пластини
+      const n = sPos.xs.length, L = sPos.b - sPos.a, x0 = sPos.a + .07 * L, x1 = sPos.b - .07 * L;
+      for (let i = 0; i < n; i++) paths.push(trace(x0 + (x1 - x0) * i / (n - 1), sPos.y + toward * 8, 1).pts);
+    }
+    // 2) до кожного вільного «−»: лінії, що приходять з-за краю поля (ті, що прийшли з «+», уже намальовано)
     act.forEach(a => {
-      if (a[2] >= 0) return;
+      if (a[2] >= 0 || a[4]) return;
       for (const th of seeds(a)){
         const r = trace(a[0] + (a[3] + 1) * Math.cos(th), a[1] + (a[3] + 1) * Math.sin(th), -1);
         if (r.end === 'sink') continue;
@@ -400,6 +428,16 @@
         paths.push(rev);
       }
     });
+    // 2б) до «−»-пластини без «+»-пластини: лінії з-за краю поля, рівномірно вздовж її краю
+    if (sNeg && !sPos){
+      sNeg.xs.forEach(x => {
+        const r = trace(x, sNeg.y - 8, -1);
+        if (r.end === 'sink') return;
+        const p = r.pts, rev = [];
+        for (let i = p.length - 2; i >= 0; i -= 2) rev.push(p[i], p[i + 1]);
+        paths.push(rev);
+      });
+    }
   }
 
   /* =====================================================================
@@ -587,9 +625,16 @@
     if (n === 4){ add(2, .33, .5); add(2, .67, .5); }
     if (n === 5){
       const N = 13;
-      for (let i = 0; i < N; i++){ const x = .2 + .6 * i / (N - 1); add(PLATE_Q, x, .3, true); add(-PLATE_Q, x, .7, true); }
+      for (let i = 0; i < N; i++){ const x = .14 + .72 * i / (N - 1); add(PLATE_Q, x, .35, true); add(-PLATE_Q, x, .65, true); }
+      placePlates();
     }
     afterChange();
+  }
+  // Відстань між пластинами — не більша за чверть ширини сцени: тоді пластини довгі
+  // порівняно з проміжком і поле між ними однорідне (на вузькій високій сцені телефона теж).
+  function placePlates(){
+    const gap = Math.min(.3, .24 * W / H) / 2;
+    st.charges.forEach(c => { if (c.plate) c.y = .5 + (c.q > 0 ? -gap : gap); });
   }
   function afterChange(){
     document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.preset === st.preset)));
@@ -720,7 +765,8 @@
         const nx = x + ux * v, ny = y + uy * v;
         // прилипає, коли торкається заряду, до якого рухається
         const sink = act.find(a => a[2] * d.s < 0 && Math.hypot(nx - a[0], ny - a[1]) < a[3] + 8 &&
-                                 (a[0] - x) * ux + (a[1] - y) * uy > 0);
+                                 (a[0] - x) * ux + (a[1] - y) * uy > 0) ||
+                     strips.some(S => S.sg * d.s < 0 && nx >= S.a && nx <= S.b && Math.abs(ny - S.y) < 12);
         if (sink || nx < 4 || nx > W - 4 || ny < 4 || ny > H - 4) d.stuck = true;
         else { d.x = nx / W; d.y = ny / H; }
       } else d.stuck = true;
