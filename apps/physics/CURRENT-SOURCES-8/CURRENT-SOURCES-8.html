@@ -99,7 +99,11 @@
   .ctl .val{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:2px}
   .ctl .val small{font-weight:600;color:var(--muted);font-size:15px}
   .ctl input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:0}
-  .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:-2px}
+  /* позначки стоять точно під положеннями повзунка (повзунок 16 px завширшки) */
+  .ticks{position:relative;height:1.4em;font-size:13px;color:var(--muted);margin-top:-2px}
+  .ticks span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%)}
+  .ticks span.first{transform:none}
+  .ticks span.last{transform:translateX(-100%)}
   .extra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px;font-size:15.5px}
   .extra[hidden]{display:none}
   .btn{appearance:none;border:0;border-radius:10px;padding:7px 11px;font:inherit;font-weight:650;font-size:15.5px;cursor:pointer;
@@ -555,9 +559,9 @@
       sceneAria:'Джерело струму, з\'єднане з лампою, вольтметром, амперметром і ключем',
       srcH:'Джерело струму',
       src:{hydro:'ГЕС', wind:'Вітряк', solar:'Сонячна панель', thermo:'Термопара', battery:'Батарейка'},
-      ctlL:{hydro:'Затвор: скільки води пропускаємо до турбіни', wind:'Швидкість вітру', solar:'Сонячне світло (освітленість)',
+      ctlL:{hydro:'Затвор: скільки води пропускаємо до турбіни', wind:'Швидкість вітру, м/с', solar:'Сонячне світло (освітленість)',
             thermo:'Полум\'я пальника', battery:'Кількість батарейок (з\'єднані послідовно)'},
-      ticks:{hydro:['закрито','відкрито'], wind:['0','10','20','30 м/с'], solar:['ніч','хмарно','ясно','полудень'],
+      ticks:{hydro:['закрито','відкрито'], wind:['0','10','20','30'], solar:['ніч','хмарно','ясно','полудень'],
              thermo:['погашено','сильне'], battery:['1','2','3']},
       nPairs:'Термопар:', n1:'1 термопара', n100:'100 термопар',
       newBat:'Нові батарейки', fast:'Час прискорено',
@@ -644,9 +648,9 @@
       sceneAria:'A current source connected to a bulb, a voltmeter, an ammeter and a switch',
       srcH:'Current source',
       src:{hydro:'Hydro plant', wind:'Wind turbine', solar:'Solar panel', thermo:'Thermocouple', battery:'Battery'},
-      ctlL:{hydro:'Gate: how much water flows to the turbine', wind:'Wind speed', solar:'Sunlight (irradiance)',
+      ctlL:{hydro:'Gate: how much water flows to the turbine', wind:'Wind speed, m/s', solar:'Sunlight (irradiance)',
             thermo:'Burner flame', battery:'Number of cells (in series)'},
-      ticks:{hydro:['closed','open'], wind:['0','10','20','30 m/s'], solar:['night','cloudy','clear','noon'],
+      ticks:{hydro:['closed','open'], wind:['0','10','20','30'], solar:['night','cloudy','clear','noon'],
              thermo:['off','strong'], battery:['1','2','3']},
       nPairs:'Thermocouples:', n1:'1 thermocouple', n100:'100 thermocouples',
       newBat:'New batteries', fast:'Time is sped up',
@@ -1109,7 +1113,14 @@
     const k = st.src, c = CTL[k], L = T(), r = $('rng');
     r.min = c.min; r.max = c.max; r.step = c.step; r.value = st.val[k];
     $('rngL').textContent = L.ctlL[k];
-    $('ticks').innerHTML = L.ticks[k].map(s => `<span>${s}</span>`).join('');
+    // числові позначки — точно над своїм значенням; словесні крайні — притиснуті до країв
+    const tk = L.ticks[k], n = tk.length;
+    $('ticks').innerHTML = tk.map((s, i) => {
+      const f = n > 1 ? i / (n - 1) : 0, word = isNaN(parseFloat(s));
+      const cls = word && i === 0 ? 'first' : word && i === n - 1 ? 'last' : '';
+      const left = cls === 'first' ? '0px' : cls === 'last' ? '100%' : `calc(8px + ${f} * (100% - 16px))`;
+      return `<span class="${cls}" style="left:${left}">${s}</span>`;
+    }).join('');
     $('exThermo').hidden = k !== 'thermo';
     $('exBattery').hidden = k !== 'battery';
     document.querySelectorAll('#pairs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === st.n)));
