@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<!--
+  Закон Кулона
+  ============
+  Віртуальна лабораторія до § 30 підручника Бар'яхтара (фізика, 8 клас).
+  Замінює PhET «Закон Кулона» в дистанційному курсі: рахує в нКл, см і мкН,
+  тобто в тих самих одиницях, що й задачі курсу.
+
+  Що показує:
+    • дві металеві кульки на ізолювальних підставках над лінійкою;
+    • сила взаємодії F = k·|q₁|·|q₂| / r², стрілки сил однакової довжини й протилежні;
+    • дотик кульок: заряд ділиться порівну, сума зарядів зберігається;
+    • дотик незарядженою кулькою: q₂ → q₂ / 2;
+    • таблиця вимірів і розгорнуте обчислення з поточними числами.
+
+  Модель: кульки точкові (відстань між центрами), k = 9·10⁹ Н·м²/Кл², повітря.
+  Перерозподіл заряду через вплив кульок одна на одну не враховано.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень.
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+    ?q1=20&q2=-40&r=30   — початкові заряди (нКл, від −50 до 50) і відстань (см, від 1 до 60)
+    ?touch=0             — сховати обидві кнопки дотику
+    ?formula=0           — сховати «Показати формулу»
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/COULOMB-LAW-8/COULOMB-LAW-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/COULOMB-LAW-8/COULOMB-LAW-8.html?lang=uk&q1=20&q2=-40&r=30"
+            width="100%" height="850" style="border:0" loading="lazy" title="Закон Кулона"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Закон Кулона</title>
+<style>
+  /* ===== Кольори тем (ті самі змінні, що в «Електризації тертям») =====
+     Сцена лишається світлою «плашкою» в обох темах. */
+  :root{
+    --bg:#f6f1e7; --ink:#2b2a33; --muted:#6f6a76; --card:#fffdf8; --line:#e6dfd0;
+    --pos:#e2522f; --neg:#2b74d8; --accent:#7a5af8; --ok:#2e9d62;
+    --msg-bg:#fff7e6; --msg-line:#f0dfb8; --ghost:#efe9dd; --foot:#9a948a;
+    --stage1:#fdfaf3; --stage2:#f1e8d8; --row-alt:#f7f2e8;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#18171c; --ink:#ecebf0; --muted:#a49fae; --card:#24222a; --line:#37343e;
+    --pos:#ff6b47; --neg:#5b9bff; --accent:#9478ff; --ok:#4cc38a;
+    --msg-bg:#30281a; --msg-line:#5a4826; --ghost:#35323c; --foot:#85808f;
+    --stage1:#ece5d7; --stage2:#dad0be; --row-alt:#2b2931;
+    color-scheme:dark;
+  }
+
+  /* ===== Загальне ===== */
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);transition:background .25s,color .25s;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:14px 14px 10px}
+  [hidden]{display:none !important}
+
+  /* Заголовок і перемикачі мови й теми */
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:20px;margin:0 0 2px;font-weight:650;letter-spacing:.1px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer;min-height:34px}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:40px;height:40px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ===== Сцена ===== */
+  .stage{background:var(--stage2);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+  .stage svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  .mover{cursor:grab}
+  .mover.drag{cursor:grabbing}
+  .mover:focus{outline:none}
+  .mover:focus-visible .hit{stroke:#b9a6ff;stroke-width:4}
+  .sv{font-family:inherit;fill:#2b2a33}
+  .sv-rl{font-size:15px;fill:#6b5a35}
+  .sv-lbl{font-size:16px}
+  .sv-big{font-size:20px;font-weight:700}
+  .sv-note{font-size:14px;fill:#6f6a76}
+  .sv-halo{paint-order:stroke;stroke:#fbf6ec;stroke-width:5px;stroke-linejoin:round}
+  .hint{font-size:12.5px;color:var(--muted);margin:5px 4px 0}
+
+  /* ===== Показник сили і масштаб ===== */
+  .readout{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px}
+  .force{font-size:30px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
+  .force .rest{font-size:16px;font-weight:600;color:var(--muted)}
+  .chip{display:inline-block;margin-left:8px;font-size:14px;font-weight:650;padding:3px 10px;border-radius:999px;vertical-align:5px;
+    background:var(--ghost);color:var(--ink)}
+  .scalebox{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .scalebox .seg button{font-size:14px;min-width:46px;min-height:40px}
+
+  /* ===== Керування ===== */
+  .ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
+  .tile .t{font-size:13px;color:var(--muted)}
+  .tile .v{font-size:22px;font-weight:700;margin:1px 0 4px;font-variant-numeric:tabular-nums}
+  .v.pos{color:var(--pos)} .v.neg{color:var(--neg)}
+  .sl{display:flex;align-items:center;gap:6px}
+  .sl input{flex:1;min-width:0;accent-color:var(--accent);height:40px;margin:0}
+  .step{appearance:none;border:0;background:var(--ghost);color:var(--ink);border-radius:10px;min-width:44px;height:40px;
+    font:inherit;font-weight:700;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .step:active{transform:translateY(1px)}
+
+  /* ===== Кнопки і повідомлення ===== */
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .btn{appearance:none;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font:inherit;font-weight:650;font-size:15px;
+    cursor:pointer;transition:transform .1s, filter .1s}
+  .btn:active{transform:translateY(1px)}
+  .btn.main{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(90,60,220,.28)}
+  .btn.ghost{background:var(--ghost);color:var(--ink)}
+  .btn:disabled,.step:disabled{filter:grayscale(.6) opacity(.55);cursor:default}
+  .msg{margin-top:10px;background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:8px 12px;
+    font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+  .msg b{font-weight:700}
+  .msg .ok{color:var(--ok)}
+
+  /* ===== Формула ===== */
+  details.card{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+  details.card summary{cursor:pointer;font-weight:650;font-size:15px;min-height:44px;display:flex;align-items:center;color:var(--accent)}
+  .ftext{font-size:15px;line-height:1.6;padding:0 0 10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .ftext .main{font-size:17px;font-weight:650}
+  .ftext .m{color:var(--muted);font-size:13.5px}
+
+  /* ===== Таблиця вимірів ===== */
+  .tbl{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .tbl-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .tbl-head b{font-size:15px}
+  .tbl-head .row{margin:0;gap:8px}
+  .tscroll{max-height:236px;overflow:auto;margin-top:8px;border-radius:8px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{position:sticky;top:0;background:var(--card);font-weight:650;color:var(--muted);font-size:13px}
+  th:first-child,td:first-child{text-align:center;width:32px}
+  tbody tr:nth-child(even){background:var(--row-alt)}
+  .empty{color:var(--muted);font-size:13.5px;padding:6px 2px}
+
+  .foot{font-size:11.5px;color:var(--foot);margin-top:10px;line-height:1.4}
+  .brand{font-weight:650;letter-spacing:.2px}
+
+  /* ===== Вузькі екрани ===== */
+  @media (max-width:700px){
+    .ctl{grid-template-columns:1fr 1fr}
+    .ctl .rt{grid-column:1 / -1}
+    h1{font-size:18px}
+    .sv-rl{font-size:24px} .sv-lbl{font-size:26px} .sv-big{font-size:30px} .sv-note{font-size:22px}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 12px;margin-bottom:6px}
+    .ctl{grid-template-columns:1fr}
+    .tile{padding:8px 10px}
+    .force{font-size:24px}
+    .btn{padding:9px 12px;font-size:14px}
+    .readout{padding:8px 10px}
+    .sv-rl{font-size:30px} .sv-lbl{font-size:32px} .sv-big{font-size:36px} .sv-note{font-size:27px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Закон Кулона</h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <!-- Сцена: лінійка, дві кульки на ізолювальних підставках, стрілки сил -->
+  <section class="stage">
+    <svg id="stage" viewBox="0 0 960 300" data-i18n-aria="stageAria">
+      <defs>
+        <linearGradient id="bgStage" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--stage1)"/><stop offset="1" style="stop-color:var(--stage2)"/>
+        </linearGradient>
+        <radialGradient id="shine" cx=".35" cy=".32" r=".7">
+          <stop offset="0" stop-color="#fff" stop-opacity=".85"/>
+          <stop offset=".35" stop-color="#fff" stop-opacity=".18"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+        </radialGradient>
+        <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#e8dcc0"/><stop offset=".45" stop-color="#fffaf0"/><stop offset="1" stop-color="#cdbb94"/>
+        </linearGradient>
+      </defs>
+      <rect width="960" height="300" fill="url(#bgStage)"/>
+      <g id="ruler"></g>
+      <g id="dyn"></g>
+    </svg>
+  </section>
+  <p class="hint" data-i18n="hint"></p>
+
+  <!-- Показник сили і масштаб стрілок -->
+  <section class="readout">
+    <div class="force" id="force" aria-live="polite"></div>
+    <div class="scalebox"><span data-i18n="scale"></span>
+      <div class="seg" role="group" id="scaleSeg">
+        <button type="button" data-scale="1">×1</button>
+        <button type="button" data-scale="10">×10</button>
+        <button type="button" data-scale="100">×100</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Заряди й відстань -->
+  <section class="ctl">
+    <div class="tile">
+      <div class="t" data-i18n="q1"></div>
+      <div class="v" id="q1v"></div>
+      <div class="sl">
+        <button type="button" class="step" data-k="q1" data-d="-1">−1</button>
+        <input type="range" id="q1s" min="-50" max="50" step="1" data-i18n-aria="q1">
+        <button type="button" class="step" data-k="q1" data-d="1">+1</button>
+      </div>
+    </div>
+    <div class="tile">
+      <div class="t" data-i18n="q2"></div>
+      <div class="v" id="q2v"></div>
+      <div class="sl">
+        <button type="button" class="step" data-k="q2" data-d="-1">−1</button>
+        <input type="range" id="q2s" min="-50" max="50" step="1" data-i18n-aria="q2">
+        <button type="button" class="step" data-k="q2" data-d="1">+1</button>
+      </div>
+    </div>
+    <div class="tile rt">
+      <div class="t" data-i18n="rT"></div>
+      <div class="v" id="rv"></div>
+      <div class="sl">
+        <button type="button" class="step" data-k="r" data-d="-1">−1</button>
+        <input type="range" id="rs" min="1" max="60" step="1" data-i18n-aria="rT">
+        <button type="button" class="step" data-k="r" data-d="1">+1</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Дотик кульок -->
+  <div class="row" id="touchRow">
+    <button type="button" class="btn main" id="touchBtn" data-i18n="touch"></button>
+    <button type="button" class="btn ghost" id="touch3Btn" data-i18n="touch3"></button>
+  </div>
+  <div class="msg" id="cons" hidden></div>
+
+  <!-- Обчислення з поточними числами -->
+  <details class="card" id="fdet">
+    <summary data-i18n="showFormula"></summary>
+    <div class="ftext" id="ftext"></div>
+  </details>
+
+  <!-- Таблиця вимірів -->
+  <section class="tbl">
+    <div class="tbl-head">
+      <b data-i18n="tblTitle"></b>
+      <div class="row">
+        <button type="button" class="btn main" id="recBtn" data-i18n="record"></button>
+        <button type="button" class="btn ghost" id="clrBtn" data-i18n="clear"></button>
+      </div>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>№</th><th id="thq1"></th><th id="thq2"></th><th id="thr"></th><th id="thF"></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="tblNote"></div>
+  </section>
+
+  <div class="foot"><span data-i18n="foot"></span><br><span class="brand">SimCraft Labs</span></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. ТЕКСТИ ІНТЕРФЕЙСУ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle: 'Закон Кулона',
+      title: 'Закон Кулона',
+      sub: 'Змінюйте заряди кульок і відстань між ними та стежте за силою взаємодії. Як зміниться сила, якщо відстань збільшити вдвічі?',
+      stageAria: 'Дві заряджені кульки на лінійці',
+      hint: 'Кульку 2 можна перетягувати мишею або пальцем.',
+      scale: 'Масштаб стрілок',
+      q1: 'Заряд кульки 1, q₁', q2: 'Заряд кульки 2, q₂', rT: 'Відстань між центрами кульок, r',
+      nC: 'нКл', cm: 'см', m: 'м', C: 'Кл', uN: 'мкН', mN: 'мН', N: 'Н',
+      repel: 'відштовхуються', attract: 'притягуються',
+      noForce: 'кульки не взаємодіють',
+      tooLong: 'стрілка не вміщується',
+      touch: 'Торкнутися', touch3: 'Торкнутися незарядженою кулькою (до кульки 2)',
+      was: 'Було', now: 'Стало',
+      cons3: 'Кулька 2 і незаряджена кулька.',
+      showFormula: 'Показати формулу',
+      law: 'Закон Кулона',
+      toSI: 'Переводимо в СІ',
+      conv: '1 нКл = 10⁻⁹ Кл; 1 см = 0,01 м; 1 мкН = 10⁻⁶ Н',
+      tblTitle: 'Таблиця вимірів',
+      record: 'Записати', clear: 'Очистити',
+      tblEmpty: 'Натисніть «Записати», щоб додати рядок. Порівняйте силу, коли відстань збільшується вдвічі.',
+      tblFull: 'Таблиця заповнена (10 рядків). Очистіть її, щоб записувати далі.',
+      foot: 'Модель: кульки точкові (відстань рахується між центрами), k = 9·10⁹ Н·м²/Кл², досліди в повітрі. ' +
+            'Вплив кульок одна на одну не враховано. За підручником: Фізика. 8 клас / Бар\'яхтар В. Г. та ін. Ранок, 2025, § 30.',
+      toDark: 'Увімкнути темну тему', toLight: 'Увімкнути світлу тему',
+      ball: 'кулька',
+    },
+    en: {
+      docTitle: 'Coulomb\'s Law',
+      title: 'Coulomb\'s Law',
+      sub: 'Change the charges of the spheres and the distance between them and watch the force. How does the force change if the distance doubles?',
+      stageAria: 'Two charged spheres on a ruler',
+      hint: 'You can drag sphere 2 with the mouse or a finger.',
+      scale: 'Arrow scale',
+      q1: 'Charge of sphere 1, q₁', q2: 'Charge of sphere 2, q₂', rT: 'Distance between centres, r',
+      nC: 'nC', cm: 'cm', m: 'm', C: 'C', uN: 'μN', mN: 'mN', N: 'N',
+      repel: 'repel', attract: 'attract',
+      noForce: 'the spheres do not interact',
+      tooLong: 'arrow does not fit',
+      touch: 'Touch', touch3: 'Touch with a neutral sphere (sphere 2)',
+      was: 'Before', now: 'After',
+      cons3: 'Sphere 2 and the neutral sphere.',
+      showFormula: 'Show the formula',
+      law: 'Coulomb\'s law',
+      toSI: 'Convert to SI',
+      conv: '1 nC = 10⁻⁹ C; 1 cm = 0.01 m; 1 μN = 10⁻⁶ N',
+      tblTitle: 'Measurements',
+      record: 'Record', clear: 'Clear',
+      tblEmpty: 'Press “Record” to add a row. Compare the force when the distance doubles.',
+      tblFull: 'The table is full (10 rows). Clear it to record more.',
+      foot: 'Model: point-like spheres (distance between centres), k = 9·10⁹ N·m²/C², in air. ' +
+            'Charge redistribution by induction is ignored. After the textbook: Physics. Grade 8 / V. G. Bar\'yakhtar et al. Ranok, 2025, § 30.',
+      toDark: 'Switch to dark theme', toLight: 'Switch to light theme',
+      ball: 'sphere',
+    },
+  };
+  let lang = 'uk';
+  const t = k => (I18N[lang][k] ?? I18N.uk[k] ?? k);
+  const $ = id => document.getElementById(id);
+
+  /* =====================================================================
+     2. ЧИСЛА
+     ===================================================================== */
+  const dec = () => (lang === 'uk' ? ',' : '.');
+  // Число з не більше ніж maxDec знаками після коми, зайві нулі відкидаються
+  function num(x, maxDec){
+    let s = (Math.round(x * 10 ** maxDec) / 10 ** maxDec).toFixed(maxDec);
+    if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    if (s === '-0') s = '0';
+    return s.replace('-', '−').replace('.', dec());
+  }
+  // Три значущі цифри
+  function sig3(x){
+    if (x === 0) return '0';
+    const r = Number(x.toPrecision(3));
+    return num(r, Math.max(0, 2 - Math.floor(Math.log10(r))));
+  }
+  const qStr = q => num(q, 3);                                   // заряд: 20, 1,5, 0,375
+  const qSigned = q => (Math.abs(q) < 5e-4 ? '0' : (q > 0 ? '+' : '') + qStr(q));
+  const SUP = {'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+  const sup = n => String(n).split('').map(c => SUP[c]).join('');
+  // Стандартний вигляд: 8·10⁻⁵
+  function sci(x){
+    if (x === 0) return '0';
+    let e = Math.floor(Math.log10(x)), m = Number((x / 10 ** e).toPrecision(3));
+    if (m >= 10){ m /= 10; e++; }
+    return e === 0 ? sig3(m) : `${sig3(m)}·10${sup(e)}`;
+  }
+
+  /* =====================================================================
+     3. МОДЕЛЬ
+     F = k·|q₁|·|q₂| / r², k = 9·10⁹ Н·м²/Кл².
+     Якщо q у нКл, r у см, F у мкН: F = 90 · |q₁·q₂| / r².
+     ===================================================================== */
+  const K_UN = 90;
+  const forceUN = (q1, q2, r) => K_UN * Math.abs(q1 * q2) / (r * r);
+  // Сила з автоматичними одиницями: мкН, мН або Н
+  function forceText(uN){
+    if (uN === 0) return { v: '0', u: t('uN') };
+    if (Number(uN.toPrecision(3)) < 1000) return { v: sig3(uN), u: t('uN') };
+    const mN = uN / 1000;
+    if (Number(mN.toPrecision(3)) < 100) return { v: sig3(mN), u: t('mN') };
+    return { v: sig3(uN / 1e6), u: t('N') };
+  }
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const isZero = q => Math.abs(q) < 5e-4;
+
+  const st = { q1: 20, q2: -40, r: 30, scale: 1, anim: null, cons: null, rows: [] };
+
+  /* =====================================================================
+     4. СЦЕНА: ГЕОМЕТРІЯ І МАЛЮВАННЯ
+     ===================================================================== */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const W = 960, X0 = 130, PX = 12, CY = 152, RMAX = 26, BASE_Y = 238, RUL_Y = 246;
+  const ROW1 = 74, ROW2 = 104;                  // ряди стрілок F₁ і F₂ над кульками
+  const xOf = r => X0 + r * PX;
+  const ballR = (x1, x2) => Math.min(RMAX, 0.45 * (x2 - x1));   // кульки не накладаються навіть при r = 1 см
+
+  // Лінійка з поділками в сантиметрах (будується один раз)
+  (function buildRuler(){
+    let s = `<rect x="${X0 - 26}" y="${RUL_Y}" width="${60 * PX + 52}" height="42" rx="5" fill="#f3e2b3" stroke="#c9ae72" stroke-width="1.5"/>`;
+    let d = '';
+    for (let i = 0; i <= 60; i++){
+      const x = X0 + i * PX, h = i % 10 === 0 ? 16 : i % 5 === 0 ? 11 : 6;
+      d += `M${x} ${RUL_Y}v${h}`;
+    }
+    s += `<path d="${d}" stroke="#7b6232" stroke-width="1.4"/>`;
+    for (let i = 0; i <= 60; i += 10)
+      s += `<text class="sv sv-rl" x="${X0 + i * PX}" y="${RUL_Y + 36}" text-anchor="middle">${i}</text>`;
+    s += `<text class="sv sv-rl" id="rulUnit" x="${X0 + 60 * PX}" dx="0.85em" y="${RUL_Y + 36}" text-anchor="start"></text>`;
+    $('ruler').innerHTML = s;
+  })();
+
+  // Колір кульки: сірий для нейтральної, далі до червоного («+») або синього («−»), насиченість від |q|
+  const NEU = [184, 180, 172], POS = [226, 82, 47], NEG = [43, 116, 216];
+  function ballColor(q){
+    if (isZero(q)) return { fill: `rgb(${NEU})`, edge: 'rgb(120,116,108)' };
+    const k = 0.3 + 0.7 * Math.min(1, Math.abs(q) / 50), c = q > 0 ? POS : NEG;
+    const mix = c.map((v, i) => Math.round(NEU[i] + (v - NEU[i]) * k));
+    return { fill: `rgb(${mix})`, edge: `rgb(${mix.map(v => Math.round(v * 0.62))})` };
+  }
+  // Значки «+» або «−»: від 0 до 5, по одному на кожні 10 нКл
+  const SIGN_POS = [[], [[0, 0]], [[-.42, 0], [.42, 0]], [[0, -.4], [-.4, .3], [.4, .3]],
+                    [[-.38, -.38], [.38, -.38], [-.38, .38], [.38, .38]], [[-.42, -.42], [.42, -.42], [-.42, .42], [.42, .42], [0, 0]]];
+  function ballSVG(x, q, R, extra = ''){
+    const c = ballColor(q);
+    let s = `<g transform="translate(${x.toFixed(1)} ${CY})" ${extra}>`;
+    s += `<rect x="-3.5" y="${R - 2}" width="7" height="${BASE_Y - CY - R + 2}" fill="url(#rod)" stroke="#bda97c" stroke-width="1"/>`;
+    const hw = Math.min(19, R * 0.8 + 1);           // підставки сусідніх кульок не накладаються
+    s += `<rect x="${-hw}" y="${BASE_Y - CY}" width="${2 * hw}" height="8" rx="3" fill="#8d8579" stroke="#6b645a"/>`;
+    s += `<circle r="${R}" fill="${c.fill}" stroke="${c.edge}" stroke-width="1.5"/><circle r="${R}" fill="url(#shine)"/>`;
+    if (!isZero(q) && R >= 13){
+      const n = clamp(Math.ceil(Math.abs(q) / 10), 1, 5), sz = R * (n >= 4 ? 0.62 : 0.72);
+      const ch = q > 0 ? '+' : '−';
+      SIGN_POS[n].forEach(([a, b]) => {
+        s += `<text x="${(a * R).toFixed(1)}" y="${(b * R).toFixed(1)}" font-size="${sz.toFixed(1)}" font-weight="800" fill="#fff" ` +
+             `text-anchor="middle" dominant-baseline="central" style="font-family:inherit">${ch}</text>`;
+      });
+    }
+    return s + '</g>';
+  }
+
+  // Стрілка сили. dir = +1 (праворуч) або −1. cut — стрілка не вміщується: хвилястий кінець.
+  function arrowSVG(xs, y, dir, len, cut, label){
+    const col = '#7a5af8', head = 13, hw = 8, xe = xs + dir * len;
+    let d;
+    if (cut && len > 60){
+      const w0 = xe - dir * (head + 34), amp = 6;
+      d = `M${xs} ${y}H${w0}`;
+      for (let i = 1; i <= 4; i++) d += `L${w0 + dir * i * 7} ${y + (i % 2 ? -amp : amp)}`;
+      d += `L${w0 + dir * 34} ${y}H${xe - dir * head}`;
+    } else d = `M${xs} ${y}H${xe - dir * head}`;
+    let s = `<path d="${d}" fill="none" stroke="${col}" stroke-width="5" stroke-linejoin="round"/>`;
+    s += `<path d="M${xe} ${y}L${xe - dir * head} ${y - hw}L${xe - dir * head} ${y + hw}Z" fill="${col}"/>`;
+    s += `<circle cx="${xs}" cy="${y}" r="4" fill="${col}"/>`;
+    s += `<text class="sv sv-lbl sv-halo" x="${xs - dir * 10}" y="${y + 6}" text-anchor="${dir > 0 ? 'end' : 'start'}" font-weight="700" fill="${col}" style="fill:${col}">${label}</text>`;
+    return s;
+  }
+
+  // Розмірна лінія «r = 30 см»
+  function dimSVG(x1, x2, r){
+    const y = 208, a = 7;
+    let s = `<path d="M${x1} ${y - 8}v16M${x2} ${y - 8}v16M${x1} ${y}H${x2}" stroke="#4a4652" stroke-width="1.5" fill="none"/>`;
+    if (x2 - x1 > 3 * a) s += `<path d="M${x1} ${y}l${a} -4v8zM${x2} ${y}l${-a} -4v8z" fill="#4a4652"/>`;
+    // Коли кульки близько, підпис стоїть праворуч від кульки 2, щоб не налазити на підставки
+    const near = x2 - x1 < 120;
+    s += `<text class="sv sv-lbl sv-halo" x="${near ? x2 + 12 : (x1 + x2) / 2}" y="${near ? y + 6 : y - 12}" ` +
+         `text-anchor="${near ? 'start' : 'middle'}" font-weight="650">r = ${r} ${t('cm')}</text>`;
+    return s;
+  }
+
+  // Повний кадр сцени. v — що малювати (під час анімації позиції й заряди інші)
+  function drawScene(v){
+    const R = ballR(xOf(0), xOf(st.r));
+    let s = '';
+    if (v.dim) s += dimSVG(v.x1, v.x2, st.r);
+    s += `<text class="sv sv-note" x="${v.x1 - 24}" y="${BASE_Y - 4}" text-anchor="end">1</text>`;
+    s += `<text class="sv sv-note" x="${v.x2 + 24}" y="${BASE_Y - 4}" text-anchor="start">2</text>`;
+    s += ballSVG(v.x1, v.q1, R);
+    s += ballSVG(v.x2, v.q2, R, 'id="ball2" class="mover" tabindex="0" role="slider" aria-valuemin="1" aria-valuemax="60" ' +
+      `aria-valuenow="${st.r}" aria-label="${t('ball')} 2, r = ${st.r} ${t('cm')}"`);
+    if (v.third) s += ballSVG(v.third.x, v.third.q, R);
+    if (v.arrows) s += arrowsSVG(v.x1, v.x2, R);
+    (v.dots || []).forEach(([x, y]) => {
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#2b74d8" stroke="#fff" stroke-width="1.5"/>`;
+    });
+    $('dyn').innerHTML = s;
+    const b2 = $('ball2');
+    if (b2){                                  // невидима ширша зона, щоб зручно хапати кульку 2 пальцем
+      const hit = document.createElementNS(SVGNS, 'circle');
+      hit.setAttribute('r', Math.max(R + 12, 30)); hit.setAttribute('class', 'hit'); hit.setAttribute('fill', 'transparent');
+      b2.appendChild(hit);
+    }
+  }
+
+  // Дві стрілки однакової довжини, протилежні за напрямком
+  function arrowsSVG(x1, x2, R){
+    const F = forceUN(st.q1, st.q2, st.r);
+    if (F === 0) return '';
+    const attract = st.q1 * st.q2 < 0;
+    const d1 = attract ? 1 : -1, d2 = -d1;
+    // Скільки місця є до краю сцени в напрямку кожної стрілки
+    const room = Math.min(d1 > 0 ? W - 14 - x1 : x1 - 14, d2 > 0 ? W - 14 - x2 : x2 - 14);
+    let len = Math.max(F * st.scale, 16);
+    const cut = len > room;
+    if (cut) len = room;
+    let s = '';
+    // пунктир від кульки до початку стрілки
+    s += `<path d="M${x1} ${CY - R}V${ROW1}M${x2} ${CY - R}V${ROW2}" stroke="#7a5af8" stroke-width="1.2" stroke-dasharray="3 4" opacity=".7"/>`;
+    s += arrowSVG(x1, ROW1, d1, len, cut, 'F₁');
+    s += arrowSVG(x2, ROW2, d2, len, cut, 'F₂');
+    const mid = clamp((x1 + x2) / 2, 150, W - 150);
+    s += `<text class="sv sv-big sv-halo" x="${mid}" y="38" text-anchor="middle">${t(attract ? 'attract' : 'repel')}</text>`;
+    if (cut){
+      const tx = clamp(x1 + d1 * (len - 40), 90, W - 90);
+      s += `<text class="sv sv-note sv-halo" x="${tx}" y="${ROW1 - 14}" text-anchor="middle">${t('tooLong')}</text>`;
+    }
+    return s;
+  }
+
+  /* =====================================================================
+     5. ПОКАЗНИКИ, ФОРМУЛА, ТАБЛИЦЯ
+     ===================================================================== */
+  function render(){
+    // Повзунки: дробовий заряд після дотику (1,5 нКл) показуємо точно
+    [['q1', 'q1s'], ['q2', 'q2s']].forEach(([k, id]) => {
+      const el = $(id), q = st[k];
+      el.step = Number.isInteger(q) ? '1' : 'any';
+      el.value = q;
+      const v = $(k + 'v');
+      v.textContent = `${qSigned(q)} ${t('nC')}`;
+      v.className = 'v' + (isZero(q) ? '' : q > 0 ? ' pos' : ' neg');
+    });
+    $('rs').value = st.r;
+    $('rv').textContent = `${st.r} ${t('cm')}`;
+
+    const F = forceUN(st.q1, st.q2, st.r), ft = forceText(F);
+    if (F === 0) $('force').innerHTML = `F = 0 ${t('uN')} <span class="rest">— ${t('noForce')}</span>`;
+    else $('force').innerHTML = `F = ${ft.v} ${ft.u}<span class="chip">${t(st.q1 * st.q2 < 0 ? 'attract' : 'repel')}</span>`;
+
+    document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.scale === st.scale)));
+    $('rulUnit').textContent = t('cm');
+    renderFormula(F, ft);
+    renderTable();
+    renderCons();
+    const busy = !!st.anim;
+    document.querySelectorAll('.ctl button, .ctl input, #touchRow button, #recBtn').forEach(el => { el.disabled = busy; });
+    if (!busy){
+      $('recBtn').disabled = st.rows.length >= 10;
+      drawScene({ x1: xOf(0), x2: xOf(st.r), q1: st.q1, q2: st.q2, dim: true, arrows: true });
+    }
+  }
+
+  function renderFormula(F, ft){
+    const a1 = `${qStr(Math.abs(st.q1))}·10⁻⁹`, a2 = `${qStr(Math.abs(st.q2))}·10⁻⁹`, rm = num(st.r / 100, 2);
+    const q1SI = isZero(st.q1) ? '0' : `${qSigned(st.q1)}·10⁻⁹`, q2SI = isZero(st.q2) ? '0' : `${qSigned(st.q2)}·10⁻⁹`;
+    const FN = F * 1e-6;
+    let res = `${sci(FN)} ${t('N')}`;
+    if (F > 0 && !(ft.u === t('N') && sci(FN) === ft.v)) res += ` = ${ft.v} ${ft.u}`;
+    $('ftext').innerHTML =
+      `<div>${t('law')}: <b>F = k·|q₁|·|q₂| / r²</b>, k = 9·10⁹ ${t('N')}·${t('m')}²/${t('C')}²</div>` +
+      `<div>${t('toSI')}: q₁ = ${qSigned(st.q1)} ${t('nC')} = ${q1SI} ${t('C')}; q₂ = ${qSigned(st.q2)} ${t('nC')} = ${q2SI} ${t('C')}; ` +
+      `r = ${st.r} ${t('cm')} = ${rm} ${t('m')}</div>` +
+      `<div class="main">F = 9·10⁹ · ${isZero(st.q1) ? '0' : a1} · ${isZero(st.q2) ? '0' : a2} / ${rm}² = ${res}</div>` +
+      `<div class="m">${t('conv')}</div>`;
+  }
+
+  function renderTable(){
+    $('thq1').textContent = `q₁, ${t('nC')}`; $('thq2').textContent = `q₂, ${t('nC')}`;
+    $('thr').textContent = `r, ${t('cm')}`; $('thF').textContent = 'F';
+    $('tbody').innerHTML = st.rows.map((row, i) => {
+      const ft = forceText(row.F);
+      return `<tr><td>${i + 1}</td><td>${qSigned(row.q1)}</td><td>${qSigned(row.q2)}</td><td>${row.r}</td><td>${ft.v} ${ft.u}</td></tr>`;
+    }).join('');
+    const note = $('tblNote');
+    note.textContent = st.rows.length === 0 ? t('tblEmpty') : st.rows.length >= 10 ? t('tblFull') : '';
+    note.hidden = !note.textContent;
+  }
+
+  // Рядок закону збереження після дотику
+  function renderCons(){
+    const el = $('cons'), c = st.cons;
+    if (!c){ el.hidden = true; return; }
+    const term2 = q => (q < 0 && !isZero(q) ? `(${qSigned(q)})` : qStr(q));
+    const sum = c.a + c.b;
+    el.hidden = false;
+    el.innerHTML = (c.third ? t('cons3') + ' ' : '') +
+      `${t('was')}: ${qSigned(c.a)} + ${term2(c.b)} = <b>${qSigned(sum)} ${t('nC')}</b>. ` +
+      `${t('now')}: ${qSigned(c.c)} + ${term2(c.c)} = <b class="ok">${qSigned(2 * c.c)} ${t('nC')}</b>.`;
+  }
+
+  /* =====================================================================
+     6. АНІМАЦІЯ ДОТИКУ
+     Кульки з'їжджаються (0,38 с), торкаються — електрони перебігають (0,42 с),
+     розходяться на попередню відстань (0,38 с).
+     ===================================================================== */
+  const T1 = 380, T2 = 420, T3 = 380;
+  const ease = p => (p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+  const lerp = (a, b, p) => a + (b - a) * p;
+
+  // Електрони біжать від кульки з меншим зарядом до кульки з більшим
+  function dotsFor(xa, xb, qa, qb, p){
+    const moved = Math.abs(qa - qb) / 2;
+    if (moved < 5e-4) return [];
+    const n = clamp(Math.round(moved / 3), 2, 6);
+    const [xs, xt] = qa < qb ? [xa, xb] : [xb, xa];
+    const R = ballR(xOf(0), xOf(st.r)), out = [];
+    for (let i = 0; i < n; i++){
+      const s = clamp((p - i * 0.1) / 0.5, 0, 1);
+      if (s <= 0 || s >= 1) continue;
+      out.push([lerp(xs, xt, s), CY - Math.sin(Math.PI * s) * R * 0.55 + (i % 2 ? 4 : -4)]);
+    }
+    return out;
+  }
+
+  function startTouch(third){
+    if (st.anim) return;
+    const a = st.q1, b = st.q2, x1 = xOf(0), x2 = xOf(st.r), R = ballR(x1, x2);
+    const after = third ? b / 2 : (a + b) / 2;
+    st.anim = { third, a, b, after, x1, x2, R, t0: performance.now() };
+    st.cons = null;
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  function frame(now){
+    const A = st.anim; if (!A) return;
+    const e = now - A.t0;
+    let x1 = A.x1, x2 = A.x2, q1 = A.a, q2 = A.b, third = null, dots = [];
+    if (A.third){
+      // Третя нейтральна кулька під'їжджає справа до кульки 2
+      const far = W + A.R + 20, touchX = A.x2 + 2 * A.R;
+      let x3, q3 = 0;
+      if (e < T1) x3 = lerp(far, touchX, ease(e / T1));
+      else if (e < T1 + T2){
+        const p = (e - T1) / T2;
+        x3 = touchX; q2 = lerp(A.b, A.after, p); q3 = lerp(0, A.after, p);
+        dots = dotsFor(A.x2, touchX, A.b, 0, p);
+      } else {
+        x3 = lerp(touchX, far, ease(Math.min(1, (e - T1 - T2) / T3))); q2 = A.after; q3 = A.after;
+      }
+      third = { x: x3, q: q3 };
+    } else {
+      const mid = (A.x1 + A.x2) / 2, c1 = mid - A.R, c2 = mid + A.R;
+      if (e < T1){ const p = ease(e / T1); x1 = lerp(A.x1, c1, p); x2 = lerp(A.x2, c2, p); }
+      else if (e < T1 + T2){
+        const p = (e - T1) / T2;
+        x1 = c1; x2 = c2; q1 = lerp(A.a, A.after, p); q2 = lerp(A.b, A.after, p);
+        dots = dotsFor(c1, c2, A.a, A.b, p);
+      } else {
+        const p = ease(Math.min(1, (e - T1 - T2) / T3));
+        x1 = lerp(c1, A.x1, p); x2 = lerp(c2, A.x2, p); q1 = A.after; q2 = A.after;
+      }
+    }
+    if (e >= T1 + T2 + T3){
+      if (!A.third) st.q1 = A.after;
+      st.q2 = A.after;
+      st.cons = { a: A.third ? A.b : A.a, b: A.third ? 0 : A.b, c: A.after, third: A.third };
+      st.anim = null;
+      render();
+      return;
+    }
+    drawScene({ x1, x2, q1, q2, third, dots, dim: false, arrows: false });
+    requestAnimationFrame(frame);
+  }
+
+  /* =====================================================================
+     7. КЕРУВАННЯ
+     ===================================================================== */
+  function setQ(k, q){ st[k] = clamp(q, -50, 50); st.cons = null; render(); }
+  function setR(r){ st.r = clamp(Math.round(r), 1, 60); render(); }
+
+  $('q1s').addEventListener('input', e => setQ('q1', Math.round(+e.target.value)));
+  $('q2s').addEventListener('input', e => setQ('q2', Math.round(+e.target.value)));
+  $('rs').addEventListener('input', e => setR(+e.target.value));
+  document.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k, d = +b.dataset.d;
+    if (k === 'r') setR(st.r + d); else setQ(k, Math.round((st[k] + d) * 1000) / 1000);
+  }));
+  document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => { st.scale = +b.dataset.scale; render(); }));
+  $('touchBtn').addEventListener('click', () => startTouch(false));
+  $('touch3Btn').addEventListener('click', () => startTouch(true));
+  $('recBtn').addEventListener('click', () => {
+    if (st.rows.length >= 10) return;
+    st.rows.push({ q1: st.q1, q2: st.q2, r: st.r, F: forceUN(st.q1, st.q2, st.r) });
+    render();
+    const sc = document.querySelector('.tscroll'); sc.scrollTop = sc.scrollHeight;
+  });
+  $('clrBtn').addEventListener('click', () => { st.rows = []; render(); });
+
+  // Перетягування кульки 2 (миша, палець, перо)
+  const svg = $('stage');
+  let dragging = false;
+  function svgX(e){
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+  }
+  svg.addEventListener('pointerdown', e => {
+    if (st.anim || !e.target.closest('#ball2')) return;
+    dragging = true; svg.setPointerCapture(e.pointerId);
+    $('ball2').classList.add('drag');
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const r = clamp(Math.round((svgX(e) - X0) / PX), 1, 60);
+    if (r !== st.r){ st.r = r; render(); $('ball2').classList.add('drag'); }
+  });
+  const endDrag = () => { if (dragging){ dragging = false; render(); } };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  // Клавіатура: стрілки на кульці 2
+  svg.addEventListener('keydown', e => {
+    if (st.anim || !e.target.closest('#ball2')) return;
+    const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault(); setR(st.r + d); $('ball2').focus();
+  });
+
+  /* =====================================================================
+     8. МОВА І ТЕМА
+     ===================================================================== */
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    renderThemeBtn(); render();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('coulomb-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const theme = () => document.documentElement.dataset.theme;
+  function renderThemeBtn(){
+    const dark = theme() === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(th){
+    document.documentElement.dataset.theme = th === 'dark' ? 'dark' : 'light';
+    store.set('coulomb-theme', theme()); renderThemeBtn();
+  }
+  $('themeBtn').addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
+
+  /* =====================================================================
+     9. СТАРТ: параметри адреси
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  const numParam = (k, a, b, def) => { const v = parseFloat(qs.get(k)); return Number.isFinite(v) ? clamp(v, a, b) : def; };
+  st.q1 = Math.round(numParam('q1', -50, 50, 20) * 1000) / 1000;
+  st.q2 = Math.round(numParam('q2', -50, 50, -40) * 1000) / 1000;
+  st.r = Math.round(numParam('r', 1, 60, 30));
+  if (qs.get('touch') === '0') $('touchRow').hidden = true;
+  if (qs.get('formula') === '0') $('fdet').hidden = true;
+  setTheme(qs.get('theme') || store.get('coulomb-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('coulomb-lang')] ? store.get('coulomb-lang') : 'uk');
+  applyLang();
+})();
+</script>
+</body>
+</html>
