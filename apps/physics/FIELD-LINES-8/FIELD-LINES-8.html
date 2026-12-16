@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<!--
+  Силові лінії електричного поля
+  ==============================
+  Віртуальна лабораторія до § 28 підручника Бар'яхтара (фізика, 8 клас).
+  Замінює PhET «Заряди і поля» в дистанційному курсі: головне тут — самі силові лінії,
+  які перемальовуються, поки учень пересуває заряди. Жодних чисел і одиниць для поля.
+
+  Що показує:
+    • заряди «+1», «+2», «−1», «−2» перетягують із панелі на поле (до 6 зарядів);
+    • силові лінії: 8 ліній на одиницю заряду, виходять із «+», закінчуються на «−» або йдуть за край;
+    • стрілки в сітці (яскравість — сила поля), пробний заряд зі стрілкою сили;
+    • готові картини, зокрема дві пластини з порошинкою між ними.
+
+  Модель: поле точкових зарядів, сила ∝ q / r². Лінії будуються методом Рунге — Кутти
+  4-го порядку з кроком 3 px. Пластини — це ряд із 13 однакових зарядів.
+  Пробний заряд і порошинка картини поля не змінюють.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень.
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+    ?preset=1..5         — готова картина: 1 одна «+», 2 одна «−», 3 «+» і «−», 4 «+» і «+», 5 дві пластини
+    ?test=1              — одразу ввімкнути пробний заряд
+    ?grid=1              — одразу ввімкнути стрілки в сітці
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/FIELD-LINES-8/FIELD-LINES-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/FIELD-LINES-8/FIELD-LINES-8.html?lang=uk&preset=3"
+            width="100%" height="850" style="border:0" loading="lazy" title="Силові лінії електричного поля"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Силові лінії електричного поля</title>
+<style>
+  /* ===== Кольори тем (ті самі змінні, що в «Електризації тертям») =====
+     Поле лишається світлою «плашкою» в обох темах. */
+  :root{
+    --bg:#f6f1e7; --ink:#2b2a33; --muted:#6f6a76; --card:#fffdf8; --line:#e6dfd0;
+    --pos:#e2522f; --neg:#2b74d8; --accent:#7a5af8; --ok:#2e9d62;
+    --msg-bg:#fff7e6; --msg-line:#f0dfb8; --ghost:#efe9dd; --foot:#9a948a;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#18171c; --ink:#ecebf0; --muted:#a49fae; --card:#24222a; --line:#37343e;
+    --pos:#ff6b47; --neg:#5b9bff; --accent:#9478ff; --ok:#4cc38a;
+    --msg-bg:#30281a; --msg-line:#5a4826; --ghost:#35323c; --foot:#85808f;
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);transition:background .25s,color .25s;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:14px 14px 10px}
+  [hidden]{display:none !important}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:20px;margin:0 0 2px;font-weight:650;letter-spacing:.1px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer;min-height:34px}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:40px;height:40px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ===== Панель: заряди і готові картини ===== */
+  .tools{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 10px;display:grid;gap:6px}
+  .trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tlab{font-size:13px;color:var(--muted);min-width:118px}
+  .chip{appearance:none;border:0;width:48px;height:44px;border-radius:12px;background:var(--ghost);cursor:grab;
+    display:flex;align-items:center;justify-content:center;touch-action:none;padding:0}
+  .chip i{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-style:normal;font-weight:800;
+    box-shadow:inset -3px -4px 6px rgba(0,0,0,.18), inset 3px 3px 5px rgba(255,255,255,.35)}
+  .chip i.p{background:var(--pos)} .chip i.n{background:var(--neg)}
+  .chip i.s1{width:28px;height:28px;font-size:12px} .chip i.s2{width:36px;height:36px;font-size:14px}
+  .chip:disabled{opacity:.45;cursor:default}
+  .btn{appearance:none;border:0;border-radius:12px;padding:9px 14px;min-height:42px;font:inherit;font-weight:650;font-size:14.5px;
+    cursor:pointer;background:var(--ghost);color:var(--ink);transition:transform .1s}
+  .btn:active{transform:translateY(1px)}
+  .btn.main{background:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(90,60,220,.28)}
+  .btn[aria-pressed="true"]{background:var(--accent);color:#fff}
+  .note{font-size:12.5px;color:var(--muted)}
+  .sp{flex:1}
+
+  /* ===== Поле ===== */
+  .stage{margin-top:10px;border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;background:#fbf7ef;
+    height:500px}
+  .stage canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+  .hint{margin-top:8px;background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:8px 12px;
+    font-size:14.5px;line-height:1.4;min-height:40px}
+
+  /* ===== Перемикачі, індикатор, порошинка ===== */
+  .opts{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .ck{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border-radius:12px;background:var(--card);
+    border:1px solid var(--line);cursor:pointer;font-size:14.5px}
+  .ck input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+  .meter{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .meter .bar{width:150px;height:12px;border-radius:6px;background:var(--ghost);overflow:hidden;border:1px solid var(--line)}
+  .meter .bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#c9bdf5,var(--accent));
+    transition:width .08s}
+  .dust{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dust .seg button{min-width:42px;min-height:36px;font-size:16px}
+
+  details.card{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+  details.card summary{cursor:pointer;font-weight:650;font-size:15px;min-height:42px;display:flex;align-items:center;color:var(--accent)}
+  details.card ul{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
+
+  .foot{font-size:11.5px;color:var(--foot);margin-top:10px;line-height:1.4}
+  .brand{font-weight:650;letter-spacing:.2px}
+
+  @media (max-width:600px){
+    .stage{height:420px}
+    h1{font-size:18px}
+    .tlab{min-width:0;width:100%}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 12px;margin-bottom:6px}
+    .btn{padding:8px 10px;font-size:13.5px}
+    .meter .bar{width:110px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <!-- Набір зарядів і готові картини -->
+  <section class="tools">
+    <div class="trow">
+      <span class="tlab" data-i18n="kit"></span>
+      <button type="button" class="chip" data-q="1"><i class="p s1">+1</i></button>
+      <button type="button" class="chip" data-q="2"><i class="p s2">+2</i></button>
+      <button type="button" class="chip" data-q="-1"><i class="n s1">−1</i></button>
+      <button type="button" class="chip" data-q="-2"><i class="n s2">−2</i></button>
+      <span class="note" id="kitNote"></span>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="clearBtn" data-i18n="clear"></button>
+    </div>
+    <div class="trow" id="presets">
+      <span class="tlab" data-i18n="presets"></span>
+      <button type="button" class="btn" data-preset="1" data-i18n="p1"></button>
+      <button type="button" class="btn" data-preset="2" data-i18n="p2"></button>
+      <button type="button" class="btn" data-preset="3" data-i18n="p3"></button>
+      <button type="button" class="btn" data-preset="4" data-i18n="p4"></button>
+      <button type="button" class="btn" data-preset="5" data-i18n="p5"></button>
+    </div>
+  </section>
+
+  <!-- Поле -->
+  <div class="stage" id="stageBox"><canvas id="cv" data-i18n-aria="stageAria"></canvas></div>
+  <div class="hint" id="hint" aria-live="polite"></div>
+
+  <!-- Перемикачі -->
+  <section class="opts">
+    <label class="ck"><input type="checkbox" id="optLines" checked> <span data-i18n="optLines"></span></label>
+    <label class="ck"><input type="checkbox" id="optGrid"> <span data-i18n="optGrid"></span></label>
+    <label class="ck"><input type="checkbox" id="optTest"> <span data-i18n="optTest"></span></label>
+    <div class="meter" id="meter" hidden>
+      <span data-i18n="weak"></span><span class="bar"><i id="meterBar"></i></span><span data-i18n="strong"></span>
+    </div>
+  </section>
+  <section class="opts dust" id="dustRow" hidden>
+    <button type="button" class="btn main" id="dustBtn" data-i18n="dust"></button>
+    <span class="note" data-i18n="dustSign"></span>
+    <div class="seg" role="group" id="dustSeg">
+      <button type="button" data-ds="1" aria-pressed="true">+</button>
+      <button type="button" data-ds="-1" aria-pressed="false">−</button>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary data-i18n="helpT"></summary>
+    <ul id="helpList"></ul>
+  </details>
+
+  <div class="foot"><span data-i18n="foot"></span><br><span class="brand">SimCraft Labs</span></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle: 'Силові лінії електричного поля',
+      title: 'Силові лінії електричного поля',
+      sub: 'Перетягніть заряди на поле й пересувайте їх. Звідки виходять силові лінії і де вони закінчуються?',
+      kit: 'Заряди (перетягніть):', presets: 'Готові картини:',
+      clear: 'Очистити',
+      p1: 'Одна «+»', p2: 'Одна «−»', p3: '«+» і «−»', p4: '«+» і «+»', p5: 'Дві пластини',
+      stageAria: 'Поле із зарядами та силовими лініями',
+      optLines: 'Силові лінії', optGrid: 'Стрілки в сітці', optTest: 'Пробний заряд',
+      weak: 'слабке поле', strong: 'сильне поле',
+      test: 'пробний', dustLbl: 'порошинка',
+      dust: 'Порошинка', dustSign: 'Заряд порошинки:',
+      full: 'На полі вже 6 зарядів.',
+      hEmpty: 'Перетягніть заряд із панелі на поле або виберіть готову картину.',
+      hPos: 'Лінії починаються на «+» і йдуть за край поля.',
+      hNeg: 'Лінії приходять з-за краю поля й закінчуються на «−».',
+      hMix: 'Лінії починаються на «+» і закінчуються на «−».',
+      hSame: 'Лінії однойменних зарядів «відштовхуються»: між зарядами є зона, де ліній немає і поле дуже слабке.',
+      hDense: 'Де лінії густіші, там поле сильніше.',
+      hPlates: 'Між пластинами лінії паралельні й однаково густі: поле всюди однакове.',
+      hDustGo: 'Порошинка «{s}» рухається до пластини «{p}».',
+      hDustStop: 'Порошинка «{s}» долетіла до пластини «{p}».',
+      hTest: 'Стрілка показує, куди поле штовхає пробний «+».',
+      hOut: 'Відпустіть заряд за межами поля, і він зникне.',
+      helpT: 'Довідка',
+      help: [
+        'Силова лінія — уявна лінія. Стрілка на ній показує напрям напруженості поля, тобто напрям сили, з якою поле діє на пробний «+».',
+        'Лінії починаються на позитивних зарядах і закінчуються на негативних або йдуть далеко за межі поля.',
+        'Від кожної одиниці заряду виходить (або на ній закінчується) 8 ліній: «+2» має 16 ліній.',
+        'Де лінії густіші, там поле сильніше. Силові лінії не перетинаються.',
+        'Пластини — це багато однакових зарядів поруч.',
+        'Пробний заряд і порошинка не змінюють картини поля: їхнім власним полем нехтуємо, а заряди на полі закріплені.',
+      ],
+      foot: 'Модель: поле точкових зарядів, сила ∝ q / r²; одиниці заряду умовні. За підручником: Фізика. 8 клас / Бар\'яхтар В. Г. та ін. Ранок, 2025, § 28.',
+      toDark: 'Увімкнути темну тему', toLight: 'Увімкнути світлу тему',
+    },
+    en: {
+      docTitle: 'Electric Field Lines',
+      title: 'Electric Field Lines',
+      sub: 'Drag charges onto the field and move them around. Where do field lines start and where do they end?',
+      kit: 'Charges (drag):', presets: 'Ready pictures:',
+      clear: 'Clear',
+      p1: 'One “+”', p2: 'One “−”', p3: '“+” and “−”', p4: '“+” and “+”', p5: 'Two plates',
+      stageAria: 'Field with charges and field lines',
+      optLines: 'Field lines', optGrid: 'Grid arrows', optTest: 'Test charge',
+      weak: 'weak field', strong: 'strong field',
+      test: 'test', dustLbl: 'dust',
+      dust: 'Dust particle', dustSign: 'Dust charge:',
+      full: 'There are already 6 charges.',
+      hEmpty: 'Drag a charge from the panel onto the field or choose a ready picture.',
+      hPos: 'Lines start on “+” and go beyond the edge of the field.',
+      hNeg: 'Lines come from beyond the edge and end on “−”.',
+      hMix: 'Lines start on “+” and end on “−”.',
+      hSame: 'Lines of like charges “repel”: between the charges there is a zone with no lines where the field is very weak.',
+      hDense: 'Where the lines are denser, the field is stronger.',
+      hPlates: 'Between the plates the lines are parallel and equally dense: the field is the same everywhere.',
+      hDustGo: 'The “{s}” dust particle moves towards the “{p}” plate.',
+      hDustStop: 'The “{s}” dust particle has reached the “{p}” plate.',
+      hTest: 'The arrow shows where the field pushes the test “+”.',
+      hOut: 'Release the charge outside the field and it disappears.',
+      helpT: 'Help',
+      help: [
+        'A field line is an imaginary line. The arrow on it shows the direction of the electric field, i.e. the direction of the force on a test “+”.',
+        'Lines start on positive charges and end on negative ones or go far beyond the field.',
+        'Each unit of charge has 8 lines: “+2” has 16 lines.',
+        'Where the lines are denser, the field is stronger. Field lines never cross.',
+        'The plates are many identical charges side by side.',
+        'The test charge and the dust particle do not change the picture: their own field is neglected and the charges on the field are fixed.',
+      ],
+      foot: 'Model: field of point charges, force ∝ q / r²; charge units are arbitrary. After the textbook: Physics. Grade 8 / V. G. Bar\'yakhtar et al. Ranok, 2025, § 28.',
+      toDark: 'Switch to dark theme', toLight: 'Switch to light theme',
+    },
+  };
+  let lang = 'uk';
+  const t = k => (I18N[lang][k] ?? I18N.uk[k] ?? k);
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+  /* =====================================================================
+     2. СТАН
+     Позиції — частки ширини й висоти поля (0…1), щоб картина не ламалася
+     при зміні розміру вікна.
+     ===================================================================== */
+  const MAX_FREE = 6, LINES_PER_UNIT = 8;
+  const st = {
+    charges: [],           // {q, x, y, plate:bool, out:bool}
+    preset: 0,
+    lines: true, grid: false,
+    test: { on: false, x: 0.62, y: 0.3 },
+    dust: null,            // {x, y, s:+1|-1, stuck:bool}
+    dustSign: 1,
+  };
+  const freeCount = () => st.charges.filter(c => !c.plate).length;
+  const hasPlates = () => st.charges.some(c => c.plate);
+
+  /* =====================================================================
+     3. ПОЛОТНО
+     ===================================================================== */
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let W = 800, H = 500, dpr = 1;
+  function resize(){
+    const r = cv.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(200, r.width); H = Math.max(200, r.height);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    dirty = true; schedule();
+  }
+  new ResizeObserver(resize).observe($('stageBox'));
+
+  const radius = c => (c.plate ? 7 : Math.abs(c.q) >= 2 ? 18 : 13);
+  const px = c => [c.x * W, c.y * H];
+
+  /* =====================================================================
+     4. ПОЛЕ І СИЛОВІ ЛІНІЇ
+     E = Σ q·r⃗ / r³ (без коефіцієнта: чисел у симуляції немає)
+     ===================================================================== */
+  // Активні заряди в пікселях: [x, y, q, R, plate].
+  // Заряд пластини — довга заряджена нитка, перпендикулярна до екрана (пластина має й глибину),
+  // тому його поле спадає як 1/r. Ряд таких ниток — справжня пластина: поза парою пластин поле
+  // майже зникає, а між ними однакове. PLATE_K підібрано так, щоб поле між пластинами було «середнім».
+  let act = [], PLATE_K = 0;
+  const PLATE_Q = 0.25;                       // 2 лінії на кожен заряд пластини (13 зарядів → 26 ліній)
+  function activate(){
+    act = st.charges.filter(c => !c.out).map(c => { const [x, y] = px(c); return [x, y, c.q, radius(c), c.plate]; });
+    const pl = st.charges.filter(c => c.plate && c.q > 0).map(c => c.x * W).sort((a, b) => a - b);
+    const sp = pl.length > 1 ? (pl[pl.length - 1] - pl[0]) / (pl.length - 1) : 40;
+    PLATE_K = 2.2e-4 * sp / (4 * Math.PI * PLATE_Q);
+  }
+  function field(x, y){
+    let ex = 0, ey = 0;
+    for (let i = 0; i < act.length; i++){
+      const a = act[i], dx = x - a[0], dy = y - a[1], r2 = dx * dx + dy * dy;
+      if (r2 < 1e-6) continue;
+      const f = a[4] ? PLATE_K * a[2] / r2 : a[2] / (r2 * Math.sqrt(r2));
+      ex += f * dx; ey += f * dy;
+    }
+    return [ex, ey];
+  }
+  function dir(x, y, s){
+    const [ex, ey] = field(x, y), m = Math.hypot(ex, ey);
+    return m < 1e-14 ? null : [s * ex / m, s * ey / m];
+  }
+
+  // Одна лінія методом Рунге — Кутти 4-го порядку, крок H_STEP px.
+  // s = +1 — уздовж поля (від «+»), s = −1 — проти поля (від «−» назад).
+  // Кінець: біля заряду протилежного знаку, за краєм поля, у точці без поля, межа кроків.
+  const H_STEP = 3;
+  function trace(x, y, s){
+    const pts = [x, y], maxSteps = Math.ceil(3 * (W + H) / H_STEP);
+    const M = 4;                           // запас за краєм, щоб лінія дійшла до самої межі
+    for (let i = 0; i < maxSteps; i++){
+      const k1 = dir(x, y, s); if (!k1) return { pts, end: 'none' };
+      const k2 = dir(x + k1[0] * H_STEP / 2, y + k1[1] * H_STEP / 2, s); if (!k2) return { pts, end: 'none' };
+      const k3 = dir(x + k2[0] * H_STEP / 2, y + k2[1] * H_STEP / 2, s); if (!k3) return { pts, end: 'none' };
+      const k4 = dir(x + k3[0] * H_STEP, y + k3[1] * H_STEP, s); if (!k4) return { pts, end: 'none' };
+      x += H_STEP / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      y += H_STEP / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      pts.push(x, y);
+      if (x < -M || x > W + M || y < -M || y > H + M) return { pts, end: 'edge' };
+      for (let j = 0; j < act.length; j++){
+        const a = act[j];
+        if (a[2] * s < 0 && (x - a[0]) ** 2 + (y - a[1]) ** 2 < a[3] * a[3]) return { pts, end: 'sink' };
+      }
+    }
+    return { pts, end: 'max' };
+  }
+
+  // Кути, з яких починаються лінії: рівномірно по колу, 8 на одиницю заряду.
+  // У заряду пластини коло повертаємо так, щоб лінії стояли симетрично відносно напрямку
+  // на іншу пластину: тоді між пластинами вони лягають рівномірно, через рівні проміжки.
+  function seeds(a){
+    const n = Math.round(LINES_PER_UNIT * Math.abs(a[2])), out = [];
+    const base = a[4] ? (a[2] > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.PI : 0;   // «+» пластина зверху, «−» знизу
+    for (let k = 0; k < n; k++) out.push(base + 2 * Math.PI * (k + 0.5) / n);
+    return out;
+  }
+
+  let paths = [], dirty = true;
+  function buildLines(){
+    activate();
+    paths = [];
+    if (!act.length) return;
+    // 1) від кожного «+»: 8 ліній на одиницю заряду, рівномірно по колу
+    act.forEach(a => {
+      if (a[2] <= 0) return;
+      seeds(a).forEach(th => paths.push(trace(a[0] + (a[3] + 1) * Math.cos(th), a[1] + (a[3] + 1) * Math.sin(th), 1).pts));
+    });
+    // 2) до кожного «−»: лінії, що приходять з-за краю поля (ті, що прийшли з «+», уже намальовано)
+    act.forEach(a => {
+      if (a[2] >= 0) return;
+      for (const th of seeds(a)){
+        const r = trace(a[0] + (a[3] + 1) * Math.cos(th), a[1] + (a[3] + 1) * Math.sin(th), -1);
+        if (r.end === 'sink') continue;
+        const p = r.pts, rev = [];
+        for (let i = p.length - 2; i >= 0; i -= 2) rev.push(p[i], p[i + 1]);   // напрям — до «−»
+        paths.push(rev);
+      }
+    });
+  }
+
+  /* =====================================================================
+     5. МАЛЮВАННЯ
+     ===================================================================== */
+  const COL = { pos: '#e2522f', neg: '#2b74d8', line: '#4d4858', acc: '#7a5af8', grid: 'rgba(140,120,80,.13)' };
+  const E_LO = Math.log10(1 / 500 ** 2), E_HI = Math.log10(1 / 30 ** 2);
+  const strength = m => clamp((Math.log10(Math.max(m, 1e-20)) - E_LO) / (E_HI - E_LO), 0, 1);
+
+  function arrowHead(x, y, ux, uy, size, color){
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + ux * size, y + uy * size);
+    ctx.lineTo(x - ux * size * 0.6 - uy * size * 0.62, y - uy * size * 0.6 + ux * size * 0.62);
+    ctx.lineTo(x - ux * size * 0.6 + uy * size * 0.62, y - uy * size * 0.6 - ux * size * 0.62);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawLines(){
+    ctx.lineWidth = 1.6; ctx.strokeStyle = COL.line; ctx.globalAlpha = 0.78; ctx.lineJoin = 'round';
+    paths.forEach(p => {
+      if (p.length < 4) return;
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+      for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 0.9;
+    // Стрілки напрямку: 1 на короткій лінії, 2 на довгій, рівномірно
+    paths.forEach(p => {
+      const cum = [0];
+      for (let i = 2; i < p.length; i += 2) cum.push(cum[cum.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]));
+      const L = cum[cum.length - 1];
+      // видима частина лінії (у межах поля)
+      if (L < 30) return;
+      const marks = L > 260 ? [L / 3, 2 * L / 3] : [L / 2];
+      marks.forEach(m => {
+        let i = cum.findIndex(c => c >= m); if (i < 1) i = 1;
+        const x = p[2 * i], y = p[2 * i + 1], dx = x - p[2 * i - 2], dy = y - p[2 * i - 1], d = Math.hypot(dx, dy) || 1;
+        if (x < 4 || x > W - 4 || y < 4 || y > H - 4) return;
+        arrowHead(x, y, dx / d, dy / d, 7, COL.line);
+      });
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGridArrows(){
+    const step = W < 500 ? 30 : 36, len = 9;
+    for (let gy = step / 2; gy < H; gy += step){
+      for (let gx = step / 2; gx < W; gx += step){
+        if (act.some(a => (gx - a[0]) ** 2 + (gy - a[1]) ** 2 < (a[3] + 8) ** 2)) continue;
+        const [ex, ey] = field(gx, gy), m = Math.hypot(ex, ey);
+        if (m < 1e-14) continue;
+        const ux = ex / m, uy = ey / m, a = 0.1 + 0.9 * strength(m);
+        ctx.globalAlpha = a; ctx.strokeStyle = COL.acc; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(gx - ux * len, gy - uy * len); ctx.lineTo(gx + ux * (len - 4), gy + uy * (len - 4)); ctx.stroke();
+        arrowHead(gx + ux * (len - 4), gy + uy * (len - 4), ux, uy, 5, COL.acc);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function ball(x, y, R, q, label, alpha = 1){
+    ctx.globalAlpha = alpha;
+    const base = q > 0 ? COL.pos : COL.neg;
+    const g = ctx.createRadialGradient(x - R * .35, y - R * .4, R * .1, x, y, R);
+    g.addColorStop(0, q > 0 ? '#ff9b80' : '#7fb0f2'); g.addColorStop(.55, base); g.addColorStop(1, q > 0 ? '#a8361c' : '#1c4f99');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.fill();
+    if (label){
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 ${R >= 16 ? 15 : R >= 10 ? 12 : 11}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(label, x, y + 0.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+  const qLabel = q => (q > 0 ? '+' : '−') + Math.abs(q);
+
+  function drawPlates(){
+    ['top', 'bot'].forEach(side => {
+      const cs = st.charges.filter(c => c.plate && (side === 'top' ? c.q > 0 : c.q < 0) && !c.out);
+      if (!cs.length) return;
+      const xs = cs.map(c => c.x * W), y = cs[0].y * H;
+      ctx.fillStyle = 'rgba(120,110,95,.28)';
+      const x0 = Math.min(...xs) - 12, x1 = Math.max(...xs) + 12;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - 10, x1 - x0, 20, 8) : ctx.rect(x0, y - 10, x1 - x0, 20); ctx.fill();
+    });
+  }
+
+  function drawArrow(x, y, dx, dy, color, w){
+    const L = Math.hypot(dx, dy); if (L < 2) return;
+    const ux = dx / L, uy = dy / L, hs = Math.min(11, L * 0.6);
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ux * (L - hs * .8), y + uy * (L - hs * .8)); ctx.stroke();
+    arrowHead(x + ux * (L - hs * .6), y + uy * (L - hs * .6), ux, uy, hs, color);
+  }
+
+  function tag(x, y, text){
+    ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(251,247,239,.95)'; ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#2b2a33'; ctx.fillText(text, x, y);
+  }
+
+  function render(){
+    raf = 0;
+    if (dirty){ buildLines(); dirty = false; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#fbf7ef'; ctx.fillRect(0, 0, W, H);
+    // легка сітка
+    ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 40; x < W; x += 40){ ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+    for (let y = 40; y < H; y += 40){ ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+    ctx.stroke();
+
+    drawPlates();
+    if (st.grid) drawGridArrows();
+    if (st.lines) drawLines();
+    // заряди
+    st.charges.forEach(c => {
+      const [x, y] = px(c);
+      ball(x, y, radius(c), c.q, c.plate ? (c.q > 0 ? '+' : '−') : qLabel(c.q), c.out ? 0.35 : 1);
+    });
+    // порошинка
+    if (st.dust){
+      const d = st.dust, x = d.x * W, y = d.y * H;
+      ctx.fillStyle = '#8a7a62'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = d.s > 0 ? COL.pos : COL.neg; ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(d.s > 0 ? '+' : '−', x, y + .5);
+      ctx.strokeStyle = d.s > 0 ? COL.pos : COL.neg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8, 0, 2 * Math.PI); ctx.stroke();
+      tag(x, y + 11, t('dustLbl'));
+    }
+    // пробний заряд і стрілка сили
+    if (st.test.on){
+      const x = st.test.x * W, y = st.test.y * H;
+      const [ex, ey] = act.length ? field(x, y) : [0, 0], m = Math.hypot(ex, ey);
+      if (m > 1e-14){
+        const L = Math.min(110, 6e5 * m);                       // довжина ∝ силі, з обмеженням
+        drawArrow(x, y, ex / m * L, ey / m * L, COL.acc, 4);
+      }
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = COL.acc; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+      ball(x, y, 8, 1, '+');
+      tag(x, y + 14, t('test'));
+      $('meterBar').style.width = (100 * strength(m)).toFixed(1) + '%';
+    }
+    renderHint();
+  }
+  let raf = 0;
+  function schedule(){ if (!raf) raf = requestAnimationFrame(render); }
+  function changed(){ dirty = true; schedule(); }
+
+  /* =====================================================================
+     6. ПІДКАЗКА ПІД ПОЛЕМ
+     ===================================================================== */
+  let dragOutside = false;
+  function renderHint(){
+    const cs = st.charges.filter(c => !c.out);
+    let h;
+    if (dragOutside) h = t('hOut');
+    else if (st.dust){
+      const s = st.dust.s > 0 ? '+' : '−', p = st.dust.s > 0 ? '−' : '+';
+      h = t(st.dust.stuck ? 'hDustStop' : 'hDustGo').replace('{s}', s).replace('{p}', p);
+    }
+    else if (!cs.length) h = t('hEmpty');
+    else if (hasPlates()) h = t('hPlates');
+    else {
+      const pos = cs.some(c => c.q > 0), neg = cs.some(c => c.q < 0);
+      if (pos && neg) h = t('hMix');
+      else if (cs.length >= 2) h = t('hSame');
+      else h = t(pos ? 'hPos' : 'hNeg');
+      h += ' ' + t('hDense');
+    }
+    if (st.test.on && !st.dust && !dragOutside) h += ' ' + t('hTest');
+    const el = $('hint'); if (el.textContent !== h) el.textContent = h;
+  }
+
+  /* =====================================================================
+     7. ГОТОВІ КАРТИНИ
+     ===================================================================== */
+  function preset(n){
+    st.charges = []; st.dust = null; st.preset = n;
+    Object.assign(st.test, n === 5 ? { x: .38, y: .5 } : { x: .5, y: .22 });
+    const add = (q, x, y, plate = false) => st.charges.push({ q, x, y, plate, out: false });
+    if (n === 1) add(2, .5, .5);
+    if (n === 2) add(-2, .5, .5);
+    if (n === 3){ add(2, .33, .5); add(-2, .67, .5); }
+    if (n === 4){ add(2, .33, .5); add(2, .67, .5); }
+    if (n === 5){
+      const N = 13;
+      for (let i = 0; i < N; i++){ const x = .2 + .6 * i / (N - 1); add(PLATE_Q, x, .3, true); add(-PLATE_Q, x, .7, true); }
+    }
+    afterChange();
+  }
+  function afterChange(){
+    document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.preset === st.preset)));
+    const full = freeCount() >= MAX_FREE;
+    document.querySelectorAll('.chip').forEach(c => { c.disabled = full; });
+    $('kitNote').textContent = full ? t('full') : '';
+    $('dustRow').hidden = !hasPlates();
+    if (!hasPlates()) st.dust = null;
+    changed();
+    if (st.dust) startLoop();
+  }
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => preset(+b.dataset.preset)));
+  $('clearBtn').addEventListener('click', () => { st.charges = []; st.dust = null; st.preset = 0; afterChange(); });
+
+  /* =====================================================================
+     8. ПЕРЕТЯГУВАННЯ
+     ===================================================================== */
+  const rel = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const inside = ([x, y]) => x >= 0 && y >= 0 && x <= W && y <= H;
+  let drag = null;   // {kind:'charge'|'test'|'dust', obj, id}
+
+  // Заряд із панелі: тягнемо на поле (або просто клацаємо — тоді заряд з'являється у вільному місці)
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('pointerdown', e => {
+      if (chip.disabled) return;
+      e.preventDefault();
+      chip.setPointerCapture(e.pointerId);
+      const c = { q: +chip.dataset.q, x: .5, y: .5, plate: false, out: true };
+      st.charges.push(c); st.preset = 0;
+      drag = { kind: 'new', obj: c, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false };
+    });
+    chip.addEventListener('pointermove', e => { if (drag && drag.id === e.pointerId) moveDrag(e); });
+    chip.addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) endDrag(e); });
+    chip.addEventListener('pointercancel', e => { if (drag && drag.id === e.pointerId) endDrag(e, true); });
+  });
+
+  function moveDrag(e){
+    const p = rel(e);
+    if (Math.hypot(e.clientX - (drag.sx ?? e.clientX), e.clientY - (drag.sy ?? e.clientY)) > 6) drag.moved = true;
+    const o = drag.obj, ins = inside(p);
+    if (drag.kind === 'test' || drag.kind === 'dust'){
+      o.x = clamp(p[0], 0, W) / W; o.y = clamp(p[1], 0, H) / H;
+      if (drag.kind === 'dust') o.stuck = false;
+      schedule(); return;
+    }
+    o.x = clamp(p[0], 0, W) / W; o.y = clamp(p[1], 0, H) / H; o.out = !ins;
+    dragOutside = !ins && (drag.kind === 'charge' || drag.moved);
+    changed();
+  }
+
+  function endDrag(e, cancel){
+    const o = drag.obj, kind = drag.kind;
+    if (kind === 'new' && !drag.moved && !cancel){
+      // клік без перетягування: ставимо заряд у вільне місце
+      const spot = freeSpot(); o.x = spot[0]; o.y = spot[1]; o.out = false;
+    } else if ((kind === 'new' || kind === 'charge') && (o.out || cancel)){
+      st.charges.splice(st.charges.indexOf(o), 1);
+    }
+    drag = null; dragOutside = false;
+    cv.classList.remove('grab');
+    if (kind === 'dust') startLoop();
+    afterChange();
+  }
+
+  // Вільне місце для заряду: найдальша від інших зарядів точка з невеликої сітки
+  function freeSpot(){
+    let best = [.5, .5], bd = -1;
+    for (let i = 1; i <= 7; i++) for (let j = 1; j <= 5; j++){
+      const x = i / 8, y = j / 6;
+      const d = Math.min(9, ...st.charges.filter(c => !c.out).map(c => Math.hypot((c.x - x) * W, (c.y - y) * H)));
+      if (d > bd + 1e-6){ bd = d; best = [x, y]; }
+    }
+    return best;
+  }
+
+  function hit(p){
+    const d = (x, y) => Math.hypot(p[0] - x, p[1] - y);
+    if (st.test.on && d(st.test.x * W, st.test.y * H) < 24) return { kind: 'test', obj: st.test };
+    if (st.dust && d(st.dust.x * W, st.dust.y * H) < 22) return { kind: 'dust', obj: st.dust };
+    for (let i = st.charges.length - 1; i >= 0; i--){
+      const c = st.charges[i];
+      if (!c.plate && d(c.x * W, c.y * H) < Math.max(radius(c) + 8, 22)) return { kind: 'charge', obj: c };
+    }
+    return null;
+  }
+  cv.addEventListener('pointerdown', e => {
+    const h = hit(rel(e)); if (!h) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    drag = { ...h, id: e.pointerId };
+    if (h.kind === 'charge') st.preset = 0;
+  });
+  cv.addEventListener('pointermove', e => {
+    if (drag && drag.id === e.pointerId){ moveDrag(e); return; }
+    cv.style.cursor = hit(rel(e)) ? 'grab' : 'default';
+  });
+  cv.addEventListener('pointerup', e => { if (drag && drag.id === e.pointerId) endDrag(e); });
+  cv.addEventListener('pointercancel', e => { if (drag && drag.id === e.pointerId) endDrag(e); });
+
+  /* =====================================================================
+     9. ПОРОШИНКА
+     Рух у повітрі: швидкість стала, без розгону, пропорційна силі (опір повітря).
+     Між пластинами поле однакове, тому порошинка рухається рівномірно й прямолінійно.
+     ===================================================================== */
+  let vK = 0, lastT = 0, loop = 0;
+  $('dustBtn').addEventListener('click', () => {
+    activate();
+    const [ex, ey] = field(W / 2, H / 2);
+    vK = 45 / (Math.hypot(ex, ey) || 1);            // у центрі між пластинами ≈ 45 px/с
+    st.dust = { x: .5, y: .5, s: st.dustSign, stuck: false };
+    startLoop(); schedule();
+  });
+  document.querySelectorAll('[data-ds]').forEach(b => b.addEventListener('click', () => {
+    st.dustSign = +b.dataset.ds;
+    document.querySelectorAll('[data-ds]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.ds === st.dustSign)));
+    if (st.dust){ st.dust.s = st.dustSign; st.dust.stuck = false; startLoop(); }
+    schedule();
+  }));
+  function startLoop(){ if (!loop){ lastT = performance.now(); loop = requestAnimationFrame(step); } }
+  function step(now){
+    loop = 0;
+    const d = st.dust; if (!d || d.stuck) return;
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    if (!drag || drag.kind !== 'dust'){
+      if (dirty) buildLines(), dirty = false;
+      const x = d.x * W, y = d.y * H, [ex, ey] = field(x, y), m = Math.hypot(ex, ey);
+      if (m > 1e-14){
+        const v = Math.min(140, vK * m) * dt, ux = d.s * ex / m, uy = d.s * ey / m;
+        const nx = x + ux * v, ny = y + uy * v;
+        // прилипає, коли торкається заряду, до якого рухається
+        const sink = act.find(a => a[2] * d.s < 0 && Math.hypot(nx - a[0], ny - a[1]) < a[3] + 8 &&
+                                 (a[0] - x) * ux + (a[1] - y) * uy > 0);
+        if (sink || nx < 4 || nx > W - 4 || ny < 4 || ny > H - 4) d.stuck = true;
+        else { d.x = nx / W; d.y = ny / H; }
+      } else d.stuck = true;
+      schedule();
+    }
+    if (!d.stuck) loop = requestAnimationFrame(step);
+  }
+
+  /* =====================================================================
+     10. ПЕРЕМИКАЧІ, МОВА, ТЕМА
+     ===================================================================== */
+  $('optLines').addEventListener('change', e => { st.lines = e.target.checked; schedule(); });
+  $('optGrid').addEventListener('change', e => { st.grid = e.target.checked; schedule(); });
+  $('optTest').addEventListener('change', e => { st.test.on = e.target.checked; $('meter').hidden = !st.test.on; schedule(); });
+
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $('helpList').innerHTML = t('help').map(s => `<li>${s}</li>`).join('');
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-label', qLabel(+c.dataset.q)));
+    renderThemeBtn(); afterChange();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('fieldlines-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const theme = () => document.documentElement.dataset.theme;
+  function renderThemeBtn(){
+    const dark = theme() === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark'));
+    b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(th){
+    document.documentElement.dataset.theme = th === 'dark' ? 'dark' : 'light';
+    store.set('fieldlines-theme', theme()); renderThemeBtn();
+  }
+  $('themeBtn').addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
+
+  /* =====================================================================
+     11. СТАРТ
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('fieldlines-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('fieldlines-lang')] ? store.get('fieldlines-lang') : 'uk');
+  if (qs.get('test') === '1'){ st.test.on = true; $('optTest').checked = true; $('meter').hidden = false; }
+  if (qs.get('grid') === '1'){ st.grid = true; $('optGrid').checked = true; }
+  const pr = +qs.get('preset');
+  preset(pr >= 1 && pr <= 5 ? pr : 3);
+  applyLang();
+  resize();
+})();
+</script>
+</body>
+</html>
