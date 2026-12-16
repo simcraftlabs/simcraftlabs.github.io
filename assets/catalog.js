@@ -1139,6 +1139,29 @@ window.SIMCRAFT = {
       added: "2026-11-27"
     },
     {
+      id: "map-projections-8",
+      title: "Картографічні проєкції",
+      subject: "geography",
+      grades: [6, 7, 8],
+      topic: "Географія світу",
+      type: "simulation",
+      summary: "Як поверхня кулі стає плоскою картою: циліндрична, конічна, азимутальна й умовні проєкції крок за кроком. Чому карта завжди має спотворення.",
+      features: [
+        "Покроково: глобус → фігура → перенесення точок → розгортка → карта",
+        "Лінія або точка дотику, де спотворень немає",
+        "Кола спотворень і порівняння розмірів (Гренландія й Африка)",
+        "Рівень «докладніше»: рівнокутна, рівновелика, рівнопроміжна проєкції, Меркатор, Мольвейде, Вінкель",
+        "Українська й англійська, світла й темна теми"
+      ],
+      open: "apps/geography/MAP-PROJECTIONS-8/MAP-PROJECTIONS-8.html",
+      download: "archives/MAP-PROJECTIONS-8.zip",
+      size: "47 КБ",
+      thumb: "assets/thumbs/map-projections-8.png",
+      sources: "Natural Earth 1:50 млн (суспільне надбання)",
+      mobile: true,
+      added: "2026-12-16"
+    },
+    {
       id: "optical-illusions-5",
       title: "Оптичні ілюзії",
       subject: "misc",
