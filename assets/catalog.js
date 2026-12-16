@@ -589,7 +589,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/physics/ELECTROSCOPE-8/ELECTROSCOPE-8.html",
       download: "archives/ELECTROSCOPE-8.zip",
-      size: "26 КБ",
+      size: "29 КБ",
       thumb: "assets/thumbs/electroscope-8.png",
       mobile: true,
       added: "2026-12-16"
