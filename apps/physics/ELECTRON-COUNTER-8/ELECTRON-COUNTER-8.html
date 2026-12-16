@@ -320,7 +320,7 @@
       sub:'Електрони проходять крізь переріз проводу, а лічильник рахує їх. Скільки заряду пройшло — і яка сила струму?',
       sceneAria:'Коло з батареєю, ключем, лампою й амперметром і збільшений шматочок проводу з електронами',
       lampT:'лампа', swT:'ключ', cells:'{n} × 1,5 В', am:'амперметр: {i}',
-      zoomT:'Збільшено: шматочок проводу', ballT:'1 кулька = 10¹⁸ електронів', ionT:'йони металу (стоять на місці)', secT:'переріз проводу — тут рахуємо',
+      zoomT:'Збільшено: шматочок проводу', ballT:'1 кулька = 10¹⁸ електронів', ionT:'атоми металу (стоять на місці)', secT:'переріз проводу — тут рахуємо',
       eDir:'рух електронів', iDir:'напрям струму',
       dN:'Пройшло кульок', dT:'Час, с', dTn:'секундомір', dNn:'= {n} · 10¹⁸ електронів',
       mExplore:'Досліджую', mCount:'Порахуй сам',
@@ -352,7 +352,7 @@
       sub:'Electrons pass through a cross-section of a wire and a counter counts them. How much charge has passed — and what is the current?',
       sceneAria:'A circuit with a battery, a switch, a bulb and an ammeter, and a magnified piece of wire with electrons',
       lampT:'bulb', swT:'switch', cells:'{n} × 1.5 V', am:'ammeter: {i}',
-      zoomT:'Magnified: a piece of wire', ballT:'1 ball = 10¹⁸ electrons', ionT:'metal ions (stay in place)', secT:'cross-section — counted here',
+      zoomT:'Magnified: a piece of wire', ballT:'1 ball = 10¹⁸ electrons', ionT:'metal atoms (stay in place)', secT:'cross-section — counted here',
       eDir:'electron flow', iDir:'current direction',
       dN:'Balls passed', dT:'Time, s', dTn:'stopwatch', dNn:'= {n} · 10¹⁸ electrons',
       mExplore:'Explore', mCount:'Count yourself',
@@ -408,7 +408,7 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  // йони — ґратка
+  // атоми металу (у моделі для 8 класу — без поняття «йон»)
   (function(){
     const g = $('ions');
     for (let x = 44; x < 770; x += 34) for (let y = 266, r = 0; y < 382; y += 26, r++)
