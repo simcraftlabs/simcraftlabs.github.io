@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<!--
+  Провідник чи діелектрик?
+  ========================
+  Віртуальна лабораторія до §§ 31–32 підручника Бар'яхтара (фізика, 8 клас), заняття 6 курсу,
+  крок 2 «Провідність металів», блок «Перевірте самі». Замінює PhET «Лабораторія електрики».
+
+  Що показує:
+    • уже зібране коло: батарейка, лампочка, дроти, два затискачі «крокодили» з проміжком;
+    • предмет із полиці кладуть у проміжок: лампочка світиться яскраво, слабко або лишається темною;
+    • режим «Спершу припущення»: учень відмічає «проводить / не проводить», потім перевіряє;
+    • таблиця результатів і підсумок «провідники / діелектрики»;
+    • лупа «Подивитися всередину»: хаотичний рух вільних електронів у металі, повільне зміщення
+      від «−» до «+» батарейки в замкненому колі, менше електронів у графіті, жодного — в діелектрику.
+
+  Модель якісна: три рівні провідності, без сили струму, опору й напруги.
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень.
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en        — мова інтерфейсу (типово uk)
+    ?theme=light | dark  — тема (типово light)
+    ?guess=0             — вимкнути режим «Спершу припущення»
+    ?items=clip,coin,bill,eraser,pencil — лише ці предмети, у цьому порядку
+      (усі: clip, coin, copper, foil, pencil, eraser, bill, ruler, glass, wood)
+  Опубліковано: https://simcraftlabs.github.io/apps/physics/CONDUCTORS-8/CONDUCTORS-8.html
+  Приклад для Moodle (заняття 6):
+    <iframe src="https://simcraftlabs.github.io/apps/physics/CONDUCTORS-8/CONDUCTORS-8.html?lang=uk&items=clip,coin,bill,eraser,pencil"
+            width="100%" height="850" style="border:0" loading="lazy" title="Провідник чи діелектрик?"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Провідник чи діелектрик?</title>
+<style>
+  /* ===== Кольори тем (ті самі змінні, що в «Електризації тертям»). Сцена світла в обох темах. ===== */
+  :root{
+    --bg:#f6f1e7; --ink:#2b2a33; --muted:#6f6a76; --card:#fffdf8; --line:#e6dfd0;
+    --pos:#e2522f; --neg:#2b74d8; --accent:#7a5af8; --ok:#2e9d62; --bad:#c94a3a;
+    --msg-bg:#fff7e6; --msg-line:#f0dfb8; --ghost:#efe9dd; --foot:#9a948a;
+    --stage1:#fdfaf3; --stage2:#f1e8d8; --plate:#f8f4ec; --row-alt:#f7f2e8;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#18171c; --ink:#ecebf0; --muted:#a49fae; --card:#24222a; --line:#37343e;
+    --pos:#ff6b47; --neg:#5b9bff; --accent:#9478ff; --ok:#4cc38a; --bad:#ff7a66;
+    --msg-bg:#30281a; --msg-line:#5a4826; --ghost:#35323c; --foot:#85808f;
+    --stage1:#ece5d7; --stage2:#dad0be; --plate:#f1ece3; --row-alt:#2b2931;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);transition:background .25s,color .25s;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:14px 14px 10px}
+  [hidden]{display:none !important}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  h1{font-size:20px;margin:0 0 2px;font-weight:650}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer;min-height:34px}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:40px;height:40px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ===== Сцена ===== */
+  .stage{position:relative;background:var(--stage2);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .stage svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+  .sv{font-family:inherit}
+  .lbl{font-size:15px;fill:#5d5866}
+  .lens{position:absolute;left:40.6%;top:18.5%;width:18.9%;aspect-ratio:1;border-radius:50%;overflow:hidden;
+    border:5px solid #6d6457;box-shadow:0 6px 18px rgba(40,30,10,.35), inset 0 0 0 2px rgba(255,255,255,.5);background:#fff}
+  .lens canvas{display:block;width:100%;height:100%}
+  .lensCap{font-size:13.5px;color:var(--muted);margin:6px 4px 0;line-height:1.35}
+  .lensCap b{color:var(--ink)}
+  .hint{margin-top:8px;background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:8px 12px;
+    font-size:15px;line-height:1.4;min-height:44px}
+  .hint .ok{color:var(--ok);font-weight:700} .hint .bad{color:var(--bad);font-weight:700}
+
+  .opts{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .ck{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border-radius:12px;background:var(--card);
+    border:1px solid var(--line);cursor:pointer;font-size:14.5px}
+  .ck input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+  .btn{appearance:none;border:0;border-radius:12px;padding:9px 14px;min-height:42px;font:inherit;font-weight:650;font-size:14.5px;
+    cursor:pointer;background:var(--ghost);color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.5;cursor:default}
+
+  /* ===== Полиця з предметами ===== */
+  .shelf{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+  .shelf-head{font-size:13px;color:var(--muted);margin:0 4px 8px}
+  .shelf-head b{color:var(--ink)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+  .card{position:relative;background:var(--plate);color:#2b2a33;border:2px solid transparent;border-radius:12px;padding:6px;
+    display:flex;flex-direction:column;gap:4px}
+  .card.in{border-color:var(--accent)}
+  .pic{appearance:none;border:0;background:#fff;border-radius:9px;padding:4px 6px 2px;cursor:grab;touch-action:none;
+    display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:#2b2a33;min-height:74px}
+  .pic:hover{box-shadow:0 3px 10px rgba(80,60,30,.12)}
+  .pic svg{width:100%;height:auto;aspect-ratio:10/3;display:block}
+  .pic span{font-size:13.5px;font-weight:600;line-height:1.15;text-align:center}
+  .card.in .pic{opacity:.45}
+  .inTag{position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:7px;
+    padding:2px 6px;display:none}
+  .card.in .inTag{display:block}
+  .mark{position:absolute;top:-8px;right:-6px;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:15px;
+    display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  .mark.ok{display:flex;background:#2e9d62} .mark.bad{display:flex;background:#c94a3a}
+  .card.shake{animation:shk .4s} @keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @media (prefers-reduced-motion:reduce){.card.shake{animation:none}}
+  .guess{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .guess button{appearance:none;border:1px solid #ddd3c0;background:#fffdf8;color:#4a4652;border-radius:9px;font:inherit;font-size:12px;
+    font-weight:650;min-height:40px;padding:2px 4px;cursor:pointer;line-height:1.1}
+  .guess button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* ===== Таблиця ===== */
+  .tbl{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+  .tbl b.t{font-size:15px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:6px}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  tbody tr:nth-child(even){background:var(--row-alt)}
+  td .ok{color:var(--ok);font-weight:700} td .bad{color:var(--bad);font-weight:700}
+  .sum{margin-top:8px;font-size:14.5px;line-height:1.5}
+  .empty{color:var(--muted);font-size:13.5px;padding:6px 2px}
+  .foot{font-size:11.5px;color:var(--foot);margin-top:10px;line-height:1.4}
+  .brand{font-weight:650}
+
+  /* ===== Телефон: лупа стає окремим кругом під сценою ===== */
+  @media (max-width:640px){
+    .lens{position:relative;left:auto;top:auto;width:210px;margin:8px auto 0}
+    .lensLink{display:none}
+    .lbl{font-size:22px}
+    h1{font-size:18px}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:0 12px;margin-bottom:6px}
+    th,td{padding:5px 5px;font-size:13.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <!-- Сцена: зібране коло -->
+  <div class="stageWrap">
+    <section class="stage" id="stage">
+      <svg id="svg" viewBox="0 0 900 340" data-i18n-aria="stageAria">
+        <defs>
+          <linearGradient id="bgS" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--stage1)"/><stop offset="1" style="stop-color:var(--stage2)"/>
+          </linearGradient>
+          <linearGradient id="batt" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1f5130"/><stop offset=".45" stop-color="#3f8f5a"/><stop offset="1" stop-color="#183f25"/>
+          </linearGradient>
+          <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#8f8676"/><stop offset=".45" stop-color="#e9e3d6"/><stop offset="1" stop-color="#7e7566"/>
+          </linearGradient>
+          <linearGradient id="screw" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#8d939b"/><stop offset=".5" stop-color="#eef0f2"/><stop offset="1" stop-color="#7d838b"/>
+          </linearGradient>
+          <radialGradient id="glow">
+            <stop offset="0" stop-color="#fff6c2" stop-opacity="1"/><stop offset=".45" stop-color="#ffe17a" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#ffd24a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="gRod" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f2fbfd"/><stop offset=".45" stop-color="#cfe8ef"/><stop offset="1" stop-color="#9fc8d5"/>
+          </linearGradient>
+          <linearGradient id="gCoin" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff1b3"/><stop offset=".5" stop-color="#d9b24a"/><stop offset="1" stop-color="#9c7a24"/>
+          </linearGradient>
+          <linearGradient id="gFoil" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f6f7f9"/><stop offset=".5" stop-color="#c3c8cf"/><stop offset="1" stop-color="#eef0f3"/>
+          </linearGradient>
+
+          <!-- ===== Предмети (200×60) ===== -->
+          <symbol id="it-clip" viewBox="0 0 200 60">
+            <path d="M30 20H168a12 12 0 0 1 0 24H44a8 8 0 0 1 0-16H150" fill="none" stroke="#7d838b" stroke-width="6" stroke-linecap="round"/>
+            <path d="M30 20H168a12 12 0 0 1 0 24H44a8 8 0 0 1 0-16H150" fill="none" stroke="#e7eaee" stroke-width="2" stroke-linecap="round"/>
+          </symbol>
+          <symbol id="it-coin" viewBox="0 0 200 60">
+            <circle cx="100" cy="30" r="27" fill="url(#gCoin)" stroke="#8a6b1d" stroke-width="2"/>
+            <circle cx="100" cy="30" r="21" fill="none" stroke="#a9862e" stroke-width="1.5" stroke-dasharray="2 2"/>
+            <text x="100" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#8a6b1d" font-family="Segoe UI, system-ui, sans-serif">1</text>
+          </symbol>
+          <symbol id="it-copper" viewBox="0 0 200 60">
+            <path d="M8 30H40c8 0 8-18 16-18s8 36 16 36 8-36 16-36 8 36 16 36 8-36 16-36 8 36 16 36 8-18 16-18H192" fill="none" stroke="#a5531c" stroke-width="6" stroke-linecap="round"/>
+            <path d="M8 30H40c8 0 8-18 16-18s8 36 16 36 8-36 16-36 8 36 16 36 8-36 16-36 8 36 16 36 8-18 16-18H192" fill="none" stroke="#f0a060" stroke-width="2" stroke-linecap="round"/>
+          </symbol>
+          <symbol id="it-foil" viewBox="0 0 200 60">
+            <path d="M42 14L70 8 96 16 124 6 150 14 160 30 152 48 126 54 100 46 74 54 48 48 38 32Z" fill="url(#gFoil)" stroke="#8d939b" stroke-width="1.5"/>
+            <path d="M70 8L74 30 48 48M96 16L100 46M124 6L126 32 152 48M74 30L100 46 126 32M38 32L74 30M126 32L160 30" fill="none" stroke="#a9afb7" stroke-width="1"/>
+          </symbol>
+          <symbol id="it-pencil" viewBox="0 0 200 60">
+            <path d="M8 30L22 24V36Z" fill="#3a3a3f"/><path d="M192 30L178 24V36Z" fill="#3a3a3f"/>
+            <path d="M22 24L42 17V43L22 36Z" fill="#e8c79a"/><path d="M178 24L158 17V43L178 36Z" fill="#e8c79a"/>
+            <rect x="42" y="17" width="116" height="26" fill="#f2c230"/>
+            <path d="M42 26H158M42 34H158" stroke="#d6a41a" stroke-width="1.5"/>
+          </symbol>
+          <symbol id="it-eraser" viewBox="0 0 200 60">
+            <rect x="52" y="14" width="96" height="32" rx="6" fill="#f3a3b5" stroke="#c56f84" stroke-width="1.5"/>
+            <path d="M104 14H142a6 6 0 0 1 6 6V40a6 6 0 0 1-6 6H104Z" fill="#7fa7e0" stroke="#4f78b5" stroke-width="1.5"/>
+          </symbol>
+          <symbol id="it-bill" viewBox="0 0 200 60">
+            <rect x="10" y="8" width="180" height="44" rx="3" fill="#cfe3c4" stroke="#7fa06d" stroke-width="1.5"/>
+            <rect x="16" y="13" width="168" height="34" rx="2" fill="none" stroke="#97b886" stroke-width="1"/>
+            <ellipse cx="62" cy="30" rx="16" ry="12" fill="#b3d0a3"/>
+            <text x="150" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#5d7f4c" font-family="Segoe UI, system-ui, sans-serif">100</text>
+          </symbol>
+          <symbol id="it-ruler" viewBox="0 0 200 60">
+            <rect x="6" y="18" width="188" height="24" rx="2" fill="#f4e27c" fill-opacity=".85" stroke="#c9b24e" stroke-width="1.5"/>
+            <path d="M16 18v8M26 18v5M36 18v5M46 18v5M56 18v8M66 18v5M76 18v5M86 18v5M96 18v8M106 18v5M116 18v5M126 18v5M136 18v8M146 18v5M156 18v5M166 18v5M176 18v8" stroke="#8b7a2b" stroke-width="1"/>
+          </symbol>
+          <symbol id="it-glass" viewBox="0 0 200 60">
+            <rect x="8" y="22" width="184" height="16" rx="8" fill="url(#gRod)" stroke="#86b3c1" stroke-width="1.5"/>
+            <path d="M20 26H180" stroke="#fff" stroke-width="2" opacity=".8"/>
+          </symbol>
+          <symbol id="it-wood" viewBox="0 0 200 60">
+            <rect x="8" y="22" width="184" height="16" rx="4" fill="#c99561" stroke="#8b5a2b" stroke-width="1.5"/>
+            <path d="M20 27H120M60 33H180M130 27c10 0 14 4 24 4" stroke="#a5713f" stroke-width="1.2" fill="none"/>
+          </symbol>
+        </defs>
+        <rect width="900" height="340" fill="url(#bgS)"/>
+        <g id="dyn"></g>
+      </svg>
+      <div class="lens" id="lens"><canvas id="lc"></canvas></div>
+    </section>
+  </div>
+  <div class="lensCap" id="lensCap"></div>
+  <div class="hint" id="hint" aria-live="polite"></div>
+
+  <section class="opts">
+    <label class="ck"><input type="checkbox" id="optLens" checked> <span data-i18n="optLens"></span></label>
+    <label class="ck"><input type="checkbox" id="optGuess" checked> <span data-i18n="optGuess"></span></label>
+    <button type="button" class="btn" id="bRemove" data-i18n="remove"></button>
+    <button type="button" class="btn" id="bReset" data-i18n="reset"></button>
+  </section>
+
+  <section class="shelf">
+    <div class="shelf-head"><b data-i18n="shelfT"></b> <span id="shelfNote"></span></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="tbl">
+    <b class="t" data-i18n="tblT"></b>
+    <table>
+      <thead><tr><th data-i18n="thItem"></th><th data-i18n="thGuess" id="thGuess"></th><th data-i18n="thLamp"></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="tblEmpty" data-i18n="tblEmpty"></div>
+    <div class="sum" id="sum"></div>
+  </section>
+
+  <div class="foot"><span data-i18n="foot"></span><br><span class="brand">SimCraft Labs</span></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. ПРЕДМЕТИ
+     level: 2 — проводить добре (метал), 1 — слабко (графіт), 0 — не проводить.
+     w — ширина предмета на сцені (затискачі сходяться до його кінців).
+     ===================================================================== */
+  const ITEMS = [
+    { id: 'clip',   level: 2, w: 150, mat: 'steel' },
+    { id: 'coin',   level: 2, w: 58,  mat: 'alloy' },
+    { id: 'copper', level: 2, w: 184, mat: 'copper' },
+    { id: 'foil',   level: 2, w: 124, mat: 'alu' },
+    { id: 'pencil', level: 1, w: 184, mat: 'graphite' },
+    { id: 'eraser', level: 0, w: 96,  mat: 'rubber' },
+    { id: 'bill',   level: 0, w: 180, mat: 'paper' },
+    { id: 'ruler',  level: 0, w: 188, mat: 'plastic' },
+    { id: 'glass',  level: 0, w: 184, mat: 'glass' },
+    { id: 'wood',   level: 0, w: 184, mat: 'wood' },
+  ];
+  const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+
+  /* =====================================================================
+     2. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      docTitle: 'Провідник чи діелектрик?', title: 'Провідник чи діелектрик?',
+      sub: 'Покладіть предмет між затискачами й подивіться, чи світиться лампочка. Спершу зробіть припущення: проводить він струм чи ні?',
+      stageAria: 'Зібране електричне коло з батарейкою, лампочкою і затискачами',
+      place: 'Покладіть сюди предмет', battery: 'батарейка', lamp: 'лампочка',
+      lensSlow: 'насправді менше 1 мм/с',
+      needGuess: 'Спершу зробіть припущення: «{n}» проводить струм чи ні? Натисніть кнопку на картці.',
+      optLens: 'Подивитися всередину', optGuess: 'Спершу припущення', remove: 'Прибрати предмет', reset: 'Почати знову',
+      shelfT: 'Предмети.', shelfNote: 'Перетягніть картку до затискачів або клацніть по ній.',
+      yes: 'проводить', no: 'не проводить', inCircuit: 'у колі',
+      tblT: 'Таблиця результатів', thItem: 'Предмет', thGuess: 'Моє припущення', thLamp: 'Лампочка',
+      tblEmpty: 'Тут з\'являться предмети, які ви перевірили.',
+      lamp2: 'світиться яскраво', lamp1: 'світиться слабко', lamp0: 'не світиться',
+      sumCond: 'Провідники', sumDiel: 'Діелектрики', weak: 'слабко',
+      names: { clip: 'Скріпка', coin: 'Монета', copper: 'Мідний дріт', foil: 'Алюмінієва фольга', pencil: 'Олівець',
+               eraser: 'Витирачка', bill: 'Купюра', ruler: 'Пластмасова лінійка', glass: 'Скляна паличка', wood: 'Дерев\'яна паличка (суха)' },
+      mats: { steel: 'сталь (метал)', alloy: 'сплав металів', copper: 'мідь (метал)', alu: 'алюміній (метал)', graphite: 'графіт',
+              rubber: 'гума', paper: 'папір', plastic: 'пластмаса', glass: 'скло', wood: 'деревина' },
+      why: {
+        clip: 'Скріпка сталева. У металі багато вільних електронів, тому лампочка світиться яскраво.',
+        coin: 'Монета зі сплаву металів. Вільних електронів багато, тому лампочка світиться яскраво.',
+        copper: 'Мідь — один із найкращих провідників: вільних електронів дуже багато, лампочка світиться яскраво. Тому дроти роблять із міді.',
+        foil: 'Фольга алюмінієва, тобто металева. Навіть тонкий шар металу добре проводить: лампочка світиться яскраво.',
+        pencil: 'Струм проводить не деревина олівця, а грифель. Він із графіту: вільні електрони в ньому є, але менше, ніж у металі. Тому лампочка ледь жевріє.',
+        eraser: 'Витирачка з гуми — діелектрик: вільних електронів у ній майже немає, струму немає, лампочка не світиться.',
+        bill: 'Купюра з паперу — діелектрик: вільних електронів майже немає, лампочка не світиться.',
+        ruler: 'Пластмаса — діелектрик: струму немає, лампочка не світиться. Тому пластмасою вкривають дроти.',
+        glass: 'Скло — діелектрик: вільних електронів майже немає, лампочка не світиться.',
+        wood: 'Суха деревина — діелектрик: вільних електронів майже немає, лампочка не світиться.',
+      },
+      hStart: 'Коло розімкнене: між затискачами нічого немає, тому лампочка не світиться. Покладіть предмет між затискачами.',
+      hStartGuess: 'Спершу на картках відмітьте, проводить предмет струм чи ні. Потім покладіть його між затискачами й перевірте.',
+      guessOk: 'Ваше припущення «{g}» — правильно!', guessBad: 'Ваше припущення «{g}» — неправильно.',
+      capNone: '<b>Мідний дріт кола.</b> Коло розімкнене: вільні електрони рухаються хаотично, швидко й у різні боки, але загального зміщення немає.',
+      capMetal: '<b>{m}, коло замкнене.</b> Вільні електрони рухаються хаотично й водночас поступово зміщуються від «−» батарейки до «+». Жовте коло — один електрон, лінія — його шлях, білий кружечок — звідки він вирушив.',
+      capGraphite: '<b>Графіт, коло замкнене.</b> Вільних електронів менше, ніж у металі, і зміщення слабше.',
+      capDiel: '<b>{m}.</b> Вільних електронів майже немає — струму немає. Атоми й молекули лише трохи тремтять на місці.',
+      capNote: 'Насправді зміщення набагато повільніше, ніж на малюнку (менше 1 мм/с).',
+      lensNoFree: 'вільних електронів немає',
+      foot: 'Модель якісна: три рівні провідності (добре, слабко, не проводить), без сили струму й опору. За підручником: Фізика. 8 клас / Бар\'яхтар В. Г. та ін. Ранок, 2025, §§ 31–32.',
+      toDark: 'Увімкнути темну тему', toLight: 'Увімкнути світлу тему',
+    },
+    en: {
+      docTitle: 'Conductor or insulator?', title: 'Conductor or insulator?',
+      sub: 'Put an object between the clips and see whether the bulb lights up. First make a guess: does it conduct or not?',
+      stageAria: 'A ready circuit with a battery, a bulb and clips',
+      place: 'Put an object here', battery: 'battery', lamp: 'bulb',
+      lensSlow: 'in reality < 1 mm/s',
+      needGuess: 'First make a guess: does “{n}” conduct or not? Press a button on the card.',
+      optLens: 'Look inside', optGuess: 'Guess first', remove: 'Remove the object', reset: 'Start again',
+      shelfT: 'Objects.', shelfNote: 'Drag a card to the clips or click it.',
+      yes: 'conducts', no: 'does not conduct', inCircuit: 'in circuit',
+      tblT: 'Results', thItem: 'Object', thGuess: 'My guess', thLamp: 'Bulb',
+      tblEmpty: 'The objects you have tested will appear here.',
+      lamp2: 'bright', lamp1: 'dim', lamp0: 'off',
+      sumCond: 'Conductors', sumDiel: 'Insulators', weak: 'weakly',
+      names: { clip: 'Paper clip', coin: 'Coin', copper: 'Copper wire', foil: 'Aluminium foil', pencil: 'Pencil',
+               eraser: 'Eraser', bill: 'Banknote', ruler: 'Plastic ruler', glass: 'Glass rod', wood: 'Wooden stick (dry)' },
+      mats: { steel: 'steel (metal)', alloy: 'metal alloy', copper: 'copper (metal)', alu: 'aluminium (metal)', graphite: 'graphite',
+              rubber: 'rubber', paper: 'paper', plastic: 'plastic', glass: 'glass', wood: 'wood' },
+      why: {
+        clip: 'The paper clip is steel. A metal has many free electrons, so the bulb is bright.',
+        coin: 'The coin is a metal alloy. There are many free electrons, so the bulb is bright.',
+        copper: 'Copper is one of the best conductors: it has very many free electrons, the bulb is bright. That is why wires are made of copper.',
+        foil: 'The foil is aluminium, a metal. Even a thin layer of metal conducts well: the bulb is bright.',
+        pencil: 'It is not the wood of the pencil that conducts but the lead. It is graphite: it has free electrons, but fewer than a metal. So the bulb only glows dimly.',
+        eraser: 'A rubber eraser is an insulator: it has almost no free electrons, there is no current, the bulb is off.',
+        bill: 'A paper banknote is an insulator: almost no free electrons, the bulb is off.',
+        ruler: 'Plastic is an insulator: no current, the bulb is off. That is why wires are covered with plastic.',
+        glass: 'Glass is an insulator: almost no free electrons, the bulb is off.',
+        wood: 'Dry wood is an insulator: almost no free electrons, the bulb is off.',
+      },
+      hStart: 'The circuit is open: there is nothing between the clips, so the bulb is off. Put an object between the clips.',
+      hStartGuess: 'First mark on the cards whether each object conducts. Then put it between the clips and check.',
+      guessOk: 'Your guess “{g}” is right!', guessBad: 'Your guess “{g}” is wrong.',
+      capNone: '<b>Copper wire of the circuit.</b> The circuit is open: free electrons move chaotically, fast and in all directions, but there is no overall drift.',
+      capMetal: '<b>{m}, circuit closed.</b> Free electrons move chaotically and at the same time slowly drift from the “−” of the battery to the “+”. The yellow circle is one electron, the line is its path, the white dot is where it started.',
+      capGraphite: '<b>Graphite, circuit closed.</b> There are fewer free electrons than in a metal, and the drift is weaker.',
+      capDiel: '<b>{m}.</b> Almost no free electrons — no current. Atoms and molecules only tremble in place.',
+      capNote: 'In reality the drift is much slower than in the picture (less than 1 mm/s).',
+      lensNoFree: 'no free electrons',
+      foot: 'Qualitative model: three levels of conduction (good, weak, none), no current or resistance values. After the textbook: Physics. Grade 8 / V. G. Bar\'yakhtar et al. Ranok, 2025, §§ 31–32.',
+      toDark: 'Switch to dark theme', toLight: 'Switch to light theme',
+    },
+  };
+  let lang = 'uk';
+  const t = k => (I18N[lang][k] ?? I18N.uk[k] ?? k);
+  const $ = id => document.getElementById(id);
+  const nm = id => t('names')[id];
+  const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  /* =====================================================================
+     3. СТАН
+     ===================================================================== */
+  const st = {
+    items: ITEMS.map(i => i.id),
+    cur: null,                      // предмет у колі
+    guessMode: true, lens: true,
+    guesses: {},                    // id → 'yes' | 'no'
+    tested: [],                     // порядок перевірених
+    jaw: 0,                         // 0 — відкриті, 1 — стиснуті (анімація)
+  };
+
+  /* =====================================================================
+     4. СЦЕНА (SVG)
+     ===================================================================== */
+  const CX = 450, CY = 278, GAP = 170;
+  function clipSVG(xTip, dir, color, close){
+    // «Крокодил»: корпус і дві щелепи із зубчиками; dir = +1 — щелепи праворуч, −1 — ліворуч
+    const open = (1 - close) * 16;
+    const body = `<path d="M${xTip - dir * 70} ${CY - 9}H${xTip - dir * 26}V${CY + 9}H${xTip - dir * 70}Z" fill="${color}" stroke="#222" stroke-width="1"/>`;
+    // щелепа: n = −1 верхня, +1 нижня; зубчики на внутрішньому боці
+    const jaw = n => {
+      const yIn = CY + n * (1 + open), yOut = yIn + n * 5;
+      let d = `M${xTip - dir * 30} ${CY + n * 7}L${xTip} ${yOut}L${xTip} ${yIn}`;
+      for (let i = 1; i <= 5; i++){
+        const x = xTip - dir * i * 5, y = yIn + (CY + n - yIn) * (i / 6);
+        d += `L${x + dir * 2.5} ${y - n * 2.5}L${x} ${y}`;
+      }
+      return `<path d="${d}L${xTip - dir * 30} ${CY + n}Z" fill="#b9bec5" stroke="#6d737b" stroke-linejoin="round"/>`;
+    };
+    const up = jaw(-1), lo = jaw(1);
+    const spring = `<path d="M${xTip - dir * 40} ${CY - 9}q${dir * 4} -8 ${dir * 8} 0M${xTip - dir * 40} ${CY + 9}q${dir * 4} 8 ${dir * 8} 0" fill="none" stroke="#555" stroke-width="2"/>`;
+    return body + spring + up + lo;
+  }
+
+  function draw(){
+    const it = st.cur ? byId[st.cur] : null, level = it ? it.level : 0;
+    const w = it ? it.w : GAP, xl = CX - w / 2 + (it ? 6 : 0), xr = CX + w / 2 - (it ? 6 : 0);
+    const close = st.jaw;
+    let s = '';
+    // дроти (ізоляція кольорова, як у шкільних наборах)
+    const wire = (d, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` +
+                           `<path d="${d}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += wire(`M110 92V40H840V210H800`, '#c0392b');                                   // «+» батарейки → лампа
+    s += wire(`M720 210H700V${CY}H${xr + 70}`, '#c0392b');                            // лампа → правий затискач
+    s += wire(`M110 262V${CY}H${xl - 70}`, '#222');                                    // «−» батарейки → лівий затискач
+    // батарейка (вертикально, «+» зверху)
+    s += `<rect x="86" y="100" width="48" height="160" rx="8" fill="url(#batt)" stroke="#123020"/>`;
+    s += `<rect x="86" y="100" width="48" height="40" rx="8" fill="url(#cap)" stroke="#5e574a"/>`;
+    s += `<rect x="100" y="90" width="20" height="12" rx="3" fill="url(#cap)" stroke="#5e574a"/>`;
+    s += `<text class="sv" x="110" y="128" text-anchor="middle" font-size="22" font-weight="800" fill="#c0392b">+</text>`;
+    s += `<text class="sv" x="110" y="252" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">−</text>`;
+    s += `<text class="sv lbl" x="150" y="186">${t('battery')}</text>`;
+    // лампочка на підставці
+    const glowOp = [0, 0.38, 1][level];
+    s += `<rect x="704" y="196" width="152" height="30" rx="6" fill="#8a6b4a" stroke="#5e4630"/>`;
+    s += `<circle cx="722" cy="210" r="6" fill="url(#screw)" stroke="#555"/><circle cx="838" cy="210" r="6" fill="url(#screw)" stroke="#555"/>`;
+    s += `<rect x="762" y="168" width="36" height="28" fill="url(#screw)" stroke="#6d737b"/>`;
+    s += `<path d="M762 175h36M762 182h36M762 189h36" stroke="#8d939b"/>`;
+    if (glowOp) s += `<circle cx="780" cy="128" r="${level === 2 ? 92 : 62}" fill="url(#glow)" opacity="${glowOp}"/>`;
+    s += `<path d="M766 168C742 150 740 120 752 104a36 36 0 1 1 56 0c12 16 10 46-14 64Z" fill="${level === 2 ? '#fff7cf' : level === 1 ? '#f7f0d8' : '#eef4f6'}" fill-opacity=".85" stroke="#9fb7bd" stroke-width="1.5"/>`;
+    s += `<path d="M772 168V128M788 168V128" stroke="#7d838b" stroke-width="1.5"/>`;
+    s += `<path d="M772 128q4 -10 8 0t8 0" fill="none" stroke="${level === 2 ? '#ffb000' : level === 1 ? '#e07a1f' : '#6d737b'}" stroke-width="${level ? 3 : 1.5}"/>`;
+    s += `<text class="sv lbl" x="780" y="250" text-anchor="middle">${t('lamp')}</text>`;
+    // предмет або місце для нього
+    if (it){
+      s += `<use href="#it-${it.id}" x="${CX - 100}" y="${CY - 30}" width="200" height="60" class="placed" style="cursor:pointer"/>`;
+    } else {
+      s += `<rect x="${CX - 78}" y="${CY - 26}" width="156" height="52" rx="10" fill="rgba(255,255,255,.55)" stroke="#a79e8c" stroke-width="2" stroke-dasharray="7 6"/>`;
+      s += `<text class="sv lbl" x="${CX}" y="${CY + 58}" text-anchor="middle">${t('place')}</text>`;
+    }
+    // затискачі
+    s += clipSVG(xl, 1, '#222', close);
+    s += clipSVG(xr, -1, '#c0392b', close);
+    // промені лупи до предмета
+    if (st.lens) s += `<g class="lensLink"><path d="M${CX - 62} ${CY - 112}L${CX - 30} ${CY - 26}M${CX + 62} ${CY - 112}L${CX + 30} ${CY - 26}" stroke="#6d6457" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/></g>`;
+    $('dyn').innerHTML = s;
+  }
+
+  /* =====================================================================
+     5. ЛУПА: хаотичний рух і дрейф (canvas)
+     Усе в частках розміру лупи; S — розмір у пікселях.
+     ===================================================================== */
+  const lc = $('lc'), lx = lc.getContext('2d');
+  let S = 180, dpr = 1;
+  new ResizeObserver(() => {
+    const r = lc.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+    S = Math.max(60, r.width); lc.width = Math.round(S * dpr); lc.height = Math.round(S * dpr);
+  }).observe(lc);
+
+  let rnd = mulberry(7);
+  function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t1 = Math.imul(a ^ a >>> 15, 1 | a); t1 = t1 + Math.imul(t1 ^ t1 >>> 7, 61 | t1) ^ t1; return ((t1 ^ t1 >>> 14) >>> 0) / 4294967296; }; }
+
+  // Що показує лупа: 'metal' | 'graphite' | 'diel'; closed — чи замкнене коло
+  function lensKind(){
+    const it = st.cur ? byId[st.cur] : null;
+    if (!it) return { kind: 'metal', closed: false, mat: 'copper' };
+    return { kind: it.level === 2 ? 'metal' : it.level === 1 ? 'graphite' : 'diel', closed: it.level > 0, mat: it.mat };
+  }
+  let parts = [], atoms = [], track = null, lensState = '';
+  function setupLens(){
+    const L = lensKind(), key = L.kind + L.closed + L.mat;
+    if (key === lensState) return;
+    lensState = key; rnd = mulberry(11);
+    atoms = []; parts = [];
+    if (L.kind === 'metal'){
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) atoms.push({ x: (i + .5) / 6, y: (j + .5) / 6, r: .042, c: '#b9bec5' });
+      for (let k = 0; k < 34; k++) parts.push(newE());
+    } else if (L.kind === 'graphite'){
+      // шари графіту: шестикутна сітка рядами
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) atoms.push({ x: (i + (j % 2) * .5 + .25) / 7.5, y: (j + .5) / 5, r: .036, c: '#6b6b70' });
+      for (let k = 0; k < 11; k++) parts.push(newE());
+    } else {
+      const col = { rubber: '#e79aab', paper: '#d8cfb2', plastic: '#e6d36b', glass: '#9fd0dd', wood: '#c89566' }[L.mat] || '#ccc';
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++){
+        const x = (i + .5 + (rnd() - .5) * .35) / 5, y = (j + .5 + (rnd() - .5) * .35) / 5, a = rnd() * Math.PI;
+        atoms.push({ x, y, r: .05, c: col, mol: a, ph: rnd() * 6.28 });
+      }
+    }
+    track = parts.length ? { e: parts[0], path: [[parts[0].x, parts[0].y]], t: 0 } : null;
+  }
+  function newE(){
+    const a = rnd() * Math.PI * 2;
+    return { x: rnd(), y: rnd(), vx: Math.cos(a), vy: Math.sin(a), tc: rnd() * .3 };
+  }
+  function stepLens(dt){
+    const L = lensKind();
+    const VT = 0.85;                                          // швидкість хаотичного руху (частки лупи за секунду)
+    const VD = L.closed ? (L.kind === 'metal' ? 0.11 : 0.045) : 0;   // повільний дрейф від «−» (ліворуч) до «+» (праворуч)
+    parts.forEach(p => {
+      p.tc -= dt;
+      if (p.tc <= 0){ const a = rnd() * Math.PI * 2; p.vx = Math.cos(a); p.vy = Math.sin(a); p.tc = .07 + rnd() * .15; }   // «зіткнення»
+      p.x += (p.vx * VT + VD) * dt; p.y += p.vy * VT * dt;
+      p.wrap = false;
+      if (p.x < 0){ p.x += 1; p.wrap = true; } if (p.x > 1){ p.x -= 1; p.wrap = true; }
+      if (p.y < 0){ p.y += 1; p.wrap = true; } if (p.y > 1){ p.y -= 1; p.wrap = true; }
+    });
+    if (track){
+      track.t += dt;
+      const e = track.e;
+      if (e.wrap || track.t > 9){ track.path = [[e.x, e.y]]; track.t = 0; }
+      else { const last = track.path[track.path.length - 1]; if (Math.hypot(e.x - last[0], e.y - last[1]) > .012) track.path.push([e.x, e.y]); }
+    }
+  }
+  let tAcc = 0;
+  function drawLens(now){
+    const L = lensKind();
+    lx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+    lx.fillStyle = L.kind === 'diel' ? '#fbf8f1' : '#f4f6f8'; lx.fillRect(0, 0, 1, 1);
+    // «−» і «+» батарейки по боках, коли коло замкнене
+    if (L.closed){
+      lx.globalAlpha = .9;
+      lx.fillStyle = '#2b74d8'; lx.beginPath(); lx.arc(.07, .5, .045, 0, 7); lx.fill();
+      lx.fillStyle = '#e2522f'; lx.beginPath(); lx.arc(.93, .5, .045, 0, 7); lx.fill();
+      lx.fillStyle = '#fff'; lx.fillRect(.05, .494, .04, .012); lx.fillRect(.91, .494, .04, .012); lx.fillRect(.924, .48, .012, .04);
+      lx.globalAlpha = 1;
+    }
+    // атоми / молекули
+    atoms.forEach(a => {
+      let x = a.x, y = a.y;
+      if (a.mol !== undefined){                              // молекули діелектрика тремтять на місці
+        x += Math.sin(now / 90 + a.ph) * .006; y += Math.cos(now / 110 + a.ph * 1.3) * .006;
+        const dx = Math.cos(a.mol) * .045, dy = Math.sin(a.mol) * .045;
+        lx.fillStyle = a.c; lx.strokeStyle = 'rgba(0,0,0,.25)'; lx.lineWidth = .004;
+        [[x - dx, y - dy, .04], [x + dx, y + dy, .04], [x + dy * .9, y - dx * .9, .028]].forEach(([cx, cy, r]) => {
+          lx.beginPath(); lx.arc(cx, cy, r, 0, 7); lx.fill(); lx.stroke();
+        });
+      } else {
+        x += Math.sin(now / 70 + a.x * 40) * .003;
+        lx.fillStyle = a.c; lx.beginPath(); lx.arc(x, y, a.r, 0, 7); lx.fill();
+      }
+    });
+    // шлях одного електрона
+    if (track && track.path.length > 1){
+      lx.strokeStyle = '#e0a800'; lx.lineWidth = .008; lx.lineJoin = 'round';
+      lx.beginPath(); lx.moveTo(track.path[0][0], track.path[0][1]);
+      track.path.forEach(p => lx.lineTo(p[0], p[1])); lx.lineTo(track.e.x, track.e.y); lx.stroke();
+      lx.fillStyle = '#fff'; lx.strokeStyle = '#7a6a20'; lx.lineWidth = .005;
+      lx.beginPath(); lx.arc(track.path[0][0], track.path[0][1], .018, 0, 7); lx.fill(); lx.stroke();
+    }
+    // вільні електрони
+    parts.forEach(p => {
+      lx.fillStyle = '#2b74d8'; lx.beginPath(); lx.arc(p.x, p.y, .022, 0, 7); lx.fill();
+    });
+    if (track){
+      lx.strokeStyle = '#ffd000'; lx.lineWidth = .012;
+      lx.beginPath(); lx.arc(track.e.x, track.e.y, .045, 0, 7); lx.stroke();
+    }
+    // маленькі підписи всередині лупи
+    lx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fs = Math.max(9, S * .062);
+    lx.font = `600 ${fs}px "Segoe UI", system-ui, sans-serif`; lx.textAlign = 'center';
+    const txt = L.kind === 'diel' ? t('lensNoFree') : '';
+    const ty = S * .44;
+    if (L.closed){                                 // маленький підпис про масштаб швидкості
+      const f2 = Math.max(8, S * .05);
+      lx.font = `600 ${f2}px "Segoe UI", system-ui, sans-serif`;
+      const n = t('lensSlow'), w2 = lx.measureText(n).width + 8;
+      lx.fillStyle = 'rgba(255,255,255,.85)'; lx.fillRect(S / 2 - w2 / 2, S * .83, w2, f2 + 5);
+      lx.fillStyle = '#4a4652'; lx.fillText(n, S / 2, S * .83 + f2);
+      lx.font = `600 ${fs}px "Segoe UI", system-ui, sans-serif`;
+    }
+    if (txt){
+      lx.fillStyle = 'rgba(255,255,255,.85)'; const w = lx.measureText(txt).width + 10;
+      lx.fillRect(S / 2 - w / 2, ty, w, fs + 6);
+      lx.fillStyle = '#4a4652'; lx.fillText(txt, S / 2, ty + fs);
+    }
+  }
+  let last = 0;
+  function loop(now){
+    const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+    // анімація затискачів
+    const jT = st.cur ? 1 : 0;
+    if (Math.abs(st.jaw - jT) > .01){ st.jaw += (jT - st.jaw) * Math.min(1, dt * 10); draw(); } else if (st.jaw !== jT){ st.jaw = jT; draw(); }
+    if (st.lens){ setupLens(); stepLens(dt); drawLens(now); }
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+     6. ПОЛИЦЯ, ПРИПУЩЕННЯ, ТАБЛИЦЯ
+     ===================================================================== */
+  function buildCards(){
+    $('cards').innerHTML = st.items.map(id => `
+      <div class="card" data-id="${id}">
+        <button type="button" class="pic" data-pick="${id}">
+          <svg viewBox="0 0 200 60" aria-hidden="true"><use href="#it-${id}"/></svg><span class="nm"></span>
+        </button>
+        <em class="inTag"></em><em class="mark"></em>
+        <div class="guess">
+          <button type="button" data-g="yes"></button><button type="button" data-g="no"></button>
+        </div>
+      </div>`).join('');
+    document.querySelectorAll('.card').forEach(c => {
+      c.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
+        const id = c.dataset.id;
+        st.guesses[id] = st.guesses[id] === b.dataset.g ? undefined : b.dataset.g;
+        renderCards(); renderTable();
+      }));
+      setupDrag(c.querySelector('.pic'), c.dataset.id);
+    });
+  }
+  function renderCards(){
+    document.querySelectorAll('.card').forEach(c => {
+      const id = c.dataset.id, g = st.guesses[id], tested = st.tested.includes(id);
+      c.querySelector('.nm').textContent = nm(id);
+      c.querySelector('.inTag').textContent = t('inCircuit');
+      c.classList.toggle('in', st.cur === id);
+      c.querySelector('.guess').hidden = !st.guessMode;
+      c.querySelectorAll('[data-g]').forEach(b => { b.textContent = t(b.dataset.g); b.setAttribute('aria-pressed', String(g === b.dataset.g)); });
+      const m = c.querySelector('.mark');
+      m.className = 'mark';
+      if (st.guessMode && tested && g){ const ok = (g === 'yes') === (byId[id].level > 0); m.classList.add(ok ? 'ok' : 'bad'); m.textContent = ok ? '✓' : '✗'; }
+    });
+  }
+  function renderTable(){
+    $('thGuess').hidden = !st.guessMode;
+    const rows = st.tested.map(id => {
+      const it = byId[id], g = st.guesses[id];
+      let gc = '';
+      if (st.guessMode){
+        const ok = g && (g === 'yes') === (it.level > 0);
+        gc = `<td>${g ? `${t(g)} <span class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}</span>` : '—'}</td>`;
+      }
+      return `<tr><td>${nm(id)}</td>${gc}<td>${t('lamp' + it.level)}</td></tr>`;
+    });
+    $('tbody').innerHTML = rows.join('');
+    $('tblEmpty').hidden = rows.length > 0;
+    const cond = st.tested.filter(id => byId[id].level > 0).map(id => nm(id).toLowerCase() + (byId[id].level === 1 ? ` (${t('weak')})` : ''));
+    const diel = st.tested.filter(id => byId[id].level === 0).map(id => nm(id).toLowerCase());
+    $('sum').innerHTML = rows.length ? `<b>${t('sumCond')}:</b> ${cond.join(', ') || '—'}<br><b>${t('sumDiel')}:</b> ${diel.join(', ') || '—'}` : '';
+  }
+
+  // Підказка під сценою
+  function renderHint(){
+    let h;
+    if (!st.cur) h = t(st.guessMode && !st.tested.length ? 'hStartGuess' : 'hStart');
+    else {
+      h = t('why')[st.cur];
+      const g = st.guesses[st.cur];
+      if (st.guessMode && g){
+        const ok = (g === 'yes') === (byId[st.cur].level > 0);
+        h += ` <span class="${ok ? 'ok' : 'bad'}">${t(ok ? 'guessOk' : 'guessBad').replace('{g}', t(g))}</span>`;
+      }
+    }
+    $('hint').innerHTML = h;
+    const L = lensKind(), m = cap1(t('mats')[L.mat]);
+    let cap = !st.cur ? t('capNone') : L.kind === 'metal' ? t('capMetal').replace('{m}', m) : L.kind === 'graphite' ? t('capGraphite') : t('capDiel').replace('{m}', m);
+    if (L.closed) cap += ' ' + t('capNote');
+    $('lensCap').innerHTML = cap;
+    $('lensCap').hidden = !st.lens;
+  }
+
+  function place(id){
+    // у режимі «Спершу припущення» нерозглянутий предмет без припущення в коло не кладемо
+    if (st.guessMode && !st.guesses[id] && !st.tested.includes(id)){
+      $('hint').innerHTML = `<span class="bad">${t('needGuess').replace('{n}', t('names')[id])}</span>`;
+      const c = document.querySelector(`.card[data-id="${id}"]`);
+      if (c){ c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+      return;
+    }
+    st.cur = id;                                  // попередній предмет сам повертається на полицю
+    if (!st.tested.includes(id)) st.tested.push(id);
+    draw(); renderCards(); renderTable(); renderHint();
+  }
+  function removeItem(){ st.cur = null; draw(); renderCards(); renderHint(); }
+
+  /* =====================================================================
+     7. ПЕРЕТЯГУВАННЯ КАРТКИ (або просто клацання)
+     ===================================================================== */
+  function setupDrag(el, id){
+    let d = null;
+    el.addEventListener('pointerdown', e => {
+      d = { x: e.clientX, y: e.clientY, moved: false, ghost: null };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8){
+        d.moved = true;
+        const g = document.createElement('div');
+        g.style.cssText = 'position:fixed;z-index:9;pointer-events:none;width:150px;opacity:.9;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))';
+        g.innerHTML = `<svg viewBox="0 0 200 60" style="width:100%;display:block"><use href="#it-${id}"/></svg>`;
+        document.body.appendChild(g); d.ghost = g;
+      }
+      if (d.ghost){ d.ghost.style.left = (e.clientX - 75) + 'px'; d.ghost.style.top = (e.clientY - 22) + 'px'; }
+    });
+    const end = e => {
+      if (!d) return;
+      const r = $('stage').getBoundingClientRect();
+      const onStage = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (d.ghost) d.ghost.remove();
+      if (!d.moved || onStage) place(id);
+      d = null;
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', () => { if (d && d.ghost) d.ghost.remove(); d = null; });
+  }
+  // клацання по предмету в колі повертає його на полицю
+  $('svg').addEventListener('click', e => { if (e.target.closest('.placed')) removeItem(); });
+
+  /* =====================================================================
+     8. ПЕРЕМИКАЧІ, МОВА, ТЕМА
+     ===================================================================== */
+  $('optLens').addEventListener('change', e => { st.lens = e.target.checked; $('lens').hidden = !st.lens; draw(); renderHint(); });
+  $('optGuess').addEventListener('change', e => { st.guessMode = e.target.checked; renderCards(); renderTable(); renderHint(); });
+  $('bRemove').addEventListener('click', removeItem);
+  $('bReset').addEventListener('click', () => { st.cur = null; st.guesses = {}; st.tested = []; draw(); renderCards(); renderTable(); renderHint(); });
+
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    $('shelfNote').textContent = t('shelfNote');
+    renderThemeBtn(); draw(); renderCards(); renderTable(); renderHint();
+  }
+  function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('conductors-lang', lang); applyLang(); }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const theme = () => document.documentElement.dataset.theme;
+  function renderThemeBtn(){
+    const dark = theme() === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.setAttribute('aria-label', t(dark ? 'toLight' : 'toDark')); b.title = t(dark ? 'toLight' : 'toDark');
+  }
+  function setTheme(th){ document.documentElement.dataset.theme = th === 'dark' ? 'dark' : 'light'; store.set('conductors-theme', theme()); renderThemeBtn(); }
+  $('themeBtn').addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
+
+  /* =====================================================================
+     9. СТАРТ
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('conductors-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('conductors-lang')] ? store.get('conductors-lang') : 'uk');
+  if (qs.get('guess') === '0'){ st.guessMode = false; $('optGuess').checked = false; }
+  const list = (qs.get('items') || '').split(',').map(s => s.trim()).filter(s => byId[s]);
+  if (list.length) st.items = [...new Set(list)];
+  buildCards();
+  applyLang();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
