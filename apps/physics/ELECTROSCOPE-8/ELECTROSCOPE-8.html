@@ -584,7 +584,7 @@
         } else e.path = [];
         e.slot = sl;
       } else {                                      // новий електрон: із Землі або з палички
-        const p = (src || groundPath()).slice().reverse();
+        const p = (src || groundPath(sl.s)).slice().reverse();
         const start = p.shift();
         const e = { x: start[0], y: start[1], slot: sl, path: src ? p : [...p, center(sl.s)] };
         setFlight(e, tx, ty); els.push(e); flying = true;
@@ -593,7 +593,7 @@
     free.forEach(e => {                             // зайві: у Землю (через кондуктор) або на паличку
       const from = e.slot ? e.slot.s : 0;
       e.slot = null; e.die = true; flying = true;
-      e.path = snk ? snk.slice() : [center(from), ...groundPath()];
+      e.path = snk ? snk.slice() : [center(from), ...groundPath(from)];
       setFlight(e, e.path[e.path.length - 1][0], e.path[e.path.length - 1][1]);
     });
     // запасний таймер: навіть якщо анімація не йшла (вкладка у фоні), переліт завершиться
@@ -601,10 +601,10 @@
     kick();
   }
   // Шлях до Землі: через палець (або руку) і людину
-  function groundPath(){
-    if (st.mode === 'two') return [[300, 105], [300, 300], [300, 452]];
-    const fx = scopes[0].cx + BR + 2, fy = scopes[0].cy;
-    return [[fx, fy], [fx + 110, fy], [540, 300], [540, 452]];
+  // Шлях до Землі: палець → рука → тулуб → ноги → Земля (i — котрий електроскоп)
+  function groundPath(i = 0){
+    const g = personGeo(1), a = g.arms[Math.min(i, g.arms.length - 1)];
+    return [a.tip, a.wrist, a.sh, g.hip, [g.x, g.feet - 4], [g.x, 452]];
   }
 
   /* =====================================================================
@@ -913,17 +913,89 @@
     return s + '</g>';
   }
 
+  /* Людина, що стоїть на Землі й торкається кондуктора вказівним пальцем.
+     Режим «один»: праворуч від електроскопа, тягнеться однією рукою (fingerT — наскільки палець підведено).
+     Режим «два»: між електроскопами, торкається обох кондукторів двома руками. */
+  const SKIN = '#f2c9a5', SKIN_E = '#b98a6c', NAIL = '#fbe3d2';
+  const SHIRT = '#6f86b5', SHIRT_E = '#4c5f8c', PANTS = '#4a4e5e';
+  const HAND_LEN = 73;                            // довжина кисті в її власних одиницях
+  function handLocal(skin, edge, nail){
+    const F = `fill="${skin}"`, S = `fill="none" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`;
+    const part = (d, open) => `<path d="${d}Z" ${F}/><path d="${open || d + 'Z'}" ${S}/>`;
+    let s = '';
+    // долоня (кулак)
+    s += part('M30 -9C33 -13 40 -14 48 -14H60C68 -14 73 -8 73 1V13C73 22 67 27 58 27H42C35 27 30 23 30 17');
+    // три зігнуті пальці
+    s += part('M31.5 -2H44A4.5 4.5 0 0 1 44 7H31.5A4.5 4.5 0 0 1 31.5 -2');
+    s += part('M32.5 6H44A4.5 4.5 0 0 1 44 15H32.5A4.5 4.5 0 0 1 32.5 6');
+    s += part('M34.5 14H44A4.5 4.5 0 0 1 44 23H34.5A4.5 4.5 0 0 1 34.5 14');
+    // великий палець
+    s += part('M64 -6C54 -6 42 -4.5 35 -2.5C30 -1 30 6 35 6C43 6 54 4.5 64 3', 'M64 -6C54 -6 42 -4.5 35 -2.5C30 -1 30 6 35 6C43 6 54 4.5 64 3');
+    // вказівний палець (правий край не обводимо — він переходить у долоню)
+    s += part('M46 -14H6C2 -14 0 -11.5 0 -8.5C0 -5.5 2 -3 6 -3H46', 'M46 -14H6C2 -14 0 -11.5 0 -8.5C0 -5.5 2 -3 6 -3H33');
+    s += `<path d="M2.2 -10.8C2.6 -12.2 4 -12.4 7 -12.4H9.5V-4.6H7C4 -4.6 2.6 -4.8 2.2 -6.2Z" fill="${nail}"/>`;
+    s += `<path d="M24 -12.3q-1.4 3.8 0 7.4" ${S} stroke-width="1"/>`;
+    return s;
+  }
+  function personGeo(touch){
+    const one = st.mode === 'one';
+    const x = one ? 540 : 300, feet = 436, k = one ? 1 : 0.9, hs = one ? 0.72 : 0.58;
+    const Y = v => feet - v * k;                    // висота над Землею
+    const shL = [x - 19 * k, Y(204)], shR = [x + 19 * k, Y(204)];
+    const reach = (sh, sc, gap) => {
+      const r = BR * sc.sc, dx = sh[0] - sc.cx, dy = sh[1] - sc.cy, d = Math.hypot(dx, dy), u = [dx / d, dy / d];
+      const tip = [sc.cx + u[0] * (r + 1 + gap), sc.cy + u[1] * (r + 1 + gap)];
+      const wrist = [tip[0] + u[0] * HAND_LEN * hs, tip[1] + u[1] * HAND_LEN * hs];
+      return { sh, tip, wrist, u };
+    };
+    const arms = one ? [reach(shL, scopes[0], (1 - touch) * 60)] : [reach(shL, scopes[0], 0), reach(shR, scopes[1], 0)];
+    return { x, feet, k, hs, Y, shL, shR, arms, hip: [x, Y(112)] };
+  }
+  function handAt(a, hs){
+    // кисть дивиться пальцем уздовж −u; якщо палець праворуч, кисть віддзеркалюємо, щоб великий палець був згори
+    const ang = Math.atan2(-a.u[1], -a.u[0]) * 180 / Math.PI;
+    const tr = -a.u[0] > 0 ? `rotate(${f1(ang)}) scale(${-hs} ${hs})` : `rotate(${f1(ang - 180)}) scale(${hs})`;
+    return `<g transform="translate(${f1(a.tip[0])} ${f1(a.tip[1])}) ${tr}">${handLocal(SKIN, SKIN_E, NAIL)}</g>`;
+  }
+  function sleeve(from, to, w){
+    const d = `M${f1(from[0])} ${f1(from[1])}L${f1(to[0])} ${f1(to[1])}`;
+    return `<path d="${d}" stroke="${SHIRT_E}" stroke-width="${w + 3}" stroke-linecap="round"/><path d="${d}" stroke="${SHIRT}" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  function personSVG(touch){
+    const g = personGeo(touch), { x, k, Y } = g;
+    let s = '';
+    const P = (dx, h) => `${f1(x + dx * k)} ${f1(Y(h))}`;
+    // ноги, таз і черевики
+    s += `<path d="M${P(-19, 112)}L${P(-18, 8)}L${P(-2, 8)}L${P(0, 92)}L${P(2, 8)}L${P(18, 8)}L${P(19, 112)}Z" fill="${PANTS}" stroke="#383b47" stroke-width="1.2" stroke-linejoin="round"/>`;
+    [-1, 1].forEach(o => {
+      s += `<rect x="${f1(x + (o < 0 ? -22 : 1) * k)}" y="${f1(Y(9))}" width="${f1(21 * k)}" height="${f1(9 * k)}" rx="${f1(4.5 * k)}" fill="#2f3139"/>`;
+    });
+    // тулуб (сорочка з плечима)
+    s += `<path d="M${P(-26, 198)}Q${P(-26, 214)} ${P(-12, 214)}L${P(12, 214)}Q${P(26, 214)} ${P(26, 198)}L${P(22, 114)}Q${P(22, 106)} ${P(14, 106)}L${P(-14, 106)}Q${P(-22, 106)} ${P(-22, 114)}Z" fill="${SHIRT}" stroke="${SHIRT_E}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    s += `<path d="M${P(-7, 214)}L${P(0, 204)}L${P(7, 214)}" fill="none" stroke="${SHIRT_E}" stroke-width="1.3"/>`;
+    // опущена рука (у режимі «один»)
+    if (g.arms.length === 1){
+      s += sleeve(g.shR, [x + 29 * k, Y(124)], 12 * k);
+      s += `<ellipse cx="${f1(x + 30 * k)}" cy="${f1(Y(112))}" rx="${f1(7 * k)}" ry="${f1(9 * k)}" fill="${SKIN}" stroke="${SKIN_E}" stroke-width="1.4"/>`;
+    }
+    // шия й голова
+    s += `<rect x="${f1(x - 6 * k)}" y="${f1(Y(226))}" width="${f1(12 * k)}" height="${f1(14 * k)}" fill="${SKIN}" stroke="${SKIN_E}" stroke-width="1.2"/>`;
+    const hy = Y(240), R = 17 * k;
+    s += `<circle cx="${x}" cy="${f1(hy)}" r="${f1(R)}" fill="${SKIN}" stroke="${SKIN_E}" stroke-width="1.5"/>`;
+    s += `<path d="M${f1(x - R)} ${f1(hy)}C${f1(x - R - 1)} ${f1(hy - R * 1.3)} ${f1(x + R + 1)} ${f1(hy - R * 1.35)} ${f1(x + R)} ${f1(hy - 2 * k)}C${f1(x + 9 * k)} ${f1(hy - 11 * k)} ${f1(x - 6 * k)} ${f1(hy - 13 * k)} ${f1(x - R)} ${f1(hy)}Z" fill="#6b4a35"/>`;
+    s += `<circle cx="${f1(x - 6 * k)}" cy="${f1(hy + 3 * k)}" r="${f1(1.8 * k)}" fill="#3a2f2a"/><circle cx="${f1(x + 6 * k)}" cy="${f1(hy + 3 * k)}" r="${f1(1.8 * k)}" fill="#3a2f2a"/>`;
+    s += `<path d="M${f1(x - 4.5 * k)} ${f1(hy + 9.5 * k)}q${f1(4.5 * k)} ${f1(3.2 * k)} ${f1(9 * k)} 0" fill="none" stroke="#a0624a" stroke-width="1.4" stroke-linecap="round"/>`;
+    // піднята рука (руки): рукав і кисть
+    g.arms.forEach(a => {
+      s += sleeve(a.sh, a.wrist, 12 * k);
+      s += `<circle cx="${f1(a.wrist[0])}" cy="${f1(a.wrist[1])}" r="${f1(7.5 * k)}" fill="${SHIRT_E}"/>`;
+      s += handAt(a, g.hs);
+    });
+    return s;
+  }
   function handSVG(){
-    const sc = scopes[0], tipX = sc.cx + BR + (st.fingerT * -1 + 1) * 60, y = sc.cy;
-    const skin = '#f0c9a6', edge = '#c4977a';
-    let s = `<g data-hand="1" class="grab">`;
-    // «людина» — лінія до Землі
-    s += `<path d="M${f1(tipX + 100)} ${y + 22}Q540 ${y + 40} 540 300V438" fill="none" stroke="${st.finger ? '#7a5af8' : '#b3aaa0'}" stroke-width="3" stroke-dasharray="7 6"/>`;
-    s += `<rect x="${f1(tipX)}" y="${y - 8}" width="62" height="16" rx="8" fill="${skin}" stroke="${edge}"/>`;
-    s += `<rect x="${f1(tipX + 50)}" y="${y - 26}" width="58" height="56" rx="16" fill="${skin}" stroke="${edge}"/>`;
-    s += `<path d="M${f1(tipX + 58)} ${y + 12}h26M${f1(tipX + 58)} ${y + 20}h24" stroke="${edge}" stroke-width="1.5"/>`;
-    s += `<rect x="${f1(tipX - 4)}" y="${y - 28}" width="120" height="66" fill="transparent"/>`;
-    return s + '</g>';
+    // прозорий прямокутник — щоб по людині було легко клацнути
+    return `<g data-hand="1" class="grab"><rect x="470" y="150" width="130" height="290" fill="transparent"/>${personSVG(st.fingerT)}</g>`;
   }
 
   function jumperSVG(){
@@ -937,10 +1009,8 @@
     }
     if (m === 'wood') return `<rect x="${x1}" y="${y - 8}" width="${x2 - x1}" height="16" rx="4" fill="#c48d55" stroke="#8b5a2b"/>` +
                              `<path d="M${x1 + 10} ${y - 2}h${x2 - x1 - 40}M${x1 + 30} ${y + 3}h${x2 - x1 - 70}" stroke="#a0703f" stroke-width="1.5"/>`;
-    // рука: долоня торкається обох кондукторів, людина стоїть на Землі
-    return `<path d="M300 ${y + 30}V438" stroke="#7a5af8" stroke-width="3" stroke-dasharray="7 6"/>` +
-           `<rect x="${x1}" y="${y - 10}" width="${x2 - x1}" height="20" rx="10" fill="#f0c9a6" stroke="#c4977a"/>` +
-           `<rect x="272" y="${y - 6}" width="56" height="48" rx="16" fill="#f0c9a6" stroke="#c4977a"/>`;
+    // власна рука: людина стоїть на Землі й торкається обох кондукторів
+    return personSVG(1);
   }
 
   function markSVG(){
