@@ -589,7 +589,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/physics/ELECTROSCOPE-8/ELECTROSCOPE-8.html",
       download: "archives/ELECTROSCOPE-8.zip",
-      size: "25 КБ",
+      size: "26 КБ",
       thumb: "assets/thumbs/electroscope-8.png",
       mobile: true,
       added: "2026-12-16"
@@ -633,7 +633,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/physics/FIELD-LINES-8/FIELD-LINES-8.html",
       download: "archives/FIELD-LINES-8.zip",
-      size: "18 КБ",
+      size: "19 КБ",
       thumb: "assets/thumbs/field-lines-8.png",
       mobile: true,
       added: "2026-12-16"
