@@ -9,7 +9,7 @@
     • Обертання: два тягарці на стрижні, зв'язані ниткою; рівновага, коли m₁·r₁ = m₂·r₂.
     • Візки: між візками розпрямляється пружина; m₁/m₂ = s₂/s₁.
     • Пружина (10 клас): інерційні терези, T = 2π√(m/k), m = m₀·(T/T₀)².
-  Перемикач «Земля / Місяць / Марс / невагомість»: терези залежать від g,
+  Перемикач «Земля / Місяць / невагомість»: терези залежать від g,
   інерційні способи — ні. Три тіла з невідомою масою, перевірка відповіді, журнал.
 
   Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
@@ -18,7 +18,8 @@
   Параметри адреси (для вбудовування):
     ?theme=light | dark                     — тема (типово light)
     ?mode=scales | rot | cart | spring      — з якого режиму почати
-    ?place=earth | moon | mars | space      — де проводимо досліди
+    ?place=earth | moon | space             — де проводимо досліди
+    ?demo=1                                 — одразу режим «Демонстрація: рахує застосунок»
   Опубліковано: https://simcraftlabs.github.io/apps/physics/INERTIAL-MASS-7/INERTIAL-MASS-7.html
 -->
 <html lang="uk" data-theme="light">
@@ -26,7 +27,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Маса: гравітаційна та інерційна</title>
-<meta name="claude:search" content="Шкільна фізична симуляція: масу одного тіла вимірюють терезами з гирями, динамометром, обертанням на стрижні, роз'їздом візків і коливаннями на пружині. Перемикач Земля, Місяць, Марс, невагомість показує, що терези залежать від тяжіння, а інерційні способи ні. Три тіла з невідомою масою, перевірка відповіді й журнал вимірювань.">
+<meta name="claude:search" content="Шкільна фізична симуляція: масу одного тіла вимірюють терезами з гирями, динамометром, обертанням на стрижні, роз'їздом візків і коливаннями на пружині. Перемикач Земля, Місяць, невагомість показує, що терези залежать від тяжіння, а інерційні способи ні. Три тіла з невідомою масою, перевірка відповіді, журнал вимірювань і демонстраційний режим, у якому застосунок сам показує розрахунок.">
 <style>
   :root{
     --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
@@ -77,7 +78,7 @@
   .chk input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
   .btn{appearance:none;border:0;border-radius:11px;padding:8px 13px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;
     background:var(--ghost);color:var(--ink)}
-  .btn.main{background:var(--accent);color:var(--accent-ink)}
+  .btn.pri{background:var(--accent);color:var(--accent-ink)}
   .btn.sm{padding:6px 10px;font-size:15px;border-radius:9px}
   .btn:disabled{opacity:.45;cursor:default}
   .btn:active:not(:disabled){transform:translateY(1px)}
@@ -103,6 +104,11 @@
   .inp input.bad{border-color:var(--bad);background:var(--bad-bg)}
   .res{font-size:15.5px;margin-top:6px;line-height:1.45}
   .res:empty{display:none}
+  .calc{font-size:17px;line-height:1.6;font-variant-numeric:tabular-nums}
+  .calc .ln{padding:5px 0;border-bottom:1px dashed var(--line)}
+  .calc .ln:last-child{border-bottom:0}
+  .calc .ans{font-size:20px;font-weight:800;color:var(--ok)}
+  .calc .wait{color:var(--muted)}
 
   table.j{width:100%;border-collapse:collapse;font-size:15.5px;font-variant-numeric:tabular-nums}
   table.j th,table.j td{border:1px solid var(--line);padding:6px 7px;text-align:center}
@@ -173,6 +179,19 @@
     <div class="left">
       <section class="card scene"><canvas id="cv" width="800" height="430" role="img" aria-label="Дослід із вимірювання маси"></canvas></section>
       <div class="msg" id="msg"></div>
+      <section class="card">
+        <h2>Результат</h2>
+        <div class="row" style="margin-bottom:8px"><div class="seg" id="calcSeg">
+          <button type="button" data-calc="student">Учні рахують</button>
+          <button type="button" data-calc="demo">Демонстрація: рахує застосунок</button>
+        </div></div>
+        <div id="demoBox" hidden><div class="calc" id="calc"></div>
+          <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="autoBal" hidden>⚖ Підібрати рівновагу</button>
+          <button type="button" class="btn pri sm" id="demoLog" disabled>Записати в журнал</button></div></div>
+        <div id="stuBox"><div class="inp"><span id="ansL">Маса тіла:</span> <input type="number" id="ans" min="0" step="any" inputmode="decimal"> г
+          <button type="button" class="btn pri sm" id="chkBtn">Перевірити</button></div>
+        <div class="res" id="ansRes"></div></div>
+      </section>
     </div>
 
     <div class="side">
@@ -203,18 +222,20 @@
       <section class="card" data-panel="rot">
         <h2>Керування</h2>
         <div class="row"><span>Відстань тіла до осі <b>r₁ = <span id="r1v"></span> см</b>, еталона <b>r₂ = <span id="r2v"></span> см</b></span></div>
-        <div class="row"><input type="range" id="rSl" min="20" max="280" step="1" aria-label="Відстань тіла до осі"></div>
-        <div class="row">
-          <button type="button" class="btn sm" id="rMinus">← ближче до осі</button>
-          <button type="button" class="btn sm" id="rPlus">далі від осі →</button>
-        </div>
-        <div class="row"><button type="button" class="btn main" id="rotBtn">▶ Обертати</button></div>
+        <div class="row"><input type="range" id="rSl" min="40" max="260" step="1" aria-label="Відстань тіла до осі"></div>
+        <div class="row"><span class="l" style="min-width:0">Тіло ближче до осі:</span>
+          <button type="button" class="btn sm" data-dr="-10">− 1 см</button>
+          <button type="button" class="btn sm" data-dr="-1">− 1 мм</button></div>
+        <div class="row"><span class="l" style="min-width:0">Тіло далі від осі:</span>
+          <button type="button" class="btn sm" data-dr="1">+ 1 мм</button>
+          <button type="button" class="btn sm" data-dr="10">+ 1 см</button></div>
+        <div class="row"><button type="button" class="btn pri" id="rotBtn">▶ Обертати</button></div>
       </section>
 
       <!-- ВІЗКИ -->
       <section class="card" data-panel="cart">
         <h2>Керування</h2>
-        <div class="row"><button type="button" class="btn main" id="cartBtn">✂ Перепалити нитку</button>
+        <div class="row"><button type="button" class="btn pri" id="cartBtn">✂ Перепалити нитку</button>
           <button type="button" class="btn" id="cartReset">↺ Знову</button></div>
         <div class="row" style="margin-top:8px"><span class="note">Пружину між візками стиснуто й зв'язано ниткою. Через 1 с після пуску візки зупиняють і вимірюють шляхи.</span></div>
       </section>
@@ -226,19 +247,13 @@
           <button type="button" data-load="ref">Еталон 100 г</button>
           <button type="button" data-load="body" id="loadBodyBtn">Тіло</button>
         </div></div>
-        <div class="row"><button type="button" class="btn main" id="sprBtn">▶ Виміряти час 10 коливань</button></div>
+        <div class="row"><button type="button" class="btn pri" id="sprBtn">▶ Виміряти час 10 коливань</button></div>
         <div class="row"><label class="chk"><input type="checkbox" id="fast"> Прискорити показ ×5</label></div>
         <div class="row" style="display:block;margin-top:6px" id="sprRes"></div>
       </section>
 
       <section class="card how" id="how"></section>
 
-      <section class="card">
-        <h2>Твій результат</h2>
-        <div class="inp"><span id="ansL">Маса тіла:</span> <input type="number" id="ans" min="0" step="any" inputmode="decimal"> г
-          <button type="button" class="btn main sm" id="chkBtn">Перевірити</button></div>
-        <div class="res" id="ansRes"></div>
-      </section>
     </div>
   </div>
 
@@ -253,7 +268,7 @@
     Але <b>терези потребують тяжіння</b>, а інерційні способи ні. Тому на МКС космонавтів «зважують» на інерційних терезах: крісло на пружинах коливається, а за періодом коливань визначають масу.</div>
   </section>
 
-  <p class="foot">Модель спрощено: тертя, маса нитки, візків і платформи не враховано. g Землі = 9,8 Н/кг, Місяця = 1,6 Н/кг, Марса = 3,7 Н/кг. Жорсткість пружини інерційних терезів k = 4 Н/м. SimCraft Labs.</p>
+  <p class="foot">Модель спрощено: тертя, маса нитки, візків і платформи не враховано. g Землі = 9,8 Н/кг, Місяця = 1,6 Н/кг. Жорсткість пружини інерційних терезів k = 4 Н/м. SimCraft Labs.</p>
 </div>
 
 <script>
@@ -274,7 +289,6 @@
   const PLACES = {
     earth:{name:'Земля', short:'Земля', g:9.8},
     moon: {name:'Місяць', short:'Місяць', g:1.6},
-    mars: {name:'Марс', short:'Марс', g:3.7},
     space:{name:'Невагомість', short:'невагом.', g:0}
   };
   const MODES = {
@@ -396,12 +410,12 @@
     if (st.dev === 'bal'){
       const d = body().m - wSum();
       const tgt = 0.2 * Math.tanh(d / 25);
-      if (gg > 0) st.thv += (16 * gg * (tgt - st.th) - 2.6 * Math.sqrt(gg) * st.thv) * dt;
+      if (gg > 0) st.thv += (16 * gg * (tgt - st.th) - (2.6 * Math.sqrt(gg) + 0.8) * st.thv) * dt;
       else st.thv += (-0.25 * st.thv) * dt;
       st.th += st.thv * dt; st.th = clamp(st.th, -0.3, 0.3);
     } else {
       const P = body().m / 1000 * g();
-      if (gg > 0) st.dynV += (30 * gg * (P - st.dynX) - 3.5 * Math.sqrt(gg) * st.dynV) * dt;
+      if (gg > 0) st.dynV += (30 * gg * (P - st.dynX) - (3.5 * Math.sqrt(gg) + 2) * st.dynV) * dt;
       else st.dynV += (25 * (0 - st.dynX) - 4 * st.dynV) * dt;
       st.dynX += st.dynV * dt;
     }
@@ -496,14 +510,17 @@
       st.phi += (target - st.phi) * Math.min(1, 6 * dt);
     }
     if (st.spinning && st.w > 0.5){
+      st.spinT += dt;
+      if (!st.slid && st.spinT > 1.2) st.balOK = true;
+      if (st.atStop){ st.atStop += dt; if (st.atStop > 1.2) rotStop(); return; }
       const m1 = body().m, r1 = st.r1, r2 = ROT_L - r1;
       const imb = (m1 * r1 - M0 * r2) / (M0 * r2);
       if (Math.abs(imb) > 0.015 || st.slid){
         st.slid = true;
         st.r1v = (st.r1v || 0) + st.w * st.w * (m1 * r1 - M0 * r2) / (m1 + M0) * dt;
         st.r1 += st.r1v * dt;
-        if (st.r1 > ROT_L - 1.5){ st.r1 = ROT_L - 1.5; st.r1v = 0; }
-        if (st.r1 < 1.5){ st.r1 = 1.5; st.r1v = 0; }
+        if (st.r1 > ROT_L - 1.5){ st.r1 = ROT_L - 1.5; st.r1v = 0; st.atStop = st.atStop || 1e-6; }
+        if (st.r1 < 1.5){ st.r1 = 1.5; st.r1v = 0; st.atStop = st.atStop || 1e-6; }
       }
     }
   }
@@ -541,6 +558,14 @@
     ctx.setLineDash([5, 4]); line(t1x, t1y - 2, t2x, t2y - 2, C.bad, 2); ctx.setLineDash([]);
     items.sort((a, b) => Math.sin(st.phi) * (a.r - b.r)).forEach(it => { const [x, y] = P(it.r); it.draw(x, y); });
     circ(RX, RY, 6, C.ink);
+    // де тіло стояло до обертання
+    if (still && st.slid){
+      const x0 = RX - st.r1set / 10 * PXCM, sz = bodySize(body().m);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = body().col; ctx.lineWidth = 2;
+      ctx.strokeRect(x0 - sz / 2, RY - sz / 2, sz, sz); ctx.setLineDash([]);
+      arrow(x0, RY - sz / 2 - 14, RX - r1 * PXCM, RY - sz / 2 - 14, C.bad, 3);
+      text('з\'їхало', (x0 + RX - r1 * PXCM) / 2, RY - sz / 2 - 22, {a:'center', s:14, w:700, c:C.bad});
+    }
     // розміри
     if (still){
       const yd = RY + 50;
@@ -627,7 +652,7 @@
       const key = st.load === 'ref' ? 'ref' : 'b' + st.body;
       st.sMeas[key] = Math.round(end * 100) / 100;
       renderSprRes(); $('sprBtn').disabled = false;
-      setMsg(st.load === 'ref' ? 'Час 10 коливань еталона записано. Тепер постав на платформу <b>тіло ' + body().name + '</b> і виміряй ще раз.' : 'Готово. Порівняй періоди: <b>m = m₀ · (T / T₀)²</b>.');
+      setMsg(st.load === 'ref' ? 'Час 10 коливань еталона записано. Тепер постав на платформу <b>тіло ' + body().name + '</b> і виміряй ще раз.' : 'Готово. Порівняй періоди: <b>m₁ = m₀ · (T₁ / T₀)²</b>.');
     }
   }
   function drawSpring(){
@@ -672,6 +697,7 @@
       if (st.mode === 'spring') stepSpring(h);
     }
     if (st.mode === 'rot') rotStatus();
+    if ((st.calcT = (st.calcT || 0) + dt) > 0.2){ st.calcT = 0; renderCalc(); }
     const sc = cv.width / W;
     ctx.setTransform(sc, 0, 0, sc, 0, 0);
     ctx.fillStyle = C.scene; ctx.fillRect(0, 0, W, H);
@@ -696,9 +722,9 @@
     if (!st.spinning || st.w < 0.5) return;
     let h;
     const m1 = body().m;
-    if (!st.slid) h = '<b class="ok">Рівновага!</b> Тягарці обертаються й не з\'їжджають. Значить, <b>m₁ · r₁ = m₀ · r₂</b>. Зупини й обчисли масу.';
-    else if (st.r1 > st.r1set) h = '<b class="bad">Тіло ' + body().name + ' з\'їхало від осі</b> і потягло за собою еталон. Тіло «переважило» — для такої відстані воно надто інертне. Зупини й посунь тіло <b>ближче до осі</b>.';
-    else h = '<b class="bad">Еталон з\'їхав від осі</b> і потягнув тіло ' + body().name + ' до центру. Зупини й посунь тіло <b>далі від осі</b>.';
+    if (!st.slid) h = '<b class="ok">Рівновага!</b> Тягарці обертаються й не з\'їжджають. Значить, <b>m₁ · r₁ = m₀ · r₂</b>. Можна зупинити й обчислити масу.';
+    else if (st.r1 > st.r1set / 10) h = '<b class="bad">Тіло ' + body().name + ' з\'їхало від осі</b> і потягло за собою еталон. Тіло «переважило»: m₁·r₁ більше за m₀·r₂. Посунь тіло <b>ближче до осі</b> (повзунок ліворуч).';
+    else h = '<b class="bad">Еталон з\'їхав від осі</b> і потягнув тіло ' + body().name + ' до центру: m₀·r₂ більше за m₁·r₁. Посунь тіло <b>далі від осі</b> (повзунок праворуч).';
     if (st.rotMsg !== h){ st.rotMsg = h; setMsg(h); }
   }
   function how(){
@@ -707,9 +733,9 @@
       scales: st.dev === 'bal'
         ? `<span class="tag g">Гравітаційна маса</span><br><b>Терези з гирями</b> порівнюють, як сильно тіло й гирі притягуються до планети.
            <ol><li>Клади гирі на праву шальку, поки стрілка не стане на нуль.</li><li>Маса тіла дорівнює сумі гир.</li></ol>
-           ${p === 'space' ? '<b>У невагомості терези не працюють:</b> ні тіло, ні гирі не тиснуть на шальки.' : 'На Місяці й Марсі терези теж показують правильну масу: тяжіння слабшає і для тіла, і для гир однаково. Лише стрілка хитається повільніше.'}`
+           ${p === 'space' ? '<b>У невагомості терези не працюють:</b> ні тіло, ні гирі не тиснуть на шальки.' : 'На Місяці терези теж показують правильну масу: тяжіння слабшає і для тіла, і для гир однаково. Лише стрілка хитається повільніше.'}`
         : `<span class="tag g">Гравітаційна маса</span><br><b>Динамометр</b> показує вагу тіла P — силу, з якою воно тягне пружину вниз.
-           <ol><li>Прочитай P на шкалі.</li><li>Обчисли масу: <span class="fml">m = P / g</span></li></ol>
+           <ol><li>Прочитай P на шкалі.</li><li>Обчисли масу: <span class="fml">m₁ = P / g</span></li></ol>
            ${p === 'space' ? '<b>У невагомості</b> P = 0, і масу так не визначити.' : 'Тут (' + gname + ') g = ' + dec(PLACES[p].g, 1) + ' Н/кг. Вага на різних планетах різна, а <b>маса та сама</b>. Якщо ділити на 9,8 не на Землі, вийде помилка!'}`,
       rot: `<span class="tag i">Інерційна маса</span><br>Тіло й еталон надіті на горизонтальний стрижень і зв'язані ниткою через вісь. Під час обертання кожне «хоче» відлетіти від осі (інертність), а нитка тягне обидва однаково.
            <ol><li>Обери відстань r₁ і запусти обертання.</li><li>Якщо тягарці з'їжджають, зупини й посунь тіло.</li><li>Коли вони стоять на місці, рівновага: <span class="fml">m₁ · r₁ = m₀ · r₂</span></li><li>Обчисли: <span class="fml">m₁ = m₀ · r₂ / r₁</span></li></ol>
@@ -718,21 +744,22 @@
            <ol><li>Перепали нитку.</li><li>За 1 с візки проходять шляхи s₁ і s₂, тож швидкості пропорційні шляхам.</li><li>Обчисли: <span class="fml">m₁ = m₀ · s₂ / s₁</span></li></ol>
            Що більша маса, то менший шлях. Сила тяжіння тут не впливає, тож дослід вдається й у невагомості.`,
       spring: `<span class="tag i">Інерційна маса</span> <b>10 клас</b><br><b>Інерційні терези:</b> платформа на пружині коливається. Що більша маса, то повільніше коливання: <span class="fml">T = 2π√(m/k)</span>
-           <ol><li>Поклади еталон і виміряй час 10 коливань t₀. Тоді T₀ = t₀ / 10.</li><li>Поклади тіло й виміряй t. Тоді T = t / 10.</li><li>Обчисли: <span class="fml">m = m₀ · (T / T₀)²</span></li></ol>
+           <ol><li>Поклади <b>еталон</b> (m₀ = 100 г) і виміряй час 10 коливань <b>t₀</b>. Період еталона T₀ = t₀ : 10.</li><li>Поклади <b>тіло</b> (m₁) і виміряй час 10 коливань <b>t₁</b>. Період тіла T₁ = t₁ : 10.</li><li>Обчисли: <span class="fml">m₁ = m₀ · (T₁ / T₀)²</span></li></ol>
+           Індекс <b>0</b> означає еталон, індекс <b>1</b> означає тіло.
            Саме так «зважують» космонавтів на МКС: звичайні ваги там показують нуль.`
     };
     $('how').innerHTML = H[st.mode];
   }
   function renderSprRes(){
-    const f = k => st.sMeas[k] != null ? dec(st.sMeas[k], 2) + ' с → T = ' + dec(st.sMeas[k] / 10, 3) + ' с' : '—';
-    $('sprRes').innerHTML = '<div>Еталон 100 г: <b>' + f('ref') + '</b></div><div>Тіло ' + body().name + ': <b>' + f('b' + st.body) + '</b></div>';
+    const f = (k, i) => st.sMeas[k] != null ? 't' + i + ' = ' + dec(st.sMeas[k], 2) + ' с, T' + i + ' = ' + dec(st.sMeas[k] / 10, 3) + ' с' : 't' + i + ' — ще не виміряно';
+    $('sprRes').innerHTML = '<div>Еталон (m₀ = 100 г): <b>' + f('ref', '₀') + '</b></div><div>Тіло ' + body().name + ' (m₁): <b>' + f('b' + st.body, '₁') + '</b></div>';
   }
 
   /* =====================================================================
      9. КЕРУВАННЯ
      ===================================================================== */
   function stopAll(){
-    st.spinning = false; st.slid = false; st.r1 = st.r1set / 10; st.r1v = 0; st.rotMsg = '';
+    st.spinning = false; st.slid = false; st.balOK = false; st.atStop = 0; st.r1 = st.r1set / 10; st.r1v = 0; st.rotMsg = '';
     st.ct = 0; st.cRun = false; st.cDone = false;
     st.sT = 0; st.sRun = false; st.sDone = false;
     $('rotBtn').textContent = '▶ Обертати'; $('cartBtn').disabled = false; $('sprBtn').disabled = false;
@@ -776,10 +803,19 @@
     $('balCtl').hidden = d !== 'bal';
     how(); intro(); clearAns();
   }
-  function setRotCtl(on){ ['rSl', 'rMinus', 'rPlus'].forEach(id => $(id).disabled = !on); }
+  function rotStart(){
+    st.r1 = st.r1set / 10; st.spinning = true; st.slid = false; st.balOK = false; st.r1v = 0; st.atStop = 0; st.spinT = 0; st.rotMsg = '';
+    $('rotBtn').textContent = '■ Зупинити'; setRotCtl(false); setMsg('Розкручуємо…');
+  }
+  function rotStop(){
+    st.spinning = false; st.atStop = 0; st.r1v = 0;
+    $('rotBtn').textContent = '▶ Обертати'; setRotCtl(true);
+    if (st.slid) setMsg(st.rotMsg + '<br><span style="color:var(--muted)">Пунктир показує, де тіло стояло до обертання. Пересунь повзунок і запусти знову.</span>');
+  }
+  function setRotCtl(on){ $('rSl').disabled = !on; document.querySelectorAll('[data-dr]').forEach(b => b.disabled = !on); }
   function setR(v){
-    st.r1set = clamp(Math.round(v), 20, 280); $('rSl').value = st.r1set;
-    st.r1 = st.r1set / 10;
+    st.r1set = clamp(Math.round(v), 40, 260); $('rSl').value = st.r1set;
+    st.r1 = st.r1set / 10; st.slid = false; st.balOK = false;
     $('r1v').textContent = dec(st.r1, 1); $('r2v').textContent = dec(ROT_L - st.r1, 1);
   }
 
@@ -808,17 +844,9 @@
 
   // обертання
   $('rSl').addEventListener('input', e => setR(+e.target.value));
-  $('rMinus').addEventListener('click', () => setR(st.r1set - 1));
-  $('rPlus').addEventListener('click', () => setR(st.r1set + 1));
+  document.querySelectorAll('[data-dr]').forEach(b => b.addEventListener('click', () => setR(st.r1set + +b.dataset.dr)));
   $('rotBtn').addEventListener('click', () => {
-    if (st.spinning){
-      st.spinning = false; st.slid = false; st.r1 = st.r1set / 10; st.r1v = 0; st.rotMsg = '';
-      $('rotBtn').textContent = '▶ Обертати'; setRotCtl(true);
-      setMsg('Зупинено, тягарці повернуто на встановлені відстані.');
-    } else {
-      st.spinning = true; st.slid = false; st.r1v = 0;
-      $('rotBtn').textContent = '■ Зупинити'; setRotCtl(false); setMsg('Розкручуємо…');
-    }
+    if (st.spinning) rotStop(); else rotStart();
   });
 
   // візки
@@ -837,6 +865,77 @@
   }));
   $('sprBtn').addEventListener('click', () => {
     st.sT = 0; st.sRun = true; st.sDone = false; $('sprBtn').disabled = true; setMsg('Платформа коливається, секундомір іде…');
+  });
+
+  /* =====================================================================
+     9а. ДЕМОНСТРАЦІЯ: ЗАСТОСУНОК РАХУЄ САМ
+     ===================================================================== */
+  const ln = h => '<div class="ln">' + h + '</div>';
+  const wait = h => ln('<span class="wait">' + h + '</span>');
+  const res = v => '<span class="ans">≈ ' + v + ' г</span>';
+  function calc(){                         // {h: HTML, v: маса в г або null}
+    const b = body(), m = b.m;
+    if (st.mode === 'scales'){
+      if (st.place === 'space') return {h: wait('У невагомості ні терези, ні динамометр масу не показують. Оберіть Землю або Місяць.'), v:null};
+      if (st.dev === 'bal'){
+        const sum = wSum();
+        if (!sum) return {h: wait('Покладіть гирі на праву шальку.'), v:null};
+        if (sum !== m || Math.abs(st.thv) > 0.02 || Math.abs(st.th) > 0.004)
+          return {h: wait('Стрілка ще не на нулі. На шальці ' + sum + ' г: ' + (sum < m ? 'тіло важче, додайте гирі.' : 'гирі важчі, зніміть зайве.')), v:null};
+        const list = st.wts.slice().sort((a, x) => x - a).map(x => x + ' г').join(' + ');
+        return {h: ln('Стрілка на нулі: тіло й гирі мають однакову масу.') + ln('m₁ = ' + list + ' = <span class="ans">' + sum + ' г</span>'), v:sum};
+      }
+      if (Math.abs(st.dynV) > 0.02) return {h: wait('Зачекайте, поки покажчик динамометра зупиниться.'), v:null};
+      const P = Math.round(m / 1000 * g() * 100) / 100, kg = P / g();
+      return {h: ln('Динамометр показує вагу <b>P = ' + dec(P, 2) + ' Н</b>, тут g = ' + dec(g(), 1) + ' Н/кг.')
+        + ln('m₁ = P : g = ' + dec(P, 2) + ' Н : ' + dec(g(), 1) + ' Н/кг ≈ ' + dec(kg, 3) + ' кг ' + res(Math.round(kg * 1000))), v:Math.round(kg * 1000)};
+    }
+    if (st.mode === 'rot'){
+      if (!st.balOK) return {h: wait('Знайдіть положення, у якому тягарці під час обертання не з\'їжджають. Можна натиснути «Підібрати рівновагу».'), v:null};
+      const r1 = st.r1set / 10, r2 = ROT_L - r1, v = Math.round(M0 * r2 / r1);
+      return {h: ln('Тягарці не з\'їжджають, отже <b>m₁ · r₁ = m₀ · r₂</b>.')
+        + ln('r₁ = ' + dec(r1, 1) + ' см (тіло), r₂ = ' + dec(r2, 1) + ' см (еталон)')
+        + ln('m₁ = m₀ · r₂ : r₁ = 100 г · ' + dec(r2, 1) + ' см : ' + dec(r1, 1) + ' см ' + res(v)), v};
+    }
+    if (st.mode === 'cart'){
+      if (!st.cDone) return {h: wait('Перепаліть нитку й дочекайтеся, поки візки зупинять.'), v:null};
+      const [v1, v2] = cartV(), s1 = Math.round(v1 * 1000) / 10, s2 = Math.round(v2 * 1000) / 10, v = Math.round(M0 * s2 / s1);
+      return {h: ln('За 1 с: тіло проїхало <b>s₁ = ' + dec(s1, 1) + ' см</b>, еталон <b>s₂ = ' + dec(s2, 1) + ' см</b>.')
+        + ln('Пружина штовхає обидва візки однаково, тож m₁ · s₁ = m₀ · s₂.')
+        + ln('m₁ = m₀ · s₂ : s₁ = 100 г · ' + dec(s2, 1) + ' см : ' + dec(s1, 1) + ' см ' + res(v)), v};
+    }
+    const t0 = st.sMeas.ref, t1 = st.sMeas['b' + st.body];
+    let h = '';
+    h += t0 != null ? ln('Еталон: T₀ = t₀ : 10 = ' + dec(t0, 2) + ' с : 10 = <b>' + dec(t0 / 10, 3) + ' с</b>') : wait('Виміряйте час 10 коливань еталона (t₀).');
+    h += t1 != null ? ln('Тіло ' + b.name + ': T₁ = t₁ : 10 = ' + dec(t1, 2) + ' с : 10 = <b>' + dec(t1 / 10, 3) + ' с</b>') : wait('Виміряйте час 10 коливань тіла ' + b.name + ' (t₁).');
+    if (t0 == null || t1 == null) return {h, v:null};
+    const q = t1 / t0, v = Math.round(M0 * q * q);
+    h += ln('T₁ : T₀ = ' + dec(t1 / 10, 3) + ' с : ' + dec(t0 / 10, 3) + ' с ≈ ' + dec(q, 3) + '; у квадраті ≈ ' + dec(q * q, 3));
+    h += ln('m₁ = m₀ · (T₁ / T₀)² = 100 г · ' + dec(q * q, 3) + ' ' + res(v));
+    return {h, v};
+  }
+  let lastCalc = '';
+  function renderCalc(){
+    if (!st.demo) return;
+    const c = calc();
+    if (c.h !== lastCalc){ lastCalc = c.h; $('calc').innerHTML = c.h; }
+    $('demoLog').disabled = c.v == null;
+    $('autoBal').hidden = st.mode !== 'rot';
+  }
+  function setCalcMode(d){
+    st.demo = d === 'demo';
+    document.querySelectorAll('#calcSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.calc === d)));
+    $('demoBox').hidden = !st.demo; $('stuBox').hidden = st.demo; lastCalc = ''; renderCalc();
+  }
+  document.querySelectorAll('#calcSeg button').forEach(b => b.addEventListener('click', () => setCalcMode(b.dataset.calc)));
+  $('autoBal').addEventListener('click', () => {
+    if (st.spinning) rotStop();
+    setR(Math.round(10 * ROT_L * M0 / (body().m + M0))); rotStart();
+  });
+  $('demoLog').addEventListener('click', () => {
+    const c = calc(); if (c.v == null) return;
+    body().log[st.mode] = {v:c.v, ok: Math.abs(c.v - body().m) / body().m <= 0.05, place:st.place}; renderJ();
+    $('demoLog').textContent = '✓ Записано'; setTimeout(() => $('demoLog').textContent = 'Записати в журнал', 1200);
   });
 
   /* =====================================================================
@@ -861,7 +960,7 @@
         hint = ' Схоже, ти ділив на 9,8. Але тут ' + PLACES[st.place].name.toLowerCase() + ', g = ' + dec(g(), 1) + ' Н/кг.';
       else if (mode === 'rot') hint = ' Чи досягнуто рівноваги? Формула: m₁ = 100 · r₂ / r₁.';
       else if (mode === 'cart') hint = ' Формула: m₁ = 100 · s₂ / s₁ (шлях еталона ділимо на шлях тіла).';
-      else if (mode === 'spring') hint = ' Формула: m = 100 · (T / T₀)². Не забудь піднести до квадрата.';
+      else if (mode === 'spring') hint = ' Формула: m₁ = 100 г · (T₁ / T₀)². Не забудь піднести до квадрата.';
       else if (mode === 'scales' && st.dev === 'bal') hint = ' Стрілка точно на нулі?';
     }
     $('ansRes').innerHTML = ok
@@ -927,6 +1026,7 @@
   setBody(0);
   setPlace(PLACES[qs.get('place')] ? qs.get('place') : 'earth');
   setMode(MODES[qs.get('mode')] ? qs.get('mode') : 'scales');
+  setCalcMode(qs.get('demo') === '1' ? 'demo' : 'student');
   requestAnimationFrame(loop);
 })();
 </script>
