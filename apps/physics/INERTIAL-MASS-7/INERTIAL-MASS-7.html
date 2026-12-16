@@ -190,7 +190,7 @@
         <div id="demoBox" hidden><div class="calc" id="calc"></div>
           <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="autoBal" hidden>⚖ Підібрати рівновагу</button>
           <button type="button" class="btn pri sm" id="demoLog" disabled>Записати в журнал</button></div></div>
-        <div id="stuBox"><div class="inp"><span id="ansL">Маса тіла:</span> <input type="number" id="ans" min="0" step="any" inputmode="decimal"> г
+        <div id="stuBox"><div class="inp"><span id="ansL">Маса тіла:</span> <input type="text" id="ans" inputmode="decimal" autocomplete="off"> г
           <button type="button" class="btn pri sm" id="chkBtn">Перевірити</button></div>
         <div class="res" id="ansRes"></div></div>
       </section>
@@ -322,7 +322,7 @@
   const st = {
     mode:'scales', body:0, place:'earth', t:0,
     // терези
-    dev:'bal', wts:[], th:0, thv:0, dynX:0, dynV:0,
+    wts:[], th:0, thv:0, dynX:0, dynV:0,
     // обертання
     r1set:100, r1:10, phi:0, w:0, spinning:false, slid:false, rotMsg:'',
     // візки
@@ -746,9 +746,9 @@
            <ol><li>Прочитай показ безмена на Землі.</li><li>Перенеси дослід на Місяць і прочитай знову.</li><li>Порівняй з масою, яку дали терези з гирями.</li></ol>
            <b>Чому на Місяці безмен «бреше»?</b> Там g = 1,6 Н/кг, у 6 разів менше, ніж на Землі. Тіло тягне пружину в 6 разів слабше, і безмен показує в 6 разів меншу масу, хоча маса тіла не змінилася. Терези з гирями на Місяці не помиляються: тяжіння слабшає і для тіла, і для гир однаково.
            <br>Справжню масу можна обчислити: <span class="fml">m₁ = показ · 9,8 / g</span>`,
-      rot: `<span class="tag i">Інерційна маса</span><br>Тіло й еталон надіті на горизонтальний стрижень і зв'язані ниткою через вісь. Під час обертання кожне «хоче» відлетіти від осі (інертність), а нитка тягне обидва однаково.
+      rot: `<span class="tag i">Інерційна маса</span><br>Тіло й еталон надіті на горизонтальний стрижень і зв'язані ниткою через вісь. Під час обертання тягарці за інерцією прагнуть рухатися по прямій, тому нитка мусить утримувати їх на колі. Нитка одна, тож тягне обидва тягарці з <b>однаковою силою</b>.
            <ol><li>Обери відстань r₁ і запусти обертання.</li><li>Якщо тягарці з'їжджають, зупини й посунь тіло.</li><li>Коли вони стоять на місці, рівновага: <span class="fml">m₁ · r₁ = m₀ · r₂</span></li><li>Обчисли: <span class="fml">m₁ = m₀ · r₂ / r₁</span></li></ol>
-           Важче тіло стоїть <b>ближче до осі</b>. Стрижень горизонтальний, тож сила тяжіння тут не бере участі: результат однаковий на Землі, Місяці й у невагомості.`,
+           Тіло з більшою масою стоїть <b>ближче до осі</b>. Стрижень горизонтальний, тож сила тяжіння тут не бере участі: результат однаковий на Землі, Місяці й у невагомості.`,
       cart: `<span class="tag i">Інерційна маса</span><br>Між візками стиснута пружина. Вона штовхає обидва візки з <b>однаковою силою</b>, але інертніший візок набирає меншу швидкість.
            <ol><li>Перепали нитку.</li><li>За 1 с візки проходять шляхи s₁ і s₂, тож швидкості пропорційні шляхам.</li><li>Обчисли: <span class="fml">m₁ = m₀ · s₂ / s₁</span></li></ol>
            Що більша маса, то менший шлях. Сила тяжіння тут не впливає, тож дослід вдається й у невагомості.`,
@@ -952,7 +952,7 @@
      ===================================================================== */
   function clearAns(){ $('ans').value = ''; $('ans').className = ''; $('ansRes').innerHTML = ''; }
   function check(){
-    const v = parseFloat(String($('ans').value).replace(',', '.'));
+    const raw = String($('ans').value).trim().replace(/\s/g, '').replace(',', '.'), v = /^\d+(\.\d+)?$/.test(raw) ? parseFloat(raw) : NaN;
     const b = body(), mode = st.mode;
     if (!(v >= 0) || (v === 0 && mode !== 'bezmen')){ $('ansRes').innerHTML = 'Введи масу в грамах.'; return; }
     if (mode === 'bezmen'){
