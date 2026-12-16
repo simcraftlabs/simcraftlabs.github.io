@@ -572,13 +572,127 @@
     color: var(--accent2);
   }
 </style>
+<style>
+/* ===== КОМПАКТНИЙ РЕДИЗАЙН ===== */
+:root{ --sans: 'Segoe UI', 'Inter', system-ui, -apple-system, Roboto, Arial, sans-serif; }
+body{ font-family: var(--sans); font-size:16px; }
+.app{ max-width:1280px; padding:12px 20px 16px; }
+
+/* Верхня панель в один рядок */
+.topbar{ display:flex; align-items:center; gap:20px; text-align:left;
+  padding:0 0 12px; margin-bottom:14px; border-bottom:1px solid var(--border); }
+.topbar .brand{ flex:0 0 auto; }
+.topbar h1{ font-size:22px; line-height:1.15; margin:0; letter-spacing:-0.01em; }
+.topbar h1 br{ display:none; }
+.topbar h1 span{ margin-left:.3em; }
+.topbar p{ font-family:var(--sans); font-size:13px; margin-top:3px; letter-spacing:0; color:var(--muted); }
+.top-actions{ display:flex; gap:8px; margin-left:auto; }
+.theme-toggle{ font-family:var(--sans); font-size:14px; padding:7px 14px; }
+
+/* Вкладки — сегментований перемикач */
+.tabs{ margin:0; flex:0 1 auto; }
+.tab{ font-family:var(--sans); font-size:15px; letter-spacing:0; text-transform:none; padding:9px 16px; font-weight:600; }
+
+/* Дві колонки */
+.layout{ display:grid; grid-template-columns: 340px 1fr; gap:16px; align-items:start; }
+.side, .main{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+.card{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+
+/* Керування */
+.controls{ display:flex; flex-direction:column; gap:12px; }
+.controls .control-block{ background:none; border:none; padding:0; }
+.control-label{ font-family:var(--sans); font-size:14px; letter-spacing:0; text-transform:none; font-weight:600; color:var(--muted); margin-bottom:5px; }
+.ctl-row{ display:flex; align-items:center; gap:10px; }
+.ctl-row .select-wrapper{ flex:1; min-width:0; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 10px; }
+.ctl-row .select-wrapper:focus-within{ border-color:var(--accent); }
+select{ font-family:var(--sans); font-size:16px; font-weight:600; }
+.potential-badge{ font-size:14px; margin:0; white-space:nowrap; flex:0 0 auto; font-family:'Space Mono',monospace; }
+.btn-row{ margin:2px 0 0; }
+button{ font-family:var(--sans); }
+.btn-primary{ font-size:16px; padding:12px; letter-spacing:0; text-transform:none; }
+.error-msg{ margin:0; font-size:14px; font-family:var(--sans); }
+
+.ctl-row{ display:block; }
+.control-block{ display:grid; grid-template-columns:1fr auto; align-items:baseline; }
+.control-block .control-label{ grid-column:1; }
+.control-block .potential-badge{ grid-column:2; grid-row:1; }
+.control-block .ctl-row{ grid-column:1 / -1; }
+.tab{ white-space:nowrap; }
+.metric-label{ white-space:nowrap; }
+/* Показники */
+.metrics-grid{ grid-template-columns:repeat(3,1fr); gap:8px; margin:0; }
+.metric-card{ padding:10px 10px; }
+.metric-label{ font-family:var(--sans); font-size:13px; letter-spacing:0; text-transform:none; margin-bottom:4px; }
+.metric-value{ font-size:22px; }
+.metric-value .unit{ font-size:13px; }
+
+/* Ряд металів */
+.series{ padding:10px 14px; }
+.series-head{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:6px; }
+.series h3{ font-size:14px; margin:0; letter-spacing:0.02em; }
+.series-hint{ font-size:13px; color:var(--muted); }
+#seriesBar{ display:grid !important; grid-template-columns:repeat(12,1fr); gap:4px; }
+.s-cell{ border:1.5px solid var(--border); background:var(--surface2); border-radius:6px; text-align:center; padding:5px 2px; transition:all .3s; }
+.s-cell b{ display:block; font-family:'Unbounded',sans-serif; font-size:15px; }
+.s-cell small{ display:block; font-size:12px; color:var(--muted); font-family:'Space Mono',monospace; }
+.s-cell.an{ border-color:var(--accent2); background:rgba(255,107,53,.15); } .s-cell.an b{ color:var(--accent2); }
+.s-cell.ca{ border-color:var(--accent); background:rgba(0,212,255,.12); } .s-cell.ca b{ color:var(--accent); }
+
+/* Візуалізація */
+.simulation-wrapper{ margin:0; border-radius:10px; }
+.sim-header{ padding:8px 14px; }
+.sim-title, .sim-status{ font-family:var(--sans); font-size:14px; letter-spacing:0; text-transform:none; }
+canvas{ width:100%; height:auto; }
+
+/* Пояснення */
+.info-panel{ margin:0; padding:14px 16px; }
+.info-panel h3{ font-size:15px; margin-bottom:10px; }
+.reaction-box{ padding:10px 12px; }
+.reaction-box h4{ font-family:var(--sans); font-size:14px; letter-spacing:0; text-transform:none; }
+.reaction-box .reaction-eq{ font-size:15px; }
+.explanation{ font-family:var(--sans); font-size:15px; line-height:1.55; }
+.elec-desc{ margin-top:10px; font-size:14px; color:var(--muted); padding:8px 12px; background:var(--surface2); border-left:3px solid var(--accent2); border-radius:0 6px 6px 0; line-height:1.5; }
+.task-panel{ margin:0; }
+.task-panel h3{ font-size:15px; } .task-panel p,.task-feedback{ font-size:15px; font-family:var(--sans); }
+
+footer{ font-family:var(--sans); font-size:12px; margin-top:14px; padding-top:10px; }
+
+/* Вузькі екрани — знову одна колонка */
+@media (max-width: 900px){
+  .topbar{ flex-wrap:wrap; } .tabs{ order:3; width:100%; }
+  .layout{ grid-template-columns:1fr; }
+  #seriesBar{ grid-template-columns:repeat(6,1fr); }
+}
+@media (max-width: 600px){
+  .app{ padding:10px 10px 14px; }
+  .topbar{ gap:10px; }
+  .topbar h1{ font-size:17px; }
+  .topbar h1 br{ display:block; } .topbar h1 span{ margin-left:0; }
+  .top-actions{ margin-left:auto; }
+  .theme-toggle{ padding:6px 10px; font-size:13px; }
+  .tabs{ display:flex; } .tab{ flex:1; padding:9px 4px; font-size:14px; }
+  .series-head{ flex-direction:column; gap:2px; }
+  .main .simulation-wrapper{ order:-1; }
+  .reaction-grid{ grid-template-columns:1fr; }
+}
+</style>
+
 </head>
 
 <body>
 <div class="app">
 
-  <header style="position:relative;">
-    <div style="position:absolute;top:0;right:0;display:flex;gap:8px;">
+  <header class="topbar">
+    <div class="brand">
+      <h1 data-i18n-html="title">Симулятор<br><span>Гальванічного Елемента</span></h1>
+      <p data-i18n="subtitle">7–11 клас · Фізика та Хімія · STEM</p>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="setMode('free')" data-i18n="tab_free">Вільний режим</button>
+      <button class="tab" onclick="setMode('learn')" data-i18n="tab_learn">Навчальний</button>
+      <button class="tab" onclick="setMode('task')" data-i18n="tab_task">Режим задачі</button>
+    </div>
+    <div class="top-actions">
       <button class="theme-toggle" onclick="toggleLang()" id="langBtn">
         <span class="theme-icon">🌐</span><span id="langLabel">EN</span>
       </button>
@@ -586,159 +700,142 @@
         <span class="theme-icon">☀️</span><span id="themeLabel" data-i18n="theme_light">Світлий</span>
       </button>
     </div>
-    <div class="lab-badge" data-i18n="lab_badge">⚡ Навчальна Лабораторія</div>
-    <h1 data-i18n-html="title">Симулятор<br><span>Гальванічного Елемента</span></h1>
-    <p data-i18n="subtitle">7–11 клас · Фізика та Хімія · STEM</p>
   </header>
 
-  <!-- ELECTROCHEMICAL SERIES — завжди зверху -->
-  <div class="info-panel visible" id="seriesPanel" style="margin-bottom:20px;">
-    <h3 data-i18n="series_title">Електрохімічний ряд металів</h3>
-    <div id="seriesBar"></div>
-    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:0.05em;">
-      <span data-i18n="series_left">← Активніші (анод)</span><span data-i18n="series_right">(катод) Шляхетніші →</span>
-    </div>
-  </div>
-
-  <!-- TABS -->
-  <div class="tabs">
-    <button class="tab active" onclick="setMode('free')" data-i18n="tab_free">Вільний режим</button>
-    <button class="tab" onclick="setMode('learn')" data-i18n="tab_learn">Навчальний</button>
-    <button class="tab" onclick="setMode('task')" data-i18n="tab_task">Режим задачі</button>
-  </div>
-
-  <!-- TASK PANEL -->
-  <div class="task-panel" id="taskPanel">
-    <h3 data-i18n="task_header">🎯 Завдання</h3>
-    <p id="taskText" data-i18n="task_loading">Завантаження задачі...</p>
-    <div class="task-feedback" id="taskFeedback"></div>
-  </div>
-
-  <!-- CONTROLS -->
-  <div class="controls-grid">
-    <div class="control-block">
-      <span class="control-label" data-i18n="electrode1">⊖ Електрод 1</span>
-      <div class="select-wrapper">
-        <select id="metal1" onchange="onMetalChange()">
-          <option value="Li">Li — Літій</option>
-          <option value="Mg">Mg — Магній</option>
-          <option value="Al">Al — Алюміній</option>
-          <option value="Zn" selected>Zn — Цинк</option>
-          <option value="Fe">Fe — Залізо</option>
-          <option value="Ni">Ni — Нікель</option>
-          <option value="Sn">Sn — Олово</option>
-          <option value="Pb">Pb — Свинець</option>
-          <option value="Cu">Cu — Мідь</option>
-          <option value="Ag">Ag — Срібло</option>
-          <option value="Au">Au — Золото</option>
-          <option value="Pt">Pt — Платина</option>
-        </select>
-        <span class="select-arrow">▼</span>
+  <div class="layout">
+    <!-- ЛІВА КОЛОНКА: керування + показники -->
+    <aside class="side">
+      <div class="task-panel" id="taskPanel">
+        <h3 data-i18n="task_header">🎯 Завдання</h3>
+        <p id="taskText" data-i18n="task_loading">Завантаження задачі...</p>
+        <div class="task-feedback" id="taskFeedback"></div>
       </div>
-      <div class="potential-badge">E° = <span id="pot1">−0.76</span> <span data-i18n="volt_unit">В</span></div>
-    </div>
 
-    <div class="control-block">
-      <span class="control-label" data-i18n="electrode2">⊕ Електрод 2</span>
-      <div class="select-wrapper">
-        <select id="metal2" onchange="onMetalChange()">
-          <option value="Li">Li — Літій</option>
-          <option value="Mg">Mg — Магній</option>
-          <option value="Al">Al — Алюміній</option>
-          <option value="Zn">Zn — Цинк</option>
-          <option value="Fe">Fe — Залізо</option>
-          <option value="Ni">Ni — Нікель</option>
-          <option value="Sn">Sn — Олово</option>
-          <option value="Pb">Pb — Свинець</option>
-          <option value="Cu" selected>Cu — Мідь</option>
-          <option value="Ag">Ag — Срібло</option>
-          <option value="Au">Au — Золото</option>
-          <option value="Pt">Pt — Платина</option>
-        </select>
-        <span class="select-arrow">▼</span>
+      <div class="card controls">
+        <div class="control-block">
+          <span class="control-label" data-i18n="electrode1">⊖ Електрод 1</span>
+          <div class="ctl-row">
+            <div class="select-wrapper">
+              <select id="metal1" onchange="onMetalChange()">
+                <option value="Li">Li — Літій</option><option value="Mg">Mg — Магній</option>
+                <option value="Al">Al — Алюміній</option><option value="Zn" selected>Zn — Цинк</option>
+                <option value="Fe">Fe — Залізо</option><option value="Ni">Ni — Нікель</option>
+                <option value="Sn">Sn — Олово</option><option value="Pb">Pb — Свинець</option>
+                <option value="Cu">Cu — Мідь</option><option value="Ag">Ag — Срібло</option>
+                <option value="Au">Au — Золото</option><option value="Pt">Pt — Платина</option>
+              </select>
+              <span class="select-arrow">▼</span>
+            </div>
+          </div>
+          <div class="potential-badge">E° = <span id="pot1">−0.76</span> <span data-i18n="volt_unit">В</span></div>
+        </div>
+
+        <div class="control-block">
+          <span class="control-label" data-i18n="electrode2">⊕ Електрод 2</span>
+          <div class="ctl-row">
+            <div class="select-wrapper">
+              <select id="metal2" onchange="onMetalChange()">
+                <option value="Li">Li — Літій</option><option value="Mg">Mg — Магній</option>
+                <option value="Al">Al — Алюміній</option><option value="Zn">Zn — Цинк</option>
+                <option value="Fe">Fe — Залізо</option><option value="Ni">Ni — Нікель</option>
+                <option value="Sn">Sn — Олово</option><option value="Pb">Pb — Свинець</option>
+                <option value="Cu" selected>Cu — Мідь</option><option value="Ag">Ag — Срібло</option>
+                <option value="Au">Au — Золото</option><option value="Pt">Pt — Платина</option>
+              </select>
+              <span class="select-arrow">▼</span>
+            </div>
+          </div>
+          <div class="potential-badge">E° = <span id="pot2">−0.76</span> <span data-i18n="volt_unit">В</span></div>
+        </div>
+
+        <div class="control-block">
+          <span class="control-label" data-i18n="electrolyte_label">🧪 Електроліт</span>
+          <div class="ctl-row">
+            <div class="select-wrapper">
+              <select id="electrolyte" onchange="onMetalChange()">
+                <option value="Дистильована вода">💧 Дистильована вода</option>
+                <option value="Звичайна вода" selected>🚰 Водопровідна вода</option>
+                <option value="Солона вода">🌊 Солона вода (NaCl)</option>
+                <option value="Лимонний сік">🍋 Лимонний сік</option>
+                <option value="Оцет">🍶 Оцет</option>
+                <option value="Сода">🫧 Розчин соди</option>
+                <option value="Сірчана кислота">⚗️ Сірчана кислота</option>
+              </select>
+              <span class="select-arrow">▼</span>
+            </div>
+          </div>
+          <div class="potential-badge">k = <span id="kCoef">0.20</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="startBtn" onclick="simulate()" data-i18n="build_btn">⚡ Зібрати батарею</button>
+          <button class="btn-secondary" onclick="resetAll()" title="Скинути">✕</button>
+        </div>
+        <div class="error-msg" id="errorMsg" data-i18n="error_same">
+          ⚠ Оберіть різні метали для електродів — два однакових матеріали не створять різниці потенціалів.
+        </div>
       </div>
-      <div class="potential-badge">E° = <span id="pot2">−0.76</span> <span data-i18n="volt_unit">В</span></div>
-    </div>
 
-    <div class="control-block">
-      <span class="control-label" data-i18n="electrolyte_label">🧪 Електроліт</span>
-      <div class="select-wrapper">
-        <select id="electrolyte" onchange="onMetalChange()">
-          <option value="Дистильована вода">💧 Дистильована вода</option>
-          <option value="Звичайна вода" selected>🚰 Звичайна вода (водопровідна)</option>
-          <option value="Солона вода">🌊 Солона вода (NaCl)</option>
-          <option value="Лимонний сік">🍋 Лимонний сік</option>
-          <option value="Оцет">🍶 Оцет (CH₃COOH)</option>
-          <option value="Сода">🫧 Сода (NaHCO₃)</option>
-          <option value="Сірчана кислота">⚗️ Сірчана кислота (H₂SO₄)</option>
-        </select>
-        <span class="select-arrow">▼</span>
+      <div class="metrics-grid">
+        <div class="metric-card" id="voltCard">
+          <div class="metric-label" data-i18n="metric_volt">⚡ Напруга</div>
+          <div class="metric-value zero" id="voltVal">—<span class="unit" data-i18n="volt_unit">В</span></div>
+        </div>
+        <div class="metric-card" id="currCard">
+          <div class="metric-label" data-i18n="metric_curr">〰 Струм</div>
+          <div class="metric-value zero" id="currVal">—<span class="unit" data-i18n="curr_unit">у.о.</span></div>
+        </div>
+        <div class="metric-card" id="lampCard">
+          <div class="metric-label" data-i18n="metric_lamp">💡 Яскравість</div>
+          <div class="metric-value zero" id="lampVal">—<span class="unit">%</span></div>
+        </div>
       </div>
-      <div class="potential-badge">k = <span id="kCoef">0.20</span></div>
-    </div>
-  </div>
+    </aside>
 
-  <div class="btn-row">
-    <button class="btn-primary" id="startBtn" onclick="simulate()" data-i18n="build_btn">⚡ Зібрати батарею</button>
-    <button class="btn-secondary" onclick="resetAll()" title="Reset">✕</button>
-  </div>
-
-  <!-- ERROR -->
-  <div class="error-msg" id="errorMsg" data-i18n="error_same">
-    ⚠ Оберіть різні метали для електродів — два однакових матеріали не створять різниці потенціалів.
-  </div>
-
-  <!-- SIMULATION -->
-  <div class="simulation-wrapper">
-    <div class="sim-header">
-      <span class="sim-title" data-i18n="sim_title">Візуалізація процесу</span>
-      <div class="sim-status">
-        <div class="status-dot" id="statusDot"></div>
-        <span id="statusText" data-i18n="status_idle">Очікування</span>
+    <!-- ПРАВА КОЛОНКА: ряд металів + візуалізація + пояснення -->
+    <main class="main">
+      <div class="card series" id="seriesPanel">
+        <div class="series-head">
+          <h3 data-i18n="series_title">Електрохімічний ряд металів</h3>
+          <div class="series-hint"><span data-i18n="series_left">← Активніші (анод)</span> · <span data-i18n="series_right">(катод) Шляхетніші →</span></div>
+        </div>
+        <div id="seriesBar"></div>
       </div>
-    </div>
-    <canvas id="canvas" width="860" height="280"></canvas>
-  </div>
 
-  <!-- METRICS -->
-  <div class="metrics-grid">
-    <div class="metric-card" id="voltCard">
-      <div class="metric-label" data-i18n="metric_volt">⚡ Напруга</div>
-      <div class="metric-value zero" id="voltVal">—<span class="unit" data-i18n="volt_unit">В</span></div>
-    </div>
-    <div class="metric-card" id="currCard">
-      <div class="metric-label" data-i18n="metric_curr">〰 Струм</div>
-      <div class="metric-value zero" id="currVal">—<span class="unit" data-i18n="curr_unit">у.о.</span></div>
-    </div>
-    <div class="metric-card" id="lampCard">
-      <div class="metric-label" data-i18n="metric_lamp">💡 Яскравість</div>
-      <div class="metric-value zero" id="lampVal">—<span class="unit">%</span></div>
-    </div>
-  </div>
+      <div class="simulation-wrapper">
+        <div class="sim-header">
+          <span class="sim-title" data-i18n="sim_title">Візуалізація процесу</span>
+          <div class="sim-status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText" data-i18n="status_idle">Очікування</span>
+          </div>
+        </div>
+        <canvas id="canvas" width="860" height="280"></canvas>
+      </div>
 
-  <!-- INFO PANEL -->
-  <div class="info-panel" id="infoPanel">
-    <h3 data-i18n="reaction_title">Електрохімічна реакція</h3>
-    <div class="reaction-grid">
-      <div class="reaction-box anod">
-        <h4 data-i18n="anode_head">Анод (окиснення ⊖)</h4>
-        <div class="electrode-name" id="anodName">—</div>
-        <div class="reaction-eq" id="anodReaction">—</div>
+      <div class="info-panel" id="infoPanel">
+        <h3 data-i18n="reaction_title">Електрохімічна реакція</h3>
+        <div class="reaction-grid">
+          <div class="reaction-box anod">
+            <h4 data-i18n="anode_head">Анод (окиснення ⊖)</h4>
+            <div class="electrode-name" id="anodName">—</div>
+            <div class="reaction-eq" id="anodReaction">—</div>
+          </div>
+          <div class="reaction-box katod">
+            <h4 data-i18n="cathode_head">Катод (відновлення ⊕)</h4>
+            <div class="electrode-name" id="katodName">—</div>
+            <div class="reaction-eq" id="katodReaction">—</div>
+          </div>
+        </div>
+        <div class="explanation" id="explanation"></div>
+        <div id="elecDesc" class="elec-desc" style="display:none;"></div>
       </div>
-      <div class="reaction-box katod">
-        <h4 data-i18n="cathode_head">Катод (відновлення ⊕)</h4>
-        <div class="electrode-name" id="katodName">—</div>
-        <div class="reaction-eq" id="katodReaction">—</div>
-      </div>
-    </div>
-    <div class="explanation" id="explanation"></div>
-    <div id="elecDesc" style="margin-top:10px;font-size:12px;color:var(--muted);padding:10px 14px;background:var(--surface2);border-left:2px solid var(--accent2);border-radius:0 4px 4px 0;line-height:1.6;display:none;"></div>
+    </main>
   </div>
 
   <footer data-i18n="footer">
     Навчальний симулятор · Спрощена модель · Дані на основі стандартних електродних потенціалів
   </footer>
-
 </div>
 
 <script>
@@ -1047,7 +1144,7 @@ function drawFrame() {
 
   // Bottom label
   ctx.fillStyle = isLight ? 'rgba(80,100,130,0.8)' : 'rgba(74,96,128,0.7)';
-  ctx.font = '11px "Space Mono", monospace';
+  ctx.font = '15px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   const elKeyBottom = document.getElementById('electrolyte').value;
   const elBottomTxt = lang === 'en' ? (ELECTROLYTES[elKeyBottom].label_en || elKeyBottom).replace(/^[^\sA-Za-z]+\s*/, '') : elKeyBottom;
@@ -1098,9 +1195,9 @@ function drawElectrode(cx, cy, metal, key, role) {
 
   // Symbol
   ctx.fillStyle = document.body.classList.contains('light') ? '#1a2535' : '#fff';
-  ctx.font = 'bold 15px "Unbounded", sans-serif';
+  ctx.font = 'bold 18px "Unbounded", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(key, cx, y + ELEC_H / 2 + 5);
+  ctx.fillText(key, cx, y + ELEC_H / 2 + 6);
 }
 
 function drawElectrodeLabels(k1, k2) {
@@ -1111,15 +1208,15 @@ function drawElectrodeLabels(k1, k2) {
   const leftRole = ac.anode === k1 ? t('anode_label') : t('cathode_label');
   const leftColor = ac.anode === k1 ? (isL ? '#cc4715' : '#ff6b35') : (isL ? '#0077a8' : '#00d4ff');
   ctx.fillStyle = leftColor;
-  ctx.font = '9px "Space Mono", monospace';
+  ctx.font = 'bold 14px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  if (state.running) ctx.fillText(leftRole, LEFT_X, ELEC_Y - 8);
+  if (state.running) ctx.fillText(leftRole, LEFT_X, ELEC_Y - 12);
 
   // Right
   const rightRole = ac.anode === k2 ? t('anode_label') : t('cathode_label');
   const rightColor = ac.anode === k2 ? (isL ? '#cc4715' : '#ff6b35') : (isL ? '#0077a8' : '#00d4ff');
   ctx.fillStyle = rightColor;
-  if (state.running) ctx.fillText(rightRole, RIGHT_X, ELEC_Y - 8);
+  if (state.running) ctx.fillText(rightRole, RIGHT_X, ELEC_Y - 12);
 }
 
 function drawLamp(brightness) {
@@ -1298,7 +1395,7 @@ function updateInfoPanel(anode, cathode, el, v, I) {
   document.getElementById('anodName').textContent = amN + ' (' + anode + ')';
   document.getElementById('katodName').textContent = cmN + ' (' + cathode + ')';
   document.getElementById('anodReaction').textContent =
-    anode + ' → ' + anode + 'ⁿ⁺ + ne⁻  (' + t('oxidation') + ')';
+    anode + ' → ' + anode + 'ⁿ⁺ + ne⁻  (' + (lang === 'en' ? 'oxidation' : 'окиснення') + ')';
   document.getElementById('katodReaction').textContent =
     (lang === 'en' ? 'solution + ne⁻ → reduction at ' : 'розчин + ne⁻ → відновлення на ') + cathode;
 
@@ -1381,30 +1478,13 @@ function resetAll() {
 }
 
 function renderSeriesBar(anode, cathode) {
-  const keys = Object.keys(METALS);
   const bar = document.getElementById('seriesBar');
-  bar.innerHTML = '';
-  bar.style.cssText = 'display:flex;gap:4px;align-items:stretch;flex-wrap:nowrap;overflow-x:auto;padding:6px 0;';
-  keys.forEach(k => {
-    const m = METALS[k];
-    const isAnode = k === anode;
-    const isCathode = k === cathode;
-    const div = document.createElement('div');
-    div.style.cssText = `
-      flex:1;min-width:46px;padding:8px 3px;border-radius:4px;text-align:center;
-      border:1.5px solid ${isAnode ? 'var(--accent2)' : isCathode ? 'var(--accent)' : 'var(--border)'};
-      background:${isAnode ? 'rgba(255,107,53,0.15)' : isCathode ? 'rgba(0,212,255,0.12)' : 'var(--surface2)'};
-      cursor:default;transition:all 0.3s;
-    `;
-    div.innerHTML = `
-      <div style="font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;color:${isAnode?'var(--accent2)':isCathode?'var(--accent)':'var(--text)'};">${k}</div>
-      <div style="font-size:9px;color:var(--muted);margin-top:3px;">${m.potential>=0?'+':''}${m.potential}</div>
-      ${isAnode ? `<div style="font-size:8px;color:var(--accent2);margin-top:3px;letter-spacing:0.05em;">${lang==='en'?'ANODE':'АНОД'}</div>` : ''}
-      ${isCathode ? `<div style="font-size:8px;color:var(--accent);margin-top:3px;letter-spacing:0.05em;">${lang==='en'?'CATHODE':'КАТОД'}</div>` : ''}
-      ${!isAnode && !isCathode ? '<div style="font-size:8px;color:transparent;margin-top:3px;">·</div>' : ''}
-    `;
-    bar.appendChild(div);
-  });
+  bar.innerHTML = Object.keys(METALS).map(k => {
+    const p = METALS[k].potential;
+    const cls = k === anode ? ' an' : k === cathode ? ' ca' : '';
+    const t = k === anode ? (lang==='en'?'anode':'анод') : k === cathode ? (lang==='en'?'cathode':'катод') : '';
+    return `<div class="s-cell${cls}" title="${t}"><b>${k}</b><small>${p>=0?'+':''}${p}</small></div>`;
+  }).join('');
 }
 
 // ===================== MODES =====================
