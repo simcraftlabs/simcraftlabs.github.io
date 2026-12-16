@@ -5,7 +5,8 @@
   Симуляція до тем «Маса. Інертність» (фізика, 7 клас) і «Закони Ньютона» (10 клас).
 
   Що показує: масу одного тіла вимірюють чотирма способами й порівнюють.
-    • Терези й динамометр — гравітаційна маса (тіло притягується до планети).
+    • Терези з гирями — гравітаційна маса (тіло притягується до планети).
+    • Безмен (побутові ваги) — шкалу розмічено на Землі, тому на Місяці він «бреше».
     • Обертання: два тягарці на стрижні, зв'язані ниткою; рівновага, коли m₁·r₁ = m₂·r₂.
     • Візки: між візками розпрямляється пружина; m₁/m₂ = s₂/s₁.
     • Пружина (10 клас): інерційні терези, T = 2π√(m/k), m = m₀·(T/T₀)².
@@ -17,7 +18,7 @@
 
   Параметри адреси (для вбудовування):
     ?theme=light | dark                     — тема (типово light)
-    ?mode=scales | rot | cart | spring      — з якого режиму почати
+    ?mode=scales | bezmen | rot | cart | spring — з якого режиму почати
     ?place=earth | moon | space             — де проводимо досліди
     ?demo=1                                 — одразу режим «Демонстрація: рахує застосунок»
   Опубліковано: https://simcraftlabs.github.io/apps/physics/INERTIAL-MASS-7/INERTIAL-MASS-7.html
@@ -27,7 +28,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Маса: гравітаційна та інерційна</title>
-<meta name="claude:search" content="Шкільна фізична симуляція: масу одного тіла вимірюють терезами з гирями, динамометром, обертанням на стрижні, роз'їздом візків і коливаннями на пружині. Перемикач Земля, Місяць, невагомість показує, що терези залежать від тяжіння, а інерційні способи ні. Три тіла з невідомою масою, перевірка відповіді, журнал вимірювань і демонстраційний режим, у якому застосунок сам показує розрахунок.">
+<meta name="claude:search" content="Шкільна фізична симуляція: масу одного тіла вимірюють терезами з гирями, безменом, обертанням на стрижні, роз'їздом візків і коливаннями на пружині. Перемикач Земля, Місяць, невагомість показує, що безмен (побутові ваги) на Місяці «бреше», а терези з гирями й інерційні способи ні. Три тіла з невідомою масою, перевірка відповіді, журнал вимірювань і демонстраційний режим, у якому застосунок сам показує розрахунок.">
 <style>
   :root{
     --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
@@ -170,6 +171,7 @@
 
   <div class="seg big tabs" role="group" aria-label="Спосіб вимірювання" id="tabs">
     <button type="button" data-mode="scales">⚖ Терези</button>
+    <button type="button" data-mode="bezmen">⇣ Безмен</button>
     <button type="button" data-mode="rot">↻ Обертання</button>
     <button type="button" data-mode="cart">⇄ Візки</button>
     <button type="button" data-mode="spring">〰 Пружина <small>10 кл.</small></button>
@@ -204,18 +206,20 @@
 
       <!-- ТЕРЕЗИ -->
       <section class="card" data-panel="scales">
-        <h2>Прилад</h2>
-        <div class="row"><div class="seg" id="devSeg">
-          <button type="button" data-dev="bal">Терези з гирями</button>
-          <button type="button" data-dev="dyn">Динамометр</button>
-        </div></div>
-        <div id="balCtl">
-          <div class="row" style="margin-top:8px"><span class="note">Клацни гирю, щоб покласти її на праву шальку:</span></div>
+        <h2>Терези з гирями</h2>
+        <div>
+          <div class="row"><span class="note">Клацни гирю, щоб покласти її на праву шальку:</span></div>
           <div class="wts" id="wts" style="margin-top:6px"></div>
           <div class="row"><span>На шальці: <b class="big-num" id="wSum">0 г</b></span>
             <button type="button" class="btn sm" id="wUndo">↶ Зняти останню</button>
             <button type="button" class="btn sm" id="wClear">Зняти всі</button></div>
         </div>
+      </section>
+
+      <!-- БЕЗМЕН -->
+      <section class="card" data-panel="bezmen">
+        <h2>Безмен (побутові ваги)</h2>
+        <div class="row"><span class="note">Тіло підвішене на гачок. Шкала безмена розмічена в грамах <b>на Землі</b>. Порівняй показ на Землі й на Місяці з масою, виміряною терезами з гирями.</span></div>
       </section>
 
       <!-- ОБЕРТАННЯ -->
@@ -265,7 +269,8 @@
       <button type="button" class="btn sm" id="newBtn">↻ Нові тіла</button>
     </div>
     <div class="concl"><b>Висновок.</b> Якщо всі способи дають ту саму масу, то гравітаційна та інерційна маси тіла <b>рівні</b>. Це і є <b>принцип еквівалентності</b>. Учені перевіряли його з дуже великою точністю: різниці не знайшли навіть у 15-му знаку після коми (супутник MICROSCOPE, 2022 р.). Тому в підручнику говорять просто про <b>масу</b>.<br>
-    Але <b>терези потребують тяжіння</b>, а інерційні способи ні. Тому на МКС космонавтів «зважують» на інерційних терезах: крісло на пружинах коливається, а за періодом коливань визначають масу.</div>
+    <b>Безмен і побутові ваги</b> насправді вимірюють вагу, а не масу, і шкалу в них розмічено для Землі. Тому на Місяці вони показують у 6 разів меншу «масу», хоча маса тіла не змінилася.<br>
+    Будь-які <b>терези потребують тяжіння</b>, а інерційні способи ні. Тому на МКС космонавтів «зважують» на інерційних терезах: крісло на пружинах коливається, а за періодом коливань визначають масу.</div>
   </section>
 
   <p class="foot">Модель спрощено: тертя, маса нитки, візків і платформи не враховано. g Землі = 9,8 Н/кг, Місяця = 1,6 Н/кг. Жорсткість пружини інерційних терезів k = 4 Н/м. SimCraft Labs.</p>
@@ -292,7 +297,8 @@
     space:{name:'Невагомість', short:'невагом.', g:0}
   };
   const MODES = {
-    scales:{name:'Терези / динамометр', kind:'g'},
+    scales:{name:'Терези з гирями', kind:'g'},
+    bezmen:{name:'Безмен', kind:'g'},
     rot:   {name:'Обертання', kind:'i'},
     cart:  {name:'Візки', kind:'i'},
     spring:{name:'Пружина', kind:'i'}
@@ -407,7 +413,7 @@
   const wSum = () => st.wts.reduce((a, b) => a + b, 0);
   function stepScales(dt){
     const gg = g() / 9.8;
-    if (st.dev === 'bal'){
+    if (st.mode === 'scales'){
       const d = body().m - wSum();
       const tgt = 0.2 * Math.tanh(d / 25);
       if (gg > 0) st.thv += (16 * gg * (tgt - st.th) - (2.6 * Math.sqrt(gg) + 0.8) * st.thv) * dt;
@@ -464,35 +470,37 @@
     text('тіло ' + body().name, lx, ly + hang + 40, {a:'center', c:C.muted});
     text('гирі: ' + wSum() + ' г', rx, ry + hang + 40, {a:'center', c:C.muted});
   }
+  const reading = () => Math.round(Math.max(0, st.dynX) / 9.8 * 1000);   // що показує безмен, г
   function drawDyn(){
     const x = 400, top = 50, z = 74, k = 34, space = !g();
     const pY = z + st.dynX * k;
     rrect(x - 55, top - 12, 110, 178, 10, C.card, C.ink);
     line(x, top - 34, x, top - 12, C.ink, 3);
     circ(x, top - 38, 6, null, C.ink, 3);
-    for (let i = 0; i <= 40; i++){
-      const y = z + i * k / 10, mj = i % 10 === 0, hf = i % 5 === 0;
+    // шкала в грамах (розмічена на Землі): 100 г ↔ 0,98 Н
+    for (let gr = 0; gr <= 400; gr += 10){
+      const y = z + gr / 1000 * 9.8 * k, mj = gr % 100 === 0, hf = gr % 50 === 0;
       line(x - 50, y, x - 50 + (mj ? 18 : hf ? 13 : 8), y, C.ink, mj ? 2 : 1);
-      if (mj) text(String(i / 10), x - 26, y + 5, {s:14, w:700});
+      if (mj) text(String(gr), x - 28, y + 5, {s:13, w:700});
     }
-    text('Н', x - 26, z - 12, {s:13, w:700, c:C.muted});
+    text('г', x - 28, z - 12, {s:13, w:700, c:C.muted});
     spring(x + 14, top, x + 14, pY, 14, 9, C.muted);
     rrect(x - 30, pY - 3, 60, 6, 2, C.bad);
-    // тяга виходить знизу корпусу, гачок рухається разом із покажчиком
     const hookY = pY + 150;
     line(x + 14, pY, x + 14, hookY, C.ink, 3);
     ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + 14, hookY + 7, 7, -Math.PI / 2, Math.PI * .9); ctx.stroke();
-    // тіло
     const bob = space ? -10 - 8 * Math.sin(st.t * 1.2) : 0, s = bodySize(body().m);
     const bTop = hookY + 22 + bob;
     if (!space) line(x + 14, hookY + 13, x + 14, bTop, C.muted, 1.5);
     else { ctx.setLineDash([4, 4]); line(x + 14, hookY + 13, x + 14 + 6 * Math.sin(st.t), bTop, C.muted, 1.5); ctx.setLineDash([]); }
     drawBody(x + 14, bTop + s, body().m, body().col, body().name);
     // показ
-    const P = Math.max(0, st.dynX);
-    text('P = ' + dec(Math.round(P * 100) / 100, 2) + ' Н', x + 80, z + 30, {s:26, w:800, c:C.bad});
-    text('вага тіла ' + body().name, x + 80, z + 56, {c:C.muted});
-    text('ціна поділки 0,1 Н', x - 200, z + 30, {c:C.muted, s:14});
+    text('Показ: ' + reading() + ' г', x + 80, z + 30, {s:26, w:800, c:C.bad});
+    text('(вага P = ' + dec(Math.round(Math.max(0, st.dynX) * 100) / 100, 2) + ' Н)', x + 80, z + 56, {c:C.muted});
+    text('ціна поділки 10 г', x - 200, z + 30, {c:C.muted, s:14});
+    text('шкалу розмічено', x - 200, z + 54, {c:C.muted, s:14});
+    text('на Землі', x - 200, z + 74, {c:C.muted, s:14});
+    if (st.place === 'moon') text('справжня маса не змінилася!', x + 80, z + 84, {c:C.bad, s:15, w:700});
   }
 
   /* =====================================================================
@@ -691,7 +699,7 @@
     // кроки фізики дрібніше для стійкості
     for (let i = 0; i < 4; i++){
       const h = dt / 4;
-      if (st.mode === 'scales') stepScales(h);
+      if (st.mode === 'scales' || st.mode === 'bezmen') stepScales(h);
       if (st.mode === 'rot') stepRot(h);
       if (st.mode === 'cart') stepCart(h);
       if (st.mode === 'spring') stepSpring(h);
@@ -701,12 +709,13 @@
     const sc = cv.width / W;
     ctx.setTransform(sc, 0, 0, sc, 0, 0);
     ctx.fillStyle = C.scene; ctx.fillRect(0, 0, W, H);
-    if (!g() && st.mode !== 'scales'){
+    if (!g() && st.mode !== 'scales' && st.mode !== 'bezmen'){
       ctx.fillStyle = C.ghost; ctx.globalAlpha = .5;
       for (let i = 0; i < 30; i++) circ((i * 137) % W, (i * 71) % H, 1.5, C.muted);
       ctx.globalAlpha = 1;
     }
-    if (st.mode === 'scales') (st.dev === 'bal' ? drawBalance : drawDyn)();
+    if (st.mode === 'scales') drawBalance();
+    if (st.mode === 'bezmen') drawDyn();
     if (st.mode === 'rot') drawRot();
     if (st.mode === 'cart') drawCarts();
     if (st.mode === 'spring') drawSpring();
@@ -730,13 +739,13 @@
   function how(){
     const p = st.place, gname = PLACES[p].name;
     const H = {
-      scales: st.dev === 'bal'
-        ? `<span class="tag g">Гравітаційна маса</span><br><b>Терези з гирями</b> порівнюють, як сильно тіло й гирі притягуються до планети.
+      scales: `<span class="tag g">Гравітаційна маса</span><br><b>Терези з гирями</b> порівнюють, як сильно тіло й гирі притягуються до планети.
            <ol><li>Клади гирі на праву шальку, поки стрілка не стане на нуль.</li><li>Маса тіла дорівнює сумі гир.</li></ol>
-           ${p === 'space' ? '<b>У невагомості терези не працюють:</b> ні тіло, ні гирі не тиснуть на шальки.' : 'На Місяці терези теж показують правильну масу: тяжіння слабшає і для тіла, і для гир однаково. Лише стрілка хитається повільніше.'}`
-        : `<span class="tag g">Гравітаційна маса</span><br><b>Динамометр</b> показує вагу тіла P — силу, з якою воно тягне пружину вниз.
-           <ol><li>Прочитай P на шкалі.</li><li>Обчисли масу: <span class="fml">m₁ = P / g</span></li></ol>
-           ${p === 'space' ? '<b>У невагомості</b> P = 0, і масу так не визначити.' : 'Тут (' + gname + ') g = ' + dec(PLACES[p].g, 1) + ' Н/кг. Вага на різних планетах різна, а <b>маса та сама</b>. Якщо ділити на 9,8 не на Землі, вийде помилка!'}`,
+           ${p === 'space' ? '<b>У невагомості терези не працюють:</b> ні тіло, ні гирі не тиснуть на шальки.' : 'На Місяці терези теж показують правильну масу: тяжіння слабшає і для тіла, і для гир однаково. Лише стрілка хитається повільніше.'}`,
+      bezmen: `<span class="tag g">Гравітаційна маса</span><br><b>Безмен і побутові ваги</b> насправді вимірюють не масу, а <b>вагу</b>: силу, з якою тіло тягне пружину або тисне на платформу. Шкалу в грамах розмітили на Землі, тобто виробник поділив вагу на g = 9,8 Н/кг.
+           <ol><li>Прочитай показ безмена на Землі.</li><li>Перенеси дослід на Місяць і прочитай знову.</li><li>Порівняй з масою, яку дали терези з гирями.</li></ol>
+           <b>Чому на Місяці безмен «бреше»?</b> Там g = 1,6 Н/кг, у 6 разів менше, ніж на Землі. Тіло тягне пружину в 6 разів слабше, і безмен показує в 6 разів меншу масу, хоча маса тіла не змінилася. Терези з гирями на Місяці не помиляються: тяжіння слабшає і для тіла, і для гир однаково.
+           <br>Справжню масу можна обчислити: <span class="fml">m₁ = показ · 9,8 / g</span>`,
       rot: `<span class="tag i">Інерційна маса</span><br>Тіло й еталон надіті на горизонтальний стрижень і зв'язані ниткою через вісь. Під час обертання кожне «хоче» відлетіти від осі (інертність), а нитка тягне обидва однаково.
            <ol><li>Обери відстань r₁ і запусти обертання.</li><li>Якщо тягарці з'їжджають, зупини й посунь тіло.</li><li>Коли вони стоять на місці, рівновага: <span class="fml">m₁ · r₁ = m₀ · r₂</span></li><li>Обчисли: <span class="fml">m₁ = m₀ · r₂ / r₁</span></li></ol>
            Важче тіло стоїть <b>ближче до осі</b>. Стрижень горизонтальний, тож сила тяжіння тут не бере участі: результат однаковий на Землі, Місяці й у невагомості.`,
@@ -769,38 +778,34 @@
     st.mode = m; stopAll(); setMsg('');
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== m);
-    $('ansL').textContent = 'Маса тіла ' + body().name + ' (' + MODES[m].name.toLowerCase() + '):';
+    setAnsL();
     clearAns(); how(); intro();
   }
   function intro(){
     const space = st.place === 'space';
     const msgs = {
-      scales: st.dev === 'bal'
-        ? (space ? '<b>Невагомість:</b> тіло й гирі пливуть у повітрі, стрілка не повертається до нуля. Терезами маси тут не виміряти.' : 'Клади гирі на праву шальку, поки стрілка не стане точно на нуль.')
-        : (space ? '<b>Невагомість:</b> пружина динамометра не розтягнута, P = 0.' : 'Прочитай вагу тіла і поділи на g цього місця.'),
+      scales: space ? '<b>Невагомість:</b> тіло й гирі пливуть у повітрі, стрілка не повертається до нуля. Терезами маси тут не виміряти.' : 'Клади гирі на праву шальку, поки стрілка не стане точно на нуль.',
+      bezmen: space ? '<b>Невагомість:</b> тіло не тягне пружину, безмен показує 0 г.' : st.place === 'moon' ? '<b>Місяць:</b> безмен показує набагато меншу масу, ніж на Землі. Чому? Дивись пояснення праворуч.' : 'Прочитай, що показує безмен. Потім перенеси дослід на Місяць.',
       rot: 'Встанови відстань тіла до осі й натисни «Обертати».',
       cart: 'Натисни «Перепалити нитку».',
       spring: 'Почни з еталона: натисни «Виміряти час 10 коливань».'
     };
     setMsg(msgs[st.mode]);
   }
+  function setAnsL(){
+    $('ansL').textContent = st.mode === 'bezmen' ? 'Показ безмена для тіла ' + body().name + ':' : 'Маса тіла ' + body().name + ' (' + MODES[st.mode].name.toLowerCase() + '):';
+  }
   function setBody(i){
     st.body = i; stopAll();
     document.querySelectorAll('#bodySeg button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     $('loadBodyBtn').textContent = 'Тіло ' + body().name;
-    $('ansL').textContent = 'Маса тіла ' + body().name + ' (' + MODES[st.mode].name.toLowerCase() + '):';
+    setAnsL();
     renderSprRes(); clearAns(); intro();
   }
   function setPlace(p){
     st.place = p; stopAll();
     document.querySelectorAll('#placeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.place === p)));
     if (p === 'space'){ st.thv += (Math.random() - .5) * .25; }
-    how(); intro(); clearAns();
-  }
-  function setDev(d){
-    st.dev = d; st.dynX = 0; st.dynV = 0;
-    document.querySelectorAll('#devSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dev === d)));
-    $('balCtl').hidden = d !== 'bal';
     how(); intro(); clearAns();
   }
   function rotStart(){
@@ -831,7 +836,6 @@
     b.addEventListener('click', () => setPlace(k)); $('placeSeg').appendChild(b);
   });
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  document.querySelectorAll('#devSeg button').forEach(b => b.addEventListener('click', () => setDev(b.dataset.dev)));
 
   // гирі
   WSET.forEach(v => {
@@ -876,19 +880,24 @@
   function calc(){                         // {h: HTML, v: маса в г або null}
     const b = body(), m = b.m;
     if (st.mode === 'scales'){
-      if (st.place === 'space') return {h: wait('У невагомості ні терези, ні динамометр масу не показують. Оберіть Землю або Місяць.'), v:null};
-      if (st.dev === 'bal'){
-        const sum = wSum();
-        if (!sum) return {h: wait('Покладіть гирі на праву шальку.'), v:null};
-        if (sum !== m || Math.abs(st.thv) > 0.02 || Math.abs(st.th) > 0.004)
-          return {h: wait('Стрілка ще не на нулі. На шальці ' + sum + ' г: ' + (sum < m ? 'тіло важче, додайте гирі.' : 'гирі важчі, зніміть зайве.')), v:null};
-        const list = st.wts.slice().sort((a, x) => x - a).map(x => x + ' г').join(' + ');
-        return {h: ln('Стрілка на нулі: тіло й гирі мають однакову масу.') + ln('m₁ = ' + list + ' = <span class="ans">' + sum + ' г</span>'), v:sum};
-      }
-      if (Math.abs(st.dynV) > 0.02) return {h: wait('Зачекайте, поки покажчик динамометра зупиниться.'), v:null};
-      const P = Math.round(m / 1000 * g() * 100) / 100, kg = P / g();
-      return {h: ln('Динамометр показує вагу <b>P = ' + dec(P, 2) + ' Н</b>, тут g = ' + dec(g(), 1) + ' Н/кг.')
-        + ln('m₁ = P : g = ' + dec(P, 2) + ' Н : ' + dec(g(), 1) + ' Н/кг ≈ ' + dec(kg, 3) + ' кг ' + res(Math.round(kg * 1000))), v:Math.round(kg * 1000)};
+      if (st.place === 'space') return {h: wait('У невагомості терези масу не показують: ні тіло, ні гирі не тиснуть на шальки.'), v:null};
+      const sum = wSum();
+      if (!sum) return {h: wait('Покладіть гирі на праву шальку.'), v:null};
+      if (sum !== m || Math.abs(st.thv) > 0.02 || Math.abs(st.th) > 0.004)
+        return {h: wait('Стрілка ще не на нулі. На шальці ' + sum + ' г: ' + (sum < m ? 'тіло важче, додайте гирі.' : 'гирі важчі, зніміть зайве.')), v:null};
+      const list = st.wts.slice().sort((a, x) => x - a).map(x => x + ' г').join(' + ');
+      return {h: ln('Стрілка на нулі: тіло й гирі мають однакову масу.') + ln('m₁ = ' + list + ' = <span class="ans">' + sum + ' г</span>'), v:sum};
+    }
+    if (st.mode === 'bezmen'){
+      if (Math.abs(st.dynV) > 0.02) return {h: wait('Зачекайте, поки покажчик безмена зупиниться.'), v:null};
+      const r = Math.round(m * g() / 9.8);
+      if (st.place === 'space') return {h: ln('Безмен показує <b>0 г</b>: у невагомості тіло не тягне пружину.') + ln('Масу так не виміряти, хоча вона в тіла є.'), v:0};
+      if (st.place === 'earth') return {h: ln('Безмен показує <b>' + r + ' г</b>.') + ln('Шкалу розмічено на Землі, тож тут показ правильний: m₁ ' + res(r)), v:r};
+      const f = 9.8 / g();
+      return {h: ln('Безмен показує <b>' + r + ' г</b>, але це <b style="color:var(--bad)">не справжня маса</b>.')
+        + ln('Безмен вимірює вагу P = m · g. Шкалу розмітили на Землі: показ = P : 9,8.')
+        + ln('На Місяці g = 1,6 Н/кг, тобто в 9,8 : 1,6 ≈ ' + dec(f, 1) + ' раза менше. Тіло тягне пружину слабше, і показ менший у ' + dec(f, 1) + ' раза.')
+        + ln('Справжня маса: m₁ = показ · 9,8 : 1,6 = ' + r + ' г · ' + dec(f, 3) + ' ' + res(Math.round(r * f))), v:r};
     }
     if (st.mode === 'rot'){
       if (!st.balOK) return {h: wait('Знайдіть положення, у якому тягарці під час обертання не з\'їжджають. Можна натиснути «Підібрати рівновагу».'), v:null};
@@ -934,7 +943,7 @@
   });
   $('demoLog').addEventListener('click', () => {
     const c = calc(); if (c.v == null) return;
-    body().log[st.mode] = {v:c.v, ok: Math.abs(c.v - body().m) / body().m <= 0.05, place:st.place}; renderJ();
+    body().log[st.mode] = {v:c.v, ok: Math.abs(c.v - body().m) / body().m <= 0.05, lie: st.mode === 'bezmen' && st.place !== 'earth', place:st.place}; renderJ();
     $('demoLog').textContent = '✓ Записано'; setTimeout(() => $('demoLog').textContent = 'Записати в журнал', 1200);
   });
 
@@ -945,23 +954,30 @@
   function check(){
     const v = parseFloat(String($('ans').value).replace(',', '.'));
     const b = body(), mode = st.mode;
-    if (!(v > 0)){ $('ansRes').innerHTML = 'Введи масу в грамах.'; return; }
+    if (!(v >= 0) || (v === 0 && mode !== 'bezmen')){ $('ansRes').innerHTML = 'Введи масу в грамах.'; return; }
+    if (mode === 'bezmen'){
+      const r = Math.round(b.m * g() / 9.8), right = r === 0 ? v === 0 : Math.abs(v - r) / r <= 0.03;
+      $('ans').className = right ? 'ok' : 'bad';
+      $('ansRes').innerHTML = !right ? '<b style="color:var(--bad)">Не зовсім.</b> Подивись уважніше, де стоїть червоний покажчик.'
+        : st.place === 'earth' ? '<b style="color:var(--ok)">Правильно!</b> На Землі безмен показує справжню масу.'
+        : st.place === 'moon' ? '<b style="color:var(--ok)">Так, безмен показує ' + r + ' г.</b> Але маса тіла не зменшилась! Безмен розмічений на Землі, а на Місяці тіло тягне пружину в 6 разів слабше. Порівняй у журналі з терезами з гирями.'
+        : '<b style="color:var(--ok)">Так, 0 г.</b> У невагомості безмен масу не показує.';
+      b.log[mode] = {v, ok: Math.abs(v - b.m) / b.m <= 0.05, lie: right && st.place !== 'earth', place:st.place}; renderJ(); return;
+    }
     if (mode === 'scales' && st.place === 'space'){
       $('ans').className = 'bad';
       $('ansRes').innerHTML = '<b style="color:var(--bad)">У невагомості цим приладом масу не виміряти.</b> Спробуй інерційні способи.';
       b.log[mode] = {v:null, ok:false, place:st.place}; renderJ(); return;
     }
-    const tol = mode === 'scales' && st.dev === 'bal' ? 0.01 : 0.05;
+    const tol = mode === 'scales' ? 0.01 : 0.05;
     const ok = Math.abs(v - b.m) / b.m <= tol;
     $('ans').className = ok ? 'ok' : 'bad';
     let hint = '';
     if (!ok){
-      if (mode === 'scales' && st.dev === 'dyn' && st.place !== 'earth' && Math.abs(v - b.m * g() / 9.8) / b.m < 0.05)
-        hint = ' Схоже, ти ділив на 9,8. Але тут ' + PLACES[st.place].name.toLowerCase() + ', g = ' + dec(g(), 1) + ' Н/кг.';
-      else if (mode === 'rot') hint = ' Чи досягнуто рівноваги? Формула: m₁ = 100 · r₂ / r₁.';
+      if (mode === 'rot') hint = ' Чи досягнуто рівноваги? Формула: m₁ = 100 · r₂ / r₁.';
       else if (mode === 'cart') hint = ' Формула: m₁ = 100 · s₂ / s₁ (шлях еталона ділимо на шлях тіла).';
       else if (mode === 'spring') hint = ' Формула: m₁ = 100 г · (T₁ / T₀)². Не забудь піднести до квадрата.';
-      else if (mode === 'scales' && st.dev === 'bal') hint = ' Стрілка точно на нулі?';
+      else if (mode === 'scales') hint = ' Стрілка точно на нулі?';
     }
     $('ansRes').innerHTML = ok
       ? '<b style="color:var(--ok)">Правильно!</b> Записано в журнал.'
@@ -973,7 +989,7 @@
 
   function renderJ(){
     const keys = Object.keys(MODES);
-    let h = '<tr><th>Тіло</th>' + keys.map(k => '<th>' + MODES[k].name + '<small>' + (MODES[k].kind === 'g' ? 'гравітаційна' : 'інерційна') + '</small></th>').join('')
+    let h = '<tr><th>Тіло</th>' + keys.map(k => '<th>' + MODES[k].name + '<small>' + (k === 'bezmen' ? 'показ (розмічено на Землі)' : MODES[k].kind === 'g' ? 'гравітаційна' : 'інерційна') + '</small></th>').join('')
       + (revealed ? '<th>Справжня маса</th>' : '') + '</tr>';
     bodies.forEach(b => {
       h += '<tr><td><span class="dot" style="background:' + b.col + '"></span>Тіло ' + b.name + '</td>';
@@ -981,6 +997,7 @@
         const r = b.log[k];
         if (!r){ h += '<td>—</td>'; return; }
         const p = '<span class="p">' + PLACES[r.place].name + '</span>';
+        if (r.lie){ h += '<td class="bad">⚠ ' + Math.round(r.v) + ' г<span class="p">' + PLACES[r.place].name + ': показ неправильний</span></td>'; return; }
         h += r.v == null ? '<td class="bad">не вдалося' + p + '</td>'
           : '<td class="' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✓ ' : '✗ ') + dec(Math.round(r.v * 10) / 10, r.v % 1 ? 1 : 0) + ' г' + p + '</td>';
       });
@@ -1021,7 +1038,6 @@
   setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
   window.addEventListener('resize', resize); resize();
   setR(100); renderW(); renderJ(); renderSprRes();
-  setDev('bal');
   document.querySelector('#loadSeg button').setAttribute('aria-pressed', 'true');
   setBody(0);
   setPlace(PLACES[qs.get('place')] ? qs.get('place') : 'earth');
