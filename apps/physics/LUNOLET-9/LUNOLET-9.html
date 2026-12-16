@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лунолёт 1–2–3 // ПМК МК-61</title>
+  <!--
+    =========================================================================
+    ЛУНОЛЁТ 1–2–3 — симуляція відомої гри для програмованого мікрокалькулятора
+    МК-61 («Техника — молодежи», 1985).
+
+    Будова сторінки (100vh, без вертикальної прокрутки на ноутбуці/проєкторі):
+      ┌──────────────────── шапка: назва • режими • статус ───────────────────┐
+      │            екран гри: «Вектор» або «Пікселі» (canvas)          │
+      ├──────── регістри ПМК ────────┬──── пульт ────┬── стрічка обчислень ───┤
+      └──────────────────────────────┴───────────────┴────────────────────────┘
+
+    Як працює гра: гравець задає витрату палива dm (і кут α у 2D-режимі)
+    та тривалість кроку Δt, натискає «КРОК (С/П)» — і програма, як колись
+    калькулятор, перераховує висоту, швидкість і паливо за цей проміжок.
+    =========================================================================
+  -->
+  <style>
+    /* =====================================================================
+       1. КОЛЬОРИ ТА ШРИФТИ (стримана темна тема)
+       ===================================================================== */
+    :root {
+      --bg-app: #0d0f12;      /* фон сторінки */
+      --bg-panel: #15181e;    /* фон панелей */
+      --bg-card: #1b1f27;     /* фон карток усередині панелей */
+      --bg-input: #101318;    /* фон полів вводу й «табло» */
+      --border: #2a303c;
+      --border-strong: #3d4657;
+      --text-main: #e6eaf0;
+      --text-muted: #9aa5b5;
+      --text-dim: #687385;
+      --accent: #e6eaf0;      /* світла кнопка (активна) */
+      --accent-inv: #0d0f12;  /* текст на світлій кнопці */
+      --ok: #5cd68d;          /* безпечно */
+      --warn: #f0b849;        /* увага */
+      --err: #f06565;         /* небезпечно */
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Висота нижньої консолі: однакова в усіх режимах,
+         щоб екран гри не «стрибав» при перемиканні 1D ↔ 2D */
+      --console-h: clamp(232px, 32vh, 290px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      user-select: none;
+    }
+
+    button { font-family: inherit; }
+
+    /* =====================================================================
+       2. ГОЛОВНИЙ КАРКАС: шапка / екран / консоль
+       ===================================================================== */
+    /* Сторінка не ширша за 1440 px і стоїть по центру — на великому
+       моніторі гра не розтягується на всю ширину */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) var(--console-h);
+      height: 100vh;
+      height: 100dvh;
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       3. ШАПКА (один рядок)
+       ===================================================================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      white-space: nowrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+
+    .brand-icon {
+      width: 26px; height: 26px;
+      background: var(--accent);
+      color: var(--accent-inv);
+      border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .mode-tabs { display: flex; gap: 6px; }
+
+    .mode-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .mode-btn:hover { border-color: var(--border-strong); color: var(--text-main); }
+    .mode-btn.active { background: var(--accent); color: var(--accent-inv); border-color: var(--accent); }
+
+    /* Маленька позначка режиму: 1D / 1D+ККД / 2D */
+    .mode-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .mode-btn.active .mode-tag { background: rgba(0, 0, 0, 0.15); }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    /* Статус польоту: ПОЛІТ / ПОСАДКА / АВАРІЯ */
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+    }
+    .status-pill.ok { border-color: var(--ok); color: var(--ok); }
+    .status-pill.err { border-color: var(--err); color: var(--err); }
+
+    /* Перемикач вигляду екрана: Вектор / Пікселі */
+    .view-switch {
+      display: flex;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-input);
+    }
+    .view-btn {
+      background: none;
+      border: none;
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      cursor: pointer;
+    }
+    .view-btn:hover { color: var(--text-main); }
+    .view-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+    /* Перемикач кольору екрана: три кружечки */
+    .theme-switch {
+      display: flex;
+      gap: 5px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-input);
+    }
+    .theme-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      background: var(--c);
+      box-shadow: 0 0 6px var(--c);
+      cursor: pointer;
+      opacity: 0.55;
+    }
+    .theme-btn:hover { opacity: 0.85; }
+    .theme-btn.active { opacity: 1; border-color: #fff; }
+
+    .btn-new {
+      background: var(--accent);
+      color: var(--accent-inv);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-new:hover { opacity: 0.88; }
+
+    /* =====================================================================
+       4. ІГРОВИЙ ЕКРАН (займає все вільне місце між шапкою й консоллю)
+       ===================================================================== */
+    .viewport-wrap {
+      position: relative;
+      min-height: 0;
+      background: #000;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* Легке затемнення країв — як на опуклому екрані старого дисплея */
+    .viewport-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
+    }
+
+    /* Canvas розтягнутий на всю рамку; сцена малюється в JS */
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* =====================================================================
+       5. НИЖНЯ КОНСОЛЬ: 3 колонки фіксованої висоти
+       ===================================================================== */
+    .console-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.15fr 1fr;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- 5.1. Регістри ПМК ----------
+       Картки мають сталу компактну висоту і НЕ розтягуються на всю панель.
+       1D: 2×2 картки (H, Vy, F, M); 2D: 3×2 (додаються X і Vx). */
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      align-content: start;
+    }
+    .reg-grid.is-2d { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .reg-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px 7px;
+      min-width: 0;
+    }
+    .reg-card[hidden] { display: none; }
+
+    .reg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .reg-name {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Номер регістра калькулятора (Р0…Р5), як підпис на клавіші */
+    .reg-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    /* Саме значення регістра — великим моноширинним шрифтом */
+    .reg-val {
+      font-family: var(--font-mono);
+      font-size: clamp(15px, 1.35vw, 20px);
+      font-weight: 700;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .reg-unit { font-size: 0.7em; font-weight: 500; color: var(--text-dim); margin-left: 3px; }
+    .reg-val.ok { color: var(--ok); }
+    .reg-val.warn { color: var(--warn); }
+    .reg-val.err { color: var(--err); }
+
+    /* Підказка з правилами поточного режиму — притиснута донизу панелі */
+    .mode-hint {
+      margin-top: auto;
+      padding: 6px 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+    .mode-hint strong { color: var(--text-main); }
+
+    /* ---------- 5.2. Пульт керування ---------- */
+    .ctrl-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ctrl-box[hidden] { display: none; }
+
+    .ctrl-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ctrl-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .ctrl-input-row { display: flex; align-items: center; gap: 6px; }
+
+    .step-btn, .zero-btn {
+      height: 26px;
+      min-width: 26px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .zero-btn { font-size: 11px; color: var(--text-muted); }
+    .step-btn:hover, .zero-btn:hover { background: #232833; color: var(--text-main); }
+
+    input[type="range"] {
+      flex: 1 1 auto;
+      min-width: 40px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .num-input {
+      width: 58px;
+      height: 26px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .num-input:focus { outline: none; border-color: var(--accent); }
+
+    /* Рядок вибору Δt */
+    .dt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 2px;
+    }
+    .dt-group { display: flex; gap: 4px; }
+    .dt-btn {
+      padding: 3px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dt-btn.active { background: var(--accent); color: var(--accent-inv); border-color: var(--accent); }
+
+    /* Кнопки дій — завжди внизу панелі */
+    .action-row {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .action-btn {
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .action-btn:hover:not(:disabled) { background: #232833; border-color: var(--text-muted); }
+    .action-btn.primary { background: var(--accent); color: var(--accent-inv); border-color: var(--accent); }
+    .action-btn.primary:hover:not(:disabled) { background: #fff; }
+    .action-btn.auto-on { border-color: var(--ok); color: var(--ok); }
+    .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+
+    /* ---------- 5.3. Стрічка обчислень (таблиця кроків) ---------- */
+    .log-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-weight: 600;
+      text-align: right;
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .log-table td {
+      padding: 3px 6px;
+      text-align: right;
+      border-bottom: 1px solid rgba(42, 48, 60, 0.55);
+      white-space: nowrap;
+    }
+
+    .log-table th:first-child,
+    .log-table td:first-child { text-align: center; color: var(--text-dim); }
+
+    .log-table tr.log-ok td { color: var(--ok); }
+    .log-table tr.log-err td { color: var(--err); }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--text-main); }
+
+    /* =====================================================================
+       6. АДАПТИВНІСТЬ
+       ===================================================================== */
+    /* Колонка сітки не ширша за вікно (інакше довга шапка розпирає сторінку) */
+    .app-shell { grid-template-columns: minmax(0, 1fr); }
+    .topbar { min-width: 0; }
+
+    /* Вужчі екрани: поступово ховаємо другорядні підписи шапки */
+    @media (max-width: 1560px) {
+      .brand-sub { display: none; }
+    }
+    @media (max-width: 1400px) {
+      .brand-icon { display: none; }               /* значок сайту вже є поруч */
+      .sc-home span { display: none !important; }  /* напис «SimCraft Labs» — лише логотип */
+    }
+    @media (max-width: 1240px) {
+      .mode-tag { display: none; }
+    }
+
+    /* Планшет / вузьке вікно: дозволяємо прокрутку, колонки одна під одною */
+    @media (max-width: 900px), (max-height: 560px) {
+      html, body { overflow: auto; height: auto; }
+      .app-shell { height: auto; grid-template-rows: auto 52vh auto; }
+      .console-grid { grid-template-columns: 1fr; }
+      .panel { min-height: 200px; }
+      .topbar { flex-wrap: wrap; }
+    }
+  </style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- =================================================================
+         ШАПКА
+         ================================================================= -->
+    <header class="topbar">
+      <div class="brand"><!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end -->
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l4 8H8l4-8z"/><path d="M8 11v4h8v-4"/><path d="M8 15l-3 5M16 15l3 5M12 15v4"/>
+          </svg>
+        </div>
+        <span class="brand-title">ЛУНОЛЁТ // ПМК МК-61</span>
+        <span class="brand-sub">«Техника — молодежи», 1985</span>
+      </div>
+
+      <!-- Перемикач режимів гри -->
+      <nav class="mode-tabs" aria-label="Режими симулятора">
+        <button class="mode-btn active" data-mode="1">Лунолёт-1 <span class="mode-tag">1D</span></button>
+        <button class="mode-btn" data-mode="2">Лунолёт-2 <span class="mode-tag">1D+ККД</span></button>
+        <button class="mode-btn" data-mode="3">Лунолёт-3 <span class="mode-tag">2D</span></button>
+      </nav>
+
+      <div class="topbar-right">
+        <!-- Вигляд ігрового екрана: векторний або піксельний -->
+        <div class="view-switch" role="group" aria-label="Вигляд екрана">
+          <button class="view-btn active" data-view="vector" title="Плавні лінії зі світінням">Вектор</button>
+          <button class="view-btn" data-view="pixel" title="1-бітна піксельна графіка">Пікселі</button>
+        </div>
+        <!-- Колір «люмінофору» ігрового екрана -->
+        <div class="theme-switch" title="Колір екрана">
+          <button class="theme-btn" data-theme="white" style="--c:#eaf2ff" title="Білий" aria-label="Білий екран"></button>
+          <button class="theme-btn" data-theme="green" style="--c:#7dffaa" title="Зелений" aria-label="Зелений екран"></button>
+          <button class="theme-btn" data-theme="amber" style="--c:#ffc062" title="Бурштиновий" aria-label="Бурштиновий екран"></button>
+        </div>
+        <div id="statusPill" class="status-pill">ПОЛІТ • КРОК 0</div>
+        <button id="btnNewFlight" class="btn-new">Новий політ</button>
+      </div>
+    </header>
+
+    <!-- =================================================================
+         ІГРОВИЙ 1-БІТНИЙ ЕКРАН
+         ================================================================= -->
+    <section class="viewport-wrap" aria-label="Ігровий екран">
+      <canvas id="gameCanvas"></canvas>
+    </section>
+
+    <!-- =================================================================
+         НИЖНЯ КОНСОЛЬ
+         ================================================================= -->
+    <main class="console-grid">
+
+      <!-- КОЛОНКА 1: РЕГІСТРИ ПМК -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Регістри ПМК</span>
+          <span id="regTargetMeta" class="panel-meta">ціль: |Vy| ≤ 5.0 м/с</span>
+        </div>
+
+        <!-- Картки X і Vx показуються лише у 2D-режимі -->
+        <div id="regGrid" class="reg-grid">
+          <div class="reg-card">
+            <div class="reg-top"><span class="reg-name">Висота H</span><span class="reg-code">Р0</span></div>
+            <div id="regH" class="reg-val">500.0</div>
+          </div>
+          <div class="reg-card">
+            <div class="reg-top"><span class="reg-name" title="Додатна — рух униз, від'ємна — угору">Швидкість Vy</span><span class="reg-code">Р1</span></div>
+            <div id="regVy" class="reg-val">0.00</div>
+          </div>
+          <div id="cardX" class="reg-card" hidden>
+            <div class="reg-top"><span class="reg-name">Відхилення X</span><span class="reg-code">Р3</span></div>
+            <div id="regX" class="reg-val">0.0</div>
+          </div>
+          <div id="cardVx" class="reg-card" hidden>
+            <div class="reg-top"><span class="reg-name">Швидкість Vx</span><span class="reg-code">Р4</span></div>
+            <div id="regVx" class="reg-val">0.00</div>
+          </div>
+          <div class="reg-card">
+            <div class="reg-top"><span class="reg-name">Паливо F</span><span class="reg-code">Р2</span></div>
+            <div id="regF" class="reg-val">400.0</div>
+          </div>
+          <div class="reg-card">
+            <div class="reg-top"><span class="reg-name">Маса M</span><span class="reg-code">Р5</span></div>
+            <div id="regM" class="reg-val">1400</div>
+          </div>
+        </div>
+
+        <div id="modeHint" class="mode-hint"></div>
+      </section>
+
+      <!-- КОЛОНКА 2: ПУЛЬТ КЕРУВАННЯ -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Пульт керування</span>
+          <span class="panel-meta" title="Гарячі клавіші">Пробіл — крок • ↑↓ dm • ←→ α • R — скидання</span>
+        </div>
+
+        <!-- Витрата палива dm: від неї залежить тяга двигуна -->
+        <div class="ctrl-box">
+          <div class="ctrl-label-row">
+            <span>Витрата палива dm, кг/с</span>
+            <!-- Тяга порівнюється з вагою: так видно, гальмує модуль чи розганяється -->
+            <span id="thrustReadout" class="ctrl-sub">тяга 0.0 / вага 2.3 кН</span>
+          </div>
+          <div class="ctrl-input-row">
+            <button id="dmMinus" class="step-btn" title="Зменшити dm (↓)">−</button>
+            <input id="dmSlider" type="range" min="0" max="15" step="0.5" value="0" aria-label="Витрата палива" />
+            <button id="dmPlus" class="step-btn" title="Збільшити dm (↑)">+</button>
+            <input id="dmInput" class="num-input" type="number" min="0" max="15" step="0.5" value="0" aria-label="Витрата палива, число" />
+          </div>
+        </div>
+
+        <!-- Кут нахилу α: лише в режимі Лунолёт-3 (2D) -->
+        <div id="angleBox" class="ctrl-box" hidden>
+          <div class="ctrl-label-row">
+            <span>Кут нахилу α, °</span>
+            <span id="angleReadout" class="ctrl-sub">вертикально</span>
+          </div>
+          <div class="ctrl-input-row">
+            <button id="angMinus" class="step-btn" title="Нахил вліво (←)">−</button>
+            <input id="angSlider" type="range" min="-45" max="45" step="1" value="0" aria-label="Кут нахилу" />
+            <button id="angPlus" class="step-btn" title="Нахил вправо (→)">+</button>
+            <input id="angInput" class="num-input" type="number" min="-45" max="45" step="1" value="0" aria-label="Кут нахилу, число" />
+            <button id="angZero" class="zero-btn" title="Вирівняти">0°</button>
+          </div>
+        </div>
+
+        <!-- Тривалість одного кроку обчислень -->
+        <div class="dt-row">
+          <span>Тривалість кроку Δt</span>
+          <div class="dt-group">
+            <button class="dt-btn active" data-dt="1">1 с</button>
+            <button class="dt-btn" data-dt="2">2 с</button>
+            <button class="dt-btn" data-dt="5">5 с</button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="btnStep" class="action-btn primary">▶ КРОК (С/П)</button>
+          <button id="btnAuto" class="action-btn">⏭ Авто</button>
+          <button id="btnReset" class="action-btn">↺ Скидання</button>
+        </div>
+      </section>
+
+      <!-- КОЛОНКА 3: СТРІЧКА ОБЧИСЛЕНЬ (протокол кожного кроку) -->
+      <section class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Стрічка обчислень</span>
+          <button id="btnCopyLog" class="copy-btn" title="Скопіювати таблицю (вставляється в Excel / Google Таблиці)">Копіювати</button>
+        </div>
+        <div id="logWrap" class="log-wrap">
+          <table class="log-table">
+            <thead><tr id="logHead"></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===================================================================
+         1. ФІЗИЧНІ КОНСТАНТИ ТА НАЛАШТУВАННЯ РЕЖИМІВ
+         =================================================================== */
+      const G_MOON = 1.62;       // прискорення вільного падіння на Місяці, м/с²
+      const DRY_MASS = 1000;     // маса модуля без палива, кг
+      const EXHAUST_VEL = 2500;  // швидкість витікання газів, м/с → тяга F = dm · 2500 Н
+      const PAD_HALF_W = 35;     // половина ширини посадкового майданчика, м (±35 м)
+
+      // Кожен режим — окремий набір стартових умов і критеріїв успішної посадки
+      const MODES = {
+        1: {
+          name: "Лунолёт-1 (1D)",
+          has2D: false,        // чи є горизонтальний рух і кут нахилу
+          hasEff: false,       // чи враховується ККД сопла
+          startH: 500, startVy: 0, startX: 0, startVx: 0,
+          startF: 400,         // запас палива, кг
+          maxDm: 15,           // найбільша витрата палива, кг/с
+          maxVySafe: 5.0,      // допустима швидкість торкання, м/с
+          maxVxSafe: 99, maxAngSafe: 90,
+          maxAltBound: 650,    // вище — втрата зв'язку
+          maxXBound: 560,      // далі вбік — втрата зв'язку (лише 2D)
+          targetMeta: "ціль: |Vy| ≤ 5 м/с",
+          hint: "<strong>Вертикальний спуск.</strong> Тяга = dm × 2500 Н, Vy &gt; 0 — рух униз. Сядьте зі швидкістю не більше 5 м/с."
+        },
+        2: {
+          name: "Лунолёт-2 (1D+ККД)",
+          has2D: false,
+          hasEff: true,
+          startH: 500, startVy: 0, startX: 0, startVx: 0,
+          startF: 320,
+          maxDm: 12,
+          maxVySafe: 3.0,
+          maxVxSafe: 99, maxAngSafe: 90,
+          maxAltBound: 650, maxXBound: 560,
+          targetMeta: "ціль: |Vy| ≤ 3 м/с",
+          hint: "<strong>Мало палива (320 кг).</strong> ККД сопла 100 % лише при dm 4–9 кг/с, на краях — до 82 %. Посадка ≤ 3 м/с."
+        },
+        3: {
+          name: "Лунолёт-3 (2D)",
+          has2D: true,
+          hasEff: false,
+          startH: 360, startVy: 0, startX: -300, startVx: 16,
+          startF: 460,
+          maxDm: 15,
+          maxVySafe: 4.0,
+          maxVxSafe: 2.5,
+          maxAngSafe: 10,
+          maxAltBound: 650, maxXBound: 560,
+          targetMeta: "ціль: |X| ≤ 35 • |Vy| ≤ 4 • |Vx| ≤ 2.5",
+          hint: "<strong>Посадка на майданчик X = 0 (±35 м).</strong> Нахил α відхиляє тягу вбік. Умови: |Vy| ≤ 4, |Vx| ≤ 2.5 м/с, |α| ≤ 10°."
+        }
+      };
+
+      /* ===================================================================
+         2. СТАН СИМУЛЯЦІЇ
+         =================================================================== */
+      const state = {
+        mode: 1,
+        step: 0,         // номер кроку
+        t: 0,            // час польоту, с
+        h: 500,          // висота, м
+        vy: 0,           // вертикальна швидкість, м/с (ДОДАТНА = ВНИЗ)
+        x: 0,            // горизонтальне відхилення від майданчика, м
+        vx: 0,           // горизонтальна швидкість, м/с (додатна = вправо)
+        fuel: 400,       // залишок палива, кг
+        dm: 0,           // витрата палива, кг/с
+        angle: 0,        // кут нахилу, ° (− вліво, + вправо)
+        dt: 1,           // тривалість кроку, с
+        status: "flight",          // "flight" | "landed" | "crashed"
+        endTitle: "", endReason: "", endGrade: "",
+        autoTimer: null,
+        // Плавна анімація переміщення між двома станами кроку
+        animActive: false,
+        animStartTime: 0,
+        animDuration: 320,
+        prevH: 500, prevX: 0,      // положення до кроку
+        renderH: 500, renderX: 0,  // положення, яке зараз намальоване
+        lastBurnDm: 0,             // з якою витратою горів двигун на останньому кроці
+        particles: [],             // частинки вихлопу
+        logRows: []                // дані стрічки обчислень (для копіювання)
+      };
+
+      /* ===================================================================
+         3. ПОСИЛАННЯ НА ЕЛЕМЕНТИ СТОРІНКИ
+         =================================================================== */
+      const $ = (id) => document.getElementById(id);
+      const canvas = $("gameCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const statusPill = $("statusPill");
+      const modeButtons = document.querySelectorAll(".mode-btn");
+      const regGrid = $("regGrid");
+      const regH = $("regH"), regVy = $("regVy"), regF = $("regF");
+      const regX = $("regX"), regVx = $("regVx"), regM = $("regM");
+      const cardX = $("cardX"), cardVx = $("cardVx");
+      const regTargetMeta = $("regTargetMeta");
+      const modeHint = $("modeHint");
+
+      const dmSlider = $("dmSlider"), dmInput = $("dmInput");
+      const thrustReadout = $("thrustReadout");
+      const angleBox = $("angleBox"), angSlider = $("angSlider"), angInput = $("angInput");
+      const angleReadout = $("angleReadout");
+      const dtButtons = document.querySelectorAll(".dt-btn");
+      const btnStep = $("btnStep"), btnAuto = $("btnAuto");
+      const logHead = $("logHead"), logBody = $("logBody"), logWrap = $("logWrap");
+      const btnCopyLog = $("btnCopyLog");
+
+      /* ===================================================================
+         4. ФІЗИКА
+         =================================================================== */
+
+      // ККД сопла (лише режим 2): 100 % при dm 4…9 кг/с, на краях падає до 82 %
+      function getNozzleEfficiency(dm, modeId) {
+        if (!MODES[modeId].hasEff || dm <= 0) return 1.0;
+        if (dm >= 4 && dm <= 9) return 1.0;
+        if (dm < 4) return 0.82 + 0.18 * (dm / 4);
+        return 1.0 - 0.18 * Math.min(1, (dm - 9) / 3);
+      }
+
+      // Один крок гри (одне натискання С/П).
+      // Щоб результат не залежав від Δt, крок ділиться на 20 дрібних підкроків
+      // (метод трапецій для координати).
+      function executeStep() {
+        if (state.status !== "flight") return;
+
+        const cfg = MODES[state.mode];
+        state.prevH = state.h;
+        state.prevX = state.x;
+
+        const subSteps = 20;
+        const hDt = state.dt / subSteps;
+        const rad = cfg.has2D ? (state.angle * Math.PI) / 180 : 0;
+
+        let burnedTotal = 0;
+        let touchedGround = false;
+        let outOfBounds = false;
+
+        for (let i = 0; i < subSteps; i++) {
+          // Якщо палива на підкрок не вистачає — спалюємо залишок
+          let actualDm = state.fuel > 0 ? state.dm : 0;
+          if (actualDm * hDt > state.fuel) actualDm = state.fuel / hDt;
+
+          const eff = getNozzleEfficiency(actualDm, state.mode);
+          const thrust = actualDm * EXHAUST_VEL * eff;   // тяга, Н
+          const mass = DRY_MASS + state.fuel;            // поточна маса, кг
+
+          // Прискорення: по вертикалі (+ вниз) = g − вертикальна складова тяги / m
+          const ay = G_MOON - (thrust * Math.cos(rad)) / mass;
+          // по горизонталі (+ вправо) = горизонтальна складова тяги / m
+          const ax = cfg.has2D ? (thrust * Math.sin(rad)) / mass : 0;
+
+          const nextVy = state.vy + ay * hDt;
+          const nextH = state.h - (state.vy + nextVy) * 0.5 * hDt;
+          const nextVx = state.vx + ax * hDt;
+          const nextX = state.x + (state.vx + nextVx) * 0.5 * hDt;
+
+          state.fuel = Math.max(0, state.fuel - actualDm * hDt);
+          burnedTotal += actualDm * hDt;
+          state.t += hDt;
+
+          // Торкання поверхні: знаходимо точний момент лінійною інтерполяцією
+          if (nextH <= 0) {
+            const frac = state.h > 0 ? state.h / (state.h - nextH) : 0;
+            state.vy += (nextVy - state.vy) * frac;
+            state.vx += (nextVx - state.vx) * frac;
+            state.x += (nextX - state.x) * frac;
+            state.h = 0;
+            touchedGround = true;
+            break;
+          }
+
+          state.h = nextH;
+          state.vy = nextVy;
+          state.x = nextX;
+          state.vx = nextVx;
+
+          // Вихід за межі «коридору» = втрата зв'язку
+          if (state.h > cfg.maxAltBound || (cfg.has2D && Math.abs(state.x) > cfg.maxXBound)) {
+            outOfBounds = true;
+            break;
+          }
+        }
+
+        state.step += 1;
+        state.lastBurnDm = burnedTotal > 0 ? state.dm : 0;
+
+        // Запуск анімації переміщення та полум'я
+        state.animActive = true;
+        state.animStartTime = performance.now();
+        state.animDuration = Math.min(420, 180 + state.dt * 45);
+        if (state.lastBurnDm > 0) spawnExhaustParticles(Math.min(16, Math.ceil(state.lastBurnDm)));
+
+        // Підсумок кроку
+        if (outOfBounds) {
+          stopAuto();
+          state.status = "crashed";
+          state.endTitle = "ЗВ'ЯЗОК ВТРАЧЕНО";
+          state.endReason = state.h > cfg.maxAltBound ? "Модуль піднявся вище 650 м" : "Модуль відлетів далі 560 м";
+          state.endGrade = "Місію провалено";
+          appendLogRow("err");
+        } else if (touchedGround) {
+          stopAuto();
+          evaluateLanding();
+        } else {
+          appendLogRow("normal");
+        }
+
+        updateUI();
+      }
+
+      // Перевірка умов посадки і оцінка
+      function evaluateLanding() {
+        const cfg = MODES[state.mode];
+        const vyAbs = Math.abs(state.vy);
+        const vxAbs = Math.abs(state.vx);
+        const xAbs = Math.abs(state.x);
+
+        const okVy = vyAbs <= cfg.maxVySafe;
+        const okVx = !cfg.has2D || vxAbs <= cfg.maxVxSafe;
+        const okX = !cfg.has2D || xAbs <= PAD_HALF_W;
+        const okAng = !cfg.has2D || Math.abs(state.angle) <= cfg.maxAngSafe;
+
+        if (okVy && okVx && okX && okAng) {
+          state.status = "landed";
+          state.endTitle = "ПОСАДКА!";
+          state.endGrade = vyAbs <= 1.5 && (!cfg.has2D || xAbs <= 15) ? "Оцінка: відмінно"
+                         : vyAbs <= 3.0 ? "Оцінка: добре" : "Оцінка: жорстко, але ціло";
+          state.endReason = `Швидкість торкання ${vyAbs.toFixed(1)} м/с • залишок палива ${state.fuel.toFixed(0)} кг`;
+          appendLogRow("ok");
+        } else {
+          state.status = "crashed";
+          state.endTitle = "АВАРІЯ";
+          if (!okX) state.endReason = `Промах повз майданчик: X = ${state.x.toFixed(0)} м`;
+          else if (!okVy) state.endReason = `Завелика швидкість: Vy = ${vyAbs.toFixed(1)} м/с`;
+          else if (!okVx) state.endReason = `Бічний знос: Vx = ${vxAbs.toFixed(1)} м/с`;
+          else state.endReason = `Завеликий нахил: ${state.angle}°`;
+          state.endGrade = "Місію провалено";
+          appendLogRow("err");
+        }
+      }
+
+      /* ===================================================================
+         5. НОВИЙ ПОЛІТ, ПЕРЕМИКАННЯ РЕЖИМІВ
+         =================================================================== */
+      function initFlight(modeId) {
+        stopAuto();
+        state.mode = modeId;
+        const cfg = MODES[modeId];
+
+        Object.assign(state, {
+          step: 0, t: 0,
+          h: cfg.startH, vy: cfg.startVy, x: cfg.startX, vx: cfg.startVx,
+          fuel: cfg.startF, dm: 0, angle: 0,
+          status: "flight", endTitle: "", endReason: "", endGrade: "",
+          animActive: false,
+          prevH: cfg.startH, prevX: cfg.startX, renderH: cfg.startH, renderX: cfg.startX,
+          lastBurnDm: 0, particles: [], logRows: []
+        });
+
+        dmSlider.max = dmInput.max = String(cfg.maxDm);
+        setDm(0);
+        setAngle(0);
+
+        modeButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.mode) === modeId));
+
+        // 2D-елементи показуємо лише в режимі Лунолёт-3
+        cardX.hidden = cardVx.hidden = angleBox.hidden = !cfg.has2D;
+        regGrid.classList.toggle("is-2d", cfg.has2D);
+
+        regTargetMeta.textContent = cfg.targetMeta;
+        modeHint.innerHTML = cfg.hint;
+
+        buildLogHead();
+        logBody.innerHTML = "";
+        appendLogRow("start");
+        updateUI();
+      }
+
+      /* ===================================================================
+         6. СТРІЧКА ОБЧИСЛЕНЬ
+         Як у часи МК-61: після кожного С/П учень записував показники в зошит.
+         Тут це робиться автоматично; таблицю можна скопіювати в Excel
+         і побудувати графіки H(t), Vy(t).
+         =================================================================== */
+      // Стовпці таблиці залежать від режиму
+      function logColumns() {
+        return MODES[state.mode].has2D
+          ? ["#", "t", "dm", "α", "H", "Vy", "X", "Vx", "F"]
+          : ["#", "t", "dm", "H", "Vy", "F"];
+      }
+
+      function buildLogHead() {
+        logHead.innerHTML = logColumns().map((c) => `<th>${c}</th>`).join("");
+      }
+
+      function appendLogRow(kind) {
+        const is2D = MODES[state.mode].has2D;
+        const dmText = kind === "start" ? "—" : state.dm.toFixed(1);
+        const row = is2D
+          ? [state.step, state.t.toFixed(0), dmText, kind === "start" ? "—" : state.angle,
+             state.h.toFixed(1), state.vy.toFixed(1), state.x.toFixed(0), state.vx.toFixed(1), state.fuel.toFixed(0)]
+          : [state.step, state.t.toFixed(0), dmText,
+             state.h.toFixed(1), state.vy.toFixed(1), state.fuel.toFixed(0)];
+        state.logRows.push(row);
+
+        const tr = document.createElement("tr");
+        if (kind === "ok") tr.className = "log-ok";
+        if (kind === "err") tr.className = "log-err";
+        tr.innerHTML = row.map((v) => `<td>${v}</td>`).join("");
+        logBody.appendChild(tr);
+        logWrap.scrollTop = logWrap.scrollHeight;  // автопрокрутка до останнього рядка
+      }
+
+      // Копіювання таблиці через табуляцію (десяткова кома — для укр. Excel)
+      btnCopyLog.addEventListener("click", () => {
+        const lines = [logColumns().join("\t")].concat(
+          state.logRows.map((r) => r.map((v) => String(v).replace(".", ",")).join("\t"))
+        );
+        const text = lines.join("\n");
+        const done = () => {
+          btnCopyLog.textContent = "Скопійовано ✓";
+          setTimeout(() => (btnCopyLog.textContent = "Копіювати"), 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      });
+
+      // Запасний спосіб копіювання (для file:// та старих браузерів)
+      function fallbackCopy(text, done) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { /* ігноруємо */ }
+        ta.remove();
+      }
+
+      /* ===================================================================
+         7. ПУЛЬТ: ЗНАЧЕННЯ dm, α ТА ОНОВЛЕННЯ ПАНЕЛЕЙ
+         =================================================================== */
+      function setDm(val) {
+        const maxDm = MODES[state.mode].maxDm;
+        const v = Math.max(0, Math.min(maxDm, Math.round(val * 2) / 2)); // крок 0.5
+        state.dm = v;
+        dmSlider.value = dmInput.value = String(v);
+        updateThrustReadout();
+      }
+
+      function setAngle(val) {
+        const v = Math.max(-45, Math.min(45, Math.round(val)));
+        state.angle = v;
+        angSlider.value = angInput.value = String(v);
+        angleReadout.textContent = v === 0 ? "вертикально" : v < 0 ? `вліво ${-v}°` : `вправо ${v}°`;
+      }
+
+      // Порівняння тяги з вагою — головна фізична підказка гри:
+      // тяга > ваги → модуль гальмує, тяга < ваги → розганяється вниз
+      function updateThrustReadout() {
+        const eff = getNozzleEfficiency(state.dm, state.mode);
+        const thrustKN = (state.dm * EXHAUST_VEL * eff) / 1000;
+        const mass = DRY_MASS + state.fuel;
+        const weightKN = (mass * G_MOON) / 1000;
+        let text = `тяга ${thrustKN.toFixed(1)} / вага ${weightKN.toFixed(1)} кН`;
+        if (MODES[state.mode].hasEff && state.dm > 0) text = `ККД ${Math.round(eff * 100)}% • ` + text;
+        thrustReadout.textContent = text;
+        // Колір: тяга більша за вагу — модуль гальмує (зелений)
+        thrustReadout.style.color = thrustKN > weightKN ? "var(--ok)" : "";
+      }
+
+      // Вивід значення з одиницею виміру меншим шрифтом
+      function setReg(el, value, unit, cls) {
+        el.innerHTML = `${value}<span class="reg-unit">${unit}</span>`;
+        el.className = "reg-val" + (cls ? " " + cls : "");
+      }
+
+      function updateUI() {
+        const cfg = MODES[state.mode];
+        const vyAbs = Math.abs(state.vy);
+        const vxAbs = Math.abs(state.vx);
+
+        // Колір: зелений — безпечно, жовтий — увага, червоний — небезпечно
+        const vyCls = vyAbs <= cfg.maxVySafe ? "ok" : vyAbs <= cfg.maxVySafe * 1.8 ? "warn" : "err";
+        const fCls = state.fuel > cfg.startF * 0.2 ? "" : state.fuel > 0 ? "warn" : "err";
+
+        setReg(regH, state.h.toFixed(1), "м");
+        setReg(regVy, state.vy.toFixed(2), "м/с", vyCls);
+        setReg(regF, state.fuel.toFixed(1), "кг", fCls);
+        setReg(regM, Math.round(DRY_MASS + state.fuel), "кг");
+        if (cfg.has2D) {
+          setReg(regX, state.x.toFixed(1), "м", Math.abs(state.x) <= PAD_HALF_W ? "ok" : "");
+          setReg(regVx, state.vx.toFixed(2), "м/с", vxAbs <= cfg.maxVxSafe ? "ok" : vxAbs <= 10 ? "warn" : "err");
+        }
+
+        // Статус у шапці
+        statusPill.className = "status-pill";
+        if (state.status === "flight") {
+          statusPill.textContent = `ПОЛІТ • КРОК ${state.step}`;
+        } else if (state.status === "landed") {
+          statusPill.textContent = `ПОСАДКА • КРОК ${state.step}`;
+          statusPill.classList.add("ok");
+        } else {
+          statusPill.textContent = `АВАРІЯ • КРОК ${state.step}`;
+          statusPill.classList.add("err");
+        }
+
+        btnStep.disabled = btnAuto.disabled = state.status !== "flight";
+        updateThrustReadout();
+      }
+
+      // Авто-крок: С/П натискається сам кожні 0,52 с
+      function toggleAuto() {
+        if (state.status !== "flight") return;
+        if (state.autoTimer) { stopAuto(); return; }
+        btnAuto.classList.add("auto-on");
+        btnAuto.textContent = "⏸ Стоп";
+        executeStep();
+        state.autoTimer = setInterval(() => {
+          if (state.status !== "flight") { stopAuto(); return; }
+          executeStep();
+        }, 520);
+      }
+
+      function stopAuto() {
+        if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+        btnAuto.classList.remove("auto-on");
+        btnAuto.textContent = "⏭ Авто";
+      }
+
+      /* ===================================================================
+         8. ЕКРАН ГРИ — СПІЛЬНА ЧАСТИНА
+         Є два способи малювання (перемикач «Вектор / Пікселі» у шапці):
+           • VectorScreen — плавні лінії зі світінням, як на векторних
+             дисплеях кінця 70-х;
+           • PixelScreen  — 1-бітна піксельна графіка, як на старих
+             растрових екранах.
+         Обидва малюють ту саму сцену з тих самих даних; тут зібрано все,
+         що в них спільне: кольори, зорі, рельєф, частинки, тексти.
+         =================================================================== */
+
+      // Три кольори «люмінофору»: line — колір ліній, glow — колір світіння
+      const THEMES = {
+        white: { line: "#eaf2ff", glow: "rgba(140, 185, 255, 0.95)" },
+        green: { line: "#7dffaa", glow: "rgba(30, 255, 120, 0.95)" },
+        amber: { line: "#ffc062", glow: "rgba(255, 145, 25, 0.95)" }
+      };
+      let theme = THEMES.green;
+
+      // Псевдовипадкові числа з фіксованим зерном — картинка завжди однакова
+      function makeRng(seed) {
+        return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      }
+      const rng = makeRng(1985061);
+      // Зорі: положення (частки ширини/висоти), яскравість, фаза мерехтіння
+      const stars = Array.from({ length: 110 }, () => ({ sx: rng(), sy: rng(), b: 0.25 + rng() * 0.6, ph: rng() * 6.28 }));
+      // Висоти гірського хребта (у частках висоти екрана)
+      const ridge = Array.from({ length: 22 }, (_, i) => (6 + rng() * 12 + 5 * Math.sin(i * 0.9)) / 240);
+      // Дрібні камінці під лінією поверхні
+      const pebbles = Array.from({ length: 160 }, () => ({ sx: rng(), sy: rng(), r: 0.3 + rng() * 0.5 }));
+
+      /* ---------- Частинки вихлопу (координати — у метрах) ---------- */
+      function spawnExhaustParticles(count) {
+        const rad = MODES[state.mode].has2D ? (state.angle * Math.PI) / 180 : 0;
+        for (let i = 0; i < count; i++) {
+          const spread = (Math.random() - 0.5) * 0.6;
+          const speed = 1.2 + Math.random() * 2.4;
+          state.particles.push({
+            wx: state.renderX,
+            wh: state.renderH,
+            dx: -Math.sin(rad + spread) * speed * 4,   // м за кадр
+            dh: -Math.cos(rad + spread) * speed * 4,
+            life: 18 + Math.floor(Math.random() * 14), // тривалість життя, кадрів
+            maxLife: 32
+          });
+        }
+      }
+
+      function stepParticles() {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.wx += p.dx; p.wh += p.dh; p.life -= 1;
+          if (p.life <= 0 || p.wh < 0) state.particles.splice(i, 1);
+        }
+      }
+
+      // Плавне переміщення модуля між попереднім і новим станом кроку
+      function stepAnimation(now) {
+        if (state.animActive) {
+          const k = Math.min(1, (now - state.animStartTime) / state.animDuration);
+          const ease = 1 - (1 - k) * (1 - k);
+          state.renderH = state.prevH + (state.h - state.prevH) * ease;
+          state.renderX = state.prevX + (state.x - state.prevX) * ease;
+          if (k >= 1) state.animActive = false;
+        } else {
+          state.renderH = state.h;
+          state.renderX = state.x;
+        }
+      }
+
+      /* ---------- Розмітка сцени ----------
+         cw, ch — розмір екрана в одиницях конкретного рендерера;
+         m — відступи (під текст), бо піксельний і векторний шрифти різні */
+      function sceneLayout(cw, ch, m) {
+        const cfg = MODES[state.mode];
+        const topMargin = m.top;               // під рядок телеметрії
+        const groundY = ch - m.bottom;         // лінія поверхні
+        const playableH = groundY - topMargin - m.headroom; // запас, щоб модуль на 650 м не вилазив за верх
+        const playableW = cw - m.left - m.right;
+
+        // Перетворення «світових» координат (метри) в екранні
+        const worldHToY = (alt) => groundY - (Math.max(0, Math.min(cfg.maxAltBound, alt)) / cfg.maxAltBound) * playableH;
+        const worldXToX = (wx) => m.left + Math.max(0, Math.min(1, (wx + cfg.maxXBound) / (2 * cfg.maxXBound))) * playableW;
+
+        const padC = worldXToX(0);
+        const padHalf = Math.max(m.minPad, (PAD_HALF_W / (2 * cfg.maxXBound)) * playableW);
+
+        // Точки гірського хребта: біля майданчика гори опускаються до поверхні
+        const padL = padC - padHalf - 10, padR = padC + padHalf + 10;
+        const ridgePts = ridge.map((r, i) => {
+          const gx = m.left - 8 + (i / (ridge.length - 1)) * (cw - m.left + 8);
+          let k = gx > padL && gx < padR ? 0 : (gx > padL - 35 && gx < padR + 35 ? 0.35 : 1);
+          if (i === 0) k *= 0.3;   // лівий край хребта — пологий, без «обриву»
+          return [gx, groundY - r * ch * k];
+        });
+
+        return { cfg, topMargin, groundY, worldHToY, worldXToX, padC, padHalf, ridgePts,
+                 shipX: worldXToX(state.renderX), shipY: worldHToY(state.renderH) };
+      }
+
+      /* ---------- Тексти на екрані (однакові для обох режимів) ---------- */
+      const f1 = (v) => v.toFixed(1).replace("-", "−");
+      const f0 = (v) => Math.round(v).toString().replace("-", "−");
+
+      function hudText() {
+        return MODES[state.mode].has2D
+          ? `t ${f0(state.t)} с   H ${f0(state.h)} м   Vy ${f1(state.vy)}   X ${f0(state.x)} м   Vx ${f1(state.vx)}`
+          : `t ${f0(state.t)} с    H ${f0(state.h)} м    Vy ${f1(state.vy)} м/с`;
+      }
+
+      function resultLines() {
+        return [state.endTitle, state.endReason, `${state.endGrade} • кроків ${state.step} • t ${f0(state.t)} с`];
+      }
+
+      // Чи показувати попередження про паливо (блимає двічі на секунду)
+      const noFuelBlink = (now) => state.fuel <= 0 && state.status === "flight" && Math.floor(now / 400) % 2 === 0;
+      // Чи світяться маяки майданчика
+      const beaconOn = (now) => Math.floor(now / 420) % 2 === 0;
+
+      /* ===================================================================
+         8.1. ВЕКТОРНИЙ ЕКРАН ЗІ СВІТІННЯМ
+         Екран має сталу «логічну» висоту 240 одиниць; сцена масштабується під
+         розмір вікна, а лінії й текст малюються в справжній роздільності.
+         =================================================================== */
+      const VectorScreen = (function () {
+        const MONO = 'ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace';
+        const LOGICAL_H = 240;
+        let S = 1, DPR = 1, cw = 480, ch = LOGICAL_H;
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          DPR = window.devicePixelRatio || 1;
+          canvas.width = Math.max(1, Math.round(rect.width * DPR));
+          canvas.height = Math.max(1, Math.round(rect.height * DPR));
+          S = canvas.height / LOGICAL_H;          // реальних пікселів в одній одиниці
+          cw = canvas.width / S;
+          ch = LOGICAL_H;
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.setTransform(S, 0, 0, S, 0, 0);     // далі всі координати — логічні
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+        }
+
+        // n CSS-пікселів → логічні одиниці (щоб товщина ліній була сталою на око)
+        const px = (n) => (n * DPR) / S;
+
+        // Світіння (shadowBlur рахується в реальних пікселях)
+        function setGlow(strength) {
+          ctx.shadowBlur = strength > 0 ? 7 * DPR * strength : 0;
+          ctx.shadowColor = theme.glow;
+        }
+
+        // Обвести контур, який будує функція build()
+        function strokePath(build, { width = 1.6, alpha = 1, dash = null, glow = 1 } = {}) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = theme.line;
+          ctx.lineWidth = px(width);
+          if (dash) ctx.setLineDash(dash);
+          setGlow(glow);
+          ctx.beginPath(); build(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Залити фігуру кольором ліній
+        function fillPath(build, { alpha = 1, glow = 1 } = {}) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = theme.line;
+          setGlow(glow);
+          ctx.beginPath(); build(); ctx.fill();
+          ctx.restore();
+        }
+
+        // Залити фігуру чорним (щоб приховати зорі та ґрунт позаду)
+        function blackout(build, alpha = 1) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = "#000";
+          ctx.beginPath(); build(); ctx.fill();
+          ctx.restore();
+        }
+
+        function text(str, x, y, { size = 7.5, align = "left", alpha = 1, weight = 600, glow = 0.8 } = {}) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = theme.line;
+          ctx.font = `${weight} ${size}px ${MONO}`;
+          ctx.textAlign = align;
+          ctx.textBaseline = "top";
+          setGlow(glow);
+          ctx.fillText(str, x, y);
+          ctx.restore();
+        }
+
+        function textWidth(str, size = 7.5, weight = 600) {
+          ctx.save();
+          ctx.font = `${weight} ${size}px ${MONO}`;
+          const w = ctx.measureText(str).width;
+          ctx.restore();
+          return w;
+        }
+
+        // Ламана з масиву точок [[x, y], ...]
+        function poly(points, closed = false) {
+          ctx.moveTo(points[0][0], points[0][1]);
+          for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+          if (closed) ctx.closePath();
+        }
+
+        // Місячний модуль: (x0, y0) — точка між опорами
+        function drawLunarModule(x0, y0, angleDeg, isBurning) {
+          ctx.save();
+          ctx.translate(x0, y0);
+          ctx.rotate((angleDeg * Math.PI) / 180);
+          const cabin = [[-4, -20], [4, -20], [7, -15], [5, -10], [-5, -10], [-7, -15]];
+          const stage = [[-8, -10], [8, -10], [8, -4], [-8, -4]];
+          blackout(() => { poly(cabin, true); poly(stage, true); }); // зорі не просвічують
+          strokePath(() => {
+            poly(cabin, true);
+            poly(stage, true);
+            poly([[-3, -4], [-5, -1], [5, -1], [3, -4]]);                    // сопло
+            ctx.moveTo(1.8, -15.5); ctx.arc(0, -15.5, 1.8, 0, Math.PI * 2);  // ілюмінатор
+            poly([[0, -20], [0, -24]]); poly([[-2, -24], [2, -24]]);         // антена
+            poly([[-7, -6], [-13, 0]]); poly([[-15, 0], [-11, 0]]);          // ліва опора
+            poly([[7, -6], [13, 0]]); poly([[11, 0], [15, 0]]);              // права опора
+          }, { width: 1.5 });
+          // Полум'я: довжина залежить від витрати палива, кінчик мерехтить
+          if (isBurning) {
+            const len = 4 + (state.lastBurnDm / MODES[state.mode].maxDm) * 13 + Math.random() * 2.5;
+            strokePath(() => {
+              poly([[-3.5, -1], [0, len], [3.5, -1]]);
+              poly([[-1.5, -1], [0, len * 0.6], [1.5, -1]]);
+            }, { width: 1.3, glow: 1.8 });
+          }
+          ctx.restore();
+        }
+
+        function draw(now) {
+          const L = sceneLayout(cw, ch, { top: 26, bottom: 20, left: 42, right: 18, headroom: 30, minPad: 14 });
+          const { cfg, topMargin, groundY, worldHToY, worldXToX, padC, padHalf } = L;
+
+          // «Післясвічення люмінофору»: попередній кадр лише притемнюється,
+          // тому рухомі об'єкти лишають короткий слід
+          ctx.save();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+          ctx.fillRect(0, 0, cw + 1, ch + 1);
+          ctx.restore();
+
+          // 1. Зорі (ледь мерехтять)
+          for (const s of stars) {
+            const a = s.b * (0.75 + 0.25 * Math.sin(now / 900 + s.ph));
+            fillPath(() => ctx.arc(s.sx * cw, topMargin + 4 + s.sy * (groundY - topMargin - 45), px(0.9), 0, Math.PI * 2),
+                     { alpha: a, glow: 0 });
+          }
+
+          // 2. Рядок телеметрії
+          text("ПАЛИВО", 8, 8);
+          const barX = 8 + textWidth("ПАЛИВО") + 6, barY = 7.5, barW = 64, barH = 8;
+          strokePath(() => ctx.rect(barX, barY, barW, barH), { width: 1.2 });
+          const frac = Math.max(0, Math.min(1, state.fuel / cfg.startF));
+          if (frac > 0) fillPath(() => ctx.rect(barX + 2, barY + 2, (barW - 4) * frac, barH - 4), { alpha: 0.85 });
+          if (noFuelBlink(now)) text("ПАЛИВО ЗАКІНЧИЛОСЬ!", barX + barW + 8, 8, { weight: 700, glow: 1.4 });
+          text(hudText(), cw - 8, 8, { align: "right" });
+          strokePath(() => poly([[0, topMargin - 5], [cw, topMargin - 5]]), { width: 1, alpha: 0.3, dash: [2, 3], glow: 0 });
+
+          // 3. Шкала висоти зліва + трикутний маркер поточної висоти
+          strokePath(() => {
+            poly([[12, worldHToY(cfg.maxAltBound)], [12, groundY]]);
+            for (let alt = 100; alt <= 600; alt += 100) poly([[12, worldHToY(alt)], [16, worldHToY(alt)]]);
+          }, { width: 1.1, alpha: 0.55, glow: 0.4 });
+          for (let alt = 100; alt <= 600; alt += 100) {
+            text(String(alt), 19, worldHToY(alt) - 3.5, { size: 7, alpha: 0.55, weight: 500, glow: 0.3 });
+          }
+          const hy = worldHToY(state.renderH);
+          fillPath(() => poly([[4, hy - 3], [10, hy], [4, hy + 3]], true));
+
+          // 4. Далекий хребет — плавна приглушена крива
+          const R = L.ridgePts;
+          strokePath(() => {
+            ctx.moveTo(R[0][0], groundY);
+            ctx.lineTo(R[0][0] + 8, R[0][1]);
+            for (let i = 1; i < R.length - 1; i++) {
+              ctx.quadraticCurveTo(R[i][0], R[i][1], (R[i][0] + R[i + 1][0]) / 2, (R[i][1] + R[i + 1][1]) / 2);
+            }
+            ctx.lineTo(cw, R[R.length - 1][1]);
+          }, { width: 1.2, alpha: 0.45, glow: 0.6 });
+
+          // Ґрунт, лінія поверхні
+          for (const p of pebbles) {
+            fillPath(() => ctx.arc(p.sx * cw, groundY + 4 + p.sy * 14, px(p.r * 1.6), 0, Math.PI * 2), { alpha: 0.3, glow: 0 });
+          }
+          strokePath(() => poly([[0, groundY], [cw, groundY]]), { width: 1.6 });
+
+          // Майданчик: платформа, стійки, маяки
+          blackout(() => ctx.rect(padC - 26, groundY + 2, 52, 12));
+          strokePath(() => {
+            poly([[padC - padHalf, groundY - 1.5], [padC + padHalf, groundY - 1.5]]);
+            poly([[padC - padHalf, groundY - 7], [padC - padHalf, groundY]]);
+            poly([[padC + padHalf, groundY - 7], [padC + padHalf, groundY]]);
+          }, { width: 2 });
+          if (beaconOn(now)) {
+            fillPath(() => {
+              ctx.arc(padC - padHalf, groundY - 9.5, 1.8, 0, Math.PI * 2);
+              ctx.moveTo(padC + padHalf + 1.8, groundY - 9.5);
+              ctx.arc(padC + padHalf, groundY - 9.5, 1.8, 0, Math.PI * 2);
+            }, { glow: 2.2 });
+          }
+          text("0 м", padC, groundY + 5, { size: 7, align: "center", alpha: 0.8 });
+
+          // У 2D — позначки відстані вздовж поверхні
+          if (cfg.has2D) {
+            for (const xm of [-400, -200, 200, 400]) {
+              const xp = worldXToX(xm);
+              blackout(() => ctx.rect(xp - 15, groundY + 2, 30, 12));
+              strokePath(() => poly([[xp, groundY], [xp, groundY + 3]]), { width: 1, alpha: 0.6 });
+              text(`${f0(xm)} м`, xp, groundY + 5, { size: 7, align: "center", alpha: 0.6, weight: 500 });
+            }
+          }
+
+          // 5. Пунктир «модуль → майданчик» (2D)
+          if (cfg.has2D && state.status === "flight") {
+            strokePath(() => poly([[L.shipX, L.shipY], [padC, groundY - 2]]), { width: 1, alpha: 0.4, dash: [3, 4], glow: 0 });
+          }
+
+          // 6. Частинки вихлопу (гаснуть з часом)
+          for (const p of state.particles) {
+            fillPath(() => ctx.arc(worldXToX(p.wx), worldHToY(p.wh), px(1.3), 0, Math.PI * 2),
+                     { alpha: Math.min(1, p.life / p.maxLife + 0.2) });
+          }
+
+          // 7. Модуль
+          drawLunarModule(L.shipX, L.shipY, cfg.has2D ? state.angle : 0, state.animActive && state.lastBurnDm > 0);
+
+          // 8. Рамка з результатом після посадки / аварії
+          if (state.status !== "flight") {
+            const [t1, t2, t3] = resultLines();
+            const boxW = Math.min(cw - 20, Math.max(textWidth(t1, 20, 800), textWidth(t2, 9), textWidth(t3, 8)) + 40);
+            const boxH = 64;
+            const bx = (cw - boxW) / 2;
+            const by = topMargin + (groundY - topMargin - boxH) / 2 - 10;
+            blackout(() => ctx.roundRect(bx, by, boxW, boxH, 4), 0.88);
+            strokePath(() => ctx.roundRect(bx, by, boxW, boxH, 4), { width: 1.4 });
+            strokePath(() => ctx.roundRect(bx + 3, by + 3, boxW - 6, boxH - 6, 2.5), { width: 1, alpha: 0.5, glow: 0 });
+            text(t1, cw / 2, by + 10, { size: 20, align: "center", weight: 800, glow: 1.6 });
+            text(t2, cw / 2, by + 35, { size: 9, align: "center" });
+            text(t3, cw / 2, by + 49, { size: 8, align: "center", alpha: 0.75 });
+          }
+        }
+
+        return { resize, draw };
+      })();
+
+      /* ===================================================================
+         8.2. ПІКСЕЛЬНИЙ ЕКРАН (1 БІТ)
+         Кожен «ретро-піксель» — квадрат PX×PX реальних пікселів.
+         PX = 2 на звичайних екранах; більший лише на дуже високих,
+         тому пікселі дрібні, але чітко помітні.
+         =================================================================== */
+      const PixelScreen = (function () {
+        const TARGET_H = 300;   // орієнтовна висота екрана в ретро-пікселях
+        let PX = 2, cw = 640, ch = 300;
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.max(1, Math.round(rect.width * dpr));
+          canvas.height = Math.max(1, Math.round(rect.height * dpr));
+          PX = Math.max(2, Math.round(canvas.height / TARGET_H));
+          cw = Math.ceil(canvas.width / PX);
+          ch = Math.ceil(canvas.height / PX);
+          ctx.setTransform(PX, 0, 0, PX, 0, 0); // далі всі координати — у ретро-пікселях
+          ctx.imageSmoothingEnabled = false;
+        }
+
+        // Одна точка
+        function putPixel(x, y) {
+          const ix = Math.round(x), iy = Math.round(y);
+          if (ix >= 0 && ix < cw && iy >= 0 && iy < ch) ctx.fillRect(ix, iy, 1, 1);
+        }
+
+        // Відрізок за алгоритмом Брезенхема; dashStep > 0 — пунктир
+        function line(x0, y0, x1, y1, dashStep = 0) {
+          let ix0 = Math.round(x0), iy0 = Math.round(y0);
+          const ix1 = Math.round(x1), iy1 = Math.round(y1);
+          const dx = Math.abs(ix1 - ix0), dy = Math.abs(iy1 - iy0);
+          const sx = ix0 < ix1 ? 1 : -1, sy = iy0 < iy1 ? 1 : -1;
+          let err = dx - dy, count = 0;
+          while (true) {
+            if (dashStep === 0 || Math.floor(count / dashStep) % 2 === 0) putPixel(ix0, iy0);
+            if (ix0 === ix1 && iy0 === iy1) break;
+            const e2 = 2 * err;
+            if (e2 > -dy) { err -= dy; ix0 += sx; }
+            if (e2 < dx) { err += dx; iy0 += sy; }
+            count++;
+          }
+        }
+
+        // Прямокутник: контур або заливка
+        function rect(x, y, w, h, filled = false) {
+          const ix = Math.round(x), iy = Math.round(y), iw = Math.round(w), ih = Math.round(h);
+          if (filled) { ctx.fillRect(ix, iy, iw, ih); return; }
+          line(ix, iy, ix + iw - 1, iy);
+          line(ix + iw - 1, iy, ix + iw - 1, iy + ih - 1);
+          line(ix + iw - 1, iy + ih - 1, ix, iy + ih - 1);
+          line(ix, iy + ih - 1, ix, iy);
+        }
+
+        // Чорний прямокутник (стерти фон під написом)
+        function clear(x, y, w, h) {
+          const keep = ctx.fillStyle;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+          ctx.fillStyle = keep;
+        }
+
+        // Коло (алгоритм середньої точки)
+        function circle(cx, cy, r) {
+          let x = Math.round(r), y = 0, err = 1 - x;
+          const icx = Math.round(cx), icy = Math.round(cy);
+          while (x >= y) {
+            [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]]
+              .forEach(([a, b]) => putPixel(icx + a, icy + b));
+            y++;
+            if (err < 0) err += 2 * y + 1;
+            else { x--; err += 2 * (y - x + 1); }
+          }
+        }
+
+        /* ---------- Піксельний шрифт 5×7: латиниця, кирилиця, цифри ---------- */
+        const FONT = {
+          "0": ["01110","10001","10011","10101","11001","10001","01110"],
+          "1": ["00100","01100","00100","00100","00100","00100","01110"],
+          "2": ["01110","10001","00001","00110","01000","10000","11111"],
+          "3": ["11110","00001","00001","01110","00001","00001","11110"],
+          "4": ["00010","00110","01010","10010","11111","00010","00010"],
+          "5": ["11111","10000","11110","00001","00001","10001","01110"],
+          "6": ["01110","10000","11110","10001","10001","10001","01110"],
+          "7": ["11111","00001","00010","00100","01000","01000","01000"],
+          "8": ["01110","10001","10001","01110","10001","10001","01110"],
+          "9": ["01110","10001","10001","01111","00001","00010","01100"],
+          "A": ["01110","10001","10001","11111","10001","10001","10001"],
+          "B": ["11110","10001","10001","11110","10001","10001","11110"],
+          "C": ["01110","10001","10000","10000","10000","10001","01110"],
+          "D": ["11100","10010","10001","10001","10001","10010","11100"],
+          "E": ["11111","10000","10000","11110","10000","10000","11111"],
+          "F": ["11111","10000","10000","11110","10000","10000","10000"],
+          "G": ["01110","10001","10000","10111","10001","10001","01110"],
+          "H": ["10001","10001","10001","11111","10001","10001","10001"],
+          "I": ["01110","00100","00100","00100","00100","00100","01110"],
+          "J": ["00111","00010","00010","00010","10010","10010","01100"],
+          "K": ["10001","10010","10100","11000","10100","10010","10001"],
+          "L": ["10000","10000","10000","10000","10000","10000","11111"],
+          "M": ["10001","11011","10101","10101","10001","10001","10001"],
+          "N": ["10001","11001","10101","10011","10001","10001","10001"],
+          "O": ["01110","10001","10001","10001","10001","10001","01110"],
+          "P": ["11110","10001","10001","11110","10000","10000","10000"],
+          "Q": ["01110","10001","10001","10001","10101","10010","01101"],
+          "R": ["11110","10001","10001","11110","10100","10010","10001"],
+          "S": ["01111","10000","10000","01110","00001","00001","11110"],
+          "T": ["11111","00100","00100","00100","00100","00100","00100"],
+          "U": ["10001","10001","10001","10001","10001","10001","01110"],
+          "V": ["10001","10001","10001","10001","10001","01010","00100"],
+          "W": ["10001","10001","10001","10101","10101","11011","10001"],
+          "X": ["10001","10001","01010","00100","01010","10001","10001"],
+          "Y": ["10001","10001","01010","00100","00100","00100","00100"],
+          "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+          // Українські літери, яких немає серед латинських
+          "Б": ["11111","10000","10000","11110","10001","10001","11110"],
+          "Г": ["11111","10000","10000","10000","10000","10000","10000"],
+          "Ґ": ["00001","11111","10000","10000","10000","10000","10000"],
+          "Д": ["00110","01010","01010","01010","01010","11111","10001"],
+          "Є": ["01110","10001","10000","11100","10000","10001","01110"],
+          "Ж": ["10101","10101","01110","00100","01110","10101","10101"],
+          "З": ["01110","10001","00001","00110","00001","10001","01110"],
+          "И": ["10001","10001","10011","10101","11001","10001","10001"],
+          "Ї": ["01010","00000","01110","00100","00100","00100","01110"],
+          "Й": ["01010","00100","10001","10011","10101","11001","10001"],
+          "Л": ["00111","01001","01001","01001","01001","01001","10001"],
+          "П": ["11111","10001","10001","10001","10001","10001","10001"],
+          "У": ["10001","10001","10001","01111","00001","10001","01110"],
+          "Ф": ["00100","01110","10101","10101","01110","00100","00100"],
+          "Ц": ["10010","10010","10010","10010","10010","11111","00001"],
+          "Ч": ["10001","10001","10001","01111","00001","00001","00001"],
+          "Ш": ["10101","10101","10101","10101","10101","10101","11111"],
+          "Щ": ["10101","10101","10101","10101","10101","11111","00001"],
+          "Ь": ["10000","10000","10000","11110","10001","10001","11110"],
+          "Ю": ["10010","10101","10101","11101","10101","10101","10010"],
+          "Я": ["01111","10001","10001","01111","00101","01001","10001"],
+          // Знаки
+          "-": ["00000","00000","00000","11111","00000","00000","00000"],
+          "+": ["00000","00100","00100","11111","00100","00100","00000"],
+          "=": ["00000","00000","11111","00000","11111","00000","00000"],
+          ".": ["00000","00000","00000","00000","00000","01100","01100"],
+          ",": ["00000","00000","00000","00000","01100","00100","01000"],
+          ":": ["00000","01100","01100","00000","01100","01100","00000"],
+          "/": ["00001","00010","00010","00100","01000","01000","10000"],
+          "!": ["00100","00100","00100","00100","00100","00000","00100"],
+          "%": ["11001","11010","00010","00100","01000","01011","10011"],
+          "|": ["00100","00100","00100","00100","00100","00100","00100"],
+          "'": ["00100","00100","01000","00000","00000","00000","00000"],
+          "°": ["01100","10010","10010","01100","00000","00000","00000"],
+          "•": ["00000","00000","00000","01100","01100","00000","00000"],
+          " ": ["00000","00000","00000","00000","00000","00000","00000"]
+        };
+        // Кириличні літери, що збігаються з латинськими за формою
+        const ALIAS = { "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P",
+                        "С": "C", "Т": "T", "Х": "X", "І": "I", "−": "-", "–": "-", "’": "'" };
+
+        const textWidth = (str, scale = 1) => String(str).length * 6 * scale - scale;
+
+        // Текст шрифтом 5×7 (усі літери — великі); scale = 2 — удвічі більший
+        function text(str, x, y, align = "left", scale = 1) {
+          const s = String(str).toUpperCase();
+          const totalW = textWidth(s, scale);
+          let x0 = Math.round(x);
+          if (align === "center") x0 = Math.round(x - totalW / 2);
+          else if (align === "right") x0 = Math.round(x - totalW);
+          const y0 = Math.round(y);
+          for (let i = 0; i < s.length; i++) {
+            const glyph = FONT[ALIAS[s[i]] || s[i]] || FONT[" "];
+            for (let row = 0; row < 7; row++) {
+              for (let col = 0; col < 5; col++) {
+                if (glyph[row][col] === "1") ctx.fillRect(x0 + i * 6 * scale + col * scale, y0 + row * scale, scale, scale);
+              }
+            }
+          }
+        }
+
+        // Місячний модуль; k — збільшення (щоб на високому екрані модуль не був дрібним)
+        function drawLunarModule(x0, y0, angleDeg, isBurning, k) {
+          const rad = (angleDeg * Math.PI) / 180;
+          const cosA = Math.cos(rad), sinA = Math.sin(rad);
+          const rot = (lx, ly) => [x0 + k * (lx * cosA - ly * sinA), y0 + k * (lx * sinA + ly * cosA)];
+          const seg = (x1, y1, x2, y2) => { const a = rot(x1, y1), b = rot(x2, y2); line(a[0], a[1], b[0], b[1]); };
+
+          // Кабіна, ілюмінатор, антена
+          seg(-4, -20, 4, -20); seg(4, -20, 7, -15); seg(7, -15, 5, -10);
+          seg(5, -10, -5, -10); seg(-5, -10, -7, -15); seg(-7, -15, -4, -20);
+          seg(-2, -16, 2, -16); seg(0, -20, 0, -24); seg(-2, -24, 2, -24);
+          // Паливний відсік, сопло, опори
+          seg(-8, -10, 8, -10); seg(8, -10, 8, -4); seg(8, -4, -8, -4); seg(-8, -4, -8, -10);
+          seg(-3, -4, -5, -1); seg(3, -4, 5, -1); seg(-5, -1, 5, -1);
+          seg(-7, -6, -13, 0); seg(-15, 0, -11, 0); seg(7, -6, 13, 0); seg(11, 0, 15, 0);
+          // Полум'я
+          if (isBurning) {
+            const len = 4 + (state.lastBurnDm / MODES[state.mode].maxDm) * 12 + Math.random() * 2.5;
+            seg(-4, 0, 0, len); seg(4, 0, 0, len);
+            seg(-2, 0, 0, len * 0.6); seg(2, 0, 0, len * 0.6);
+          }
+        }
+
+        function draw(now) {
+          const L = sceneLayout(cw, ch, { top: 22, bottom: 16, left: 40, right: 16, headroom: 34, minPad: 16 });
+          const { cfg, topMargin, groundY, worldHToY, worldXToX, padC, padHalf } = L;
+          const k = Math.max(1, ch / 230);   // збільшення модуля на високих екранах
+
+          // Повне очищення кадру, далі все — кольором «люмінофору»
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, cw + 1, ch + 1);
+          ctx.fillStyle = theme.line;
+
+          // 1. Зорі
+          for (const s of stars) putPixel(s.sx * cw, topMargin + 4 + s.sy * (groundY - topMargin - 45));
+
+          // 2. Рядок телеметрії
+          text("ПАЛИВО", 6, 7);
+          const barX = 6 + textWidth("ПАЛИВО") + 6, barY = 6, barW = 60, barH = 9;
+          rect(barX, barY, barW, barH);
+          const fillW = Math.round((barW - 4) * Math.max(0, Math.min(1, state.fuel / cfg.startF)));
+          if (fillW > 0) rect(barX + 2, barY + 2, fillW, barH - 4, true);
+          if (noFuelBlink(now)) text("ПАЛИВО ЗАКІНЧИЛОСЬ!", barX + barW + 8, 7);
+          text(hudText(), cw - 6, 7, "right");
+          line(0, topMargin - 4, cw, topMargin - 4, 2);
+
+          // 3. Шкала висоти + маркер поточної висоти
+          line(8, worldHToY(cfg.maxAltBound), 8, groundY);
+          for (let alt = 100; alt <= 600; alt += 100) {
+            const sy = worldHToY(alt);
+            line(8, sy, 12, sy);
+            text(String(alt), 15, sy - 3);
+          }
+          const hy = worldHToY(state.renderH);
+          line(2, hy - 2, 5, hy); line(2, hy + 2, 5, hy); line(2, hy - 2, 2, hy + 2);
+
+          // 4. Хребет (ламана), ґрунт, поверхня
+          const R = L.ridgePts;
+          const P = [[R[0][0], groundY], [R[0][0] + 8, R[0][1]], ...R.slice(1)];
+          for (let i = 1; i < P.length; i++) line(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]);
+          for (const p of pebbles) putPixel(p.sx * cw, groundY + 3 + p.sy * (ch - groundY - 4));
+          line(0, groundY, cw, groundY);
+
+          // Майданчик
+          clear(padC - 20, groundY + 1, 40, ch - groundY);
+          line(padC - padHalf, groundY - 1, padC + padHalf, groundY - 1);
+          line(padC - padHalf, groundY - 6, padC - padHalf, groundY);
+          line(padC + padHalf, groundY - 6, padC + padHalf, groundY);
+          if (beaconOn(now)) { circle(padC - padHalf, groundY - 9, 2); circle(padC + padHalf, groundY - 9, 2); }
+          text("0 М", padC, groundY + 4, "center");
+
+          if (cfg.has2D) {
+            for (const xm of [-400, -200, 200, 400]) {
+              const xp = worldXToX(xm);
+              clear(xp - 20, groundY + 1, 40, ch - groundY);
+              line(xp, groundY, xp, groundY + 2);
+              text(`${f0(xm)} М`, xp, groundY + 4, "center");
+            }
+          }
+
+          // 5. Пунктир «модуль → майданчик» (2D)
+          if (cfg.has2D && state.status === "flight") line(L.shipX, L.shipY, padC, groundY - 2, 3);
+
+          // 6. Частинки, 7. Модуль
+          for (const p of state.particles) putPixel(worldXToX(p.wx), worldHToY(p.wh));
+          drawLunarModule(L.shipX, L.shipY, cfg.has2D ? state.angle : 0, state.animActive && state.lastBurnDm > 0, k);
+
+          // 8. Рамка з результатом
+          if (state.status !== "flight") {
+            const [t1, t2, t3] = resultLines();
+            const titleScale = textWidth(t1, 2) < cw - 40 ? 2 : 1;
+            const boxW = Math.min(cw - 10, Math.max(textWidth(t1, titleScale), textWidth(t2), textWidth(t3)) + 28);
+            const boxH = 56;
+            const bx = Math.round((cw - boxW) / 2);
+            const by = Math.round(topMargin + (groundY - topMargin - boxH) / 2) - 8;
+            clear(bx, by, boxW, boxH);
+            rect(bx, by, boxW, boxH);
+            rect(bx + 2, by + 2, boxW - 4, boxH - 4);
+            text(t1, cw / 2, by + 9, "center", titleScale);
+            text(t2, cw / 2, by + 29, "center");
+            text(t3, cw / 2, by + 41, "center");
+          }
+        }
+
+        return { resize, draw };
+      })();
+
+      /* ===================================================================
+         9. ГОЛОВНИЙ ЦИКЛ МАЛЮВАННЯ ТА ПЕРЕМИКАЧІ ВИГЛЯДУ
+         =================================================================== */
+      let screen = VectorScreen;   // поточний спосіб малювання
+
+      function renderFrame(now) {
+        stepAnimation(now);
+        stepParticles();
+        screen.draw(now);
+        requestAnimationFrame(renderFrame);
+      }
+
+      // Зберегти / прочитати налаштування (на file:// сховище може бути недоступне)
+      const store = {
+        get: (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } },
+        set: (key, val) => { try { localStorage.setItem(key, val); } catch (e) { /* ігноруємо */ } }
+      };
+
+      // Колір «люмінофору»
+      const themeButtons = document.querySelectorAll(".theme-btn");
+      function setTheme(name) {
+        if (!THEMES[name]) name = "green";
+        theme = THEMES[name];
+        themeButtons.forEach((b) => b.classList.toggle("active", b.dataset.theme === name));
+        store.set("lunolet-theme", name);
+      }
+
+      // Вид екрана: вектор або пікселі
+      const viewButtons = document.querySelectorAll(".view-btn");
+      function setView(name) {
+        if (name !== "pixel") name = "vector";
+        screen = name === "pixel" ? PixelScreen : VectorScreen;
+        screen.resize();
+        viewButtons.forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+        store.set("lunolet-view", name);
+      }
+
+      /* ===================================================================
+         10. ОБРОБНИКИ ПОДІЙ
+         =================================================================== */
+      // Після кліку мишею знімаємо фокус із кнопки,
+      // щоб наступний «Пробіл» не натиснув її вдруге
+      const onClick = (el, fn) => el.addEventListener("click", (e) => { fn(e); el.blur(); });
+
+      modeButtons.forEach((b) => onClick(b, () => initFlight(Number(b.dataset.mode))));
+      onClick($("btnNewFlight"), () => initFlight(state.mode));
+      onClick($("btnReset"), () => initFlight(state.mode));
+      onClick(btnStep, executeStep);
+      onClick(btnAuto, toggleAuto);
+
+      dmSlider.addEventListener("input", () => setDm(parseFloat(dmSlider.value) || 0));
+      dmSlider.addEventListener("change", () => dmSlider.blur());
+      dmInput.addEventListener("change", () => setDm(parseFloat(dmInput.value) || 0));
+      onClick($("dmMinus"), () => setDm(state.dm - 0.5));
+      onClick($("dmPlus"), () => setDm(state.dm + 0.5));
+
+      angSlider.addEventListener("input", () => setAngle(parseFloat(angSlider.value) || 0));
+      angSlider.addEventListener("change", () => angSlider.blur());
+      angInput.addEventListener("change", () => setAngle(parseFloat(angInput.value) || 0));
+      onClick($("angMinus"), () => setAngle(state.angle - 5));
+      onClick($("angPlus"), () => setAngle(state.angle + 5));
+      onClick($("angZero"), () => setAngle(0));
+
+      themeButtons.forEach((b) => onClick(b, () => setTheme(b.dataset.theme)));
+      viewButtons.forEach((b) => onClick(b, () => setView(b.dataset.view)));
+
+      dtButtons.forEach((b) => onClick(b, () => {
+        state.dt = Number(b.dataset.dt);
+        dtButtons.forEach((x) => x.classList.toggle("active", x === b));
+      }));
+
+      // Гарячі клавіші
+      window.addEventListener("keydown", (e) => {
+        const el = document.activeElement;
+        // У числовому полі працюють звичайні клавіші; Enter — застосувати й зробити крок
+        if (el && el.tagName === "INPUT" && el.type === "number") {
+          if (e.key === "Enter") { el.blur(); el.dispatchEvent(new Event("change")); executeStep(); }
+          return;
+        }
+        // Якщо у фокусі повзунок — стрілки змінюють сам повзунок, тому їх не дублюємо
+        if (el && el.tagName === "INPUT" && el.type === "range" && e.code.startsWith("Arrow")) return;
+
+        if (e.code === "Space" || e.code === "Enter") {
+          e.preventDefault();
+          executeStep();
+        } else if (e.code === "ArrowUp") {
+          e.preventDefault(); setDm(state.dm + 0.5);
+        } else if (e.code === "ArrowDown") {
+          e.preventDefault(); setDm(state.dm - 0.5);
+        } else if (e.code === "ArrowLeft" && MODES[state.mode].has2D) {
+          e.preventDefault(); setAngle(state.angle - 5);
+        } else if (e.code === "ArrowRight" && MODES[state.mode].has2D) {
+          e.preventDefault(); setAngle(state.angle + 5);
+        } else if (e.code === "KeyR") {   // працює і на українській розкладці (К)
+          initFlight(state.mode);
+        }
+      });
+
+      // Перерахунок розміру екрана при зміні вікна чи панелей
+      new ResizeObserver(() => screen.resize()).observe(canvas.parentElement);
+
+      // Старт: відновлюємо вибраний раніше вигляд і колір
+      setTheme(store.get("lunolet-theme") || "green");
+      setView(store.get("lunolet-view") || "vector");
+      initFlight(1);
+      requestAnimationFrame(renderFrame);
+    })();
+  </script>
+</body>
+</html>
