@@ -982,15 +982,22 @@
     [-1, 1].forEach(o => {
       s += `<rect x="${f1(x + (o < 0 ? -22 : 1) * k)}" y="${f1(Y(9))}" width="${f1(21 * k)}" height="${f1(9 * k)}" rx="${f1(4.5 * k)}" fill="#2f3139"/>`;
     });
-    // тулуб (сорочка з плечима)
-    s += `<path d="M${P(-26, 198)}Q${P(-26, 214)} ${P(-12, 214)}L${P(12, 214)}Q${P(26, 214)} ${P(26, 198)}L${P(22, 128)}Q${P(22, 120)} ${P(14, 120)}L${P(-14, 120)}Q${P(-22, 120)} ${P(-22, 128)}Z" fill="${SHIRT}" stroke="${SHIRT_E}" stroke-width="1.5" stroke-linejoin="round"/>`;
-    s += `<path d="M${P(-7, 214)}L${P(0, 204)}L${P(7, 214)}" fill="none" stroke="${SHIRT_E}" stroke-width="1.3"/>`;
+    // руки малюємо за тулубом: рукави виходять з-під плечей
     // опущена рука (у режимі «один»)
     if (g.arms.length === 1){
       // опущена рука: кінчики пальців на середині стегна
       s += sleeve(g.shR, [x + 27 * k, Y(SH_Y - ARM + HAND + 4)], 12 * k);
       s += `<ellipse cx="${f1(x + 27.5 * k)}" cy="${f1(Y(SH_Y - ARM + HAND / 2))}" rx="${f1(6.5 * k)}" ry="${f1(HAND / 2 * k)}" fill="${SKIN}" stroke="${SKIN_E}" stroke-width="1.4"/>`;
     }
+    // піднята рука (руки): рукав і кисть
+    g.arms.forEach(a => {
+      s += sleeve(a.sh, a.wrist, 12 * k);
+      s += `<circle cx="${f1(a.wrist[0])}" cy="${f1(a.wrist[1])}" r="${f1(7.5 * k)}" fill="${SHIRT_E}"/>`;
+      s += handAt(a, g.hs);
+    });
+    // тулуб (сорочка з плечима)
+    s += `<path d="M${P(-26, 198)}Q${P(-26, 214)} ${P(-12, 214)}L${P(12, 214)}Q${P(26, 214)} ${P(26, 198)}L${P(22, 128)}Q${P(22, 120)} ${P(14, 120)}L${P(-14, 120)}Q${P(-22, 120)} ${P(-22, 128)}Z" fill="${SHIRT}" stroke="${SHIRT_E}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    s += `<path d="M${P(-7, 214)}L${P(0, 204)}L${P(7, 214)}" fill="none" stroke="${SHIRT_E}" stroke-width="1.3"/>`;
     // шия й голова
     s += `<rect x="${f1(x - 6 * k)}" y="${f1(Y(226))}" width="${f1(12 * k)}" height="${f1(14 * k)}" fill="${SKIN}" stroke="${SKIN_E}" stroke-width="1.2"/>`;
     const hy = Y(240), R = 17 * k;
@@ -998,12 +1005,6 @@
     s += `<path d="M${f1(x - R)} ${f1(hy)}C${f1(x - R - 1)} ${f1(hy - R * 1.3)} ${f1(x + R + 1)} ${f1(hy - R * 1.35)} ${f1(x + R)} ${f1(hy - 2 * k)}C${f1(x + 9 * k)} ${f1(hy - 11 * k)} ${f1(x - 6 * k)} ${f1(hy - 13 * k)} ${f1(x - R)} ${f1(hy)}Z" fill="#6b4a35"/>`;
     s += `<circle cx="${f1(x - 6 * k)}" cy="${f1(hy + 3 * k)}" r="${f1(1.8 * k)}" fill="#3a2f2a"/><circle cx="${f1(x + 6 * k)}" cy="${f1(hy + 3 * k)}" r="${f1(1.8 * k)}" fill="#3a2f2a"/>`;
     s += `<path d="M${f1(x - 4.5 * k)} ${f1(hy + 9.5 * k)}q${f1(4.5 * k)} ${f1(3.2 * k)} ${f1(9 * k)} 0" fill="none" stroke="#a0624a" stroke-width="1.4" stroke-linecap="round"/>`;
-    // піднята рука (руки): рукав і кисть
-    g.arms.forEach(a => {
-      s += sleeve(a.sh, a.wrist, 12 * k);
-      s += `<circle cx="${f1(a.wrist[0])}" cy="${f1(a.wrist[1])}" r="${f1(7.5 * k)}" fill="${SHIRT_E}"/>`;
-      s += handAt(a, g.hs);
-    });
     return s;
   }
   function handSVG(){
