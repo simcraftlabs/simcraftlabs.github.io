@@ -537,33 +537,67 @@
      ===================================================================== */
   let els = [];                                    // {x, y, slot, path:[[x,y]...], die}
   function placeAll(){
+    clearTimeout(flyTimer); flyTimer = 0;
     els = wantedSlots().map(sl => { const [x, y] = slotPos(sl); return { x, y, slot: sl, path: [] }; });
+  }
+  // Переліт (у Землю, із Землі, на паличку, на інший електроскоп) триває не довше за FLY_MAX с.
+  const FLY_MAX = 1.4, V_MIN = 190;
+  const pathLen = (x, y, p) => { let L = 0, px = x, py = y; p.forEach(([a, b]) => { L += Math.hypot(a - px, b - py); px = a; py = b; }); return L; };
+  function setFlight(e, tx, ty){ e.v = Math.max(V_MIN, (pathLen(e.x, e.y, e.path) + Math.hypot(tx - (e.path.length ? e.path[e.path.length - 1][0] : e.x), ty - (e.path.length ? e.path[e.path.length - 1][1] : e.y))) / FLY_MAX); }
+  // Завершити всі незавершені перельоти: ті, що йшли геть, зникають, решта стає на свої місця.
+  let flyTimer = 0;
+  function finishFlights(){
+    clearTimeout(flyTimer); flyTimer = 0;
+    els = els.filter(e => !e.die);
+    els.forEach(e => { if (e.path.length || e.v){ e.path = []; e.v = 0; if (e.slot){ const [x, y] = slotPos(e.slot); e.x = x; e.y = y; } } });
+  }
+  const center = i => [scopes[i].cx, scopes[i].cy];
+  // точки вздовж дуги дроту (та сама крива, що в jumperSVG), від електроскопа a до b
+  function wirePts(a, b){
+    const [A, B] = scopes, x1 = A.cx + BR * A.sc - 4, x2 = B.cx - BR * B.sc + 4, y = A.cy, out = [];
+    for (let i = 0; i <= 12; i++){
+      const u = i / 12, w = 1 - u;
+      out.push([w ** 3 * x1 + 3 * w * w * u * (x1 + 60) + 3 * w * u * u * (x2 - 60) + u ** 3 * x2, y - 3 * w * u * 40]);
+    }
+    return a < b ? out : out.reverse();
   }
   // Перерозподіл: зайняті місця лишаються, решта електронів пливе до найближчих вільних місць.
   // src — звідки беруться нові електрони (шлях), snk — куди йдуть зайві.
   function sync(src, snk){
+    finishFlights();                               // попередня дія не лишає електронів «у повітрі»
     const want = wantedSlots(), wk = new Map(want.map(s => [key(s), s]));
     const free = [];
     els.forEach(e => {
-      if (e.die) return;
       const k = e.slot && key(e.slot);
       if (k && wk.has(k)){ wk.delete(k); } else free.push(e);
     });
+    let flying = false;
     for (const sl of wk.values()){
       const [tx, ty] = slotPos(sl);
       let best = -1, bd = 1e9;
-      free.forEach((e, i) => { const d = Math.hypot(e.x - tx, e.y - ty); if (d < bd){ bd = d; best = i; } });
+      // спершу — електрони цього ж електроскопа, потім інші
+      free.forEach((e, i) => { const d = Math.hypot(e.x - tx, e.y - ty) + (e.slot && e.slot.s !== sl.s ? 1e4 : 0); if (d < bd){ bd = d; best = i; } });
       if (best >= 0){
         const e = free.splice(best, 1)[0];
-        e.path = e.slot && e.slot.s !== sl.s ? [[scopes[e.slot.s].cx, scopes[e.slot.s].cy], [scopes[sl.s].cx, scopes[sl.s].cy]] : [];
+        if (e.slot && e.slot.s !== sl.s){           // на інший електроскоп: через кондуктор, дріт, кондуктор
+          e.path = [center(e.slot.s), ...wirePts(e.slot.s, sl.s), center(sl.s)]; setFlight(e, tx, ty); flying = true;
+        } else e.path = [];
         e.slot = sl;
-      } else {
+      } else {                                      // новий електрон: із Землі або з палички
         const p = (src || groundPath()).slice().reverse();
         const start = p.shift();
-        els.push({ x: start[0], y: start[1], slot: sl, path: p });
+        const e = { x: start[0], y: start[1], slot: sl, path: src ? p : [...p, center(sl.s)] };
+        setFlight(e, tx, ty); els.push(e); flying = true;
       }
     }
-    free.forEach(e => { e.slot = null; e.path = (snk || groundPath()).slice(); e.die = true; });
+    free.forEach(e => {                             // зайві: у Землю (через кондуктор) або на паличку
+      const from = e.slot ? e.slot.s : 0;
+      e.slot = null; e.die = true; flying = true;
+      e.path = snk ? snk.slice() : [center(from), ...groundPath()];
+      setFlight(e, e.path[e.path.length - 1][0], e.path[e.path.length - 1][1]);
+    });
+    // запасний таймер: навіть якщо анімація не йшла (вкладка у фоні), переліт завершиться
+    if (flying) flyTimer = setTimeout(() => { finishFlights(); draw(); }, FLY_MAX * 1000 + 600);
     kick();
   }
   // Шлях до Землі: через палець (або руку) і людину
@@ -946,16 +980,18 @@
     const fT = st.finger ? 1 : 0;
     if (Math.abs(st.fingerT - fT) > 0.01){ st.fingerT += (fT - st.fingerT) * Math.min(1, dt * 8); busy = true; } else st.fingerT = fT;
     // електрони пливуть зі сталою швидкістю
-    const v = 190 * dt;
     els.forEach(e => {
+      const v = (e.v || V_MIN) * dt;
       const tgt = e.path.length ? e.path[0] : e.slot ? slotPos(e.slot) : null;
       if (!tgt) return;
       const dx = tgt[0] - e.x, dy = tgt[1] - e.y, d = Math.hypot(dx, dy);
       if (d <= Math.max(v, 1e-6)){ e.x = tgt[0]; e.y = tgt[1]; if (e.path.length){ e.path.shift(); busy = true; } else if (e.die) e.gone = true; }
       else { e.x += dx / d * v; e.y += dy / d * v; busy = true; }
       if (e.die && !e.path.length) e.gone = true;
+      if (!e.path.length && !e.die && e.v && e.slot){ const [sx, sy] = slotPos(e.slot); if (e.x === sx && e.y === sy) e.v = 0; }
     });
     els = els.filter(e => !e.gone);
+    if (flyTimer && !els.some(e => e.die || e.path.length || e.v)){ clearTimeout(flyTimer); flyTimer = 0; }
     draw();
     if (busy) raf = requestAnimationFrame(tick);
   }
