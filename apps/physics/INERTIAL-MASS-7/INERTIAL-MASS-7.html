@@ -26,6 +26,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Маса: гравітаційна та інерційна</title>
+<meta name="claude:search" content="Шкільна фізична симуляція: масу одного тіла вимірюють терезами з гирями, динамометром, обертанням на стрижні, роз'їздом візків і коливаннями на пружині. Перемикач Земля, Місяць, Марс, невагомість показує, що терези залежать від тяжіння, а інерційні способи ні. Три тіла з невідомою масою, перевірка відповіді й журнал вимірювань.">
 <style>
   :root{
     --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
@@ -891,7 +892,13 @@
   }
   $('revealBtn').addEventListener('click', () => { revealed = true; renderJ(); });
   $('newBtn').addEventListener('click', () => {
-    if (!confirm('Створити нові тіла? Журнал буде очищено.')) return;
+    const nb = $('newBtn');
+    if (!nb.dataset.sure){
+      nb.dataset.sure = '1'; nb.textContent = 'Журнал буде очищено. Натисни ще раз';
+      setTimeout(() => { delete nb.dataset.sure; nb.textContent = '↻ Нові тіла'; }, 4000);
+      return;
+    }
+    delete nb.dataset.sure; nb.textContent = '↻ Нові тіла';
     newBodies(); st.sMeas = {}; renderJ(); setBody(st.body); renderSprRes();
   });
 
