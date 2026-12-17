@@ -136,7 +136,12 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ── Робоча зона каталогу ────────────── */
 .catalog { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; padding: 20px 0 64px; align-items: start; }
-.filters { position: sticky; top: 16px; }
+.filters {
+  position: sticky; top: 16px;
+  /* власна прокрутка, коли фільтри не вміщуються на екран */
+  max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
+  margin-inline: -8px; padding-inline: 8px; scrollbar-width: thin;
+}
 .filters-toggle { display: none; }
 .fgroup { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .fgroup:first-child { padding-top: 0; }
@@ -344,7 +349,7 @@ body[data-subject="finance"] .results-bar { border-top-color: var(--finance); }
 /* ── Адаптивність ────────────────────── */
 @media (max-width: 960px) {
   .catalog { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .filters { position: static; }
+  .filters { position: static; max-height: none; overflow: visible; margin-inline: 0; padding-inline: 0; }
   .filters-toggle { display: inline-flex; }
   .filters-panel { display: none; margin-top: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
   .filters.open .filters-panel { display: block; }
