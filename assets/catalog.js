@@ -10,7 +10,7 @@
     subject   — physics | geography | informatics | logic | misc | finance
     grades    — масив класів, наприклад [8] або [8, 9]
     topic     — тема програми (має збігатися з однією з SUBJECTS[...].topics)
-    type      — simulation | lab | atlas | drill | game | builder | handout | tool | lesson | contour | timeline
+    type      — simulation | lab | atlas | drill | game | builder | handout | tool | lesson | contour | timeline | model3d
     summary   — одне-два речення для картки
     features  — що можна робити на уроці (список)
     open      — шлях до HTML-файлу матеріалу
@@ -74,7 +74,8 @@ window.SIMCRAFT = {
     tool: "Інструмент",
     lesson: "Інтерактивний урок",
     contour: "Контурна карта",
-    timeline: "Стрічка часу"
+    timeline: "Стрічка часу",
+    model3d: "Розбірна 3D-модель"
   },
 
   /* Той самий тип у знахідному відмінку — для кнопки «Відкрити …» */
@@ -89,7 +90,8 @@ window.SIMCRAFT = {
     tool: "інструмент",
     lesson: "інтерактивний урок",
     contour: "контурну карту",
-    timeline: "стрічку часу"
+    timeline: "стрічку часу",
+    model3d: "розбірну 3D-модель"
   },
 
   MATERIALS: [
@@ -510,6 +512,28 @@ window.SIMCRAFT = {
       added: "2026-11-27"
     },
     {
+      id: "barometer-aneroid-7",
+      title: "Барометр-анероїд: будова",
+      subject: "physics",
+      grades: [7],
+      topic: "Тиск",
+      type: "model3d",
+      summary: "Розбірна 3D-модель барометра-анероїда: повзунок розносить прилад на 10 вузлів, а зміна атмосферного тиску стискає коробку Віді й повертає стрілку.",
+      features: [
+        "Рознесений вигляд: повзунок від зібраного приладу до окремих деталей",
+        "Виносні підписи; клік по деталі — пояснення її ролі у вимірюванні тиску",
+        "Повзунок атмосферного тиску: стрілка показує мм рт. ст. і гПа",
+        "Модель обертається й масштабується мишею або пальцем",
+        "Українська й англійська (перемикач UA / EN)"
+      ],
+      open: "apps/physics/BAROMETER-ANEROID-7/BAROMETER-ANEROID-7.html",
+      download: "archives/BAROMETER-ANEROID-7.zip",
+      size: "197 КБ",
+      thumb: "assets/thumbs/barometer-aneroid-7.png",
+      mobile: false,
+      added: "2026-12-17"
+    },
+    {
       id: "thermal-expansion-8",
       title: "Теплове розширення речовин",
       subject: "physics",
@@ -875,6 +899,28 @@ window.SIMCRAFT = {
       thumb: "assets/thumbs/clipboard-5.png",
       mobile: true,
       added: "2026-11-27"
+    },
+    {
+      id: "pc-system-unit-5",
+      title: "Будова системного блоку ПК",
+      subject: "informatics",
+      grades: [5],
+      topic: "Комп'ютер і програми",
+      type: "model3d",
+      summary: "Розбірна 3D-модель системного блоку: корпус розходиться на 13 вузлів — материнська плата, процесор, пам'ять, відеокарта, накопичувачі, блок живлення й охолодження.",
+      features: [
+        "Рознесений вигляд: кнопки «Зібрати», «Розібрати» й автопоказ",
+        "Виносні підписи до кожного вузла",
+        "Клік по деталі — призначення й характеристики",
+        "Модель обертається й масштабується мишею",
+        "Українська й англійська (перемикач UA / EN)"
+      ],
+      open: "apps/informatics/PC-SYSTEM-UNIT-5/PC-SYSTEM-UNIT-5.html",
+      download: "archives/PC-SYSTEM-UNIT-5.zip",
+      size: "196 КБ",
+      thumb: "assets/thumbs/pc-system-unit-5.png",
+      mobile: false,
+      added: "2026-12-17"
     },
     {
       id: "two-roads-5",
