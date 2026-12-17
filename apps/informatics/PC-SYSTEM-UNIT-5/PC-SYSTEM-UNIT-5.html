@@ -3800,6 +3800,13 @@ void main() {
 @media print{.sc-bar,.sc-home{display:none!important}}
 </style>
 <!-- sc:end -->
+    <style>
+        /* Перемикач мови UA / EN */
+        .lang-switch { display: flex; gap: 2px; padding: 3px; }
+        .lang-btn { font: 600 12px/1 Inter, system-ui, sans-serif; color: #57534e; padding: 6px 8px; border-radius: 9px; background: transparent; cursor: pointer; }
+        .lang-btn:hover { background: #f5f5f4; }
+        .lang-btn.active { background: #d97706; color: #fff; }
+    </style>
 </head>
 <body class="text-stone-800 antialiased">
 <!-- Контейнер 3D-сцени -->
@@ -3814,8 +3821,8 @@ void main() {
     <!-- Індикатор завантаження -->
     <div id="loader" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#f4f3ef]/95 backdrop-blur-sm transition-opacity duration-500">
         <div class="w-12 h-12 border-4 border-amber-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p class="text-stone-800 font-semibold text-base">Збираємо 3D-модель системного блоку...</p>
-        <p class="text-stone-500 text-xs mt-1">Налаштування матеріалів, тіней та виносних підписів</p>
+        <p data-i18n="loading1" class="text-stone-800 font-semibold text-base">Збираємо 3D-модель системного блоку...</p>
+        <p data-i18n="loading2" class="text-stone-500 text-xs mt-1">Налаштування матеріалів, тіней та виносних підписів</p>
     </div>
 
     <!-- Верхня панель: Заголовок та швидкі перемикачі -->
@@ -3829,31 +3836,36 @@ void main() {
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-sm sm:text-base font-bold text-stone-900 leading-tight">Будова системного блоку ПК</h1>
-                    <p class="text-[11px] text-stone-500">Розбірна 3D-модель</p>
+                    <h1 data-i18n="h1" class="text-sm sm:text-base font-bold text-stone-900 leading-tight">Будова системного блоку ПК</h1>
+                    <p data-i18n="subtitle" class="text-[11px] text-stone-500">Розбірна 3D-модель</p>
                 </div>
             </div>
         </div>
 
         <!-- Праві кнопки керування виглядом -->
         <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <div class="lang-switch bg-white/92 backdrop-blur-md border border-stone-200/90 rounded-xl shadow-sm" role="group" aria-label="Мова" data-i18n-aria="langAria">
+                <button type="button" class="lang-btn" data-lang="uk">UA</button>
+                <button type="button" class="lang-btn" data-lang="en">EN</button>
+            </div>
+
             <button id="toggle-labels-btn" class="flex items-center gap-2 bg-white/92 hover:bg-white backdrop-blur-md border border-stone-200/90 text-stone-700 font-medium text-xs px-3 py-2 rounded-xl shadow-sm transition active:scale-95">
                 <span id="labels-indicator" class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                <span>Виносні підписи</span>
+                <span data-i18n="labels">Виносні підписи</span>
             </button>
 
-            <button id="reset-camera-btn" title="Повернути камеру у вихідне положення" class="flex items-center gap-1.5 bg-white/92 hover:bg-white backdrop-blur-md border border-stone-200/90 text-stone-700 font-medium text-xs px-3 py-2 rounded-xl shadow-sm transition active:scale-95">
+            <button id="reset-camera-btn" title="Повернути камеру у вихідне положення" data-i18n-title="resetTitle" class="flex items-center gap-1.5 bg-white/92 hover:bg-white backdrop-blur-md border border-stone-200/90 text-stone-700 font-medium text-xs px-3 py-2 rounded-xl shadow-sm transition active:scale-95">
                 <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                 </svg>
-                <span>Скинути камеру</span>
+                <span data-i18n="reset">Скинути камеру</span>
             </button>
 
             <button id="open-info-btn" class="flex items-center gap-1.5 bg-white/92 hover:bg-white border border-stone-200/90 shadow-sm rounded-xl px-3 py-2 text-xs font-semibold text-amber-700 transition active:scale-95">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <span>Довідка</span>
+                <span data-i18n="help">Довідка</span>
             </button>
         </div>
     </header>
@@ -3862,21 +3874,21 @@ void main() {
     <aside id="info-card" class="fixed top-16 right-4 z-30 w-[calc(100vw-2rem)] sm:w-80 bg-white/95 backdrop-blur-md border border-stone-200 shadow-xl rounded-2xl p-4 transition-all duration-300 translate-x-8 opacity-0 pointer-events-none">
         <div class="flex items-start justify-between gap-2 mb-2">
             <div>
-                <span id="info-category" class="inline-block text-[10px] font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-full mb-1">Огляд системи</span>
-                <h2 id="info-title" class="text-sm sm:text-base font-bold text-stone-900 leading-snug">Оберіть деталь на схемі</h2>
+                <span data-i18n="infoCat" id="info-category" class="inline-block text-[10px] font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-full mb-1">Огляд системи</span>
+                <h2 data-i18n="infoTitle" id="info-title" class="text-sm sm:text-base font-bold text-stone-900 leading-snug">Оберіть деталь на схемі</h2>
             </div>
-            <button id="close-info-btn" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg hover:bg-stone-100 transition" title="Закрити картку">
+            <button id="close-info-btn" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg hover:bg-stone-100 transition" title="Закрити картку" data-i18n-title="close">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
-        <p id="info-desc" class="text-xs text-stone-600 leading-relaxed max-h-36 overflow-y-auto pr-1">
+        <p data-i18n="infoDesc" id="info-desc" class="text-xs text-stone-600 leading-relaxed max-h-36 overflow-y-auto pr-1">
             Натисніть на будь-який компонент 3D-моделі або на його виносний підпис збоку, щоб дізнатися про призначення та технічні особливості вузла.
         </p>
         <div id="info-specs" class="mt-2.5 pt-2.5 border-t border-stone-100 flex flex-wrap gap-1.5 text-[11px] text-stone-600">
-            <span class="bg-stone-100 px-2 py-0.5 rounded-md">Форм-фактор: ATX Mid-Tower</span>
-            <span class="bg-stone-100 px-2 py-0.5 rounded-md">13 вузлів</span>
+            <span data-i18n="spec1" class="bg-stone-100 px-2 py-0.5 rounded-md">Форм-фактор: ATX Mid-Tower</span>
+            <span data-i18n="spec2" class="bg-stone-100 px-2 py-0.5 rounded-md">13 вузлів</span>
         </div>
     </aside>
 
@@ -3886,21 +3898,21 @@ void main() {
             <div class="flex items-center gap-3">
                 <!-- Назва та відсоток -->
                 <div class="shrink-0">
-                    <div class="text-[11px] font-semibold text-stone-700 leading-none">Рознесення</div>
+                    <div data-i18n="explode" class="text-[11px] font-semibold text-stone-700 leading-none">Рознесення</div>
                     <div id="explode-percent" class="text-xs font-bold text-amber-700 tabular-nums mt-0.5">0%</div>
                 </div>
 
                 <!-- Головний повзунок -->
                 <div class="flex-1">
-                    <input id="explode-slider" type="range" min="0" max="100" value="0" step="0.5" class="w-full" aria-label="Ступінь рознесення деталей">
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" step="0.5" class="w-full" aria-label="Ступінь рознесення деталей" data-i18n-aria="explodeAria">
                 </div>
 
                 <!-- Компактні кнопки дій -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="btn-assemble" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
+                    <button data-i18n="assemble" id="btn-assemble" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
                         Зібрати
                     </button>
-                    <button id="btn-explode" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition active:scale-95">
+                    <button data-i18n="explodeBtn" id="btn-explode" class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition active:scale-95">
                         Розібрати
                     </button>
                     <button id="btn-autodemo" class="flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition active:scale-95">
@@ -3916,6 +3928,216 @@ void main() {
     <script type="module">
         const THREE = window.THREE;
         const { OrbitControls } = window.THREE_ADDONS;
+
+        // ==========================================
+        // МОВА ІНТЕРФЕЙСУ (UA / EN)
+        // ==========================================
+        // Англійські тексти вузлів; українські — у COMPONENTS_DATA вище.
+        const PARTS_EN = {
+            "chassis": {
+                "shortTitle": "ATX case",
+                "category": "Structural base",
+                "title": "System unit case (ATX)",
+                "desc": "A load-bearing Mid-Tower chassis of matte graphite-black steel. It protects the electronics, guides the airflow and has a separate lower shroud for the power supply and hidden cables.",
+                "specs": [
+                    "Form factor: ATX / mATX",
+                    "SECC steel, 0.8 mm",
+                    "Matte powder coating"
+                ]
+            },
+            "glassPanel": {
+                "shortTitle": "Tempered glass",
+                "category": "Protection and view",
+                "title": "Tempered glass side panel",
+                "desc": "A clear 4 mm side panel with steel mounts and thumbscrews. It gives a full view of the parts inside and keeps dust out.",
+                "specs": [
+                    "Tempered glass, 4 mm",
+                    "Tool-free thumbscrews",
+                    "No colour distortion"
+                ]
+            },
+            "frontPanel": {
+                "shortTitle": "Mesh front panel",
+                "category": "Airflow and ports",
+                "title": "Mesh front panel",
+                "desc": "A perforated front panel with fine metal mesh. It works as a dust filter and lets cool air flow freely to the front fans.",
+                "specs": [
+                    "High-airflow perforation",
+                    "Built-in dust filter",
+                    "USB 3.2 and audio ports"
+                ]
+            },
+            "frontFans": {
+                "shortTitle": "Front fans (3×)",
+                "category": "Cooling system",
+                "title": "Front intake fans (3×120 mm)",
+                "desc": "Three 120 mm fans on the front frame of the case. They push cool outside air into the system unit to cool the graphics card and the motherboard.",
+                "specs": [
+                    "3 × 120 mm PWM",
+                    "Direction: intake",
+                    "Fluid dynamic bearing"
+                ]
+            },
+            "rearFan": {
+                "shortTitle": "Rear fan",
+                "category": "Cooling system",
+                "title": "Rear exhaust fan (120 mm)",
+                "desc": "A fan on the rear wall of the chassis, opposite the CPU cooler. It quickly blows hot air from the processor area out of the case.",
+                "specs": [
+                    "1 × 120 mm PWM",
+                    "Direction: exhaust",
+                    "800–1600 rpm"
+                ]
+            },
+            "motherboard": {
+                "shortTitle": "Motherboard",
+                "category": "Main board",
+                "title": "Motherboard (ATX)",
+                "desc": "A multilayer printed circuit board of dark-green fibreglass with gold traces. It connects the processor, the VRM power stage with aluminium heatsinks, the DDR5 slots and the reinforced PCIe x16 slot.",
+                "specs": [
+                    "Format: ATX (305×244 mm)",
+                    "Multilayer PCB",
+                    "Reinforced PCIe 5.0 slot"
+                ]
+            },
+            "cpu": {
+                "shortTitle": "Processor (CPU)",
+                "category": "Computing core",
+                "title": "Central processing unit (CPU)",
+                "desc": "The main computing chip of the computer. It has a green substrate with gold-plated contacts and a matte nickel-plated copper lid (IHS) that spreads the heat.",
+                "specs": [
+                    "x86-64 architecture",
+                    "Nickel-plated IHS",
+                    "Gold-plated contacts"
+                ]
+            },
+            "cooler": {
+                "shortTitle": "CPU cooler",
+                "category": "CPU cooling",
+                "title": "Tower CPU cooler",
+                "desc": "An efficient air cooler: 4 copper heat pipes carry heat from the processor lid to a stack of thin silver aluminium fins, and a fan blows air through them.",
+                "specs": [
+                    "4 copper heat pipes",
+                    "Aluminium heatsink",
+                    "120 mm PWM fan"
+                ]
+            },
+            "ram": {
+                "shortTitle": "Memory (RAM)",
+                "category": "Fast memory",
+                "title": "Memory modules (DDR5)",
+                "desc": "Two memory modules in dual-channel mode with anodised red-and-black aluminium heat spreaders and gold-plated contacts. They hold the active data of running programs.",
+                "specs": [
+                    "Type: DDR5 (2 modules)",
+                    "Mode: dual-channel",
+                    "Anodised heat spreaders"
+                ]
+            },
+            "gpu": {
+                "shortTitle": "Graphics card (GPU)",
+                "category": "Graphics processing",
+                "title": "Discrete graphics card (GPU)",
+                "desc": "A graphics accelerator in a matte graphite shroud with copper heat pipes, a silver metal backplate, a gold-plated PCIe x16 connector and two axial fans.",
+                "specs": [
+                    "PCIe x16 interface",
+                    "Copper heat pipes",
+                    "Metal backplate"
+                ]
+            },
+            "m2ssd": {
+                "shortTitle": "M.2 SSD",
+                "category": "Fast storage",
+                "title": "M.2 NVMe solid-state drive",
+                "desc": "A compact, very fast drive built on NAND flash chips. It plugs straight into the M.2 slot on the motherboard, with no cables at all.",
+                "specs": [
+                    "M.2 2280 form factor",
+                    "NVMe PCIe 4.0 protocol",
+                    "Cable-free mounting"
+                ]
+            },
+            "psu": {
+                "shortTitle": "Power supply (PSU)",
+                "category": "Power",
+                "title": "Power supply unit (PSU)",
+                "desc": "A modular power supply in a matte graphite case with a specification label and braided power cables. It delivers stable voltage to all parts of the PC.",
+                "specs": [
+                    "ATX form factor",
+                    "80 PLUS Gold certified",
+                    "Braided cables"
+                ]
+            },
+            "sataDrive": {
+                "shortTitle": "2.5\" SSD",
+                "category": "Archive storage",
+                "title": "2.5\" SATA SSD / HDD",
+                "desc": "An extra 2.5-inch drive in a metal case, fixed to the internal tray of the chassis. It stores archives, media files and backups.",
+                "specs": [
+                    "2.5-inch form factor",
+                    "SATA III interface (6 Gbit/s)",
+                    "Chassis mount"
+                ]
+            }
+        };
+        // Написи інтерфейсу. HTML-елементи з атрибутом data-i18n="ключ" беруть текст звідси.
+        const I18N = {
+            "uk": {
+                "docTitle": "Будова системного блоку ПК — розбірна 3D-модель",
+                "loading1": "Збираємо 3D-модель системного блоку...",
+                "loading2": "Налаштування матеріалів, тіней та виносних підписів",
+                "h1": "Будова системного блоку ПК",
+                "subtitle": "Розбірна 3D-модель",
+                "labels": "Виносні підписи",
+                "reset": "Скинути камеру",
+                "resetTitle": "Повернути камеру у вихідне положення",
+                "help": "Довідка",
+                "infoCat": "Огляд системи",
+                "infoTitle": "Оберіть деталь на схемі",
+                "infoDesc": "Натисніть на будь-який компонент 3D-моделі або на його виносний підпис збоку, щоб дізнатися про призначення та технічні особливості вузла.",
+                "spec1": "Форм-фактор: ATX Mid-Tower",
+                "spec2": "13 вузлів",
+                "close": "Закрити картку",
+                "explode": "Рознесення",
+                "explodeAria": "Ступінь рознесення деталей",
+                "assemble": "Зібрати",
+                "explodeBtn": "Розібрати",
+                "animate": "Авто",
+                "pause": "Пауза",
+                "langAria": "Мова"
+            },
+            "en": {
+                "docTitle": "Inside a PC system unit — exploded 3D model",
+                "loading1": "Building the 3D model of the system unit...",
+                "loading2": "Setting up materials, shadows and callout labels",
+                "h1": "Inside a PC system unit",
+                "subtitle": "Exploded 3D model",
+                "labels": "Callout labels",
+                "reset": "Reset camera",
+                "resetTitle": "Return the camera to the start position",
+                "help": "Help",
+                "infoCat": "System overview",
+                "infoTitle": "Choose a part on the model",
+                "infoDesc": "Click any component of the 3D model or its callout label at the side to learn what the part does and its technical features.",
+                "spec1": "Form factor: ATX Mid-Tower",
+                "spec2": "13 parts",
+                "close": "Close card",
+                "explode": "Explode",
+                "explodeAria": "How far the parts are pulled apart",
+                "assemble": "Assemble",
+                "explodeBtn": "Explode",
+                "animate": "Auto",
+                "pause": "Pause",
+                "langAria": "Language"
+            }
+        };
+        const LANG_KEY = 'sc-lang';
+        // Мова: ?lang=en в адресі → збережений вибір → українська
+        let lang = (() => {
+            let v = new URLSearchParams(location.search).get('lang');
+            if (!v) { try { v = localStorage.getItem(LANG_KEY); } catch (e) {} }
+            return v === 'en' ? 'en' : 'uk';
+        })();
+        const tr = (key) => I18N[lang][key] ?? I18N.uk[key] ?? key;
+        const partData = (id) => (lang === 'en' && PARTS_EN[id]) || COMPONENTS_DATA[id];
 
         // ==========================================
         // 1. БАЗА ЗНАНЬ ПРО КОМПОНЕНТИ ПК (УКР)
@@ -4378,7 +4600,7 @@ void main() {
 
             const labelEl = document.createElement('div');
             labelEl.className = 'part-label bg-white/95 backdrop-blur-sm border border-stone-300 shadow-sm rounded-lg px-2.5 py-1 text-[11px] font-semibold text-stone-800 flex items-center gap-1.5 whitespace-nowrap';
-            labelEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span><span>${COMPONENTS_DATA[id].shortTitle}</span>`;
+            labelEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-600 shrink-0"></span><span>${partData(id).shortTitle}</span>`;
             labelEl.addEventListener('click', (e) => {
                 e.stopPropagation();
                 selectPart(id);
@@ -4734,7 +4956,7 @@ void main() {
         function stopAutoDemo() {
             if (isAutoDemo) {
                 isAutoDemo = false;
-                demoText.textContent = 'Авто';
+                demoText.textContent = tr('animate');
                 demoDot.classList.remove('animate-ping');
                 btnAutoDemo.classList.remove('bg-emerald-600', 'text-white');
                 btnAutoDemo.classList.add('bg-emerald-50', 'text-emerald-800');
@@ -4763,7 +4985,7 @@ void main() {
             isAutoDemo = !isAutoDemo;
             if (isAutoDemo) {
                 autoDemoTime = Math.asin(Math.max(-1, Math.min(1, explodeFactor * 2 - 1)));
-                demoText.textContent = 'Пауза';
+                demoText.textContent = tr('pause');
                 demoDot.classList.add('animate-ping');
                 btnAutoDemo.classList.remove('bg-emerald-50', 'text-emerald-800');
                 btnAutoDemo.classList.add('bg-emerald-600', 'text-white');
@@ -4796,7 +5018,7 @@ void main() {
 
         function selectPart(id) {
             selectedPartId = id;
-            const data = COMPONENTS_DATA[id];
+            const data = partData(id);
             if (!data) return;
 
             infoCard.classList.remove('opacity-0', 'translate-x-8', 'pointer-events-none');
@@ -5077,6 +5299,35 @@ void main() {
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
+
+        // Перемикання мови «на льоту»: статичні написи, підписи вузлів, картка, кнопки
+        function setLang(name) {
+            lang = name === 'en' ? 'en' : 'uk';
+            document.documentElement.lang = lang;
+            document.title = tr('docTitle');
+            document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+            document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tr(el.dataset.i18nTitle); });
+            document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', tr(el.dataset.i18nAria)); });
+            document.querySelectorAll('.lang-btn').forEach((b) => {
+                const on = b.dataset.lang === lang;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            interactiveParts.forEach((p) => { p.labelEl.lastElementChild.textContent = partData(p.id).shortTitle; });
+            demoText.textContent = isAutoDemo ? tr('pause') : tr('animate');
+            if (selectedPartId && partData(selectedPartId)) {
+                const data = partData(selectedPartId);
+                infoCategory.textContent = data.category;
+                infoTitle.textContent = data.title;
+                infoDesc.textContent = data.desc;
+                infoSpecs.innerHTML = data.specs
+                    .map(s => `<span class="bg-stone-100 text-stone-700 font-medium px-2 py-0.5 rounded-md">${s}</span>`)
+                    .join('');
+            }
+            try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+        }
+        document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+        setLang(lang);
 
         window.addEventListener('load', () => {
             const loader = document.getElementById('loader');

@@ -3808,6 +3808,13 @@ void main() {
 @media print{.sc-bar,.sc-home{display:none!important}}
 </style>
 <!-- sc:end -->
+    <style>
+        /* Перемикач мови UA / EN */
+        .lang-switch { display: flex; gap: 2px; padding: 3px; }
+        .lang-btn { font: 600 12px/1 Inter, system-ui, sans-serif; color: #57534e; padding: 6px 8px; border-radius: 9px; background: transparent; cursor: pointer; }
+        .lang-btn:hover { background: #f5f5f4; }
+        .lang-btn.active { background: #b45309; color: #fff; }
+    </style>
 </head>
 <body class="text-stone-800 antialiased">
 <!-- 3D-сцена -->
@@ -3822,8 +3829,8 @@ void main() {
     <!-- Екран завантаження -->
     <div id="loader" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#f6f4ee]/95 backdrop-blur-sm transition-opacity duration-500">
         <div class="w-11 h-11 border-4 border-amber-700 border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p class="text-stone-800 font-semibold text-sm sm:text-base">Збираємо 3D-модель барометра-анероїда...</p>
-        <p class="text-stone-500 text-xs mt-1">Налаштування латуні, шкали та передавального механізму</p>
+        <p data-i18n="loading1" class="text-stone-800 font-semibold text-sm sm:text-base">Збираємо 3D-модель барометра-анероїда...</p>
+        <p data-i18n="loading2" class="text-stone-500 text-xs mt-1">Налаштування латуні, шкали та передавального механізму</p>
     </div>
 
     <!-- Верхня панель: Заголовок та швидкі кнопки керування виглядом -->
@@ -3837,30 +3844,35 @@ void main() {
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-sm sm:text-base font-bold text-stone-900 leading-tight">Барометр-анероїд</h1>
-                    <p class="text-[11px] text-stone-500">Розбірна 3D-модель і симуляція тиску</p>
+                    <h1 data-i18n="h1" class="text-sm sm:text-base font-bold text-stone-900 leading-tight">Барометр-анероїд</h1>
+                    <p data-i18n="subtitle" class="text-[11px] text-stone-500">Розбірна 3D-модель і симуляція тиску</p>
                 </div>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="lang-switch bg-white/92 backdrop-blur-md border border-stone-200/90 rounded-xl shadow-sm" role="group" aria-label="Мова" data-i18n-aria="langAria">
+                <button type="button" class="lang-btn" data-lang="uk">UA</button>
+                <button type="button" class="lang-btn" data-lang="en">EN</button>
+            </div>
+
             <button id="toggle-labels-btn" class="flex items-center gap-1.5 bg-white/92 hover:bg-white backdrop-blur-md border border-stone-200/90 text-stone-700 font-medium text-xs px-3 py-2 rounded-xl shadow-sm transition active:scale-95">
                 <span id="labels-indicator" class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                <span>Підписи</span>
+                <span data-i18n="labels">Підписи</span>
             </button>
 
             <button id="reset-camera-btn" class="flex items-center gap-1.5 bg-white/92 hover:bg-white backdrop-blur-md border border-stone-200/90 text-stone-700 font-medium text-xs px-3 py-2 rounded-xl shadow-sm transition active:scale-95">
                 <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
-                <span>Скинути вигляд</span>
+                <span data-i18n="reset">Скинути вигляд</span>
             </button>
 
             <button id="open-info-btn" class="flex items-center gap-1.5 bg-white/92 hover:bg-white border border-stone-200/90 shadow-sm rounded-xl px-3 py-2 text-xs font-semibold text-amber-800 transition active:scale-95">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <span>Довідка</span>
+                <span data-i18n="help">Довідка</span>
             </button>
         </div>
     </header>
@@ -3869,21 +3881,21 @@ void main() {
     <aside id="info-card" class="fixed top-16 right-4 z-30 w-[calc(100vw-2rem)] sm:w-80 bg-white/95 backdrop-blur-md border border-stone-200 shadow-xl rounded-2xl p-4 transition-all duration-300 translate-x-8 opacity-0 pointer-events-none">
         <div class="flex items-start justify-between gap-2 mb-2">
             <div>
-                <span id="info-category" class="inline-block text-[10px] font-semibold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full mb-1">Принцип дії</span>
-                <h2 id="info-title" class="text-sm sm:text-base font-bold text-stone-900 leading-snug">Оберіть вузол барометра</h2>
+                <span data-i18n="infoCat" id="info-category" class="inline-block text-[10px] font-semibold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full mb-1">Принцип дії</span>
+                <h2 data-i18n="infoTitle" id="info-title" class="text-sm sm:text-base font-bold text-stone-900 leading-snug">Оберіть вузол барометра</h2>
             </div>
-            <button id="close-info-btn" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg hover:bg-stone-100 transition" title="Закрити">
+            <button id="close-info-btn" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg hover:bg-stone-100 transition" title="Закрити" data-i18n-title="close">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
-        <p id="info-desc" class="text-xs text-stone-600 leading-relaxed max-h-36 overflow-y-auto pr-1">
+        <p data-i18n="infoDesc" id="info-desc" class="text-xs text-stone-600 leading-relaxed max-h-36 overflow-y-auto pr-1">
             Натисніть на будь-яку деталь 3D-моделі або на її виносний підпис збоку, щоб прочитати пояснення її будови та ролі у вимірюванні атмосферного тиску.
         </p>
         <div id="info-specs" class="mt-2.5 pt-2.5 border-t border-stone-100 flex flex-wrap gap-1.5 text-[11px] text-stone-600">
-            <span class="bg-stone-100 px-2 py-0.5 rounded-md">Безрідинний прилад</span>
-            <span class="bg-stone-100 px-2 py-0.5 rounded-md">10 складових вузлів</span>
+            <span data-i18n="spec1" class="bg-stone-100 px-2 py-0.5 rounded-md">Безрідинний прилад</span>
+            <span data-i18n="spec2" class="bg-stone-100 px-2 py-0.5 rounded-md">10 складових вузлів</span>
         </div>
     </aside>
 
@@ -3895,10 +3907,10 @@ void main() {
                 <!-- Контрол 1: Рознесення деталей -->
                 <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
                     <div class="shrink-0">
-                        <div class="text-[10px] font-semibold uppercase tracking-wide text-stone-500 leading-none">Рознесення</div>
+                        <div data-i18n="explode" class="text-[10px] font-semibold uppercase tracking-wide text-stone-500 leading-none">Рознесення</div>
                         <div id="explode-percent" class="text-xs font-bold text-amber-800 tabular-nums mt-0.5">0%</div>
                     </div>
-                    <input id="explode-slider" type="range" min="0" max="100" value="0" step="0.5" class="w-full" aria-label="Ступінь рознесення деталей">
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" step="0.5" class="w-full" aria-label="Ступінь рознесення деталей" data-i18n-aria="explodeAria">
                     <button id="btn-autodemo" class="flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 transition active:scale-95 shrink-0">
                         <span id="demo-dot" class="w-2 h-2 rounded-full bg-amber-600"></span>
                         <span id="demo-text">Анімація</span>
@@ -3911,10 +3923,10 @@ void main() {
                 <!-- Контрол 2: Симуляція атмосферного тиску -->
                 <div class="flex items-center gap-2.5 flex-1 min-w-[210px]">
                     <div class="shrink-0">
-                        <div class="text-[10px] font-semibold uppercase tracking-wide text-stone-500 leading-none">Атмосферний тиск</div>
+                        <div data-i18n="pressure" class="text-[10px] font-semibold uppercase tracking-wide text-stone-500 leading-none">Атмосферний тиск</div>
                         <div id="pressure-readout" class="text-xs font-bold text-blue-700 tabular-nums mt-0.5">750 мм рт. ст.</div>
                     </div>
-                    <input id="pressure-slider" type="range" min="720" max="780" value="750" step="0.5" class="w-full pressure-slider" aria-label="Атмосферний тиск">
+                    <input id="pressure-slider" type="range" min="720" max="780" value="750" step="0.5" class="w-full pressure-slider" aria-label="Атмосферний тиск" data-i18n-aria="pressure">
                 </div>
 
             </div>
@@ -3928,6 +3940,190 @@ void main() {
         // Вісь Z — вісь приладу: +Z до глядача (скло), −Z назад (задня пластина). Рознесення йде лише вздовж Z.
         const THREE = window.THREE;
         const { OrbitControls } = window.THREE_ADDONS;
+
+        // ==========================================
+        // МОВА ІНТЕРФЕЙСУ (UA / EN)
+        // ==========================================
+        // Англійські тексти вузлів; українські — у BAROMETER_PARTS вище.
+        const PARTS_EN = {
+            "glassCover": {
+                "shortTitle": "Protective glass",
+                "category": "Front protection",
+                "title": "Convex protective glass",
+                "desc": "Clear mineral glass with a bevelled edge. It seals the dial against dust, moisture and accidental touches to the delicate needle while keeping the scale fully visible.",
+                "specs": [
+                    "Mineral glass, 2.5 mm",
+                    "Protects from dust and draughts"
+                ]
+            },
+            "brassBezel": {
+                "shortTitle": "Brass bezel",
+                "category": "Case fittings",
+                "title": "Polished brass bezel",
+                "desc": "A ring of polished brass that presses the glass against the case. In its centre is the rotating knob that sets the reference needle.",
+                "specs": [
+                    "Polished brass CuZn37",
+                    "Central reference-needle knob"
+                ]
+            },
+            "refNeedle": {
+                "shortTitle": "Reference needle",
+                "category": "Trend indicator",
+                "title": "Brass reference (memory) needle",
+                "desc": "A gilded brass needle mounted on the glass. It is turned by hand to line up with the main needle, so a few hours later you can see at a glance whether the pressure is rising or falling.",
+                "specs": [
+                    "Set by hand",
+                    "Remembers the previous reading"
+                ]
+            },
+            "mainNeedle": {
+                "shortTitle": "Main needle",
+                "category": "Pressure pointer",
+                "title": "Blued-steel main needle",
+                "desc": "An ultra-light balanced needle of heat-blued steel with a round counterweight ring. It sits on the pinion arbor of the movement and points to the current atmospheric pressure.",
+                "specs": [
+                    "Blued spring steel",
+                    "Balancing counterweight"
+                ]
+            },
+            "dialFace": {
+                "shortTitle": "Dial with scale",
+                "category": "Measuring scale",
+                "title": "Calibrated dial (mmHg / hPa)",
+                "desc": "A metal plate with a cream enamel finish and a double scale: the outer one in millimetres of mercury (710–790 mmHg), the inner one in hectopascals (950–1050 hPa), plus weather sectors.",
+                "specs": [
+                    "Scale 710–790 mmHg",
+                    "Scale 950–1050 hPa"
+                ]
+            },
+            "transmission": {
+                "shortTitle": "Lever-and-chain movement",
+                "category": "Motion amplifier",
+                "title": "Transmission with hairspring",
+                "desc": "A system of cranks, a rocker, a very fine chain (or thread) and a spiral hairspring. It turns tiny deformations of the capsule (fractions of a millimetre) into a large turn of the needle.",
+                "specs": [
+                    "Ratio about 1:300",
+                    "Spiral hairspring takes up backlash"
+                ]
+            },
+            "tensionSpring": {
+                "shortTitle": "U-shaped main spring",
+                "category": "Elastic element",
+                "title": "Steel leaf main spring",
+                "desc": "A strong curved spring of hardened steel. It rests on the case and pulls the top of the aneroid capsule upward, balancing the force of the outside atmospheric pressure.",
+                "specs": [
+                    "Hardened spring steel",
+                    "Balances atmospheric pressure"
+                ]
+            },
+            "aneroidCapsule": {
+                "shortTitle": "Vidie capsule (aneroid)",
+                "category": "Sensing element",
+                "title": "Corrugated Vidie capsule",
+                "desc": "The heart of the instrument: a sealed round capsule of thin beryllium bronze with concentric corrugations and the air pumped out. When pressure rises the capsule is squeezed; when it falls the capsule expands.",
+                "specs": [
+                    "Beryllium bronze",
+                    "Deep vacuum inside",
+                    "Corrugated membranes"
+                ]
+            },
+            "woodFrame": {
+                "shortTitle": "Wooden case (frame)",
+                "category": "Supporting base",
+                "title": "Turned case of solid walnut / mahogany",
+                "desc": "A massive round frame of natural lacquered wood. It holds the brass bowl of the movement and has a ring for hanging the instrument on a wall.",
+                "specs": [
+                    "Solid natural wood",
+                    "Wall mount"
+                ]
+            },
+            "rearPlate": {
+                "shortTitle": "Back cover & calibration screw",
+                "category": "Protection and adjustment",
+                "title": "Vented back cover with adjusting screw",
+                "desc": "A brass back cover with holes that let outside air reach the Vidie capsule freely. In the centre is a slotted screw for zero calibration to the altitude above sea level.",
+                "specs": [
+                    "Pressure-equalising holes",
+                    "Zero-adjustment screw"
+                ]
+            }
+        };
+        // Написи інтерфейсу. HTML-елементи з атрибутом data-i18n="ключ" беруть текст звідси.
+        const I18N = {
+            "uk": {
+                "docTitle": "Барометр-анероїд — розбірна 3D-модель",
+                "loading1": "Збираємо 3D-модель барометра-анероїда...",
+                "loading2": "Налаштування латуні, шкали та передавального механізму",
+                "h1": "Барометр-анероїд",
+                "subtitle": "Розбірна 3D-модель і симуляція тиску",
+                "labels": "Підписи",
+                "reset": "Скинути вигляд",
+                "help": "Довідка",
+                "infoCat": "Принцип дії",
+                "infoTitle": "Оберіть вузол барометра",
+                "infoDesc": "Натисніть на будь-яку деталь 3D-моделі або на її виносний підпис збоку, щоб прочитати пояснення її будови та ролі у вимірюванні атмосферного тиску.",
+                "spec1": "Безрідинний прилад",
+                "spec2": "10 складових вузлів",
+                "close": "Закрити",
+                "explode": "Рознесення",
+                "explodeAria": "Ступінь рознесення деталей",
+                "animate": "Анімація",
+                "pause": "Пауза",
+                "pressure": "Атмосферний тиск",
+                "mmHg": "мм рт. ст.",
+                "hPa": "гПа",
+                "langAria": "Мова",
+                "dialStorm": "БУРЯ",
+                "dialRain": "ДОЩ",
+                "dialChange": "МІНЛИВО",
+                "dialFair": "ЯСНО",
+                "dialDry": "СУХО",
+                "dialAneroid": "АНЕРОЇД",
+                "dialUnits": "БАРОМЕТР • ММ РТ. СТ. / гПа",
+                "dialComp": "КОМПЕНСОВАНИЙ"
+            },
+            "en": {
+                "docTitle": "Aneroid barometer — exploded 3D model",
+                "loading1": "Building the 3D model of the aneroid barometer...",
+                "loading2": "Setting up the brass, the scale and the movement",
+                "h1": "Aneroid barometer",
+                "subtitle": "Exploded 3D model and pressure simulation",
+                "labels": "Labels",
+                "reset": "Reset view",
+                "help": "Help",
+                "infoCat": "How it works",
+                "infoTitle": "Choose a part of the barometer",
+                "infoDesc": "Click any part of the 3D model or its callout label at the side to read how it is built and what it does in measuring atmospheric pressure.",
+                "spec1": "No liquid inside",
+                "spec2": "10 parts",
+                "close": "Close",
+                "explode": "Explode",
+                "explodeAria": "How far the parts are pulled apart",
+                "animate": "Animate",
+                "pause": "Pause",
+                "pressure": "Atmospheric pressure",
+                "mmHg": "mmHg",
+                "hPa": "hPa",
+                "langAria": "Language",
+                "dialStorm": "STORMY",
+                "dialRain": "RAIN",
+                "dialChange": "CHANGE",
+                "dialFair": "FAIR",
+                "dialDry": "VERY DRY",
+                "dialAneroid": "ANEROID",
+                "dialUnits": "BAROMETER • mmHg / hPa",
+                "dialComp": "COMPENSATED"
+            }
+        };
+        const LANG_KEY = 'sc-lang';
+        // Мова: ?lang=en в адресі → збережений вибір → українська
+        let lang = (() => {
+            let v = new URLSearchParams(location.search).get('lang');
+            if (!v) { try { v = localStorage.getItem(LANG_KEY); } catch (e) {} }
+            return v === 'en' ? 'en' : 'uk';
+        })();
+        const tr = (key) => I18N[lang][key] ?? I18N.uk[key] ?? key;
+        const partData = (id) => (lang === 'en' && PARTS_EN[id]) || BAROMETER_PARTS[id];
 
         // ==========================================
         // 1. БАЗА ЗНАНЬ ПРО ВУЗЛИ БАРОМЕТРА-АНЕРОЇДА
@@ -4192,11 +4388,11 @@ void main() {
 
             // Погодні підписи українською мовою
             const weatherMarks = [
-                { p: 722, label: 'БУРЯ' },
-                { p: 736, label: 'ДОЩ' },
-                { p: 750, label: 'МІНЛИВО' },
-                { p: 764, label: 'ЯСНО' },
-                { p: 778, label: 'СУХО' }
+                { p: 722, label: tr('dialStorm') },
+                { p: 736, label: tr('dialRain') },
+                { p: 750, label: tr('dialChange') },
+                { p: 764, label: tr('dialFair') },
+                { p: 778, label: tr('dialDry') }
             ];
             weatherMarks.forEach(({ p, label }) => {
                 const t = (p - minP) / (maxP - minP);
@@ -4214,15 +4410,15 @@ void main() {
             // Центральні написи приладу
             ctx.fillStyle = '#1c1917';
             ctx.font = 'bold 28px Inter, sans-serif';
-            ctx.fillText('АНЕРОЇД', cx, cy - 82);
+            ctx.fillText(tr('dialAneroid'), cx, cy - 82);
 
             ctx.fillStyle = '#44403c';
             ctx.font = 'bold 20px Inter, sans-serif';
-            ctx.fillText('БАРОМЕТР • ММ РТ. СТ. / гПа', cx, cy - 52);
+            ctx.fillText(tr('dialUnits'), cx, cy - 52);
 
             ctx.fillStyle = '#92400e';
             ctx.font = '600 15px Inter, sans-serif';
-            ctx.fillText('КОМПЕНСОВАНИЙ', cx, cy + 125);
+            ctx.fillText(tr('dialComp'), cx, cy + 125);
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.anisotropy = 8;
@@ -4252,6 +4448,7 @@ void main() {
         }
 
         const dialTexture = createBarometerDialTexture();
+        let dialBuiltFor = lang; // мова, якою намальовано шкалу
         const woodTexture = createWoodTexture();
         // Канвас-текстури мають sRGB-кольори; без цього прапорця Three.js вважає їх лінійними, і шкала та дерево вицвітають.
         // Анізотропія робить тонкі поділки шкали чіткішими під кутом.
@@ -4319,7 +4516,7 @@ void main() {
 
             const labelEl = document.createElement('div');
             labelEl.className = 'part-label bg-white/95 backdrop-blur-sm border border-stone-300 shadow-sm rounded-lg px-2.5 py-1 text-[11px] font-semibold text-stone-800 flex items-center gap-1.5 whitespace-nowrap';
-            labelEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-700 shrink-0"></span><span>${BAROMETER_PARTS[id].shortTitle}</span>`;
+            labelEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-700 shrink-0"></span><span>${partData(id).shortTitle}</span>`;
             labelEl.addEventListener('click', (e) => {
                 e.stopPropagation();
                 selectPart(id);
@@ -4708,7 +4905,7 @@ void main() {
         function stopAutoDemo() {
             if (isAutoDemo) {
                 isAutoDemo = false;
-                demoText.textContent = 'Анімація';
+                demoText.textContent = tr('animate');
                 demoDot.classList.remove('animate-ping');
                 btnAutoDemo.classList.remove('bg-amber-700', 'text-white');
                 btnAutoDemo.classList.add('bg-amber-50', 'text-amber-900');
@@ -4730,7 +4927,7 @@ void main() {
             if (startDemo) {
                 isAutoDemo = true;
                 autoDemoTime = Math.asin(Math.max(-1, Math.min(1, explodeFactor * 2 - 1)));
-                demoText.textContent = 'Пауза';
+                demoText.textContent = tr('pause');
                 demoDot.classList.add('animate-ping');
                 btnAutoDemo.classList.remove('bg-amber-50', 'text-amber-900');
                 btnAutoDemo.classList.add('bg-amber-700', 'text-white');
@@ -4745,7 +4942,7 @@ void main() {
         function updateBarometerPhysics(pressureMmHg) {
             currentPressure = pressureMmHg;
             const hpa = Math.round(pressureMmHg * 1.33322);
-            pressureReadout.textContent = `${pressureMmHg.toFixed(0)} мм рт. ст. (${hpa} гПа)`;
+            pressureReadout.textContent = `${pressureMmHg.toFixed(0)} ${tr('mmHg')} (${hpa} ${tr('hPa')})`;
 
             // Нормований тиск: 710 мм -> 0, 750 мм -> 0.5, 790 мм -> 1.0
             const t = (pressureMmHg - 710) / (790 - 710);
@@ -4794,7 +4991,7 @@ void main() {
 
         function selectPart(id) {
             selectedPartId = id;
-            const data = BAROMETER_PARTS[id];
+            const data = partData(id);
             if (!data) return;
 
             infoCard.classList.remove('opacity-0', 'translate-x-8', 'pointer-events-none');
@@ -5071,6 +5268,47 @@ void main() {
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
+
+        // Перемикання мови «на льоту»: статичні написи, підписи вузлів, картка, кнопки, шкала й тиск
+        function setLang(name) {
+            lang = name === 'en' ? 'en' : 'uk';
+            document.documentElement.lang = lang;
+            document.title = tr('docTitle');
+            document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+            document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tr(el.dataset.i18nTitle); });
+            document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', tr(el.dataset.i18nAria)); });
+            document.querySelectorAll('.lang-btn').forEach((b) => {
+                const on = b.dataset.lang === lang;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            interactiveParts.forEach((p) => { p.labelEl.lastElementChild.textContent = partData(p.id).shortTitle; });
+            demoText.textContent = isAutoDemo ? tr('pause') : tr('animate');
+            if (selectedPartId && partData(selectedPartId)) {
+                const data = partData(selectedPartId);
+                infoCategory.textContent = data.category;
+                infoTitle.textContent = data.title;
+                infoDesc.textContent = data.desc;
+                infoSpecs.innerHTML = data.specs
+                    .map(s => `<span class="bg-stone-100 text-stone-700 font-medium px-2 py-0.5 rounded-md">${s}</span>`)
+                    .join('');
+            }
+            updateBarometerPhysics(currentPressure);
+            // Шкала намальована на канвасі — перемальовуємо її новою мовою
+            if (dialBuiltFor !== lang) {
+                const tex = createBarometerDialTexture();
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                const old = MAT.dialFace.map;
+                MAT.dialFace.map = tex;
+                MAT.dialFace.needsUpdate = true;
+                if (old) old.dispose();
+                dialBuiltFor = lang;
+            }
+            try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+        }
+        document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+        setLang(lang);
 
         window.addEventListener('load', () => {
             const loader = document.getElementById('loader');
