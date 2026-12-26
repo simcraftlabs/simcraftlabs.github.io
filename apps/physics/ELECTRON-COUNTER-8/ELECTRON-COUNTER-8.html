@@ -9,8 +9,9 @@
     • збільшений шматочок проводу: електрони («кульки») проходять крізь
       переріз провідника, лічильник рахує їх, секундомір — час;
     • звідси заряд q = N·e і сила струму I = q / t — і амперметр показує те саме;
-    • режим «Порахуй сам»: 5 секунд учень сам рахує кульки, а потім обчислює q та I,
-      застосунок перевіряє.
+    • «Пауза» зупиняє кульки й секундомір разом;
+    • режим «Порахуй сам»: 5 секунд учень сам рахує кульки (рівно через 5 с усе завмирає,
+      ті самі 5 с можна повторити), а потім обчислює q та I, застосунок перевіряє.
 
   Масштаб: 1 кулька = 10¹⁸ електронів, тобто заряд 0,16 Кл (e = 1,6·10⁻¹⁹ Кл).
   Коло: батарейка 1,5 В (внутрішній опір 0,3 Ом), лампа 6 Ом.
@@ -81,13 +82,23 @@
   .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:16px}
   .row + .row{margin-top:8px}
   .row > span.l{color:var(--muted);font-weight:600;min-width:7.5em}
-  .chk{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:600}
-  .chk input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
   .btn{appearance:none;border:0;border-radius:11px;padding:8px 13px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;
     background:var(--ghost);color:var(--ink)}
   .btn.main{background:var(--accent);color:var(--accent-ink)}
   .btn:disabled{opacity:.45;cursor:default}
   .btn:active:not(:disabled){transform:translateY(1px)}
+  .btn{display:inline-flex;align-items:center;gap:8px}
+  .btn svg{flex:none}
+  /* ключ: колір і малюнок показують стан */
+  .key{border:2px solid var(--muted);padding:6px 13px;min-width:12.6em;background:var(--card)}
+  .key svg{width:40px;height:20px}
+  .key svg line{transform-origin:9px 15px;transition:transform .18s}
+  .key[aria-pressed="false"] svg line.lv{transform:rotate(-32deg)}
+  .key[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+  [data-theme="dark"] .key[aria-pressed="true"]{color:var(--accent-ink)}
+  .pause{min-width:7.4em}
+  .pause svg{width:14px;height:14px}
+  .pause[aria-pressed="true"]{background:var(--sec);color:#1f2937}
 
   /* лічильник */
   .meter{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -224,7 +235,8 @@
             <text x="220" y="416" style="fill:var(--cur)" data-i18n="iDir"></text>
           </g>
           <text id="cnt" x="400" y="243" text-anchor="middle" font-size="20" font-weight="800" style="fill:var(--ink)"></text>
-          <text id="cdBig" x="400" y="340" text-anchor="middle" font-size="64" font-weight="800" fill="#1f2937" opacity="0"></text>
+          <g id="badge" display="none"><rect x="20" y="186" height="32" rx="16" style="fill:var(--sec)"/><text x="36" y="208" font-size="16.5" font-weight="700" fill="#1f2937"></text></g>
+          <text id="cdBig" x="24" y="226" font-size="46" font-weight="800" style="fill:var(--accent)" opacity="0"></text>
         </svg>
         <div class="legend">
           <span><i class="lg-e">−</i><span data-i18n="ballT"></span></span>
@@ -254,7 +266,10 @@
           </div>
           <span id="batV" class="note"></span>
         </div>
-        <div class="row" id="swRow"><label class="chk"><input type="checkbox" id="sw" checked><span data-i18n="swChk"></span></label>
+        <div class="row" id="swRow"><span class="l" data-i18n="swL"></span>
+          <button type="button" class="btn key" id="sw" aria-pressed="true"><svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M1 15H9M31 15H39"/><line class="lv" x1="9" y1="15" x2="31" y2="15"/><circle cx="9" cy="15" r="2.4" fill="currentColor"/><circle cx="31" cy="15" r="2.4" fill="currentColor"/></svg><span id="swT2"></span></button></div>
+        <div class="row" id="runRow">
+          <button type="button" class="btn pause" data-pause aria-pressed="false"></button>
           <button type="button" class="btn" id="reset" data-i18n="reset"></button></div>
       </section>
 
@@ -277,7 +292,7 @@
         <div class="step" id="st1">
           <h3 data-i18n="s1H"></h3>
           <p data-i18n="s1P"></p>
-          <div class="inp"><button type="button" class="btn main" id="go" data-i18n="go"></button><span class="cd" id="cd"></span></div>
+          <div class="inp"><button type="button" class="btn main" id="go"></button><button type="button" class="btn pause" data-pause aria-pressed="false" id="pause2"></button><span class="cd" id="cd"></span></div>
         </div>
         <div class="step off" id="st2">
           <h3 data-i18n="s2H"></h3>
@@ -324,17 +339,20 @@
       eDir:'рух електронів', iDir:'напрям струму',
       dN:'Пройшло кульок', dT:'Час, с', dTn:'секундомір', dNn:'= {n} · 10¹⁸ електронів',
       mExplore:'Досліджую', mCount:'Порахуй сам',
-      batL:'Батарейки:', swChk:'Ключ замкнено', reset:'↺ Скинути лічильник',
+      batL:'Батарейки:', swL:'Ключ:', swOn:'Замкнено', swOff:'Розімкнено', swOnA:'Ключ замкнено. Натисни, щоб розімкнути', swOffA:'Ключ розімкнено. Натисни, щоб замкнути',
+      pause:'Пауза', resume:'Далі', reset:'↺ Скинути лічильник',
+      bPause:'Пауза', bStart:'Натисни «Почати»', bEnd:'5 секунд минуло — стоп',
       calcH:'Від кульок до сили струму', fBalls:'Кульок за t:', fAm:'Амперметр:',
       ballsT:'{k} за {t} с',
       msg:{
         open:'Ключ розімкнено: електрони лише хаотично тремтять на місці, через переріз їх у середньому не проходить — струму немає.',
+        pause:'Пауза: кульки й секундомір зупинено. Порахуй не поспішаючи, скільки заряду пройшло і яка сила струму, і порівняй з амперметром. Потім натисни «Далі».',
         wait:'Зачекай кілька секунд: що довше рахуємо, то точніше виходить сила струму.',
         run:'Що більше батарейок, то частіше кульки проходять крізь переріз: за ту саму секунду переноситься більший заряд — сила струму більша. Порівняй I = q / t з амперметром.',
       },
       facts:'<b>e = 1,6 · 10⁻¹⁹ Кл</b> — заряд одного електрона (за модулем). Одна кулька — 10¹⁸ електронів, тобто 0,16 Кл. <b>1 Кл</b> — це аж 6,25 · 10¹⁸ електронів.<br><b>Цікаво:</b> насправді електрони в проводі повзуть дуже повільно — частки міліметра за секунду. Лампа світиться одразу, бо електрони є в усьому проводі й починають рухатися всі разом.',
-      s1H:'1. Рахуй кульки 5 секунд', s1P:'Обери кількість батарейок. Натисни «Почати» і рахуй, скільки кульок пройде крізь жовтий переріз, поки йде відлік. Лічильник у цей час закрито.',
-      go:'Почати', counting:'Рахуй!', ready:'Готово!',
+      s1H:'1. Рахуй кульки 5 секунд', s1P:'Обери кількість батарейок. Натисни «Почати» і рахуй, скільки кульок пройде крізь жовтий переріз. Рівно через 5 секунд усе зупиниться. Не встигаєш — натисни «Пауза». Лічильник у цей час закрито.',
+      go:'Почати', replay:'↺ Повторити ці 5 секунд', counting:'Рахуй!', ready:'Готово!',
       s2H:'2. Скільки кульок ти нарахував?', s2L:'Кульок:', check:'Перевірити',
       resNok:'<b class="ok">Так!</b> Лічильник нарахував {k}.', resNclose:'<b class="ok">Майже!</b> Лічильник нарахував {k} — далі рахуємо за ним.',
       resNbad:'<b class="bad">Не зовсім:</b> лічильник нарахував {k}. Далі рахуємо за лічильником.',
@@ -356,17 +374,20 @@
       eDir:'electron flow', iDir:'current direction',
       dN:'Balls passed', dT:'Time, s', dTn:'stopwatch', dNn:'= {n} · 10¹⁸ electrons',
       mExplore:'Explore', mCount:'Count yourself',
-      batL:'Cells:', swChk:'Switch closed', reset:'↺ Reset counter',
+      batL:'Cells:', swL:'Switch:', swOn:'Closed', swOff:'Open', swOnA:'The switch is closed. Press to open it', swOffA:'The switch is open. Press to close it',
+      pause:'Pause', resume:'Resume', reset:'↺ Reset counter',
+      bPause:'Paused', bStart:'Press “Start”', bEnd:'5 seconds are up — stop',
       calcH:'From balls to current', fBalls:'Balls in t:', fAm:'Ammeter:',
       ballsT:'{k} in {t} s',
       msg:{
         open:'The switch is open: electrons only jiggle in place; on average none pass through the cross-section — no current.',
+        pause:'Paused: the balls and the stopwatch have stopped. Take your time to work out the charge and the current, and compare with the ammeter. Then press “Resume”.',
         wait:'Wait a few seconds: the longer we count, the more accurate the current.',
         run:'More cells — the balls pass the cross-section more often: more charge is carried each second, so the current is larger. Compare I = q / t with the ammeter.',
       },
       facts:'<b>e = 1.6 · 10⁻¹⁹ C</b> is the charge of one electron (magnitude). One ball is 10¹⁸ electrons, i.e. 0.16 C. <b>1 C</b> is as many as 6.25 · 10¹⁸ electrons.<br><b>Fun fact:</b> real electrons in a wire crawl very slowly — fractions of a millimetre per second. The bulb lights at once because there are electrons all along the wire and they all start moving together.',
-      s1H:'1. Count the balls for 5 seconds', s1P:'Choose the number of cells. Press “Start” and count how many balls pass through the yellow cross-section during the countdown. The counter is hidden meanwhile.',
-      go:'Start', counting:'Count!', ready:'Done!',
+      s1H:'1. Count the balls for 5 seconds', s1P:'Choose the number of cells. Press “Start” and count how many balls pass through the yellow cross-section. After exactly 5 seconds everything stops. Too fast? Press “Pause”. The counter is hidden meanwhile.',
+      go:'Start', replay:'↺ Repeat these 5 seconds', counting:'Count!', ready:'Done!',
       s2H:'2. How many balls did you count?', s2L:'Balls:', check:'Check',
       resNok:'<b class="ok">Yes!</b> The counter counted {k}.', resNclose:'<b class="ok">Almost!</b> The counter counted {k} — we use its value from now on.',
       resNbad:'<b class="bad">Not quite:</b> the counter counted {k}. We use its value from now on.',
@@ -395,7 +416,10 @@
   const SP = 46;                           // відстань між кульками вздовж проводу, px
   const X0 = 30, X1 = 770, XS = 400;       // межі проводу й переріз
   const st = {n:2, closed:true, mode:'explore', count:0, time:0, phase:0,
-              cd:0, cdActive:false, cdDone:false, kUsed:0, am:0};
+              cd:0, cdActive:false, cdDone:false, revealed:false, kUsed:0, am:0, paused:false};
+  // «Порахуй сам»: на старті переріз — між кульками. З цим зсувом і через 5 с жодна кулька
+  // не стоїть на перерізі (1–4 батарейки → 7, 14, 20, 26 кульок), тож рахунок однозначний.
+  const START_PHASE = 0.3;
 
   const current = () => st.closed ? 1.5 * st.n / (R_LAMP + R_CELL * st.n) : 0;
 
@@ -444,9 +468,12 @@
   /* =====================================================================
      4. АНІМАЦІЯ
      ===================================================================== */
-  let last = performance.now(), flash = 0;
+  let last = performance.now(), flash = 0, tm = 0;
   function loop(now){
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // усе рухається й рахується разом: на паузі та поза відліком «Порахуй сам» dt = 0
+    const running = !st.paused && (st.mode === 'explore' || st.cdActive);
+    let dt = running ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    if (st.cdActive) dt = Math.min(dt, st.cd);      // відлік закінчується рівно на 5-й секунді
     const I = current(), rate = I / Q_BALL;         // кульок за секунду
     const v = rate * SP;                            // швидкість, px/с
     const before = st.phase;
@@ -458,10 +485,10 @@
     if (counting) st.time += dt;
     if (st.cdActive){
       st.cd -= dt;
-      if (st.cd <= 0){ st.cdActive = false; st.cdDone = true; st.time = 5; finishCount(); }
+      if (st.cd <= 1e-9){ st.cdActive = false; st.cdDone = true; st.time = 5; finishCount(); }
     }
     // положення кульок
-    const tm = now / 1000, P = E.length * SP;
+    tm += dt; const P = E.length * SP;
     E.forEach(e => {
       // кулька перетинає XS саме тоді, коли phase кратна SP (кількість кульок парна)
       const x = XS + ((e.k * SP + st.phase) % P + P) % P - P / 2;
@@ -493,8 +520,9 @@
     if (st.cdActive){
       $('cd').textContent = fx(Math.max(0, st.cd), 1) + ' ' + (lang === 'uk' ? 'с' : 's');
       $('cdBig').textContent = Math.ceil(st.cd);
-      $('cdBig').setAttribute('opacity', 0.35);
+      $('cdBig').setAttribute('opacity', st.paused ? 0 : 1);   // збоку, щоб не закривати переріз
     } else $('cdBig').setAttribute('opacity', 0);
+    renderBadge();
     if (st.mode === 'explore'){
       const k = st.count, tt = st.time, U = lang === 'uk';
       $('cBalls').textContent = t('ballsT', {k, t:fx(tt, 1)});
@@ -503,9 +531,21 @@
       $('cQ').innerHTML = `${k} · 10<sup>18</sup> · 1,6 · 10<sup>−19</sup> ${U ? 'Кл' : 'C'} = <b>${fx(q, 2)} ${U ? 'Кл' : 'C'}</b>`.replace(/1,6/g, dec('1.6'));
       $('cI').innerHTML = tt > 0.5 ? `${fx(q, 2)} ${U ? 'Кл' : 'C'} / ${fx(tt, 1)} ${U ? 'с' : 's'} = <b>${fx(q / tt, 2)} ${U ? 'А' : 'A'}</b>` : '—';
       $('cAm').textContent = fx(I, 2) + ' ' + (U ? 'А' : 'A');
-      const m = !st.closed ? T().msg.open : tt < 3 ? T().msg.wait : T().msg.run;
+      const m = st.paused ? T().msg.pause : !st.closed ? T().msg.open : tt < 3 ? T().msg.wait : T().msg.run;
       if ($('msg').dataset.m !== m){ $('msg').innerHTML = m; $('msg').dataset.m = m; }
     }
+  }
+
+  // напис над проводом: чому кульки стоять, хоча ключ замкнено
+  function renderBadge(){
+    const k = st.paused ? 'bPause' : st.mode !== 'count' || st.cdActive ? '' : st.cdDone ? 'bEnd' : 'bStart';
+    const key = k + lang, b = $('badge');
+    if (b.dataset.k === key) return;
+    b.dataset.k = key;
+    b.setAttribute('display', k ? '' : 'none');
+    if (!k) return;
+    const tx = b.querySelector('text'); tx.textContent = t(k);
+    b.querySelector('rect').setAttribute('width', tx.getComputedTextLength() + 32);
   }
 
   /* =====================================================================
@@ -516,16 +556,39 @@
     st.n = n;
     document.querySelectorAll('#batSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
     $('batV').textContent = 'U = ' + dec(String(1.5 * n)) + (lang === 'uk' ? ' В' : ' V');
-    drawCells(); resetCounter();
+    drawCells(); setPaused(false); resetCounter();
   }
   function setClosed(c){
-    st.closed = c; $('sw').checked = c;
+    st.closed = c; renderKey();
     $('lever').setAttribute('transform', c ? '' : 'rotate(-28 110 140)');
-    resetCounter();
+    setPaused(false); resetCounter();
   }
-  document.querySelectorAll('#batSeg button').forEach(b => b.addEventListener('click', () => { if (!st.cdActive) setN(+b.dataset.n); }));
-  $('sw').addEventListener('change', e => { if (st.cdActive){ e.target.checked = true; return; } setClosed(e.target.checked); });
-  $('swHit').addEventListener('click', () => { if (!st.cdActive) setClosed(!st.closed); });
+  function renderKey(){
+    const b = $('sw'), c = st.closed;
+    b.setAttribute('aria-pressed', String(c));
+    b.title = t(c ? 'swOnA' : 'swOffA'); b.setAttribute('aria-label', b.title);
+    $('swT2').textContent = t(c ? 'swOn' : 'swOff');
+    $('swHit').style.cursor = st.mode === 'explore' ? 'pointer' : 'default';
+  }
+  const ICON_PAUSE = '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1" width="4" height="12" rx="1"/><rect x="8.5" y="1" width="4" height="12" rx="1"/></svg>';
+  const ICON_PLAY  = '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2.5 1 13 7 2.5 13z"/></svg>';
+  function setPaused(p){
+    st.paused = p;
+    document.querySelectorAll('[data-pause]').forEach(b => {
+      b.setAttribute('aria-pressed', String(p));
+      b.innerHTML = (p ? ICON_PLAY : ICON_PAUSE) + '<span>' + t(p ? 'resume' : 'pause') + '</span>';
+    });
+  }
+  document.querySelectorAll('[data-pause]').forEach(b => b.addEventListener('click', () => setPaused(!st.paused)));
+  // кнопки кроку 1 «Порахуй сам»: почати → рахуй (і пауза) → повторити ті самі 5 секунд
+  function renderGo(){
+    $('go').textContent = t(st.cdActive ? 'counting' : st.cdDone ? 'replay' : 'go');
+    $('go').disabled = st.cdActive;
+    $('pause2').hidden = !st.cdActive;
+    if (!st.cdActive) $('cd').textContent = st.cdDone ? t('ready') : '';
+  }
+  document.querySelectorAll('#batSeg button').forEach(b => b.addEventListener('click', () => { if (st.cdActive) return; setN(+b.dataset.n); if (st.mode === 'count') newRound(); }));
+  ['sw', 'swHit'].forEach(id => $(id).addEventListener('click', () => { if (st.mode === 'explore') setClosed(!st.closed); }));
   $('reset').addEventListener('click', resetCounter);
 
   function setMode(m){
@@ -533,9 +596,12 @@
     document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     $('explore').hidden = m !== 'explore';
     $('count').hidden = m !== 'count';
-    $('reset').hidden = m !== 'explore';
+    $('swRow').hidden = $('runRow').hidden = m !== 'explore';
     if (m === 'count'){ setClosed(true); newRound(); }
-    else { st.cdActive = false; resetCounter(); }
+    else {
+      st.cdActive = false; st.cdDone = false; renderKey(); setPaused(false); resetCounter();
+      document.querySelectorAll('#batSeg button').forEach(b => b.disabled = false);
+    }
   }
   document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
@@ -546,21 +612,22 @@
     $('st1').classList.remove('off');
     ['inN', 'inQ', 'inI'].forEach(id => { $(id).value = ''; $(id).className = ''; });
     ['resN', 'resQ'].forEach(id => $(id).innerHTML = '');
-    $('cd').textContent = ''; $('go').disabled = false; $('again').hidden = true;
-    resetCounter();
+    $('again').hidden = true;
+    document.querySelectorAll('#batSeg button').forEach(b => b.disabled = false);
+    st.phase = START_PHASE * SP;
+    setPaused(false); renderGo(); resetCounter();
   }
   $('go').addEventListener('click', () => {
-    setClosed(true);
-    resetCounter(); st.cd = 5; st.cdActive = true; st.cdDone = false; st.revealed = false;
-    $('go').disabled = true; $('go').textContent = t('counting');
+    st.phase = START_PHASE * SP;                    // повтор показує ті самі кульки
+    setPaused(false); resetCounter(); st.cd = 5; st.cdActive = true; st.cdDone = false; st.revealed = false;
+    renderGo(); $('st2').classList.add('off');
     document.querySelectorAll('#batSeg button').forEach(b => b.disabled = true);
   });
   function finishCount(){
     st.kUsed = st.count; st.am = current();
-    $('cd').textContent = t('ready'); $('go').textContent = t('go');
-    $('st1').classList.add('off'); $('st2').classList.remove('off');
+    renderGo(); $('st2').classList.remove('off');
     document.querySelectorAll('#batSeg button').forEach(b => b.disabled = false);
-    $('inN').focus();
+    $('inN').focus({preventScroll:true});
   }
   $('chkN').addEventListener('click', () => {
     const v = num($('inN').value), k = st.kUsed;
@@ -569,6 +636,7 @@
     $('inN').className = d <= 1 ? 'ok' : 'bad';
     $('resN').innerHTML = t(d === 0 ? 'resNok' : d <= 1 ? 'resNclose' : 'resNbad', {k});
     st.revealed = true;
+    $('st1').classList.add('off');
     $('st3').classList.remove('off');
     $('s3P').innerHTML = t('s3P', {k}).replace(/10¹⁸/g, '10<sup>18</sup>').replace(/10⁻¹⁹/g, '10<sup>−19</sup>');
   });
@@ -602,6 +670,7 @@
     $('batV').textContent = 'U = ' + dec(String(1.5 * st.n)) + (lang === 'uk' ? ' В' : ' V');
     $('cellsTxt').textContent = t('cells', {n:st.n});
     if (st.kUsed && st.revealed) $('s3P').innerHTML = t('s3P', {k:st.kUsed}).replace(/10¹⁸/g, '10<sup>18</sup>').replace(/10⁻¹⁹/g, '10<sup>−19</sup>');
+    renderKey(); setPaused(st.paused); renderGo();
     renderThemeBtn();
   }
   function setLang(l){ lang = I18N[l] ? l : 'uk'; store.set('ecount-lang', lang); applyLang(); }
