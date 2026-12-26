@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<!--
+  Амперметр і вольтметр
+  =====================
+  Симуляція до тем «Сила струму. Амперметр» і «Електрична напруга. Вольтметр» (фізика, 8 клас).
+
+  Що показує:
+    • коло з батареєю (1–3 батарейки), ключем і лампою — малюнком і схемою поруч;
+    • учень сам вмикає два амперметри й вольтметр і читає стрілку на шкалі;
+    • помилитися безпечно: коротке замикання, вольтметр у розриві кола, переплутані клеми —
+      видно, що сталося б насправді, і пояснено чому;
+    • «Пауза» зупиняє позначки струму й стрілки;
+    • 6 завдань з автоперевіркою.
+
+  Модель: батарейка 1,5 В (внутрішнього опору немає), лампа 12 Ом, амперметр ≈ 0, вольтметр струму
+  майже не пропускає. Дві батарейки дають 3 В і 0,25 А — «ліхтарик» із курсу. Опір на екрані не згадано:
+  він у наступній темі.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en            — мова інтерфейсу (типово uk)
+    ?theme=light | dark      — тема (типово light)
+    ?mode=explore | tasks    — з якого режиму почати
+    ?tasks=3,4,5 | 1-3       — лише ці завдання, у вказаному порядку
+    ?n=1 | 2 | 3             — кількість батарейок у режимі «Досліджую» (типово 2)
+    ?meters=a | v | av       — які прилади на полиці в режимі «Досліджую» (типово av)
+  Адреса після публікації: https://simcraftlabs.github.io/apps/physics/AMMETER-VOLTMETER-8/AMMETER-VOLTMETER-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/AMMETER-VOLTMETER-8/AMMETER-VOLTMETER-8.html?lang=uk"
+            width="100%" height="850" style="border:0" loading="lazy" title="Амперметр і вольтметр"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Амперметр і вольтметр</title>
+<style>
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#62707e; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ok:#2e9d62; --ok-bg:#e3f5ea; --bad:#d9482b; --bad-bg:#fde8e3; --msg-bg:#fff8e8; --msg-line:#f0dfb6;
+    --table:#f4ecdf; --paper:#ffffff; --wk:#1f2937; --cur:#ea580c; --sec:#f5b400;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ok:#4cc38a; --ok-bg:#173326; --bad:#ff6a4d; --bad-bg:#3a1f1a; --msg-bg:#2c2616; --msg-line:#54472a;
+    --table:#3a342b; --paper:#1e242b; --wk:#a3adb8; --cur:#fb923c; --sec:#f5c542;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:10px 14px 8px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:7px}
+  h1{font-size:21px;margin:0;font-weight:650}
+  .sub{color:var(--muted);font-size:15.5px;margin:1px 0 0;line-height:1.3}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:650;
+    padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .seg.big button{font-size:16px;padding:0 13px;min-height:36px}
+  .seg.num button{min-width:40px;min-height:36px;font-size:16px}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+  button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;padding:6px 9px;margin-bottom:8px;font-size:16px}
+  .tools .l{color:var(--muted);font-weight:600}
+  .grp{display:flex;align-items:center;gap:7px}
+  .btn{appearance:none;border:0;border-radius:11px;padding:0 13px;min-height:40px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;
+    background:var(--ghost);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn.main{background:var(--accent);color:var(--accent-ink)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+  .btn svg{flex:none}
+  .key{border:2px solid var(--muted);min-width:11.6em;background:var(--card)}
+  .key svg{width:36px;height:18px}
+  .key svg line{transform-origin:9px 15px;transition:transform .18s}
+  .key[aria-pressed="false"] svg line.lv{transform:rotate(-32deg)}
+  .key[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+  [data-theme="dark"] .key[aria-pressed="true"]{color:var(--accent-ink)}
+  .pause{min-width:7.2em}
+  .pause svg{width:14px;height:14px}
+  .pause[aria-pressed="true"]{background:var(--sec);color:#1f2937}
+
+  .stage{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:8px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .fig{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper);position:relative}
+  .fig.pic{background:var(--table)}
+  .fig .cap{position:absolute;left:10px;top:6px;font-size:14.5px;font-weight:650;color:var(--muted);pointer-events:none}
+  .fig svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .fig .lg{position:absolute;right:10px;top:6px;font-size:14px;color:var(--cur);font-weight:700;pointer-events:none}
+  #sch{max-height:246px}
+
+  /* схема */
+  .w{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .wf{fill:var(--ink)} .wb{fill:var(--paper)}
+  .wire{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+  .flow{fill:none;stroke:var(--cur);stroke-width:5.5;stroke-linecap:round;stroke-dasharray:.1 22;pointer-events:none}
+  .place{cursor:pointer}
+  .place circle{fill:rgba(31,122,224,.14);stroke:var(--accent);stroke-width:2.4;stroke-dasharray:6 5}
+  .place:hover circle,.place.over circle,.place:focus-visible circle{fill:rgba(31,122,224,.34);stroke-dasharray:none}
+  .place:focus{outline:none}
+  .dev{cursor:grab;touch-action:none}
+  .hl{fill:none;stroke:transparent;stroke-width:4}
+  .dev.sel .hl{stroke:var(--accent)}
+  .dev:focus{outline:none} .dev:focus-visible .hl{stroke:var(--accent)}
+  .swg{cursor:pointer}
+
+  /* полиця */
+  .shelf{display:flex;flex-wrap:wrap;align-items:center;gap:7px 9px;padding:5px 9px;min-height:50px}
+  .shelf .l{font-size:15px;color:var(--muted);font-weight:650}
+  .tool{appearance:none;border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:3px 11px 3px 6px;cursor:grab;
+    display:flex;align-items:center;gap:7px;font:inherit;font-size:15.5px;font-weight:650;color:var(--ink);touch-action:none;min-height:50px}
+  .tool svg{width:44px;height:42px;pointer-events:none}
+  .tool:hover{border-color:var(--accent)}
+  .tool[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,122,224,.25)}
+  .shelf .tip{font-size:15px;color:var(--muted);flex:1 1 12em;line-height:1.3}
+  .ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+  .ghost svg{width:74px;height:70px;display:block}
+
+  /* шкали */
+  .dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+  .dials.few{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dials.few .dial:only-child{grid-column:1/-1}
+  .dials.few .dial:only-child svg{max-width:370px}
+  .dial{padding:5px 8px 7px}
+  .dial h3{white-space:nowrap;font-size:16px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .dial h3 span{white-space:normal;text-align:right;font-size:14px;color:var(--muted);font-weight:600}
+  .dial svg{display:block;width:100%;max-width:290px;margin:0 auto;height:auto}
+  .dial .face{fill:#fff;stroke:#9ca3af}
+  .dial .bar{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;justify-content:center}
+  .dial .btn{font-size:14px;padding:0 9px;gap:4px}
+  @media (min-width:761px){.dials.few .dial:not(:only-child) .btn{font-size:13px;padding:0 6px;gap:3px}}
+  .dial .val{font-weight:800;font-variant-numeric:tabular-nums}
+
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:8px 11px;font-size:16px;line-height:1.4}
+  .msg:empty{display:none}
+  .msg.bad{background:var(--bad-bg);border-color:var(--bad)}
+  .msg.ok{background:var(--ok-bg);border-color:var(--ok)}
+  b.ok{color:var(--ok)} b.bad{color:var(--bad)}
+  .msg .btn{margin-top:7px;display:flex}
+
+  /* завдання */
+  .task h2{font-size:17.5px;margin:0 0 3px}
+  .task p{margin:0 0 7px;font-size:16px;line-height:1.4}
+  .prog{display:flex;align-items:center;gap:9px;margin-bottom:4px;font-size:14.5px;color:var(--muted);font-weight:650}
+  .dots{display:flex;gap:4px}
+  .dots i{width:18px;height:7px;border-radius:4px;background:var(--ghost)}
+  .dots i.cur{background:var(--accent)} .dots i.done{background:var(--ok)}
+  .line{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:16px;margin-bottom:7px}
+  .line input{font:inherit;font-size:18px;width:6em;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+  /* варіанти припущення: окремі кнопки з кружечком */
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border:2px solid var(--muted);border-radius:11px;
+    background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:650;cursor:pointer}
+  .opt::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--muted);background:var(--card)}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt[aria-pressed="true"]{border-color:var(--accent);background:rgba(31,122,224,.13)}
+  .opt[aria-pressed="true"]::before{border:5px solid var(--accent)}
+  .opt:disabled{cursor:default}
+  .opt:disabled:not([aria-pressed="true"]){opacity:.5}
+  .seg button:disabled{cursor:default}
+  #batSeg button:disabled:not([aria-pressed="true"]){opacity:.45}
+  .line label{font-style:italic}
+  .tick{display:block;font-size:16px;line-height:1.5}
+  .tick::before{content:"○ ";color:var(--muted);font-weight:800}
+  .tick.on::before{content:"✓ ";color:var(--ok)}
+  .task .msg{margin-top:7px}
+
+  .foot{font-size:13px;color:var(--muted);margin:2px 0 0;line-height:1.4}
+  .safe{font-size:14.5px;font-weight:650;color:var(--bad);margin:5px 0 0}
+  [hidden]{display:none!important}
+
+  @media (max-width:760px){
+    .col{display:contents}
+    #panel{order:1} #picFig{order:2} #shelf{order:3} #dials{order:4} #schFig{order:6}
+    .stage{display:flex;flex-direction:column;align-items:stretch}
+    .dials{display:contents}
+    .dial{order:4}
+    .dial svg{max-width:350px}
+    #msgBox{order:3}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px}
+    .top{flex-wrap:wrap;gap:4px 10px}
+    h1{font-size:18px}
+    .tools{padding:6px}
+    .seg.big button{padding:0 10px;font-size:15.5px}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Амперметр і вольтметр</h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <section class="card tools">
+    <div class="seg big" role="group" id="modeSeg">
+      <button type="button" data-mode="explore" data-i18n="mExplore"></button>
+      <button type="button" data-mode="tasks" data-i18n="mTasks"></button>
+    </div>
+    <div class="grp"><span class="l" data-i18n="batL"></span>
+      <div class="seg num" role="group" id="batSeg">
+        <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button>
+      </div></div>
+    <button type="button" class="btn key" id="sw"><svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M1 15H9M31 15H39"/><line class="lv" x1="9" y1="15" x2="31" y2="15"/><circle cx="9" cy="15" r="2.4" fill="currentColor"/><circle cx="31" cy="15" r="2.4" fill="currentColor"/></svg><span id="swT"></span></button>
+    <button type="button" class="btn pause" id="pause" aria-pressed="false"></button>
+  </section>
+
+  <div class="stage" id="stage">
+    <div class="col" id="colL">
+      <div class="fig pic" id="picFig"><div class="cap" data-i18n="picCap"></div>
+        <svg id="pic" viewBox="0 0 640 386" role="group"></svg>
+        <div class="lg" id="lgd" data-i18n="flowT"></div></div>
+      <section class="card shelf" id="shelf"></section>
+    </div>
+    <div class="col">
+      <section class="card task" id="panel" hidden></section>
+      <div class="msg" id="msgBox" aria-live="polite"></div>
+      <div class="fig" id="schFig"><div class="cap" data-i18n="schCap"></div>
+        <svg id="sch" viewBox="0 0 420 262" role="group"></svg></div>
+    </div>
+    <div class="dials" id="dials" style="grid-column:1/-1;margin-top:0"></div>
+  </div>
+
+  <p class="safe" data-i18n="safe"></p>
+  <p class="foot" data-i18n="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+
+  /* =====================================================================
+     1. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      title:'Амперметр і вольтметр',
+      sub:'Увімкніть прилади в коло й прочитайте їхні шкали. Помилитися тут безпечно.',
+      mExplore:'Досліджую', mTasks:'Завдання',
+      batL:'Батарейки:', swOn:'Ключ замкнено', swOff:'Ключ розімкнено', swOnA:'Ключ замкнено. Натисніть, щоб розімкнути', swOffA:'Ключ розімкнено. Натисніть, щоб замкнути',
+      pause:'Пауза', resume:'Далі',
+      picCap:'Коло', schCap:'Схема', flowT:'● напрям струму',
+      shelf:'Прилади:', tipPick:'Перетягніть прилад на коло. Або натисніть на прилад, а потім на місце в колі.',
+      tipPlace:'Тепер натисніть на синє коло — місце для приладу.', tipAll:'Усі прилади в колі. Щоб переставити прилад, перетягніть його.',
+      tipLock:'Спершу оберіть припущення.',
+      A1:'Амперметр А₁', A2:'Амперметр А₂', V:'Вольтметр V',
+      flip:'⇄ Поміняти клеми', off:'Зняти', numS:'Число', num:'Показати число', numHide:'Сховати число', units:{A:'А', V:'В'}, scale:'0–{m} {u}',
+      place:{P1:'між батареєю і ключем', P2:'між ключем і лампою', P3:'між лампою і батареєю', QL:'паралельно лампі', QB:'до полюсів батареї', QK:'паралельно ключу'},
+      placeA:'Місце: {p}', lamp:'лампа', key:'ключ',
+      onlyV:'Паралельно ключу тут ставлять лише вольтметр.',
+      safe:'У розетці нічого не вимірюйте: це небезпечно для життя.',
+      foot:'Спрощена модель: батарейки нові, по 1,5 В; сила струму залежить лише від кількості батарейок. Справжні прилади й проводи трохи впливають на коло.',
+      toDark:'Темна тема', toLight:'Світла тема',
+      fix:'Виправити',
+      m:{
+        none:'Поставте прилад у коло й замкніть ключ. Амперметр вимірює силу струму в лампі, вольтметр — напругу.',
+        shortB:'<b class="bad">Коротке замикання!</b> Амперметр майже не заважає струму, а споживача між полюсами немає. Справжній прилад міг би згоріти, а батарейка — нагрітися й протекти. Тут коло розімкнулося саме.',
+        shortL:'<b class="bad">Коротке замикання!</b> Струм пішов в обхід лампи: амперметр майже не заважає струму. Справжній прилад міг би згоріти. Тут коло розімкнулося саме.',
+        rev:'<b class="bad">Стрілка пішла не в той бік.</b> Клему «+» з\'єднують із проводом від полюса «+» джерела. Поміняйте клеми.',
+        vBreak:'<b class="bad">Лампа не світиться.</b> Вольтметр майже не пропускає струму, тож у розриві кола він зупиняє струм. Вольтметр вмикають паралельно.',
+        vBreakOpen:'Вольтметр стоїть у розриві кола. Замкніть ключ і подивіться, чи засвітиться лампа.',
+        aLampOpen:'Амперметр стоїть паралельно лампі. Подумайте, куди піде струм, коли ви замкнете ключ.',
+        vBat:'<b class="ok">Так можна.</b> Вольтметр майже не пропускає струму, тому його приєднують прямо до полюсів батареї. Амперметр так вмикати не можна.',
+        vBatOpen:'Ключ розімкнено, струму немає, а напруга на батареї є. <b class="ok">Вольтметр можна приєднувати прямо до полюсів</b>, амперметр — ні.',
+        vKeyOpen:'Коло розірване саме тут, тому між кінцями розриву — уся напруга батареї.',
+        vKeyClosed:'Ключ замкнено. На ньому напруги немає: струм проходить крізь ключ майже вільно.',
+        vLamp:'<b class="ok">Вольтметр увімкнено правильно</b> — паралельно лампі. Він показує напругу на лампі.',
+        vLampOpen:'Ключ розімкнено: струму в лампі немає, і напруги на ній теж немає.',
+        aOk:'<b class="ok">Амперметр увімкнено правильно</b> — у розрив кола. Він показує силу струму в лампі.',
+        a2:'<b class="ok">Обидва амперметри показують однаково:</b> лампа не витрачає електронів.',
+        aOpen:'Амперметр увімкнено правильно, але ключ розімкнено — струму немає.',
+      },
+      task:'Завдання {n} з {m}', check:'Перевірити', hint:'Підказка', next:'Далі', finish:'Завершити', fixPred:'Перевірити дослідом', again:'Почати завдання знову', free:'Досліджувати вільно',
+      doneH:'Усі завдання виконано', doneP:'Тепер ви вмієте вмикати прилади й читати їхні шкали. Перевірте себе: зніміть усі прилади й увімкніть їх ще раз без підказок.',
+      empty:'Уведіть число.',
+      d:{
+        noA:'Амперметра в колі ще немає.', noV:'Вольтметра в колі ще немає.', aPar:'Амперметр має стояти в розриві кола, один за одним із лампою.',
+        vSer:'Вольтметр має стояти паралельно лампі, а не в розриві кола.', vWrong:'Вольтметр стоїть не біля лампи. А треба виміряти напругу саме на ній.',
+        open:'Ключ розімкнено — струму в лампі немає.', rev:'Стрілка пішла не в той бік. Перевірте клеми.', ok:'',
+        short:'Спершу виправте коротке замикання.',
+      },
+      T:{
+        1:{h:'Виміряйте силу струму в лампі', p:'Увімкніть амперметр, замкніть ключ і прочитайте шкалу.', hint:'Між сусідніми числами 10 поділок. Яка ціна однієї поділки? Порахуйте поділки від меншого числа до стрілки.',
+           bad:'Коло зібрано правильно, а число інше. Перевірте ціну поділки: різницю двох сусідніх чисел поділіть на кількість поділок між ними.', ok:'0,2 А і ще 5 поділок по 0,01 А — це 0,25 А.'},
+        2:{h:'До лампи чи після лампи?', p:'Один амперметр поставте до лампи, другий — після неї. Де сила струму більша? Спершу оберіть припущення.', o:['до лампи','після лампи','однакова'], right:2, hint:'Поставте А₁ між ключем і лампою, А₂ — між лампою і батареєю. Не забудьте про ключ.',
+           wait:'Тепер поставте обидва амперметри, замкніть ключ і порівняйте стрілки.', ok:'Обидва показують 0,25 А. Скільки електронів увійшло в лампу за секунду, стільки й вийшло.'},
+        3:{h:'Виміряйте напругу на лампі', p:'Увімкніть вольтметр, замкніть ключ і прочитайте шкалу.', hint:'Коло розривати не треба: вольтметр має торкатися обох кінців лампи. Між сусідніми числами 10 поділок.',
+           bad:'Вольтметр увімкнено правильно, а число інше. Перевірте ціну поділки: різницю двох сусідніх чисел поділіть на кількість поділок між ними.', ok:'1 В і ще 5 поділок по 0,1 В — це 1,5 В, стільки ж дає одна батарейка.'},
+        4:{h:'Ключ розімкнено. Чи є напруга?', p:'Дві батарейки, ключ розімкнено, лампа не світиться. Що покаже вольтметр? Спершу оберіть припущення.', l:['на батареї','на лампі'], o:['0','3 В'], hint:'Поставте вольтметр до полюсів батареї, а потім перетягніть його до лампи. Ключ має лишатися розімкненим.',
+           wait:'Тепер виміряйте. Ключ не замикайте.', ok:'На батареї 3 В, на лампі 0. Поле між полюсами батареї є завжди, а в лампі без струму роботи не виконує.'},
+        5:{h:'Знайдіть помилку: лампа не світиться', p:'Батарейки нові, ключ замкнено, лампа ціла. Знайдіть, що зроблено неправильно, і виправте: вольтметр має показувати напругу на лампі.', hint:'Що станеться зі струмом, якщо на його шляху стоїть прилад, який майже не пропускає струму?', ok:'Вольтметр стояв у розриві кола й зупиняв струм. Паралельно лампі він їй не заважає.'},
+        6:{h:'Знайдіть помилку: стрілка пішла не туди', p:'Лампа світиться, вольтметр стоїть паралельно лампі, а стрілка вперлася ліворуч від нуля. Виправте помилку.', hint:'Простежте на схемі, до якого полюса батареї веде клема «+» вольтметра.', ok:'Клему «+» вольтметра з\'єднують із проводом від полюса «+» джерела.'},
+      },
+      good:'<b class="ok">Правильно!</b>', predOk:'<b class="ok">Припущення підтвердилося!</b>', predNo:'<b class="ok">Дослід показав інше, ніж ви припускали.</b>',
+    },
+    en: {
+      title:'Ammeter and Voltmeter',
+      sub:'Connect the meters to the circuit and read their scales. Mistakes are safe here.',
+      mExplore:'Explore', mTasks:'Tasks',
+      batL:'Cells:', swOn:'Switch closed', swOff:'Switch open', swOnA:'The switch is closed. Press to open it', swOffA:'The switch is open. Press to close it',
+      pause:'Pause', resume:'Resume',
+      picCap:'Circuit', schCap:'Diagram', flowT:'● current direction',
+      shelf:'Meters:', tipPick:'Drag a meter onto the circuit. Or press a meter and then a place in the circuit.',
+      tipPlace:'Now press a blue circle — a place for the meter.', tipAll:'All the meters are in the circuit. Drag a meter to move it.',
+      tipLock:'Choose your prediction first.',
+      A1:'Ammeter A₁', A2:'Ammeter A₂', V:'Voltmeter V',
+      flip:'⇄ Swap terminals', off:'Remove', numS:'Number', num:'Show the number', numHide:'Hide the number', units:{A:'A', V:'V'}, scale:'0–{m} {u}',
+      place:{P1:'battery – switch', P2:'switch – bulb', P3:'bulb – battery', QL:'in parallel with the bulb', QB:'across the battery', QK:'in parallel with the switch'},
+      placeA:'Place: {p}', lamp:'bulb', key:'switch',
+      onlyV:'Only the voltmeter can go in parallel with the switch here.',
+      safe:'Never measure anything in a mains socket: it is deadly dangerous.',
+      foot:'A simplified model: new 1.5 V cells; the current depends only on the number of cells. Real meters and wires affect the circuit slightly.',
+      toDark:'Dark theme', toLight:'Light theme',
+      fix:'Fix it',
+      m:{
+        none:'Put a meter into the circuit and close the switch. The ammeter measures the current in the bulb, the voltmeter measures the voltage.',
+        shortB:'<b class="bad">Short circuit!</b> The ammeter hardly hinders the current, and there is nothing else between the poles. A real meter could burn out, and the cell could heat up and leak. Here the circuit has opened by itself.',
+        shortL:'<b class="bad">Short circuit!</b> The current bypasses the bulb: the ammeter hardly hinders it. A real meter could burn out. Here the circuit has opened by itself.',
+        rev:'<b class="bad">The needle went the wrong way.</b> The “+” terminal is connected to the wire from the “+” pole of the source. Swap the terminals.',
+        vBreak:'<b class="bad">The bulb is off.</b> A voltmeter lets almost no current through, so in series it stops the current. A voltmeter is connected in parallel.',
+        vBreakOpen:'The voltmeter is in series. Close the switch and see whether the bulb lights up.',
+        aLampOpen:'The ammeter is in parallel with the bulb. Think where the current will go when you close the switch.',
+        vBat:'<b class="ok">This is fine.</b> A voltmeter lets almost no current through, so it can be connected directly to the poles. An ammeter must not be connected like this.',
+        vBatOpen:'The switch is open and there is no current, but the battery still has a voltage. <b class="ok">A voltmeter can be connected directly to the poles</b>, an ammeter cannot.',
+        vKeyOpen:'The circuit is broken right here, so the whole battery voltage is across the gap.',
+        vKeyClosed:'The switch is closed. There is no voltage across it: the current passes almost freely.',
+        vLamp:'<b class="ok">The voltmeter is connected correctly</b> — in parallel with the bulb. It shows the voltage across the bulb.',
+        vLampOpen:'The switch is open: there is no current in the bulb and no voltage across it.',
+        aOk:'<b class="ok">The ammeter is connected correctly</b> — in series. It shows the current in the bulb.',
+        a2:'<b class="ok">Both ammeters show the same:</b> the bulb does not use up electrons.',
+        aOpen:'The ammeter is connected correctly, but the switch is open, so there is no current.',
+      },
+      task:'Task {n} of {m}', check:'Check', hint:'Hint', next:'Next', finish:'Finish', fixPred:'Test by experiment', again:'Start the tasks again', free:'Explore freely',
+      doneH:'All tasks completed', doneP:'Now you can connect the meters and read their scales. Test yourself: remove all the meters and connect them again without hints.',
+      empty:'Enter a number.',
+      d:{
+        noA:'There is no ammeter in the circuit yet.', noV:'There is no voltmeter in the circuit yet.', aPar:'The ammeter must be in series with the bulb.',
+        vSer:'The voltmeter must be in parallel with the bulb, not in series.', vWrong:'The voltmeter is not across the bulb, and that is where the voltage is needed.',
+        open:'The switch is open, so there is no current in the bulb.', rev:'The needle went the wrong way. Check the terminals.', ok:'',
+        short:'Fix the short circuit first.',
+      },
+      T:{
+        1:{h:'Measure the current in the bulb', p:'Connect the ammeter, close the switch and read the scale.', hint:'There are 10 divisions between neighbouring numbers. What is one division worth? Count the divisions from the smaller number to the needle.',
+           bad:'The circuit is right, but the number is not. Check the value of a division: divide the difference between two neighbouring numbers by the number of divisions between them.', ok:'0.2 A and 5 more divisions of 0.01 A make 0.25 A.'},
+        2:{h:'Before or after the bulb?', p:'Put one ammeter before the bulb and the other after it. Where is the current larger? Choose your prediction first.', o:['before','after','the same'], right:2, hint:'Put A₁ between the switch and the bulb, A₂ between the bulb and the battery. Remember the switch.',
+           wait:'Now connect both ammeters, close the switch and compare the needles.', ok:'Both show 0.25 A. As many electrons leave the bulb each second as enter it.'},
+        3:{h:'Measure the voltage across the bulb', p:'Connect the voltmeter, close the switch and read the scale.', hint:'Do not break the circuit: the voltmeter must touch both ends of the bulb. There are 10 divisions between neighbouring numbers.',
+           bad:'The voltmeter is connected correctly, but the number is not right. Check the value of a division: divide the difference between two neighbouring numbers by the number of divisions between them.', ok:'1 V and 5 more divisions of 0.1 V make 1.5 V — exactly what one cell gives.'},
+        4:{h:'The switch is open. Is there a voltage?', p:'Two cells, the switch is open, the bulb is off. What will the voltmeter show? Choose your prediction first.', l:['across the battery','across the bulb'], o:['0','3 V'], hint:'Connect the voltmeter to the poles of the battery, then drag it to the bulb. Keep the switch open.',
+           wait:'Now measure. Do not close the switch.', ok:'3 V across the battery, 0 across the bulb. The field between the poles is always there, but without a current it does no work in the bulb.'},
+        5:{h:'Find the mistake: the bulb is off', p:'The cells are new, the switch is closed, the bulb is good. Find what is wrong and fix it: the voltmeter must show the voltage across the bulb.', hint:'What happens to the current if a meter that lets almost no current through stands in its way?', ok:'The voltmeter was in series and stopped the current. In parallel it does not hinder the bulb.'},
+        6:{h:'Find the mistake: the needle went the wrong way', p:'The bulb is on and the voltmeter is in parallel with it, but the needle is stuck to the left of zero. Fix the mistake.', hint:'Follow the diagram: which pole of the battery is the “+” terminal of the voltmeter connected to?', ok:'The “+” terminal of the voltmeter is connected to the wire from the “+” pole of the source.'},
+      },
+      good:'<b class="ok">Correct!</b>', predOk:'<b class="ok">Your prediction was right!</b>', predNo:'<b class="ok">The experiment gave a different result from your prediction.</b>',
+    }
+  };
+  let lang = 'uk';
+  const T = () => I18N[lang];
+  const t = (k, p = {}) => String(I18N[lang][k]).replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  const dec = s => lang === 'uk' ? String(s).replace('.', ',') : String(s);
+  const num = s => parseFloat(String(s).replace(',', '.').replace(/\s/g, ''));
+
+  /* =====================================================================
+     2. КОЛО: місця, стан, розрахунок
+     Струм іде від «+» батареї ліворуч униз: P1 → ключ → P2 → лампа → P3 → «−».
+     ===================================================================== */
+  const DEVS = ['A1', 'A2', 'V'];
+  const PLACES = ['P1', 'P2', 'P3', 'QL', 'QB', 'QK'];
+  const isBreak = p => p === 'P1' || p === 'P2' || p === 'P3';
+  // вузли: 0 «+» батареї, 1 перед ключем, 2 за ключем, 3 перед лампою, 4 за лампою, 5 «−» батареї
+  const NODES = {P1:[0,1], P2:[2,3], P3:[4,5], QL:[3,4], QB:[0,5], QK:[1,2]};
+  const U1 = 1.5, R_LAMP = 12, R_A = 1e-3, R_V = 1e9;
+  const MAX = {A1:0.5, A2:0.5, V:6};
+
+  const st = {n:2, closed:false, paused:false, mode:'explore', pos:{A1:null, A2:null, V:null}, flip:{A1:false, A2:false, V:false},
+              show:{A1:false, A2:false, V:false}, last:null, sel:null, tripT:0, tripped:false, avail:['A1','A2','V'], note:''};
+  const at = p => DEVS.find(d => st.pos[d] === p) || null;
+
+  // Метод вузлових потенціалів. Проводи й замкнений ключ зливають вузли.
+  function solve(){
+    const root = [0,1,2,3,4,5], find = i => { while (root[i] !== i) i = root[i]; return i; };
+    const res = [[3, 4, 1 / R_LAMP]];
+    for (const p of PLACES){
+      const d = at(p), [a, b] = NODES[p];
+      if (d) res.push([a, b, 1 / (d === 'V' ? R_V : R_A)]);
+      else if (isBreak(p)) root[find(b)] = find(a);
+    }
+    if (st.closed) root[find(2)] = find(1);
+    const plus = find(0), minus = find(5), U = U1 * st.n;
+    const free = [...new Set(root.map((_, i) => find(i)))].filter(i => i !== plus && i !== minus);
+    const k = free.length, M = free.map(() => Array(k + 1).fill(0));
+    free.forEach((_, i) => { M[i][i] = 1e-15; });                    // щоб вільні вузли не «висіли»
+    for (const [a0, b0, g] of res){
+      const a = find(a0), b = find(b0);
+      for (const [x, y] of [[a, b], [b, a]]){
+        const i = free.indexOf(x); if (i < 0 || x === y) continue;
+        M[i][i] += g;
+        const j = free.indexOf(y);
+        if (j >= 0) M[i][j] -= g; else if (y === plus) M[i][k] += g * U;
+      }
+    }
+    for (let c = 0; c < k; c++){
+      let r = c; for (let i = c + 1; i < k; i++) if (Math.abs(M[i][c]) > Math.abs(M[r][c])) r = i;
+      [M[c], M[r]] = [M[r], M[c]];
+      for (let i = 0; i < k; i++) if (i !== c){ const f = M[i][c] / M[c][c]; for (let j = c; j <= k; j++) M[i][j] -= f * M[c][j]; }
+    }
+    const v = i => { const r = find(i); return r === plus ? U : r === minus ? 0 : M[free.indexOf(r)][k] / M[free.indexOf(r)][free.indexOf(r)]; };
+    const read = {}; let iA = 0;
+    for (const d of DEVS){
+      const p = st.pos[d]; if (!p){ read[d] = 0; continue; }
+      const dv = v(NODES[p][0]) - v(NODES[p][1]);
+      read[d] = (d === 'V' ? dv : dv / R_A) * (st.flip[d] ? -1 : 1);
+      if (Math.abs(read[d]) < 1e-6) read[d] = 0;
+      if (d !== 'V' && (p === 'QB' || p === 'QL')) iA = Math.max(iA, Math.abs(dv / R_A));
+    }
+    const lamp = (v(3) - v(4)) / R_LAMP;
+    return {read, lamp:Math.abs(lamp) < 1e-6 ? 0 : lamp, short:iA > 5};
+  }
+  let cur = {read:{A1:0, A2:0, V:0}, lamp:0, short:false};
+  function compute(){
+    cur = solve();
+    // «запобіжник» роз'єднує коло біля полюса: напруга лишається тільки на самій батареї
+    if (cur.short && st.tripped) cur = {read:{A1:0, A2:0, V:st.pos.V === 'QB' ? cur.read.V : 0}, lamp:0, short:true};
+  }
+  // будь-яка зміна в колі
+  function changed(){
+    st.tripped = false; st.tripT = 0; setPaused(false); compute();
+    if (cur.short) st.tripT = 1.6;
+    drawAll(); taskWatch();
+  }
+
+  /* =====================================================================
+     3. МАЛЮВАННЯ
+     ===================================================================== */
+  function el(tag, attrs, parent){
+    const e = document.createElementNS(NS, tag);
+    for (const a in attrs) if (attrs[a] !== undefined) e.setAttribute(a, attrs[a]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  const txt = (g, x, y, s, a = {}) => { const e = el('text', Object.assign({x, y, 'text-anchor':'middle'}, a), g); e.textContent = s; return e; };
+  const sub = d => d === 'V' ? 'V' : (lang === 'uk' ? 'А' : 'A') + (d === 'A1' ? '₁' : '₂');
+  function screw(g, x, y, r = 4.6){
+    el('circle', {cx:x, cy:y, r, fill:'#cbd5e1', stroke:'#6b7280', 'stroke-width':1.4}, g);
+    el('line', {x1:x - r * .55, y1:y, x2:x + r * .55, y2:y, stroke:'#6b7280', 'stroke-width':1.3}, g);
+  }
+  // з якого боку приладу правильний «+»: l — ліва клема, r — права
+  const PLUS = {P1:'l', P2:'l', P3:'r', QL:'r', QB:'l', QK:'l'};
+  const plusSide = d => { const s = PLUS[st.pos[d]] || 'l'; return st.flip[d] ? (s === 'l' ? 'r' : 'l') : s; };
+
+  // прилад на малюнку: корпус 84×78, клеми на (±24, 28)
+  const needles = [];
+  function meter(g, d, side){
+    el('rect', {x:-42, y:-39, width:84, height:78, rx:10, fill:'#e5e7eb', stroke:'#6b7280', 'stroke-width':1.6}, g);
+    el('rect', {x:-35, y:-33, width:70, height:42, rx:5, fill:'#fff', stroke:'#9ca3af'}, g);
+    el('path', {d:'M-26.8 -10.5 A35 35 0 0 1 26.8 -10.5', fill:'none', stroke:'#374151', 'stroke-width':1.6}, g);
+    for (let i = 0; i <= 5; i++){
+      const a = (-50 + 20 * i) * Math.PI / 180;
+      el('line', {x1:Math.sin(a) * 35, y1:12 - Math.cos(a) * 35, x2:Math.sin(a) * 39.5, y2:12 - Math.cos(a) * 39.5, stroke:'#374151', 'stroke-width':1.6}, g);
+    }
+    const nd = el('line', {x1:0, y1:7, x2:0, y2:-21, stroke:'#dc2626', 'stroke-width':2.2, 'stroke-linecap':'round'}, g);
+    needles.push({d, e:nd, cx:0, cy:12, k:100 / 130});
+    txt(g, 0, 30, sub(d), {'font-size':19, 'font-weight':800, fill:'#1f2937'});
+    screw(g, -24, 28); screw(g, 24, 28);
+    const pl = side === 'l' ? -37 : 37;
+    txt(g, pl, 25, '+', {'font-size':17, 'font-weight':800, fill:'#dc2626'});
+    txt(g, -pl, 25, '−', {'font-size':17, 'font-weight':800, fill:'#1f2937'});
+    el('rect', {class:'hl', x:-46, y:-43, width:92, height:86, rx:13}, g);
+  }
+
+  const XY = {P1:[95,240], P2:[365,317], P3:[375,107], QL:[575,232], QB:[215,48], QK:[232,236]};
+  let flows = [], lever = null, glow = null, batHot = null;
+  function drawPic(){
+    const s = $('pic'); s.innerHTML = ''; flows = [];
+    s.setAttribute('aria-label', t('picCap'));
+    const defs = el('defs', {}, s);
+    const rg = el('radialGradient', {id:'lg'}, defs);
+    el('stop', {offset:0, 'stop-color':'#ffe27a', 'stop-opacity':1}, rg); el('stop', {offset:1, 'stop-color':'#ffd54a', 'stop-opacity':0}, rg);
+    const wires = el('g', {}, s), fl = el('g', {}, s);
+    const RED = '#c0392b', DK = 'var(--wk)', BL = '#2563eb', GR = '#16a34a';
+    const W = (d, c, main = true) => { el('path', {d, class:'wire', style:'stroke:' + c}, wires); if (main) flows.push(el('path', {d, class:'flow'}, fl)); };
+    // головне коло, за напрямком струму
+    W('M165 135 H115 Q95 135 95 155 V180', RED);
+    if (at('P1')){ W('M95 180 C95 200 32 195 38 240 C42 262 55 268 71 268', RED); W('M119 268 C148 268 150 290 125 300 C105 306 95 306 95 318', BL); }
+    else W('M95 180 V318', RED);
+    W('M95 318 V325 Q95 345 115 345 H185', at('P1') ? BL : RED);
+    W('M245 345 H341', BL); if (!at('P2')) W('M341 345 H389', BL);
+    W('M389 345 H430 Q450 345 450 325 V305', BL);
+    W('M450 305 C450 285 492 285 472 256', BL);
+    W('M428 256 C385 240 395 178 450 160', DK);
+    W('M450 160 V155 Q450 135 430 135 H399', DK); if (!at('P3')) W('M399 135 H351', DK);
+    W('M351 135 H265', DK);
+    // паралельні вітки
+    if (at('QB')){ W('M140 135 C132 95 150 76 191 76', GR, false); W('M290 135 C298 95 280 76 239 76', '#7c3aed', false); }
+    if (at('QL')){ W('M450 160 C515 150 505 262 551 260', '#7c3aed', false); W('M450 305 C520 312 618 318 599 260', GR, false); }
+    if (at('QK')){ W('M150 345 C146 300 176 264 208 264', GR, false); W('M280 345 C290 312 282 264 256 264', '#7c3aed', false); }
+    const J = {QB:[[140,135],[290,135]], QL:[[450,160],[450,305]], QK:[[150,345],[280,345]]};
+    for (const p in J) if (at(p)) J[p].forEach(([x, y]) => screw(s, x, y, 5));
+
+    // батарея
+    const b = el('g', {}, s), h = 21 * st.n + 10, y0 = 135 - h / 2;
+    el('rect', {x:158, y:y0, width:114, height:h, rx:7, fill:'#4b5563'}, b);
+    for (let i = 0; i < st.n; i++){
+      const y = y0 + 6 + 21 * i;
+      el('rect', {x:178, y, width:70, height:19, rx:4, fill:'#1f2937'}, b);
+      el('rect', {x:178, y, width:42, height:19, fill:'#d97706'}, b);
+      el('rect', {x:173, y:y + 5, width:5, height:9, fill:'#cbd5e1'}, b);
+      txt(b, 187, y + 14.5, '+', {'font-size':15, 'font-weight':800, fill:'#fff'}); txt(b, 236, y + 14, '−', {'font-size':15, 'font-weight':800, fill:'#fff'});
+    }
+    batHot = el('rect', {x:154, y:y0 - 4, width:122, height:h + 8, rx:10, fill:'#ff2d00', opacity:0}, b);
+    screw(b, 165, 135); screw(b, 265, 135);
+    if (!at('QB')){
+      txt(b, 164, y0 - 8, '+', {'font-size':19, 'font-weight':800, fill:'#dc2626'}); txt(b, 267, y0 - 8, '−', {'font-size':19, 'font-weight':800, style:'fill:var(--ink)'});
+    }
+
+    // ключ
+    const k = el('g', {class:'swg', id:'swPic'}, s);
+    el('rect', {x:172, y:338, width:86, height:18, rx:4, fill:'#a87b4f', stroke:'#7a5634'}, k);
+    el('rect', {x:180, y:324, width:10, height:16, fill:'#9ca3af'}, k); el('path', {d:'M238 340 V322 H242 V331 H248 V322 H252 V340Z', fill:'#9ca3af'}, k);
+    lever = el('g', {transform:st.closed ? '' : 'rotate(-32 185 328)'}, k);
+    el('line', {x1:185, y1:328, x2:250, y2:328, stroke:'#b0b7c1', 'stroke-width':6, 'stroke-linecap':'round'}, lever);
+    el('circle', {cx:256, cy:328, r:7, fill:'#1f2937', stroke:'#9ca3af', 'stroke-width':1.2}, lever);
+    screw(k, 185, 345); screw(k, 245, 345);
+    el('rect', {x:165, y:282, width:104, height:78, fill:'transparent'}, k);
+    txt(s, 215, 376, t('key'), {'font-size':16, style:'fill:var(--muted)'});
+
+    // лампа
+    const l = el('g', {}, s);
+    glow = el('circle', {cx:450, cy:206, r:82, fill:'url(#lg)', opacity:0}, l);
+    el('rect', {x:418, y:246, width:64, height:18, rx:4, fill:'#a87b4f', stroke:'#7a5634'}, l);
+    el('rect', {x:438, y:229, width:24, height:19, rx:3, fill:'#9ca3af', stroke:'#6b7280'}, l);
+    el('path', {d:'M441 229 C441 222 430 217 430 204 A20 20 0 1 1 470 204 C470 217 459 222 459 229Z', fill:'#fffbe6', 'fill-opacity':.85, stroke:'#9ca3af', 'stroke-width':1.8}, l);
+    el('path', {d:'M445 227 V208 M455 227 V208 M445 208 l2.5 -5 2.5 5 2.5 -5 2.5 5', fill:'none', stroke:'#8b6b3d', 'stroke-width':1.8}, l);
+    screw(l, 428, 256); screw(l, 472, 256);
+
+    for (const d of DEVS) if (st.pos[d]) devGroup(s, d, XY[st.pos[d]], g => meter(g, d, plusSide(d)));
+    places(s, XY, 36);
+    $('swPic').addEventListener('click', () => { if (!drag && !st.sel) toggleKey(); });
+  }
+  function devGroup(s, d, [x, y], paint){
+    const g = el('g', {class:'dev' + (st.sel === d ? ' sel' : ''), transform:`translate(${x} ${y})`, tabindex:0, role:'button', 'aria-label':T()[d] + ', ' + T().place[st.pos[d]]}, s);
+    g.dataset.dev = d; paint(g);
+    if (locked()) g.style.cursor = 'default';
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(d, true); } });
+  }
+  // вільні місця видно, лише коли прилад вибрано або його тягнуть
+  function places(s, pts, r){
+    if (!st.sel) return;
+    for (const p of PLACES){
+      if (at(p) || (p === 'QK' && st.sel !== 'V')) continue;
+      const g = el('g', {class:'place', tabindex:0, role:'button', 'aria-label':t('placeA', {p:T().place[p]}), transform:`translate(${pts[p][0]} ${pts[p][1]})`}, s);
+      g.dataset.place = p;
+      el('circle', {r}, g);
+      g.addEventListener('click', () => { if (st.sel) put(st.sel, p); });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); const d = st.sel; if (d){ put(d, p); const f = document.querySelector(`#${s.id} .dev[data-dev="${d}"]`); if (f) f.focus(); } } });
+    }
+  }
+
+  const SXY = {P1:[70,165], P2:[225,240], P3:[240,90], QL:[375,165], QB:[140,34], QK:[130,178]};
+  function drawSch(){
+    const s = $('sch'); s.innerHTML = '';
+    s.setAttribute('aria-label', t('schCap'));
+    const P = d => el('path', {d, class:'w'}, s), dot = (x, y) => el('circle', {cx:x, cy:y, r:4, class:'wf'}, s);
+    P('M118 90 H70 V143'); if (!at('P1')) P('M70 143 V187'); P('M70 187 V240 H108');
+    P('M152 240 H203'); if (!at('P2')) P('M203 240 H247'); P('M247 240 H300 V187');
+    P('M300 143 V90 H262'); if (!at('P3')) P('M262 90 H218'); P('M218 90 H162');
+    if (at('QL')){ P('M300 130 H375 V143 M375 187 V200 H300'); dot(300, 130); dot(300, 200); }
+    if (at('QB')){ P('M92 90 V34 H118 M162 34 H188 V90'); dot(92, 90); dot(188, 90); }
+    if (at('QK')){ P('M88 240 V178 H108 M152 178 H176 V240'); dot(88, 240); dot(176, 240); }
+    // батарея: «+» — довга тонка риска ліворуч
+    const b = el('g', {transform:'translate(140 90)'}, s), w = 14, x0 = -(st.n * w - 6) / 2 - 1;
+    let d = `M-22 0 H${x0}`;
+    for (let i = 0; i < st.n; i++){
+      const x = x0 + i * w;
+      el('line', {x1:x, y1:-15, x2:x, y2:15, class:'w'}, b);
+      el('line', {x1:x + 8, y1:-8, x2:x + 8, y2:8, class:'w', style:'stroke-width:5.5;stroke-linecap:butt'}, b);
+      d += ` M${x + 8} 0 H${i < st.n - 1 ? x + w : 22}`;
+    }
+    el('path', {d, class:'w'}, b);
+    txt(b, -30, -7, '+', {'font-size':16, 'font-weight':800, class:'wf'}); txt(b, 31, -7, '−', {'font-size':16, 'font-weight':800, class:'wf'});
+    // ключ
+    const k = el('g', {transform:'translate(130 240)', class:'swg'}, s);
+    el('path', {d:st.closed ? 'M-22 0 H-12 M-12 0 L12 0 M12 0 H22' : 'M-22 0 H-12 M-12 0 L10 -13 M12 0 H22', class:'w'}, k);
+    el('circle', {cx:-12, r:3.2, class:'wf'}, k); el('circle', {cx:12, r:3.2, class:'w wb'}, k);
+    el('rect', {x:-26, y:-24, width:52, height:40, fill:'transparent'}, k);
+    k.addEventListener('click', () => { if (!drag && !st.sel) toggleKey(); });
+    // лампа
+    const l = el('g', {transform:'translate(300 165)'}, s);
+    el('path', {d:'M0 -22 V-13 M0 13 V22', class:'w'}, l); el('circle', {r:13, class:'w wb'}, l); el('path', {d:'M-9.2 -9.2 L9.2 9.2 M9.2 -9.2 L-9.2 9.2', class:'w'}, l);
+    // прилади
+    for (const dv of DEVS){
+      const p = st.pos[dv]; if (!p) continue;
+      const vert = p === 'P1' || p === 'QL';
+      devGroup(s, dv, SXY[p], g => {
+        el('path', {d:vert ? 'M0 -22 V-15 M0 15 V22' : 'M-22 0 H-15 M15 0 H22', class:'w'}, g);
+        el('circle', {r:15, class:'w wb'}, g); txt(g, 0, 5.5, sub(dv), {'font-size':16, 'font-weight':800, class:'wf'});
+        const lft = plusSide(dv) === 'l', a = {'font-size':16, 'font-weight':800};
+        // ліва клема малюнка = верхня на вертикальній ділянці
+        if (vert){ txt(g, 13, -17, lft ? '+' : '−', {...a, class:'wf'}); txt(g, 13, 28, lft ? '−' : '+', {...a, class:'wf'}); }
+        else { txt(g, -23, -7, lft ? '+' : '−', {...a, class:'wf'}); txt(g, 23, -7, lft ? '−' : '+', {...a, class:'wf'}); }
+        el('circle', {class:'hl', r:21}, g); el('circle', {r:22, fill:'transparent'}, g);
+      });
+    }
+    places(s, SXY, 19);
+  }
+
+  /* полиця */
+  function miniSvg(d){
+    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '-44 -41 88 82'); s.setAttribute('aria-hidden', 'true');
+    const keep = needles.length; meter(s, d, 'l'); const nd = needles.splice(keep)[0]; nd.e.setAttribute('transform', 'rotate(-50 0 12)');
+    return s;
+  }
+  function drawShelf(){
+    const box = $('shelf'); box.innerHTML = `<span class="l">${T().shelf}</span>`;
+    const here = st.avail.filter(d => !st.pos[d]);
+    here.forEach(d => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tool'; b.dataset.dev = d;
+      b.setAttribute('aria-pressed', String(st.sel === d)); b.disabled = locked();
+      b.appendChild(miniSvg(d)); b.appendChild(document.createTextNode(T()[d]));
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(d, true); } });
+      box.appendChild(b);
+    });
+    const tip = document.createElement('span'); tip.className = 'tip';
+    tip.textContent = locked() ? T().tipLock : st.note || (st.sel ? T().tipPlace : here.length ? T().tipPick : T().tipAll);
+    box.appendChild(tip);
+  }
+
+  /* великі шкали приладів, що стоять у колі */
+  function drawDials(){
+    const box = $('dials'), few = st.mode === 'tasks'; box.innerHTML = '';
+    (few ? $('colL') : $('stage')).appendChild(box); box.classList.toggle('few', few);
+    for (const d of DEVS){
+      if (!st.pos[d]) continue;
+      const c = document.createElement('section'); c.className = 'card dial';
+      c.innerHTML = `<h3>${T()[d]}<span>${T().place[st.pos[d]]}</span></h3>`;
+      const s = el('svg', {viewBox:'0 0 330 172', role:'img', 'aria-label':T()[d]}, c);
+      el('rect', {class:'face', x:3, y:4, width:324, height:164, rx:12}, s);
+      const cx = 165, cy = 172, R = 116, mx = MAX[d], big = d === 'V' ? 6 : 5, A = f => (-65 + 130 * f) * Math.PI / 180;
+      const pt = (f, r) => [cx + Math.sin(A(f)) * r, cy - Math.cos(A(f)) * r];
+      const [ax, ay] = pt(0, R), [bx, by] = pt(1, R);
+      el('path', {d:`M${ax} ${ay} A${R} ${R} 0 0 1 ${bx} ${by}`, fill:'none', stroke:'#1f2937', 'stroke-width':1.6}, s);
+      for (let i = 0; i <= big * 10; i++){
+        const f = i / (big * 10), len = i % 10 === 0 ? 13 : i % 5 === 0 ? 10 : 6, [x1, y1] = pt(f, R), [x2, y2] = pt(f, R + len);
+        el('line', {x1, y1, x2, y2, stroke:'#1f2937', 'stroke-width':i % 10 === 0 ? 2.2 : 1.1}, s);
+        if (i % 10 === 0){ const [x, y] = pt(f, R + 25); txt(s, x + (f === 1 && d !== 'V' ? 5 : 0), y + 6, dec(d === 'V' ? i / 10 : (i / 100).toFixed(1).replace('0.0', '0')), {'font-size':17, 'font-weight':700, fill:'#1f2937'}); }
+      }
+      txt(s, 34, 154, d === 'V' ? 'V' : 'A', {'font-size':22, 'font-weight':800, fill:'#64748b'});
+      const nd = el('line', {x1:cx, y1:cy - 8, x2:cx, y2:cy - R - 7, stroke:'#dc2626', 'stroke-width':2, 'stroke-linecap':'round'}, s);
+      needles.push({d, e:nd, cx, cy, k:1});
+      el('path', {d:`M${cx - 20} 168 A20 20 0 0 1 ${cx + 20} 168Z`, fill:'#374151'}, s);
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const mk = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = label; b.addEventListener('click', fn); bar.appendChild(b); return b; };
+      mk(t('flip'), () => { st.flip[d] = !st.flip[d]; st.last = d; changed(); }).disabled = locked();
+      mk(t('off'), () => put(d, null)).disabled = locked();
+      const canShow = st.mode === 'explore' || (task && task.done);
+      if (canShow) mk(st.show[d] ? `<span class="val" data-val="${d}"></span>` : t('numS'), () => { st.show[d] = !st.show[d]; drawAll(); }).title = t(st.show[d] ? 'numHide' : 'num');
+      c.appendChild(bar); box.appendChild(c);
+    }
+    renderVals();
+  }
+  function fmt(d){
+    const v = cur.read[d], u = d === 'V' ? 'V' : 'A', un = T().units[u];
+    if (v < -1e-9) return '← 0';
+    if (v > MAX[d]) return `> ${dec(MAX[d])} ${un}`;
+    return `${v < 1e-9 ? '0' : dec(String(+v.toFixed(d === 'V' ? 2 : 3)))} ${un}`;
+  }
+  function renderVals(){ document.querySelectorAll('[data-val]').forEach(e => { e.textContent = fmt(e.dataset.val); }); }
+
+  function drawAll(){
+    needles.length = 0;
+    const a = document.activeElement, fk = a && a.dataset ? (a.dataset.dev ? `[data-dev="${a.dataset.dev}"]` : '') : '', inSvg = a && a.closest && a.closest('svg');
+    drawPic(); drawSch(); drawShelf(); drawDials(); drawMsg(); drawTools(); paint(0);
+    if (fk){ const f = (inSvg ? $(inSvg.id) : document).querySelector(fk) || document.querySelector(fk); if (f) f.focus({preventScroll:true}); }
+  }
+  function drawTools(){
+    const b = $('sw'), c = st.closed;
+    b.setAttribute('aria-pressed', String(c)); b.title = t(c ? 'swOnA' : 'swOffA'); b.setAttribute('aria-label', b.title);
+    $('swT').textContent = t(c ? 'swOn' : 'swOff');
+    document.querySelectorAll('#batSeg button').forEach(x => { x.setAttribute('aria-pressed', String(+x.dataset.n === st.n)); x.disabled = st.mode === 'tasks'; });
+    document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === st.mode)));
+  }
+
+  /* пояснення під завданням / біля схеми */
+  function explain(){
+    const p = st.pos, r = cur.read, brk = DEVS.filter(d => d !== 'V' && isBreak(p[d]));
+    if (cur.short) return [DEVS.some(d => d !== 'V' && p[d] === 'QB') ? 'shortB' : 'shortL', 'bad'];
+    if (DEVS.some(d => r[d] < 0)) return ['rev', 'bad'];
+    if (isBreak(p.V)) return st.closed ? ['vBreak', 'bad'] : ['vBreakOpen', ''];
+    if (p.A1 === 'QL' || p.A2 === 'QL') return ['aLampOpen', ''];
+    const l = p[st.last] ? st.last : DEVS.find(d => p[d]);
+    if (!l) return ['none', ''];
+    if (l === 'V') return [p.V === 'QB' ? (st.closed ? 'vBat' : 'vBatOpen') : p.V === 'QK' ? (st.closed ? 'vKeyClosed' : 'vKeyOpen') : st.closed ? 'vLamp' : 'vLampOpen', ''];
+    return [!st.closed ? 'aOpen' : brk.length === 2 ? 'a2' : 'aOk', ''];
+  }
+  function drawMsg(){
+    const m = $('msgBox'), [k, c] = explain(), quiet = st.mode === 'tasks' && !cur.short;
+    m.className = 'msg ' + c;
+    m.innerHTML = quiet ? '' : T().m[k];
+    if (cur.short){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn main'; b.textContent = t('fix');
+      b.addEventListener('click', () => { DEVS.forEach(d => { if (d !== 'V' && (st.pos[d] === 'QB' || st.pos[d] === 'QL')) st.pos[d] = null; }); changed(); });
+      m.appendChild(b);
+    }
+  }
+
+  /* =====================================================================
+     4. РУХ: стрілки, позначки струму, лампа
+     ===================================================================== */
+  const nd = {A1:0, A2:0, V:0}, nv = {A1:0, A2:0, V:0};            // положення стрілок (частка шкали) і їхня швидкість
+  let phase = 0, bright = 0, heat = 0, last = performance.now();
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function paint(dt){
+    for (const d of DEVS){
+      const f = st.pos[d] ? Math.max(-0.07, Math.min(1.05, cur.read[d] / MAX[d])) : 0;
+      if (calm){ nd[d] = f; continue; }
+      for (let k = 0, h = dt / 4; k < 4; k++){ nv[d] += ((f - nd[d]) * 130 - nv[d] * 17) * h; nd[d] += nv[d] * h; }
+      nd[d] = Math.max(-0.07, Math.min(1.05, nd[d]));
+    }
+    for (const x of needles) x.e.setAttribute('transform', `rotate(${((-65 + 130 * nd[x.d]) * x.k).toFixed(2)} ${x.cx} ${x.cy})`);
+    const I = cur.short && !st.tripped ? (DEVS.some(d => d !== 'V' && st.pos[d] === 'QL') ? 1 : cur.lamp) : cur.lamp;
+    phase += I * 190 * dt;
+    for (const f of flows){ f.style.strokeDashoffset = (-phase % 22.1).toFixed(2); f.style.opacity = I > 1e-6 ? 1 : 0; }
+    $('lgd').hidden = !(I > 1e-6);
+    const b = Math.min(1, Math.pow(cur.lamp / 0.375, 1.25)); bright += (b - bright) * (calm || !dt ? (calm ? 1 : 0) : Math.min(1, dt * 14));
+    if (glow) glow.setAttribute('opacity', bright.toFixed(3));
+    heat += ((cur.short ? (st.tripped ? .22 : .6) : 0) - heat) * Math.min(1, calm ? 1 : dt * 6);
+    if (batHot) batHot.setAttribute('opacity', heat.toFixed(3));
+  }
+  function loop(now){
+    const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now;
+    if (!st.paused){
+      if (st.tripT > 0){ st.tripT -= real; if (st.tripT <= 0){ st.tripped = true; compute(); renderVals(); } }
+      paint(dt);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+     5. КЕРУВАННЯ
+     ===================================================================== */
+  const locked = () => st.mode === 'tasks' && !!task && task.lock;
+  // kb — з клавіатури: фокус одразу переходить на перше вільне місце
+  function select(d, kb){
+    if (locked()) return;
+    st.note = ''; st.sel = st.sel === d ? null : d; drawAll();
+    if (kb && st.sel){ const f = document.querySelector('#pic .place'); if (f) f.focus(); }
+  }
+  function put(d, p){
+    if (locked()) return;
+    st.sel = null; st.note = '';
+    if (p === 'QK' && d !== 'V') st.note = t('onlyV');
+    else {
+      const o = p && at(p); if (o && o !== d) st.pos[o] = null;
+      if (st.pos[d] === p){ drawAll(); return; }
+      st.pos[d] = p; st.last = d;
+      if (!p) st.flip[d] = false;
+    }
+    changed();
+  }
+  function toggleKey(){ st.closed = !st.closed; changed(); }
+  $('sw').addEventListener('click', toggleKey);
+  document.querySelectorAll('#batSeg button').forEach(b => b.addEventListener('click', () => { st.n = +b.dataset.n; changed(); }));
+
+  const ICON_PAUSE = '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1" width="4" height="12" rx="1"/><rect x="8.5" y="1" width="4" height="12" rx="1"/></svg>';
+  const ICON_PLAY  = '<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2.5 1 13 7 2.5 13z"/></svg>';
+  function setPaused(p){
+    st.paused = p; const b = $('pause');
+    b.setAttribute('aria-pressed', String(p));
+    b.innerHTML = (p ? ICON_PLAY : ICON_PAUSE) + '<span>' + t(p ? 'resume' : 'pause') + '</span>';
+  }
+  $('pause').addEventListener('click', () => setPaused(!st.paused));
+
+  // Перетягування (миша й палець) з полиці, малюнка чи схеми; короткий дотик — вибір приладу
+  let drag = null;
+  document.addEventListener('pointerdown', e => {
+    const src = e.target.closest && e.target.closest('[data-dev]');
+    if (!src || e.button !== 0 || locked()) return;
+    drag = {d:src.dataset.dev, x:e.clientX, y:e.clientY, id:e.pointerId, ghost:null};
+    if (src.classList.contains('dev')) e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.ghost){
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+      drag.ghost = document.createElement('div'); drag.ghost.className = 'ghost'; drag.ghost.appendChild(miniSvg(drag.d)); document.body.appendChild(drag.ghost);
+      // лише додаємо місця: якщо перемалювати все, телефон загубить палець
+      st.sel = drag.d; st.note = '';
+      document.querySelectorAll('.place').forEach(p => p.remove());
+      places($('pic'), XY, 36); places($('sch'), SXY, 19);
+    }
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    const o = nearest(e.clientX, e.clientY);
+    document.querySelectorAll('.place').forEach(p => p.classList.toggle('over', p === o));
+  });
+  function nearest(x, y){
+    let best = null, bd = 1e9;
+    document.querySelectorAll('.place').forEach(p => {
+      const r = p.getBoundingClientRect(), dd = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2);
+      if (dd < Math.max(34, r.width * .75) && dd < bd){ bd = dd; best = p; }
+    });
+    return best;
+  }
+  function dragEnd(e, cancel){
+    if (!drag || e.pointerId !== drag.id) return;
+    const g = drag; drag = null;
+    if (!g.ghost){ if (!cancel) select(g.d); return; }
+    g.ghost.remove();
+    const o = cancel ? null : nearest(e.clientX, e.clientY);
+    if (o) return put(g.d, o.dataset.place);
+    const r = $('shelf').getBoundingClientRect(), onShelf = !cancel && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+    if (onShelf && st.pos[g.d]) return put(g.d, null);
+    st.sel = null; drawAll();
+  }
+  document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('[data-dev]') && !locked()) e.preventDefault(); }, {passive:false});
+  document.addEventListener('pointerup', e => dragEnd(e, false));
+  document.addEventListener('pointercancel', e => dragEnd(e, true));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.sel){ st.sel = null; drawAll(); } });
+
+  /* =====================================================================
+     6. ЗАВДАННЯ
+     ===================================================================== */
+  const SETUP = {
+    1:{n:2, closed:false, avail:['A1']},
+    2:{n:2, closed:false, avail:['A1','A2'], lock:true},
+    3:{n:1, closed:false, avail:['V']},
+    4:{n:2, closed:false, avail:['V'], lock:true},
+    5:{n:2, closed:true, avail:['V'], pos:{V:'P2'}},
+    6:{n:2, closed:true, avail:['V'], pos:{V:'QL'}, flip:{V:true}},
+  };
+  // ?tasks=3,4,5 | 1-3 — у вказаному порядку
+  function pickTasks(q){
+    const out = [];
+    for (const part of (q || '').split(/[,;\s]+/)){
+      const m = part.match(/^(\d+)(?:[-–](\d+))?$/); if (!m) continue;
+      const a = +m[1], b = m[2] ? +m[2] : a;
+      for (let k = a; a <= b ? k <= b : k >= b; k += a <= b ? 1 : -1) if (SETUP[k] && !out.includes(k)) out.push(k);
+    }
+    return out.length ? out : [1, 2, 3, 4, 5, 6];
+  }
+  let LIST = [1, 2, 3, 4, 5, 6], ti = 0, task = null;
+  const doneSet = new Set();
+  function loadTask(){
+    const k = LIST[ti], s = SETUP[k];
+    task = {k, lock:!!s.lock, done:false, msg:'', cls:'', pred:[], seen:{}, val:''};
+    Object.assign(st, {n:s.n, closed:s.closed, avail:s.avail, sel:null, last:null, note:'',
+      pos:Object.assign({A1:null, A2:null, V:null}, s.pos), flip:Object.assign({A1:false, A2:false, V:false}, s.flip), show:{A1:false, A2:false, V:false}});
+    drawPanel(); changed();
+  }
+  function finish(msg){ task.done = true; task.lock = false; task.msg = msg; task.cls = 'ok'; doneSet.add(task.k); drawPanel(); drawAll(); }
+  function say(msg, cls = ''){ task.msg = msg; task.cls = cls; drawPanel(); }
+
+  // чи правильно ввімкнено прилад для вимірювання на лампі
+  function diagA(){
+    if (cur.short) return 'short';
+    const p = st.pos.A1; if (!p) return 'noA';
+    if (!isBreak(p)) return 'aPar';
+    if (!st.closed) return 'open';
+    return cur.read.A1 < 0 ? 'rev' : 'ok';
+  }
+  function diagV(){
+    const p = st.pos.V; if (!p) return 'noV';
+    if (isBreak(p)) return 'vSer';
+    if (p !== 'QL') return 'vWrong';
+    if (!st.closed) return 'open';
+    return cur.read.V < 0 ? 'rev' : 'ok';
+  }
+  function check(){
+    const k = task.k, X = T().T[k], g = k === 1 ? diagA() : diagV();
+    if (g !== 'ok') return say(T().d[g], 'bad');
+    if (k === 1 || k === 3){
+      const v = num($('ans').value); task.val = $('ans').value;
+      if (!isFinite(v)) return say(t('empty'), 'bad');
+      const want = k === 1 ? 0.25 : 1.5, tol = k === 1 ? 0.01 : 0.1;
+      if (Math.abs(v - want) > tol + 1e-9) return say(X.bad, 'bad');
+    }
+    finish(t('good') + ' ' + X.ok);
+  }
+  // завдання 2 і 4 перевіряє сам дослід
+  function taskWatch(){
+    if (st.mode !== 'tasks' || !task || task.done || task.lock) return;
+    const X = () => T().T[task.k], p = st.pos;
+    if (task.k === 2){
+      const q = [p.A1, p.A2];
+      if (st.closed && q.includes('P3') && (q.includes('P1') || q.includes('P2')) && cur.read.A1 > 0 && cur.read.A2 > 0)
+        finish((task.pred[0] === X().right ? t('predOk') : t('predNo')) + ' ' + X().ok);
+    }
+    if (task.k === 4){
+      const was = JSON.stringify(task.seen);
+      if (!st.closed && p.V === 'QB' && cur.read.V > 0) task.seen.a = true;
+      if (!st.closed && p.V === 'QL') task.seen.b = true;
+      if (task.seen.a && task.seen.b) finish((task.pred[0] === 1 && task.pred[1] === 0 ? t('predOk') : t('predNo')) + ' ' + X().ok);
+      else if (was !== JSON.stringify(task.seen)) drawPanel();
+    }
+  }
+  function drawPanel(){
+    const box = $('panel'); box.hidden = st.mode !== 'tasks'; if (box.hidden) return;
+    const mk = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
+    if (!task){
+      box.innerHTML = `<h2>${t('doneH')}</h2><p>${t('doneP')}</p><div class="line" id="tl"></div>`;
+      $('tl').append(mk(t('free'), () => setMode('explore'), 'main'), mk(t('again'), startTasks)); return;
+    }
+    const X = T().T[task.k];
+    box.innerHTML = `<div class="prog"><span>${t('task', {n:ti + 1, m:LIST.length})}</span><span class="dots">${LIST.map((k, i) => `<i class="${doneSet.has(k) ? 'done' : i === ti ? 'cur' : ''}"></i>`).join('')}</span></div>
+      <h2>${X.h}</h2><p>${X.p}</p><div id="body"></div><div class="line" id="tl" style="margin-bottom:0"></div>
+      ${task.msg ? `<div class="msg ${task.cls}" aria-live="polite">${task.msg}</div>` : ''}`;
+    const body = $('body'), tl = $('tl');
+    if (task.k === 1 || task.k === 3){
+      const u = task.k === 1 ? 'A' : 'V';
+      body.innerHTML = `<div class="line"><label for="ans">${u === 'A' ? 'I' : 'U'}</label> =<input id="ans" inputmode="decimal" autocomplete="off" ${task.done ? 'disabled' : ''}><span>${T().units[u]}</span></div>`;
+      $('ans').value = task.val;
+      $('ans').addEventListener('input', e => { task.val = e.target.value; });
+      $('ans').addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    }
+    if (X.o){
+      (X.l || ['']).forEach((lab, i) => {
+        const row = document.createElement('div'); row.className = 'line'; row.innerHTML = lab ? `<span style="min-width:5.4em">${lab}</span>` : '';
+        const sg = document.createElement('div'); sg.className = 'opts'; sg.setAttribute('role', 'group'); if (lab) sg.setAttribute('aria-label', lab);
+        X.o.forEach((o, j) => { const b = mk(o, () => { task.pred[i] = j; drawPanel(); }); b.className = 'opt'; b.disabled = !task.lock; b.setAttribute('aria-pressed', String(task.pred[i] === j)); sg.appendChild(b); });
+        row.appendChild(sg);
+        if (X.l && !task.lock){ const s = document.createElement('span'); s.className = 'tick' + (task.seen[i ? 'b' : 'a'] ? ' on' : ''); row.appendChild(s); }
+        body.appendChild(row);
+      });
+      if (!task.lock && !task.done){ const p = document.createElement('p'); p.innerHTML = `<b>${X.wait}</b>`; body.appendChild(p); }
+    }
+    if (!task.done){
+      if (task.lock){
+        const b = mk(t('fixPred'), () => { task.lock = false; drawPanel(); drawAll(); taskWatch(); }, 'main');
+        b.disabled = (X.l || ['']).some((_, i) => task.pred[i] === undefined); tl.appendChild(b);
+      } else {
+        if (!X.o) tl.appendChild(mk(t('check'), check, 'main'));
+        tl.appendChild(mk(t('hint'), () => say(X.hint)));
+      }
+    } else tl.appendChild(mk(t(ti === LIST.length - 1 ? 'finish' : 'next'), () => { ti++; if (ti >= LIST.length){ task = null; drawPanel(); drawAll(); } else loadTask(); }, 'main'));
+  }
+  function startTasks(){ ti = 0; doneSet.clear(); loadTask(); }
+
+  let freeN = 2, freeAvail = ['A1', 'A2', 'V'];
+  function setMode(m){
+    st.mode = m;
+    if (m === 'tasks') return startTasks();
+    task = null; $('panel').hidden = true;
+    Object.assign(st, {n:freeN, closed:false, avail:freeAvail, sel:null, last:null, note:'', pos:{A1:null, A2:null, V:null}, flip:{A1:false, A2:false, V:false}, show:{A1:false, A2:false, V:false}});
+    changed();
+  }
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== st.mode) setMode(b.dataset.mode); }));
+
+  /* =====================================================================
+     7. МОВА І ТЕМА
+     ===================================================================== */
+  function applyLang(){
+    document.documentElement.lang = lang; document.title = t('title');
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    if (task) task.msg = '';
+    setPaused(st.paused); renderThemeBtn(); drawPanel(); drawAll();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('ameter-lang', lang); applyLang(); }));
+
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICON_SUN  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function renderThemeBtn(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    b.title = t(dark ? 'toLight' : 'toDark'); b.setAttribute('aria-label', b.title);
+  }
+  function setTheme(v){ document.documentElement.dataset.theme = v === 'dark' ? 'dark' : 'light'; }
+  $('themeBtn').addEventListener('click', () => {
+    const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(n); store.set('sc-theme', n); renderThemeBtn();
+  });
+
+  /* =====================================================================
+     8. СТАРТ
+     ===================================================================== */
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('ameter-lang')] ? store.get('ameter-lang') : 'uk');
+  if (['1', '2', '3'].includes(qs.get('n'))) freeN = +qs.get('n');
+  freeAvail = {a:['A1', 'A2'], v:['V'], av:['A1', 'A2', 'V']}[qs.get('meters')] || freeAvail;
+  LIST = pickTasks(qs.get('tasks'));
+  setMode(qs.get('mode') === 'tasks' || (qs.get('tasks') && qs.get('mode') !== 'explore') ? 'tasks' : 'explore');
+  applyLang();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
