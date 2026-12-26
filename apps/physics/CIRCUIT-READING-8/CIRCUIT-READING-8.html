@@ -9,7 +9,7 @@
     • «Склади схему»: за малюнком кола учень перетягує умовні знаки на порожні
       місця схеми (або торкається знака, а потім місця);
     • «Обери малюнок»: за схемою учень обирає правильний малюнок кола з чотирьох.
-  Елементи: гальванічний елемент, батарея, лампа, ключ, дзвоник, резистор,
+  Елементи: гальванічний елемент, батарея, лампа, ключ, електричний дзвінок, резистор,
   амперметр, вольтметр. Спершу кола без розгалужень, наприкінці — з паралельними
   ділянками. Наприкінці — підсумок «N з 10» (або з N показаних) з переліком завдань, ім'ям і датою
   (для знімка екрана вчителеві).
@@ -239,23 +239,23 @@
       sumH:'Підсумок', grades:['Варто повторити умовні позначення й спробувати ще раз.','Непогано, але є що підтягнути.','Добре! Майже все правильно.','Чудово! Ти вмієш читати схеми.'],
       hintMark:'з підказкою', who:'Прізвище, ім\'я, клас:', whoPh:'напр. Іваненко Оля, 8-Б', again:'Почати знову',
       stamp:'Виконано: {d}',
-      el:{cell:'гальванічний елемент', battery:'батарея', lamp:'лампа', switch:'ключ', bell:'дзвоник', resistor:'резистор',
+      el:{cell:'гальванічний елемент', battery:'батарея', lamp:'лампа', switch:'ключ', bell:'електричний дзвінок', resistor:'резистор',
           ammeter:'амперметр', voltmeter:'вольтметр', wire:'провід'},
       tasks:{
-        1:'Найпростіше коло', 2:'Коло з дзвоником', 3:'Коло з резистором', 4:'Коло з амперметром', 5:'Дзвоник і амперметр',
-        6:'Амперметр і вольтметр', 7:'Де вольтметр?', 8:'Дві лампи паралельно', 9:'Паралельно чи послідовно?', 10:'Лампа й дзвоник у різних вітках'
+        1:'Найпростіше коло', 2:'Коло з дзвінком', 3:'Коло з резистором', 4:'Коло з амперметром', 5:'Дзвінок і амперметр',
+        6:'Амперметр і вольтметр', 7:'Де вольтметр?', 8:'Дві лампи паралельно', 9:'Паралельно чи послідовно?', 10:'Лампа й дзвінок у різних вітках'
       },
       why:{
-        lampNotBell:'Тут лампа, а на схемі — дзвоник (півколо).',
+        lampNotBell:'Тут лампа, а на схемі — дзвінок (півколо на двох ніжках).',
         noSwitch:'Тут немає ключа, а на схемі він є.',
         cellNotBat:'Тут один гальванічний елемент, а на схемі — батарея з двох.',
         vNotA:'Тут вольтметр, а на схемі — амперметр (буква A).',
-        bellNotLamp:'Тут дзвоник, а на схемі — лампа (коло з хрестиком).',
+        bellNotLamp:'Тут дзвінок, а на схемі — лампа (коло з хрестиком).',
         swapAV:'Тут амперметр і вольтметр помінялися місцями: вольтметр вмикають паралельно лампі, амперметр — послідовно.',
         resNotLamp:'Тут резистор, а на схемі — лампа.',
         noV:'Тут немає вольтметра, а на схемі він підключений паралельно лампі.',
         series:'Тут лампи з\'єднано послідовно (одна за одною), а на схемі — паралельно (у двох вітках).',
-        bellBranch:'Тут в одній з віток дзвоник, а на схемі — дві лампи.',
+        bellBranch:'Тут в одній з віток дзвінок, а на схемі — дві лампи.',
         swBranch:'Тут ключ стоїть в одній з віток, а на схемі — у спільній частині кола.',
         right:'Усе збігається зі схемою.',
       },
@@ -287,7 +287,7 @@
         6:'An ammeter and a voltmeter', 7:'Where is the voltmeter?', 8:'Two bulbs in parallel', 9:'Parallel or series?', 10:'A bulb and a bell in different branches'
       },
       why:{
-        lampNotBell:'This one has a bulb, but the diagram shows a bell (half circle).',
+        lampNotBell:'This one has a bulb, but the diagram shows a bell (a half circle on two legs).',
         noSwitch:'This one has no switch, but the diagram has one.',
         cellNotBat:'This one has a single cell, but the diagram shows a battery of two.',
         vNotA:'This one has a voltmeter, but the diagram shows an ammeter (letter A).',
@@ -311,6 +311,7 @@
   /* =====================================================================
      2. РОЗКЛАДКИ КІЛ (однакові для схеми й малюнка)
      slot: місце приладу; a — лівий/верхній кінець, b — правий/нижній.
+     plus:'b' — клема «+» вимірювального приладу з боку b: саме цей кінець веде до «+» джерела (s0.a).
      wires: ламані між кінцями місць ('s1.a') і вузлами ('j1').
      ===================================================================== */
   const LAYOUTS = {
@@ -321,7 +322,7 @@
     L2:{slots:[{x:200,y:50,d:'h'},{x:310,y:130,d:'v'},{x:200,y:210,d:'h'},{x:90,y:130,d:'v'}], j:{},
         wires:[['s0.b',[310,50],'s1.a'],['s1.b',[310,210],'s2.b'],['s2.a',[90,210],'s3.b'],['s3.a',[90,50],'s0.a']]},
     // 4 прилади + вольтметр паралельно приладу праворуч
-    L3:{slots:[{x:170,y:50,d:'h'},{x:270,y:130,d:'v'},{x:170,y:210,d:'h'},{x:70,y:130,d:'v'},{x:350,y:130,d:'v'}],
+    L3:{slots:[{x:170,y:50,d:'h'},{x:270,y:130,d:'v'},{x:170,y:210,d:'h'},{x:70,y:130,d:'v'},{x:350,y:130,d:'v',plus:'b'}],
         j:{j1:[270,80], j2:[270,180]},
         wires:[['s0.b',[270,50],'j1'],['j1','s1.a'],['s1.b','j2'],['j2',[270,210],'s2.b'],['s2.a',[70,210],'s3.b'],['s3.a',[70,50],'s0.a'],
                ['j1',[350,80],'s4.a'],['s4.b',[350,180],'j2']]},
@@ -401,7 +402,8 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  const L = (g, x1, y1, x2, y2, w) => el('line', {x1, y1, x2, y2, class:'w', 'stroke-width':w || 2.4}, g);
+  const L = (g, x1, y1, x2, y2, w) => el('line', {x1, y1, x2, y2, class:'w',
+    style:w ? `stroke-width:${w}` + (w > 4 ? ';stroke-linecap:butt' : '') : ''}, g);   // style, бо правило .w сильніше за атрибут
 
   // Умовний знак у локальних координатах: виводи на x = ±22, y = 0; rot — кут повороту місця
   function symbol(type, g, rot = 0){
@@ -418,8 +420,9 @@
         L(g,-22,0,-12,0); L(g,-12,0,11,-11); L(g,12,0,22,0);
         el('circle', {cx:-12, r:2.8, class:'wf'}, g); el('circle', {cx:12, r:2.8, class:'w wb', 'stroke-width':1.8}, g); break;
       case 'bell':
-        L(g,-22,0,-11,0); L(g,11,0,22,0);
-        el('path', {d:'M-11 0 A11 11 0 0 1 11 0 Z', class:'w wb'}, g); break;
+        // як у підручнику: півколо куполом угору на двох ніжках, що стоять на лінії
+        el('path', {d:'M-22 0 H-4.8 V-5 M22 0 H4.8 V-5', class:'w', fill:'none'}, g);
+        el('path', {d:'M-9.8 -5 A9.8 9.8 0 0 1 9.8 -5 Z', class:'w wb'}, g); break;
       case 'resistor':
         L(g,-22,0,-14,0); L(g,14,0,22,0); el('rect', {x:-14, y:-6, width:28, height:12, class:'w wb'}, g); break;
       case 'ammeter': case 'voltmeter': {
@@ -438,21 +441,26 @@
     el('circle', {cx:x, cy:y, r:3.6, fill:'#cbd5e1', stroke:'#6b7280', 'stroke-width':1.2}, g);
     el('line', {x1:x - 2, y1:y, x2:x + 2, y2:y, stroke:'#6b7280', 'stroke-width':1}, g);
   }
-  function picture(type, g){
+  // Полюси: на схемі довга риска («+») ліворуч, тож і на малюнку «+» джерела ліворуч.
+  // flip — клема «+» амперметра чи вольтметра праворуч (LAYOUTS: plus:'b').
+  function picture(type, g, flip){
+    const sign = (x, y, s) => { const e = el('text', {x, y, 'text-anchor':'middle', 'font-size':11, 'font-weight':800, fill:'#fff'}, g); e.textContent = s; };
     const base = (y1, y2) => el('rect', {x:-23, y:y1, width:46, height:y2 - y1, rx:3, fill:'#a87b4f', stroke:'#7a5634'}, g);
     switch (type){
       case 'cell':
         el('rect', {x:-24, y:0, width:48, height:20, rx:4, fill:'#4b5563'}, g);
-        el('rect', {x:-16, y:3, width:30, height:14, rx:3, fill:'#1f2937'}, g);
-        el('rect', {x:-4, y:3, width:18, height:14, fill:'#d97706'}, g);
-        el('rect', {x:14, y:6.5, width:3, height:7, fill:'#cbd5e1'}, g);
+        el('rect', {x:-14, y:3, width:30, height:14, rx:3, fill:'#1f2937'}, g);
+        el('rect', {x:-14, y:3, width:18, height:14, fill:'#b45309'}, g);
+        el('rect', {x:-17, y:6.5, width:3, height:7, fill:'#cbd5e1'}, g);
+        sign(-6, 14, '+'); sign(10, 14, '−');
         break;
       case 'battery':
         el('rect', {x:-24, y:-14, width:48, height:34, rx:4, fill:'#4b5563'}, g);
         for (const y of [-11, 3]){
-          el('rect', {x:-16, y, width:30, height:12, rx:3, fill:'#1f2937'}, g);
-          el('rect', {x:-4, y, width:18, height:12, fill:'#d97706'}, g);
-          el('rect', {x:14, y:y + 3, width:3, height:6, fill:'#cbd5e1'}, g);
+          el('rect', {x:-14, y, width:30, height:12, rx:3, fill:'#1f2937'}, g);
+          el('rect', {x:-14, y, width:18, height:12, fill:'#b45309'}, g);
+          el('rect', {x:-17, y:y + 3, width:3, height:6, fill:'#cbd5e1'}, g);
+          sign(-6, y + 10, '+'); sign(10, y + 10, '−');
         }
         break;
       case 'lamp':
@@ -487,8 +495,8 @@
         el('line', {x1:0, y1:2, x2:7, y2:-11, stroke:'#dc2626', 'stroke-width':1.5}, g);
         const tx = el('text', {x:0, y:13, 'text-anchor':'middle', 'font-size':11, 'font-weight':800, fill:'#1f2937'}, g);
         tx.textContent = type === 'ammeter' ? 'A' : 'V';
-        const p = el('text', {x:-12, y:11, 'text-anchor':'middle', 'font-size':8, 'font-weight':800, fill:'#dc2626'}, g); p.textContent = '+';
-        const m = el('text', {x:12, y:11, 'text-anchor':'middle', 'font-size':9, 'font-weight':800, fill:'#1f2937'}, g); m.textContent = '−';
+        const p = el('text', {x:flip ? 12 : -12, y:11, 'text-anchor':'middle', 'font-size':8, 'font-weight':800, fill:'#dc2626'}, g); p.textContent = '+';
+        const m = el('text', {x:flip ? -12 : 12, y:11, 'text-anchor':'middle', 'font-size':9, 'font-weight':800, fill:'#1f2937'}, g); m.textContent = '−';
         break; }
     }
     if (type !== 'wire') TERM[type].forEach(([x, y]) => screw(g, x, y));
@@ -546,16 +554,20 @@
           if (opts.need && opts.need[i]){
             const n = el('text', {class:'need', 'text-anchor':'middle', transform:`rotate(${-rot}) translate(0 ${sl.d === 'v' ? 0 : 30})`,
                                   x:sl.d === 'v' ? 0 : 0, y:sl.d === 'v' ? 0 : 0}, svg);
-            n.setAttribute('transform', `translate(${sl.x + (sl.d === 'v' ? 0 : 0)} ${sl.y + (sl.d === 'v' ? 34 : 30)})`);
             n.textContent = T().el[opts.need[i]];
+            const nx = Math.min(sl.x, 396 - n.getComputedTextLength() / 2);      // довга назва не виходить за край схеми
+            n.setAttribute('transform', `translate(${nx} ${sl.y + (sl.d === 'v' ? 34 : 30)})`);
           }
         } else symbol(els[i], g, rot);
       });
     } else {
       // малюнок: спершу проводи, зверху прилади
-      const cols = ['#c0392b', 'var(--wk)', '#2563eb', '#16a34a', '#c0392b', 'var(--wk)', '#2563eb', '#a16207'];
+      // провід від «+» джерела червоний, від «−» — темний, решта — інших кольорів
+      const cols = ['#2563eb', '#16a34a', '#a16207', '#7c3aed'];
+      let nc = 0;
+      const color = w => w.includes('s0.a') ? '#c0392b' : w.includes('s0.b') ? 'var(--wk)' : cols[nc++ % cols.length];
       const wg = el('g', {}, svg);
-      lay.wires.forEach((w, k) => {
+      lay.wires.forEach(w => {
         const pts = w.map((p, idx) => {
           const q = end(p, true);
           return q;
@@ -574,7 +586,7 @@
           }
           out.push(p);
         });
-        el('path', {d:smooth(out), fill:'none', style:'stroke:' + cols[k % cols.length], 'stroke-width':3, 'stroke-linecap':'round'}, wg);
+        el('path', {d:smooth(out), fill:'none', style:'stroke:' + color(w), 'stroke-width':3, 'stroke-linecap':'round'}, wg);
       });
       Object.values(lay.j).forEach(([x, y]) => screw(svg, x, y));
       lay.slots.forEach((sl, i) => {
@@ -582,7 +594,7 @@
         if (els[i] === 'wire'){
           const a = end('s' + i + '.a', true), b = end('s' + i + '.b', true);
           el('path', {d:smooth([a, b]), style:'stroke:var(--wk)', 'stroke-width':3, fill:'none'}, svg);
-        } else picture(els[i], g);
+        } else picture(els[i], g, sl.plus === 'b');
       });
     }
   }
