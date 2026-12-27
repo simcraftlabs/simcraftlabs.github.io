@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<!--
+  Опір провідника
+  ===============
+  Симуляція до теми «Питомий опір речовини» (фізика, 8 клас).
+
+  Два режими:
+    • «Досліджую» — від чого залежить опір дроту: довжина, площа поперечного перерізу, речовина.
+      Порівнюємо зі зразком словами («у 2 рази більший»), без формули, літер і чисел в омах;
+    • «Обчислюю» — формула R = ρl/S з підставленими числами, таблиця питомих опорів у двох
+      одиницях (Ом·мм²/м і Ом·м), 4 завдання з автоперевіркою.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en          — мова інтерфейсу (типово uk)
+    ?theme=light | dark    — тема (типово light)
+    ?mode=explore | calc   — режим; якщо його задано, перемикач режимів сховано
+    ?tasks=1-3 | 1,3 | 0   — які завдання показати в «Обчислюю» (0 — без завдань, типово всі)
+    ?guess=0               — «Досліджую» без припущень
+    ?unit=mm | si          — початкова одиниця питомого опору (типово mm)
+  Адреса після публікації: https://simcraftlabs.github.io/apps/physics/WIRE-RESISTANCE-8/WIRE-RESISTANCE-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/WIRE-RESISTANCE-8/WIRE-RESISTANCE-8.html?lang=uk&mode=explore"
+            width="100%" height="850" style="border:0" loading="lazy" title="Опір провідника"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Опір провідника</title>
+<style>
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#5b6876; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ok:#22804f; --ok-bg:#e3f5ea; --bad:#d9482b; --bad-bg:#fde8e3; --msg-bg:#fff8e8; --msg-line:#f0dfb6; --sec:#f5b400;
+    --qR:#1d4ed8; --qr:#7e22ce; --ql:#15803d; --qs:#c2410c; --el:#1f7ae0;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ok:#4cc38a; --ok-bg:#173326; --bad:#ff6a4d; --bad-bg:#3a1f1a; --msg-bg:#2c2616; --msg-line:#54472a; --sec:#f5c542;
+    --qR:#93c5fd; --qr:#d8b4fe; --ql:#86efac; --qs:#fdba74;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:10px 14px 8px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:7px}
+  h1{font-size:21px;margin:0;font-weight:650}
+  .sub{color:var(--muted);font-size:15.5px;margin:1px 0 0;line-height:1.3}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:650;padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .seg.big button{font-size:16px;padding:0 13px;min-height:40px}
+  .seg.num button{min-width:46px;min-height:40px;font-size:16px}
+  .seg button[aria-disabled="true"]{opacity:.4;text-decoration:line-through}
+  .seg button:disabled{cursor:default} .seg button:disabled:not([aria-pressed="true"]){opacity:.45}
+  .seg button.want{outline:2px dashed var(--accent);outline-offset:-2px;color:var(--ink)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+  .tools{display:flex;padding:6px 9px;margin-bottom:8px}
+  .btn{appearance:none;border:0;border-radius:11px;padding:0 13px;min-height:40px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--ghost);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn.main{background:var(--accent);color:var(--accent-ink)}
+  .btn.sq{width:40px;padding:0;font-size:20px;flex:none}
+  .btn:disabled{opacity:.45;cursor:default}
+  .pause{min-width:7.2em} .pause svg{width:14px;height:14px}
+  .pause[aria-pressed="true"]{background:var(--sec);color:#1f2937}
+
+  .stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .fig{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);position:relative}
+  .fig>svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .fig .el{position:absolute;right:10px;top:6px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .fig .el i{width:11px;height:11px;border-radius:50%;background:var(--el)}
+  .ctl{display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+  .row .l{font-size:16px;font-weight:650}
+  .row.end{justify-content:flex-start}
+
+  .wt{font-size:16px;fill:var(--ink)} .wt.m{fill:var(--muted);font-size:15px} .wt .b{font-weight:700}
+  .it{font-style:italic;font-family:Cambria,Georgia,"Times New Roman",serif}
+  .sg{font-size:20px;font-weight:800} .sg.mi{fill:var(--el)} .sg.pl{fill:var(--bad)}
+  .dim path{stroke:var(--muted);stroke-width:1.4;fill:none} .dim .ar{fill:var(--muted);stroke:none}
+  .dimT{font-size:15px;fill:var(--muted)}
+  .dim.ql path{stroke:var(--ql)} .dim.ql .ar{fill:var(--ql);stroke:none} .dimT.ql{fill:var(--ql);font-size:17px;font-weight:650}
+  .lead{fill:none;stroke:var(--muted);stroke-width:1.3} .lead.qs{stroke:var(--qs)} .wt.qs{fill:var(--qs);font-size:17px;font-weight:650}
+  .e circle{fill:#1f7ae0;stroke:#fff;stroke-width:1} .e path{stroke:#fff;stroke-width:1.5}
+
+  #askBox:empty{display:none}
+  .res{text-align:center} .res svg{display:block;width:100%;max-width:330px;margin:0 auto;height:auto}
+  .bt{font-size:16px;font-weight:700;fill:var(--ink)} .bl{font-size:15.5px;font-weight:650;fill:var(--ink)}
+  .b0{fill:#94a3b8} .b1{fill:var(--accent)} .ax{stroke:var(--muted);stroke-width:1.6} .ref{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 5}
+  .zz{fill:none;stroke:var(--card);stroke-width:4}
+  .big{font-size:18.5px;font-weight:700;margin:3px 0 2px;line-height:1.3}
+  .small{font-size:14.5px;color:var(--muted);margin:3px 0 0}
+
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:8px 11px;font-size:16px;line-height:1.4}
+  .msg:empty{display:none} .msg.bad{background:var(--bad-bg);border-color:var(--bad)} .msg.ok{background:var(--ok-bg);border-color:var(--ok)}
+  b.ok{color:var(--ok)}
+  .ch{font-size:16px;line-height:1.4}
+  .task h2{font-size:17.5px;margin:0 0 3px} .task p{margin:0 0 7px;font-size:16px;line-height:1.4}
+  .task .msg{margin:0 0 7px}
+  .prog{display:flex;align-items:center;gap:9px;margin-bottom:4px;font-size:14.5px;color:var(--muted);font-weight:650}
+  .dots{display:flex;gap:4px} .dots i{width:18px;height:7px;border-radius:4px;background:var(--ghost)} .dots i.cur{background:var(--accent)} .dots i.done{background:var(--ok)}
+  .line{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:17px} #body .line{margin-bottom:8px}
+  .line input{font:inherit;font-size:18px;width:6em;min-height:40px;padding:4px 8px;border:1.5px solid var(--muted);border-radius:9px;background:var(--bg);color:var(--ink)}
+  .opts{display:flex;flex-wrap:wrap;gap:8px} #body .opts{margin-bottom:8px}
+  .opt{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border:2px solid var(--muted);border-radius:11px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:650;cursor:pointer}
+  .opt::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt[aria-pressed="true"]{border-color:var(--accent);background:rgba(31,122,224,.13)} .opt[aria-pressed="true"]::before{border:5px solid var(--accent)}
+
+  .slide{display:flex;align-items:center;gap:7px;flex:1 1 15em;max-width:23em} .slide input{flex:1;min-width:0;height:40px;accent-color:var(--ql)} .slide output{min-width:3.2em;text-align:right;font-size:17px}
+  .q{font-weight:700} .qR{color:var(--qR)} .qr{color:var(--qr)} .ql{color:var(--ql)} .qs{color:var(--qs)} .nw{white-space:nowrap}
+  .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25} .fr>span{padding:1px 5px} .fr>span+span{border-top:1.7px solid currentColor}
+  .fr.un{font-size:.72em;line-height:1.1} .fr.un>span{padding:1px 2px}
+  sup{font-size:.72em;line-height:0}
+  .form{font-size:20px;text-align:center} .f1{font-size:25px} .f1 .it{font-weight:700;padding:0 1px}
+  .f2{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;margin-top:5px} .f2 .big{font-size:25px;margin:0}
+  .tab{padding:6px 8px} .th{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:650;color:var(--muted);padding:2px 10px 5px} .rh{font-size:17px}
+  .tr{appearance:none;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16.5px;width:100%;min-height:40px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;cursor:pointer}
+  .tr .n{font-variant-numeric:tabular-nums;font-weight:650;color:var(--qr)}
+  .tr:hover:not(:disabled){background:var(--ghost)} .tr:disabled{cursor:default}
+  .tr[aria-pressed="true"]{background:rgba(31,122,224,.15);box-shadow:inset 4px 0 0 var(--accent);font-weight:700;border-radius:6px}
+
+  .foot{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
+  [hidden]{display:none!important}
+  @media (max-width:760px){
+    .stage{display:flex;flex-direction:column;align-items:stretch}
+    #explore .col,#calc .col{display:contents}
+    #explore .fig{order:1} #explore .ctl{order:2} #askBox{order:3} #explore .res{order:4} #exMsg{order:5} #ch{order:6}
+    #panel{order:1} #cFig{order:2} #form{order:3} #cCtl{order:4} #tab{order:5}
+    .res svg{max-width:230px}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px} .top{flex-wrap:wrap;gap:4px 10px} h1{font-size:18px}
+    .form{font-size:18px} .seg.num button{min-width:44px;padding:5px 8px}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Опір провідника</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <section class="card tools" id="modeBar">
+    <div class="seg big" role="group" id="modeSeg">
+      <button type="button" data-mode="explore" data-i18n="mExplore"></button>
+      <button type="button" data-mode="calc" data-i18n="mCalc"></button>
+    </div>
+  </section>
+
+  <main id="explore" class="stage" hidden></main>
+  <main id="calc" class="stage" hidden></main>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+
+  /* =====================================================================
+     1. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      title:'Опір провідника', mExplore:'Досліджую', mCalc:'Обчислюю',
+      subE:'Змінюйте дріт і порівнюйте його опір з опором зразка.',
+      subC:'Виберіть речовину й розміри дроту та обчисліть його опір за формулою.',
+      footE:'Спрощена модель: рух електронів сповільнено, а їх насправді незрівнянно більше. У ніхромі електрони показано швидшими, ніж мало б бути, щоб рух було видно.',
+      footC:'Питомий опір — за температури 20 °C. Довжину й товщину дроту на малюнку показано умовно.',
+      toDark:'Темна тема', toLight:'Світла тема', pause:'Пауза', resume:'Далі', reset:'↺ Скинути',
+      sample:'Зразок', yours:'Ваш дріт', len:'Довжина', area:'Площа поперечного перерізу', mat:'Речовина', R:'Опір',
+      lenS:'довжина', areaS:'площа перерізу', cut:'поперечний переріз', sameU:'Напруга на обох дротах однакова.', el:'електрон',
+      lock:'Спершу поверніть іншу величину на ×1: інакше опір зміниться не в ціле число разів.',
+      backCu:'Дріт знову мідний: змінюємо щось одне.', backSize:'Розміри знову як у зразка: порівнюємо лише речовини.',
+      start:'Змініть щось одне: довжину, площу поперечного перерізу або речовину. Спершу подумайте, як зміниться опір.',
+      start0:'Змініть щось одне: довжину, площу поперечного перерізу або речовину.',
+      gH:'Спершу припущення',
+      gq:{ l:'Дріт стане у {k} рази довшим, решта — як у зразка. Яким буде його опір?',
+           s:'Площа поперечного перерізу стане у {k} рази більшою, решта — як у зразка. Яким буде опір?',
+           m:'Дріт буде {mat}, а розміри — як у зразка. Яким буде його опір?' },
+      gmat:{fe:'залізний', nicr:'ніхромовий'},
+      go:['більшим', 'меншим', 'таким самим'],
+      gYes:'Так!', gNo:'Подивіться, що вийшло насправді.',
+      ex:{ l:'Шлях довший: електрони більше разів передають енергію частинкам металу.',
+           s:'Дріт товстіший: за ту саму секунду крізь переріз проходить більше електронів.',
+           m:'Розміри ті самі, а опір інший. Отже, важлива й речовина.',
+           same:'Довший дріт має більший опір, товстіший — менший. Тут одне зрівноважило інше.',
+           both:'Змінено і довжину, і площу: на опір впливають обидві.',
+           none:'Ваш дріт такий самий, як зразок.' },
+      res:{ more:'Опір {a} більший, ніж у зразка', less:'Опір {a} менший, ніж у зразка', same:'Опір такий самий, як у зразка' },
+      times:k => 'у ' + k + (k < 5 ? ' рази' : ' разів'), about:'приблизно ',
+      chH:'Виклик', chP:'Змініть і довжину, і площу так, щоб опір лишився як у зразка.', chOk:'Вдалося!',
+      M:{ag:'срібло', cu:'мідь', al:'алюміній', w:'вольфрам', fe:'залізо', con:'константан', nicr:'ніхром'},
+      // «Дріт із … таких розмірів»
+      Mg:{ag:'зі срібла', cu:'із міді', al:'з алюмінію', w:'із вольфраму', fe:'із заліза', con:'із константану', nicr:'із ніхрому'},
+      u:{ohm:'Ом', m:'м', mm:'мм', dot:'·'},
+      rhoT:'Питомий опір', subst:'Речовина', unitL:'Одиниця питомого опору', areaMm:'Площа — у мм²', areaSi:'Площа — у м²',
+      lenM:'Довжина l', areaN:'Площа перерізу', areaM:'Площа перерізу S', less1:'Менша довжина', more1:'Більша довжина', unknown:'невідома речовина',
+      formula:'Формула', scale:'Масштаб умовний',
+      tasksH:'Завдання для самоперевірки', tasksP:'Спершу поміняйте речовину, довжину й площу. Коли формула стане зрозумілою, перевірте себе.', tasksGo:'Почати завдання',
+      task:'Завдання {n} з {m}', check:'Перевірити', hint:'Підказка', next:'Далі', finish:'Завершити', exit:'Вийти', again:'Ще раз', free:'Досліджувати вільно',
+      doneH:'Усі завдання виконано', doneP:'Тепер ви вмієте обчислювати опір дроту й визначати речовину за її питомим опором.',
+      empty:'Уведіть число.', pick:'Виберіть відповідь.',
+      T:{
+        1:{h:'Два дроти з опором 11 Ом', p:'Підберіть два різні ніхромові дроти, щоб опір кожного дорівнював 11 Ом. Виберіть довжину й площу та натисніть «Перевірити».',
+           hint:'Знайдіть опір ніхромового дроту завдовжки 1 м із площею перерізу 1 мм². У скільки разів потрібен більший?',
+           mat:'Дріт має бути ніхромовий.', more:'Опір цього дроту більший за 11 Ом.', less:'Опір цього дроту менший за 11 Ом.',
+           one:'Є! Перший дріт: {w}. Знайдіть ще один, з іншими розмірами.', dup:'Цей дріт ви вже знайшли. Потрібні інші розміри.',
+           ok:'Правильно: {a} і {b}. Удвічі довший дріт має той самий опір, якщо й площа вдвічі більша.', okGen:'Правильно: {a} і {b}. Довжина й площа змінилися в однакову кількість разів, тому опір той самий.', found:'Знайдено: {w}'},
+        2:{h:'Мідь замінюємо на алюміній', p:'Мідний дріт завдовжки 10 м із площею перерізу 1 мм² має опір 0,17 Ом. Який опір матиме алюмінієвий дріт таких самих розмірів?',
+           hint:'Знайдіть у таблиці питомий опір алюмінію й підставте його у формулу замість питомого опору міді.',
+           e1:'Це опір лише одного метра такого дроту. А довжина — 10 м.', e2:'Перевірте кому: множимо 0,028 на 10.', e3:'Це опір мідного дроту. Візьміть у таблиці алюміній.', bad:'Ні. Перевірте, які числа ви підставили.',
+           ok:'Правильно: 0,28 Ом. Опір алюмінієвого дроту більший, бо більший питомий опір.'},
+        3:{h:'Що це за речовина?', p:'Дріт завдовжки 2 м із площею перерізу 0,5 мм² має опір 2 Ом. З якої він речовини? Виберіть її в таблиці.',
+           hint:'Виразіть питомий опір із формули: опір помножте на площу й поділіть на довжину.',
+           bad:'Ні. Дріт {m} таких розмірів мав би опір {r} Ом, а в нашого — 2 Ом.', ok:'Правильно, це константан: його питомий опір 0,50.'},
+        4:{h:'Яке число підставити?', p:'У таблиці питомий опір міді дано в Ом·м: 1,7·10⁻⁸. Площа перерізу дроту — 1 мм². Яке число треба підставити у формулу замість S?', o:['1', '10⁻³', '10⁻⁶'],
+           hint:'Подивіться на одиницю: Ом·м. У ній немає квадратних міліметрів. У яких одиницях тоді має бути площа?',
+           e0:'Це площа у мм². А з Ом·м площу беруть у м².', e1:'У метрі 1000 мм, але площа — це добуток двох довжин.',
+           ok:'Правильно: 1 мм² = 10⁻⁶ м². Спершу дивимося на одиницю в заголовку таблиці.'}
+      }
+    },
+    en: {
+      title:'Resistance of a wire', mExplore:'Explore', mCalc:'Calculate',
+      subE:'Change the wire and compare its resistance with that of the sample.',
+      subC:'Choose the substance and the size of the wire and work out its resistance with the formula.',
+      footE:'A simplified model: the motion of the electrons is slowed down, and there are vastly more of them in reality. In nichrome the electrons are shown faster than they should be so that the motion is visible.',
+      footC:'Resistivity at 20 °C. The length and thickness of the wire in the picture are not to scale.',
+      toDark:'Dark theme', toLight:'Light theme', pause:'Pause', resume:'Resume', reset:'↺ Reset',
+      sample:'Sample', yours:'Your wire', len:'Length', area:'Cross-sectional area', mat:'Substance', R:'Resistance',
+      lenS:'length', areaS:'cross-sectional area', cut:'cross-section', sameU:'The voltage across both wires is the same.', el:'electron',
+      lock:'First set the other quantity back to ×1; otherwise the resistance will not change by a whole number of times.',
+      backCu:'The wire is copper again: we change one thing at a time.', backSize:'The size is the same as the sample’s again: we compare only the substances.',
+      start:'Change one thing: the length, the cross-sectional area or the substance. First think how the resistance will change.',
+      start0:'Change one thing: the length, the cross-sectional area or the substance.',
+      gH:'Predict first',
+      gq:{ l:'The wire will be {k} times as long; the rest is the same as the sample. What will its resistance be?',
+           s:'The cross-sectional area will be {k} times as large; the rest is the same as the sample. What will the resistance be?',
+           m:'The wire will be made of {mat}, the same size as the sample. What will its resistance be?' },
+      gmat:{fe:'iron', nicr:'nichrome'},
+      go:['greater', 'smaller', 'the same'],
+      gYes:'Yes!', gNo:'See what actually happened.',
+      ex:{ l:'The path is longer: the electrons give energy to the particles of the metal more times.',
+           s:'The wire is thicker: more electrons pass through the cross-section each second.',
+           m:'The size is the same but the resistance is different. So the substance matters too.',
+           same:'A longer wire has a greater resistance, a thicker one a smaller resistance. Here one balanced the other.',
+           both:'Both the length and the area have changed: both affect the resistance.',
+           none:'Your wire is the same as the sample.' },
+      res:{ more:'The resistance is {a} that of the sample', less:'The resistance is {a} smaller than that of the sample', same:'The resistance is the same as that of the sample' },
+      times:k => k + ' times', about:'about ',
+      chH:'Challenge', chP:'Change both the length and the area so that the resistance stays the same as the sample’s.', chOk:'You did it!',
+      M:{ag:'silver', cu:'copper', al:'aluminium', w:'tungsten', fe:'iron', con:'constantan', nicr:'nichrome'},
+      Mg:{ag:'silver', cu:'copper', al:'aluminium', w:'tungsten', fe:'iron', con:'constantan', nicr:'nichrome'},
+      u:{ohm:'Ω', m:'m', mm:'mm', dot:'·'},
+      rhoT:'Resistivity', subst:'Substance', unitL:'Unit of resistivity', areaMm:'Area in mm²', areaSi:'Area in m²',
+      lenM:'Length l', areaN:'Cross-section', areaM:'Cross-section S', less1:'Shorter', more1:'Longer', unknown:'unknown substance',
+      formula:'Formula', scale:'Not to scale',
+      tasksH:'Check yourself', tasksP:'First change the substance, the length and the area. When the formula makes sense, check yourself.', tasksGo:'Start the tasks',
+      task:'Task {n} of {m}', check:'Check', hint:'Hint', next:'Next', finish:'Finish', exit:'Exit', again:'Again', free:'Explore freely',
+      doneH:'All tasks completed', doneP:'Now you can calculate the resistance of a wire and identify a substance by its resistivity.',
+      empty:'Enter a number.', pick:'Choose an answer.',
+      T:{
+        1:{h:'Two wires of 11 Ω', p:'Find two different nichrome wires, each with a resistance of 11 Ω. Choose the length and the area and press “Check”.',
+           hint:'Find the resistance of a nichrome wire 1 m long with a cross-section of 1 mm². How many times greater should it be?',
+           mat:'The wire must be nichrome.', more:'The resistance of this wire is greater than 11 Ω.', less:'The resistance of this wire is less than 11 Ω.',
+           one:'Got it! The first wire: {w}. Find one more with a different size.', dup:'You have already found this wire. Choose another size.',
+           ok:'Correct: {a} and {b}. A wire twice as long has the same resistance if its area is also twice as large.', okGen:'Correct: {a} and {b}. The length and the area changed by the same factor, so the resistance is the same.', found:'Found: {w}'},
+        2:{h:'Copper replaced with aluminium', p:'A copper wire 10 m long with a cross-section of 1 mm² has a resistance of 0.17 Ω. What is the resistance of an aluminium wire of the same size?',
+           hint:'Find the resistivity of aluminium in the table and use it in the formula instead of that of copper.',
+           e1:'That is the resistance of only one metre of this wire. The length is 10 m.', e2:'Check the decimal point: multiply 0.028 by 10.', e3:'That is the copper wire. Take aluminium from the table.', bad:'No. Check the numbers you put into the formula.',
+           ok:'Correct: 0.28 Ω. The aluminium wire has a greater resistance because its resistivity is greater.'},
+        3:{h:'What substance is it?', p:'A wire 2 m long with a cross-section of 0.5 mm² has a resistance of 2 Ω. What is it made of? Choose the substance in the table.',
+           hint:'Express the resistivity from the formula: multiply the resistance by the area and divide by the length.',
+           bad:'No. A wire of this size made of {m} would have a resistance of {r} Ω, but ours has 2 Ω.', ok:'Correct, it is constantan: its resistivity is 0.50.'},
+        4:{h:'Which number to use?', p:'The table gives the resistivity of copper in Ω·m: 1.7·10⁻⁸. The cross-section of the wire is 1 mm². What number should replace S in the formula?', o:['1', '10⁻³', '10⁻⁶'],
+           hint:'Look at the unit: Ω·m. There are no square millimetres in it. So what units should the area be in?',
+           e0:'That is the area in mm². With Ω·m the area is taken in m².', e1:'There are 1000 mm in a metre, but an area is a product of two lengths.',
+           ok:'Correct: 1 mm² = 10⁻⁶ m². Always look at the unit in the table heading first.'}
+      }
+    }
+  };
+  let lang = 'uk';
+  const T = () => I18N[lang];
+  const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+  const dec = s => lang === 'uk' ? String(s).replace('.', ',') : String(s).replace(',', '.');
+
+  /* =====================================================================
+     2. ДАНІ Й МОДЕЛЬ
+     ===================================================================== */
+  // rho — у тисячних Ом·мм²/м (цілі числа, щоб не було похибок); mm і si — записи для екрана
+  const MAT = {
+    ag:  {rho:16,   mm:'0.016', si:['1.6', 8], c:['#f4f6f8', '#c3cad2', '#8b949e']},
+    cu:  {rho:17,   mm:'0.017', si:['1.7', 8], c:['#f6cfa6', '#e09a5f', '#a8612f']},
+    al:  {rho:28,   mm:'0.028', si:['2.8', 8], c:['#eef1f3', '#cfd5da', '#98a1a9']},
+    w:   {rho:55,   mm:'0.055', si:['5.5', 8], c:['#cfd3d8', '#9aa1a9', '#666d75']},
+    fe:  {rho:100,  mm:'0.10',  si:['1.0', 7], c:['#d5d9dd', '#a3abb3', '#6a727a']},
+    con: {rho:500,  mm:'0.50',  si:['5.0', 7], c:['#ece0c4', '#cbb98d', '#8f7d50']},
+    nicr:{rho:1100, mm:'1.1',   si:['1.1', 6], c:['#dcd9cf', '#b2ac9a', '#78725f']},
+    unk: {c:['#e3ddf0', '#b9aed2', '#7d709c']}
+  };
+  const TABLE = ['ag', 'cu', 'al', 'w', 'fe', 'con', 'nicr'];
+  const AREAS = [1, 2, 5, 10, 20];                       // десяті частки мм²
+  // R = ρl/S: rho/1000 · l / (s/10)
+  const resist = (m, l, s) => MAT[m].rho * l / (100 * s);
+  function fmtR(v){                                      // не більше трьох значущих цифр
+    const r = +v.toPrecision(3), exact = Math.abs(r - v) < 1e-9 * v;
+    return {s:dec(r), exact};
+  }
+  // сходинки, за яких відношення l/S або S/l — ціле число
+  const okPair = (l, s) => l % s === 0 || s % l === 0;
+  const RATIO = {cu:1, fe:6, nicr:65};                   // приблизно, відносно міді
+
+  /* =====================================================================
+     3. МАЛЮНОК ДРОТУ
+     ===================================================================== */
+  const narrow = () => window.innerWidth < 620;
+  let gid = 0;
+  // дріт як циліндр: ліворуч видно зріз зі штриховкою
+  function wireSvg(x, cy, L, D, m){
+    const c = MAT[m].c, id = 'g' + (++gid), rx = D * .27, r = D / 2;
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[1]}"/><stop offset=".28" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
+      <pattern id="${id}h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${c[0]}"/><line x1="0" y1="0" x2="0" y2="6" stroke="#3b2a1a" stroke-width="1.6"/></pattern></defs>
+      <path d="M${x} ${cy - r}H${x + L}A${rx} ${r} 0 0 1 ${x + L} ${cy + r}H${x}Z" fill="url(#${id})" stroke="${c[2]}" stroke-width="1.2"/>
+      <ellipse cx="${x}" cy="${cy}" rx="${rx}" ry="${r}" fill="url(#${id}h)" stroke="#3b2a1a" stroke-width="1.6"/>`;
+  }
+  const dimLine = (x1, x2, y, label, cls = '') => `<g class="dim ${cls}"><path d="M${x1} ${y - 6}V${y + 6}M${x2} ${y - 6}V${y + 6}M${x1} ${y}H${x2}"/><path class="ar" d="M${x1} ${y}l8 -4v8zM${x2} ${y}l-8 -4v8z"/></g><text class="dimT ${cls}" x="${(x1 + x2) / 2}" y="${y + 19}" text-anchor="middle">${label}</text>`;
+
+  /* =====================================================================
+     4. РЕЖИМ «ДОСЛІДЖУЮ»
+     ===================================================================== */
+  const ex = {l:1, s:1, m:'cu', cl:1, cs:1, note:'', last:null, ask:null, fb:'', done:false,
+              seen:{l:false, s:false, m:false}, guess:true, paused:false};
+  let bodies = [];                                       // електрони обох дротів
+  const geo = () => narrow() ? {W:360, H:262, x0:34, u:71, D:30, y1:62, y2:176, r:4.2} : {W:640, H:300, x0:46, u:134, D:36, y1:70, y2:200, r:5.4};
+
+  function exHtml(){
+    const t = T(), seg = (k, items) => `<div class="step" data-k="${k}">${items}</div>`;
+    $('explore').innerHTML = `
+      <div class="col">
+        <div class="fig"><svg id="wires" role="img"></svg><div class="el"><i></i>${t.el}</div></div>
+        <section class="card ctl">
+          <div class="row"><span class="l" id="lL">${t.len}</span><div class="seg num" role="group" aria-labelledby="lL" data-k="l">${[1, 2, 3, 4].map(k => `<button type="button" data-v="${k}">×${k}</button>`).join('')}</div></div>
+          <div class="row"><span class="l" id="lS">${t.area}</span><div class="seg num" role="group" aria-labelledby="lS" data-k="s">${[1, 2, 3, 4].map(k => `<button type="button" data-v="${k}">×${k}</button>`).join('')}</div></div>
+          <div class="row"><span class="l" id="lM">${t.mat}</span><div class="seg num" role="group" aria-labelledby="lM" data-k="m">${['cu', 'fe', 'nicr'].map(k => `<button type="button" data-v="${k}">${t.M[k]}</button>`).join('')}</div></div>
+          <div class="row end"><button type="button" class="btn pause" id="pause"></button><button type="button" class="btn" id="reset">${t.reset}</button></div>
+        </section>
+      </div>
+      <div class="col">
+        <section class="card res"><svg id="bars" viewBox="0 0 300 206" role="img"></svg><p class="big" id="resT" aria-live="polite"></p><p class="small">${t.sameU}</p></section>
+        <div id="askBox"></div>
+        <div class="msg" id="exMsg" aria-live="polite"></div>
+        <section class="card ch" id="ch" hidden></section>
+      </div>`;
+    $('explore').querySelectorAll('.seg[data-k] button').forEach(b => b.addEventListener('click', () => choose(b.parentNode.dataset.k, b.dataset.v)));
+    $('pause').addEventListener('click', () => { ex.paused = !ex.paused; drawPause(); });
+    $('reset').addEventListener('click', () => { Object.assign(ex, {l:1, s:1, m:'cu', note:'', last:null, ask:null, fb:''}); drawEx(); });
+    drawPause(); drawEx();
+  }
+  function drawPause(){
+    const b = $('pause'); if (!b) return;
+    b.setAttribute('aria-pressed', String(ex.paused));
+    b.innerHTML = (ex.paused ? '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M3 1l10 6-10 6z"/></svg>' : '<svg viewBox="0 0 14 14" fill="currentColor"><rect x="2" y="1" width="3.6" height="12" rx="1"/><rect x="8.4" y="1" width="3.6" height="12" rx="1"/></svg>') + `<span>${T()[ex.paused ? 'resume' : 'pause']}</span>`;
+  }
+  const allowed = (k, v) => k === 'l' ? okPair(v, ex.s) : k === 's' ? okPair(ex.l, v) : true;
+
+  function choose(k, raw){
+    const v = k === 'm' ? raw : +raw;
+    if (ex[k] === v && !ex.ask) return;
+    if (!allowed(k, v)){ ex.ask = null; ex.note = 'lock'; ex.fb = ''; return drawEx(); }
+    const base = k === 'm' ? v === 'cu' : v === 1;
+    if (ex.guess && !ex.seen[k] && !base){               // перша зміна цієї величини: спершу припущення, решта — як у зразка
+      Object.assign(ex, {l:1, s:1, m:'cu', ask:{k, v}, note:'', fb:'', last:null});
+      drawEx(); $('askBox').querySelector('button').focus({preventScroll:true}); $('askBox').scrollIntoView({block:'nearest'}); return;
+    }
+    apply(k, v);
+  }
+  function apply(k, v){
+    ex.ask = null; ex.note = ''; ex.fb = '';
+    if (k === 'm'){ if (v !== 'cu' && (ex.l > 1 || ex.s > 1)) ex.note = 'backSize'; if (v !== 'cu'){ ex.l = 1; ex.s = 1; } }
+    else if (ex.m !== 'cu' && v !== 1){ ex.m = 'cu'; ex.note = 'backCu'; }
+    ex[k] = v; ex.last = k;
+    if (k === 'm' ? v !== 'cu' : v !== 1) ex.seen[k] = true;
+    if (ex.seen.l && ex.seen.s && ex.l > 1 && ex.l === ex.s) ex.done = true;
+    drawEx();
+  }
+  function answer(i){
+    const {k, v} = ex.ask, right = k === 's' ? 1 : 0;
+    apply(k, v); ex.fb = i === right ? 'yes' : 'no'; drawEx();
+    const b = $('explore').querySelector(`.seg[data-k="${k}"] button[data-v="${v}"]`); if (b) b.focus({preventScroll:true});
+  }
+  function relation(){                                   // {dir, k, about}
+    if (ex.m !== 'cu') return {dir:'more', k:RATIO[ex.m], about:true};
+    if (ex.l === ex.s) return {dir:'same', k:1};
+    return ex.l > ex.s ? {dir:'more', k:ex.l / ex.s} : {dir:'less', k:ex.s / ex.l};
+  }
+  function drawEx(){
+    if (!$('wires')) return;
+    const t = T(), r = relation();
+    $('explore').querySelectorAll('.seg[data-k] button').forEach(b => {
+      const k = b.parentNode.dataset.k, v = k === 'm' ? b.dataset.v : +b.dataset.v, a = ex.ask;
+      b.setAttribute('aria-pressed', String(ex[k] === v)); b.setAttribute('aria-disabled', String(!allowed(k, v)));
+      b.classList.toggle('want', !!a && a.k === k && a.v === v);
+      b.title = allowed(k, v) ? '' : t.lock;
+    });
+    $('resT').textContent = fill(t.res[r.dir], {a:(r.about ? t.about : '') + t.times(r.k)});
+    drawBars(r);
+    const box = $('askBox');
+    if (ex.ask){
+      const {k, v} = ex.ask;
+      box.innerHTML = `<section class="card task"><h2>${t.gH}</h2><p>${fill(t.gq[k], {k:v, mat:t.gmat[v]})}</p><div class="opts">${t.go.map((o, i) => `<button type="button" class="opt" data-i="${i}">${o}</button>`).join('')}</div></section>`;
+      box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => answer(+b.dataset.i)));
+    } else box.innerHTML = '';
+    const m = $('exMsg'); m.className = 'msg' + (ex.fb === 'yes' ? ' ok' : ''); let s = '';
+    if (ex.ask) s = '';
+    else if (ex.note === 'lock') s = t.lock;
+    else {
+      const e = ex.m !== 'cu' ? 'm' : ex.l > 1 && ex.s > 1 ? (ex.l === ex.s ? 'same' : 'both') : ex.l > 1 ? 'l' : ex.s > 1 ? 's' : ex.last ? 'none' : null;
+      s = e ? (ex.note ? t[ex.note] + ' ' : '') + t.ex[e] : t[ex.guess ? 'start' : 'start0'];
+      if (ex.fb) s = `<b class="${ex.fb === 'yes' ? 'ok' : ''}">${t[ex.fb === 'yes' ? 'gYes' : 'gNo']}</b> ` + s;
+    }
+    m.innerHTML = s;
+    const ch = $('ch'); ch.hidden = !(ex.seen.l && ex.seen.s);
+    ch.innerHTML = `<b>${t.chH}.</b> ${t.chP}${ex.done ? ` <b class="ok">✓ ${t.chOk}</b>` : ''}`;
+    if (ex.paused || ex.cl === undefined){ ex.cl = ex.l; ex.cs = ex.s; }
+    drawWires(true);
+  }
+  function drawBars(r){
+    const t = T(), U = 25, y0 = 176, max = 6.3, val = r.dir === 'more' ? r.k : 1 / r.k, brk = val > max, h = Math.min(val, max) * U;
+    const top = y0 - h;
+    $('bars').setAttribute('aria-label', $('resT').textContent);
+    $('bars').innerHTML = `<text x="8" y="17" class="bt">${t.R}</text>
+      <line x1="30" x2="280" y1="${y0 - U}" y2="${y0 - U}" class="ref"/>
+      <rect x="62" y="${y0 - U}" width="62" height="${U}" rx="3" class="b0"/>
+      <rect x="186" y="${top}" width="62" height="${h}" rx="3" class="b1"/>
+      ${brk ? `<path d="M178 ${y0 - 82}l20 -9 20 9 20 -9 18 8" class="zz"/><path d="M178 ${y0 - 73}l20 -9 20 9 20 -9 18 8" class="zz"/>` : ''}
+      <line x1="30" x2="280" y1="${y0}" y2="${y0}" class="ax"/>
+      <text x="93" y="197" text-anchor="middle" class="bl">${t.sample}</text><text x="217" y="197" text-anchor="middle" class="bl">${t.yours}</text>`;
+  }
+  // full — перемалювати підписи й дроти; електрони рухає paintE
+  function drawWires(){
+    const t = T(), g = geo(), svg = $('wires'), D = g.D * Math.sqrt(ex.cs), L = g.u * ex.cl;
+    svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`); svg.setAttribute('aria-label', `${t.sample}. ${t.yours}: ${t.M[ex.m]}, ${t.lenS} ×${ex.l}, ${t.areaS} ×${ex.s}`);
+    const r2 = D / 2, sgn = (x, y, c, s) => `<text x="${x}" y="${y + 6}" class="sg ${c}" text-anchor="middle">${s}</text>`;
+    const info = narrow() ? `${t.M[ex.m]}, ${t.areaS} ×${ex.s}` : `${t.M[ex.m]}, ${t.areaS} ×${ex.s}`;
+    svg.innerHTML = `
+      <text x="10" y="22" class="wt"><tspan class="b">${t.sample}:</tspan> ${t.M.cu}</text>
+      ${sgn(g.x0 - 18, g.y1, 'mi', '−')}${wireSvg(g.x0, g.y1, g.u, g.D, 'cu')}${sgn(g.x0 + g.u + 20, g.y1, 'pl', '+')}
+      <path d="M${g.x0 + g.u + 46} ${g.y1 - 22}H${g.x0 + 12}L${g.x0 + 3} ${g.y1 - 8}" class="lead"/><text x="${g.x0 + g.u + 51}" y="${g.y1 - 17}" class="wt m">${t.cut}</text>
+      ${dimLine(g.x0, g.x0 + g.u, g.y1 + g.D / 2 + 13, t.lenS)}
+      <text x="10" y="${g.y2 - 42}" class="wt"><tspan class="b">${t.yours}:</tspan> ${info}</text>
+      ${sgn(g.x0 - r2 * .54 - 11, g.y2 + 5, 'mi', '−')}${wireSvg(g.x0, g.y2 + 5, L, D, ex.m)}${sgn(Math.min(g.x0 + L + r2 * .54 + 12, g.W - 7), g.y2 + 5, 'pl', '+')}
+      ${dimLine(g.x0, g.x0 + L, g.y2 + 5 + r2 + 13, `${t.lenS} ×${ex.l}`)}
+      <g id="els"></g>`;
+    seed(); paintE(0);
+  }
+  /* Електрони. Густота однакова: кількість ~ довжина · площа. Напруга однакова,
+     тому дрейф ~ 1/довжина й ~ 1/питомий опір, а від площі не залежить. */
+  const DRIFT = {cu:1, fe:1 / 6, nicr:1 / 14};           // ніхром умовно швидший, ніж 1/65
+  const N0 = 6;
+  function mkE(){ const a = Math.random() * 6.283; return {x:Math.random(), y:Math.random() * 2 - 1, vx:Math.cos(a), vy:Math.sin(a), t:Math.random() * .5}; }
+  function seed(){
+    const n = [N0, Math.round(N0 * ex.l * ex.s)];
+    n.forEach((k, i) => { bodies[i] = bodies[i] || []; if (bodies[i].length !== k) bodies[i] = Array.from({length:k}, (_, j) => Object.assign(mkE(), {x:(j + Math.random()) / k})); });
+    const g = geo(); let s = '';
+    bodies.forEach(b => b.forEach(() => { s += `<g class="e"><circle r="${g.r}"/><path d="M${-g.r * .5} 0H${g.r * .5}"/></g>`; }));
+    $('els').innerHTML = s;
+  }
+  function paintE(dt){
+    const g = geo(), els = $('els').children, k = g.u / 134; let i = 0;
+    [[1, 1, 'cu', g.y1], [ex.cl, ex.cs, ex.m, g.y2 + 5]].forEach(([l, s, m, cy], w) => {
+      const L = g.u * l, R = g.D * Math.sqrt(s) / 2 - g.r - 1.5, dr = 42 * k / l * DRIFT[m], j = 26 * k;
+      for (const e of bodies[w]){
+        e.t -= dt; if (e.t <= 0){ const a = Math.random() * 6.283; e.vx = Math.cos(a); e.vy = Math.sin(a); e.t = .2 + Math.random() * .4; }
+        e.x += (e.vx * j + dr) * dt / L; e.y += e.vy * j * dt / Math.max(R, 1);
+        if (e.x > 1) e.x -= 1; if (e.x < 0) e.x += 1;
+        if (e.y > 1){ e.y = 1; e.vy = -Math.abs(e.vy); } if (e.y < -1){ e.y = -1; e.vy = Math.abs(e.vy); }
+        const r0 = g.D * Math.sqrt(s) * .27 + g.r;         // не заходити на зріз
+        els[i++].setAttribute('transform', `translate(${(g.x0 + r0 + e.x * (L - r0)).toFixed(1)} ${(cy + e.y * R).toFixed(1)})`);
+      }
+    });
+  }
+
+  /* =====================================================================
+     5. РЕЖИМ «ОБЧИСЛЮЮ»
+     ===================================================================== */
+  const ca = {m:'cu', l:1, s:10, unit:'mm'};              // 1 м, 1 мм²: опір чисельно дорівнює ρ
+  let LIST = [1, 2, 3, 4], ti = -1, task = null, finished = false;
+  const doneSet = new Set();
+  const frac = (a, b, c = '') => `<span class="fr ${c}"><span>${a}</span><span>${b}</span></span>`;
+  const v = (c, s) => `<span class="q ${c}">${s}</span>`;
+  const p10 = n => `10<sup>−${n}</sup>`;
+  const unitRho = u => { const x = T().u; return u === 'mm' ? frac(`${x.ohm}·${x.mm}²`, x.m, 'un') : `<span class="nw">${x.ohm}·${x.m}</span>`; };
+  const rhoStr = (m, u) => u === 'mm' ? dec(MAT[m].mm) : `${dec(MAT[m].si[0])}·${p10(MAT[m].si[1])}`;
+  const sStr = s => dec(s / 10);
+  const wName = (l, s) => `${l} ${T().u.m}, ${sStr(s)} ${T().u.mm}²`;
+
+  function calcHtml(){
+    const t = T();
+    $('calc').innerHTML = `
+      <div class="col" id="cL">
+        <div class="fig" id="cFig"><svg id="cw" role="img"></svg><div class="el">${t.scale}</div></div>
+        <section class="card ctl" id="cCtl">
+          <div class="row"><span class="l">${t.len} ${v('ql it', 'l')}</span><div class="slide"><button type="button" class="btn sq" id="lm" aria-label="${t.less1}">−</button><input type="range" id="lr" min="1" max="20" step="1" aria-label="${t.lenM}"><button type="button" class="btn sq" id="lp" aria-label="${t.more1}">+</button><output id="lo" class="q ql"></output></div></div>
+          <div class="row"><span class="l">${t.areaN} ${v('qs it', 'S')}, ${t.u.mm}²</span><div class="seg num" role="group" aria-label="${t.areaM}" id="sSeg">${AREAS.map(a => `<button type="button" data-s="${a}">${sStr(a)}</button>`).join('')}</div></div>
+          <div class="row"><span class="l">${t.unitL}</span><div class="seg num" role="group" aria-label="${t.unitL}" id="uSeg"><button type="button" data-u="mm">${unitRho('mm')}</button><button type="button" data-u="si">${unitRho('si')}</button></div></div>
+        </section>
+        <section class="card form" id="form" aria-live="polite"></section>
+      </div>
+      <div class="col">
+        <section class="card task" id="panel"></section>
+        <section class="card tab" id="tab"></section>
+      </div>`;
+    const setL = x => { ca.l = Math.max(1, Math.min(20, x)); touched(); };
+    $('lm').addEventListener('click', () => setL(ca.l - 1)); $('lp').addEventListener('click', () => setL(ca.l + 1));
+    $('lr').addEventListener('input', e => setL(+e.target.value));
+    $('sSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { ca.s = +b.dataset.s; touched(); }));
+    $('uSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { ca.unit = b.dataset.u; drawCalc(); }));
+    drawPanel(); drawCalc();
+  }
+  function touched(){ if (task && !task.done && task.msg){ task.msg = ''; drawPanel(); } drawCalc(); }
+  const same2 = () => ca.m === 'cu' && ca.l === 10 && ca.s === 10;
+  function known(){                                      // чи показувати результат у формулі
+    if (!task || task.done) return true;
+    if (task.k === 1) return task.found.some(f => f.l === ca.l && f.s === ca.s) && ca.m === 'nicr';
+    if (task.k === 2) return same2();
+    return task.k === 3;
+  }
+  function drawCalc(){
+    if (!$('cw')) return;
+    const t = T(), u = t.u, k = task && !task.done ? task.k : 0, unk = k === 3, m = unk ? 'unk' : ca.m;
+    // дріт
+    const nr = narrow(), W = nr ? 360 : 640, H = nr ? 146 : 158, x0 = nr ? 30 : 48, L = (nr ? 290 : 540) * (.3 + .7 * (ca.l - 1) / 19), D = (nr ? 36 : 40) * Math.sqrt(ca.s / 10), cy = 72;
+    const sTxt = k === 4 ? '1 ' + u.mm + '²' : sStr(ca.s) + ' ' + u.mm + '²';
+    $('cw').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    $('cw').setAttribute('aria-label', `${unk ? t.unknown : t.M[m]}, l = ${ca.l} ${u.m}, S = ${sTxt}`);
+    $('cw').innerHTML = `<text x="10" y="22" class="wt"><tspan class="b">${unk ? t.unknown : t.M[m]}</tspan></text>
+      ${wireSvg(x0, cy, L, D, m)}${dimLine(x0, x0 + L, cy + 44, `<tspan class="it">l</tspan> = ${ca.l} ${u.m}`, 'ql')}
+      <path d="M${x0 + 62} ${cy - 36}H${x0 + 16}L${x0 + 2} ${cy - 3}" class="lead qs"/><text x="${x0 + 67}" y="${cy - 31}" class="wt qs"><tspan class="it">S</tspan> = ${sTxt}</text>`;
+    // керування
+    const fix = k >= 2;
+    $('lr').value = ca.l; $('lo').textContent = ca.l + ' ' + u.m;
+    ['lr', 'lm', 'lp'].forEach(i => { $(i).disabled = fix; }); if (!fix){ $('lm').disabled = ca.l === 1; $('lp').disabled = ca.l === 20; }
+    $('sSeg').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(+b.dataset.s === ca.s)); b.disabled = fix; });
+    $('uSeg').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.u === ca.unit)); b.disabled = k === 4; });
+    // формула
+    const mm = ca.unit === 'mm', R = unk ? {s:'2', exact:true} : fmtR(resist(ca.m, ca.l, ca.s)), show = known();
+    const rv = unk ? v('qr', '?') : `${v('qr', rhoStr(ca.m, ca.unit))} ${unitRho(ca.unit)}`;
+    const sv = k === 4 ? v('qs', '?') + ` ${u.m}²` : mm ? `${v('qs', sStr(ca.s))} ${u.mm}²` : `${v('qs', `${sStr(ca.s)}·${p10(6)}`)} ${u.m}²`;
+    $('form').innerHTML = `<div class="f1">${v('qR it', 'R')} = ${frac(v('qr it', 'ρ') + v('ql it', 'l'), v('qs it', 'S'))}</div>
+      <div class="f2">${unk ? `${v('qR', '2')} ${u.ohm} = ` : `${v('qR it', 'R')} = `}${frac(`${rv} · ${v('ql', ca.l)} ${u.m}`, sv)}${unk ? '' : ` <span class="nw">${show && !R.exact ? '≈' : '='} ${show ? `${v('qR big', R.s)} ${u.ohm}` : v('qR big', '?')}</span>`}</div>
+      <p class="small">${mm ? t.areaMm : t.areaSi}${!mm && k !== 4 ? `: ${sStr(ca.s)} ${u.mm}² = ${sStr(ca.s)}·${p10(6)} ${u.m}²` : ''}</p>`;
+    // таблиця
+    $('tab').innerHTML = `<div class="th"><span>${t.subst}</span><span class="rh">${v('qr it', 'ρ')}, ${unitRho(ca.unit)}</span></div>` + TABLE.map(x => `<button type="button" class="tr" data-m="${x}" aria-pressed="${unk ? task.pick === x : ca.m === x}" ${k === 4 ? 'disabled' : ''}><span>${t.M[x]}</span><span class="n">${rhoStr(x, ca.unit)}</span></button>`).join('');
+    $('tab').querySelectorAll('.tr').forEach(b => b.addEventListener('click', () => {
+      const x = b.dataset.m; if (task && !task.done && task.k === 3) task.pick = x; else ca.m = x;
+      touched(); const n = $('tab').querySelector(`[data-m="${x}"]`); if (n) n.focus({preventScroll:true});
+    }));
+  }
+
+  /* завдання */
+  function pickTasks(q){
+    if (q === null) return [1, 2, 3, 4];
+    const out = []; q.split(',').forEach(p => { const r = p.match(/^(\d)(?:-(\d))?$/); if (r) for (let i = +r[1]; i <= +(r[2] || r[1]); i++) if (i >= 1 && i <= 4 && !out.includes(i)) out.push(i); });
+    return out;
+  }
+  function loadTask(){
+    const k = LIST[ti]; task = {k, msg:'', cls:'', done:false, val:'', found:[], pick:null};
+    Object.assign(ca, {1:{m:'nicr', l:1, s:10}, 2:{m:'cu', l:10, s:10}, 3:{m:'con', l:2, s:5}, 4:{m:'cu', l:10, s:10}}[k], {unit:k === 4 ? 'si' : 'mm'});
+    drawPanel(); drawCalc();
+  }
+  function begin(){ ti = 0; finished = false; doneSet.clear(); loadTask(); }
+  function stop(fin){ task = null; ti = -1; finished = fin; ca.unit = 'mm'; drawPanel(); drawCalc(); }
+  const say = (msg, cls = '') => { task.msg = msg; task.cls = cls; drawPanel(); };
+  function win(msg){ task.done = true; doneSet.add(task.k); task.msg = msg; task.cls = 'ok'; drawPanel(); drawCalc(); }
+  function check(){
+    const X = T().T[task.k];
+    if (task.k === 1){
+      if (ca.m !== 'nicr') return say(X.mat, 'bad');
+      const d = MAT.nicr.rho * ca.l - 1100 * ca.s;       // R − 11, цілими числами
+      if (d) return say(d > 0 ? X.more : X.less, 'bad');
+      if (task.found.some(f => f.l === ca.l)) return say(X.dup, 'bad');
+      task.found.push({l:ca.l, s:ca.s});
+      if (task.found.length < 2){ say(fill(X.one, {w:wName(ca.l, ca.s)}), 'ok'); return drawCalc(); }
+      const [a, b] = task.found, q = Math.max(a.l, b.l) / Math.min(a.l, b.l);
+      return win(fill(q === 2 ? X.ok : X.okGen, {a:wName(a.l, a.s), b:wName(b.l, b.s)}));
+    }
+    if (task.k === 2){
+      const n = parseFloat(task.val.replace(/\s/g, '').replace(',', '.')), is = x => Math.abs(n - x) < 1e-6;
+      if (!isFinite(n)) return say(T().empty, 'bad');
+      if (is(.28)){ ca.m = 'al'; return win(X.ok); }
+      return say(is(.028) ? X.e1 : is(2.8) ? X.e2 : is(.17) ? X.e3 : X.bad, 'bad');
+    }
+    if (task.pick === null) return say(T().pick, 'bad');
+    if (task.k === 3) return task.pick === 'con' ? win(X.ok) : say(fill(X.bad, {m:T().Mg[task.pick], r:fmtR(resist(task.pick, 2, 5)).s}), 'bad');
+    return task.pick === 2 ? win(X.ok) : say(task.pick === 0 ? X.e0 : X.e1, 'bad');
+  }
+  function drawPanel(){
+    const box = $('panel'), t = T(); if (!box) return;
+    box.hidden = !LIST.length; if (!LIST.length) return;
+    const mk = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
+    if (!task){
+      box.innerHTML = `<h2>${finished ? t.doneH : t.tasksH}</h2><p>${finished ? t.doneP : t.tasksP}</p><div class="line" id="tl"></div>`;
+      $('tl').append(mk(finished ? t.again : t.tasksGo, begin, finished ? '' : 'main')); return;
+    }
+    const X = t.T[task.k];
+    box.innerHTML = `<div class="prog"><span>${fill(t.task, {n:ti + 1, m:LIST.length})}</span><span class="dots">${LIST.map((k, i) => `<i class="${doneSet.has(k) ? 'done' : i === ti ? 'cur' : ''}"></i>`).join('')}</span></div>
+      <h2>${X.h}</h2><p>${X.p}</p><div id="body"></div>
+      ${task.msg ? `<div class="msg ${task.cls}" aria-live="polite">${task.msg}</div>` : ''}<div class="line" id="tl"></div>`;
+    const body = $('body'), tl = $('tl');
+    if (task.k === 1 && task.found.length && !task.done) body.innerHTML = `<p><b class="ok">✓</b> ${fill(X.found, {w:task.found.map(f => wName(f.l, f.s)).join('; ')})}</p>`;
+    if (task.k === 2){
+      body.innerHTML = `<div class="line"><label for="ans" class="q qR it">R</label> = <input id="ans" inputmode="decimal" autocomplete="off" ${task.done ? 'disabled' : ''}> ${t.u.ohm}</div>`;
+      const a = $('ans'); a.value = task.val; a.addEventListener('input', () => { task.val = a.value; }); a.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    }
+    if (task.k === 4){
+      const d = document.createElement('div'); d.className = 'opts';
+      X.o.forEach((o, i) => { const b = mk(o, () => { task.pick = i; task.msg = ''; drawPanel(); $('body').querySelectorAll('.opt')[i].focus({preventScroll:true}); }); b.className = 'opt'; b.disabled = task.done; b.setAttribute('aria-pressed', String(task.pick === i)); d.appendChild(b); });
+      body.appendChild(d);
+    }
+    if (!task.done) tl.append(mk(t.check, check, 'main'), mk(t.hint, () => say(X.hint)), mk(t.exit, () => stop(false)));
+    else tl.append(mk(ti === LIST.length - 1 ? t.finish : t.next, () => { if (++ti >= LIST.length) stop(true); else loadTask(); }, 'main'));
+  }
+
+  /* =====================================================================
+     6. РЕЖИМИ, МОВА, ТЕМА, СТАРТ
+     ===================================================================== */
+  let mode = 'explore', last = performance.now();
+  function render(){
+    const t = T();
+    document.documentElement.lang = lang; document.title = t.title;
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t[e.dataset.i18n]; });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    const e = mode === 'explore';
+    $('sub').textContent = e ? t.subE : t.subC; $('foot').textContent = e ? t.footE : t.footC;
+    $('explore').hidden = !e; $('calc').hidden = e;
+    $(e ? 'calc' : 'explore').innerHTML = '';             // формули немає в сторінці, поки відкрито «Досліджую»
+    if (e) exHtml(); else calcHtml();
+    themeIcon();
+  }
+  function themeIcon(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+    b.title = T()[dark ? 'toLight' : 'toDark']; b.setAttribute('aria-label', b.title);
+  }
+  const setTheme = x => { document.documentElement.dataset.theme = x === 'dark' ? 'dark' : 'light'; };
+  $('themeBtn').addEventListener('click', () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(n); store.set('sc-theme', n); themeIcon(); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('wire-lang', lang); if (task && !task.done) task.msg = ''; else if (task) task.msg = task.k === 1 ? '✓' : T().T[task.k].ok; render(); }));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== mode){ mode = b.dataset.mode; render(); } }));
+  let wasN = narrow();
+  window.addEventListener('resize', () => { if (narrow() !== wasN){ wasN = narrow(); if (mode === 'explore') drawWires(); else drawCalc(); } });
+
+  function loop(now){
+    const real = Math.min(1, (now - last) / 1000), dt = Math.min(.05, real); last = now;
+    if (mode === 'explore' && $('els')){
+      if (ex.cl !== ex.l || ex.cs !== ex.s){               // плавна зміна розмірів
+        const f = 1 - Math.exp(-real * 9), go = (a, b) => Math.abs(b - a) < .02 ? b : a + (b - a) * f;
+        ex.cl = go(ex.cl, ex.l); ex.cs = go(ex.cs, ex.s); drawWires();
+      }
+      if (!ex.paused) paintE(dt);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  const qs = new URLSearchParams(location.search);
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('wire-lang')] ? store.get('wire-lang') : 'uk');
+  if (['explore', 'calc'].includes(qs.get('mode'))){ mode = qs.get('mode'); $('modeBar').hidden = true; }
+  ex.guess = qs.get('guess') !== '0';
+  if (qs.get('unit') === 'si') ca.unit = 'si';
+  LIST = pickTasks(qs.get('tasks'));
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
