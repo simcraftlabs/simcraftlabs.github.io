@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<!--
+  Який опір?
+  ==========
+  Симуляція до теми «Опір. Закон Ома для ділянки кола» (фізика, 8 клас).
+
+  Два режими:
+    • «Амперметр і вольтметр» — прилади вже ввімкнено правильно; учень записує покази
+      й сам обчислює опір предмета;
+    • «Омметр» — предмет від'єднують від батарейки й торкаються щупами його кінців.
+  5 завдань з автоперевіркою: 1–3 — перший режим, 4–5 — другий.
+
+  Файл самодостатній: жодних зовнішніх бібліотек, шрифтів чи зображень
+  (лише лічильник відвідувань GoatCounter, без нього все працює).
+
+  Параметри адреси (для вбудовування):
+    ?lang=uk | en          — мова інтерфейсу (типово uk)
+    ?theme=light | dark    — тема (типово light)
+    ?mode=av | ohm         — режим; якщо його задано, перемикач режимів сховано, а завдання лише цього режиму
+    ?tasks=1-3 | 1,3 | 0   — які завдання показати (0 — без завдань, типово всі)
+  Адреса після публікації: https://simcraftlabs.github.io/apps/physics/OHMMETER-8/OHMMETER-8.html
+  Приклад для Moodle:
+    <iframe src="https://simcraftlabs.github.io/apps/physics/OHMMETER-8/OHMMETER-8.html?lang=uk"
+            width="100%" height="850" style="border:0" loading="lazy" title="Який опір?"></iframe>
+-->
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Який опір?</title>
+<style>
+  :root{
+    --bg:#f3f6f9; --ink:#1f2933; --muted:#5b6876; --card:#ffffff; --line:#dbe3ea;
+    --accent:#1f7ae0; --accent-ink:#fff; --ghost:#e6edf3;
+    --ok:#22804f; --ok-bg:#e3f5ea; --bad:#d9482b; --bad-bg:#fde8e3; --msg-bg:#fff8e8; --msg-line:#f0dfb6; --sec:#f5b400;
+    --wk:#374151;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#14181d; --ink:#e7edf3; --muted:#9aa8b6; --card:#1e242b; --line:#323b45;
+    --accent:#4c9bff; --accent-ink:#0b1420; --ghost:#2a323b;
+    --ok:#4cc38a; --ok-bg:#173326; --bad:#ff6a4d; --bad-bg:#3a1f1a; --msg-bg:#2c2616; --msg-line:#54472a; --sec:#f5c542;
+    --wk:#aab6c3; 
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:10px 14px 8px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:7px}
+  h1{font-size:21px;margin:0;font-weight:650}
+  .sub{color:var(--muted);font-size:15.5px;margin:1px 0 0;line-height:1.3}
+  .controls{display:flex;gap:8px;align-items:center;flex:none}
+  .seg{display:flex;background:var(--ghost);border-radius:10px;padding:3px}
+  .seg button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:14.5px;font-weight:650;padding:5px 9px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .seg.big button{font-size:16px;padding:0 13px;min-height:40px}
+  .seg.num button{min-width:46px;min-height:40px;font-size:16px}
+  .seg button[aria-disabled="true"]{opacity:.4;text-decoration:line-through}
+  .seg button:disabled{cursor:default} .seg button:disabled:not([aria-pressed="true"]){opacity:.45}
+  .seg button.want{outline:2px dashed var(--accent);outline-offset:-2px;color:var(--ink)}
+  .icon-btn{appearance:none;border:0;background:var(--ghost);color:var(--ink);width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn svg{width:18px;height:18px}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+  .tools{display:flex;padding:6px 9px;margin-bottom:8px}
+  .btn{appearance:none;border:0;border-radius:11px;padding:0 13px;min-height:40px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--ghost);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn.main{background:var(--accent);color:var(--accent-ink)}
+  .btn.sq{width:40px;padding:0;font-size:20px;flex:none}
+  .btn:disabled{opacity:.45;cursor:default}
+  .pause{min-width:7.2em} .pause svg{width:14px;height:14px}
+  .pause[aria-pressed="true"]{background:var(--sec);color:#1f2937}
+
+  .stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .fig{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);position:relative}
+  .fig>svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+  .stage{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .fig{touch-action:pan-y} .controls .seg button{min-height:40px;min-width:46px} .controls .icon-btn{width:42px;height:42px}
+  .ctl{display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap} .row .l{font-size:16px;font-weight:650} .row .btn{flex:1 1 auto} .row .pause{flex:0 1 auto;margin-left:auto}
+  .two .btn{flex:1 1 10em}
+  .seg button:disabled{cursor:default} .seg button:disabled:not([aria-pressed="true"]){opacity:.45}
+
+  .wire{fill:none;stroke-width:5;stroke-linecap:round} .flow{fill:none;stroke:#ffd54a;stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 22;stroke-width:7;opacity:0}
+  .swg{cursor:pointer} .cap{font-size:17px;fill:var(--muted)}
+  .bs{font-size:15px;font-weight:800;fill:#fff;text-anchor:middle} .pm{font-size:19px;font-weight:800;text-anchor:middle} .pm.pl{fill:var(--bad)} .pm.mi{fill:var(--ink)}
+  .lcd,.lcs{font-family:Consolas,"SF Mono","Roboto Mono",monospace;font-weight:700;fill:#1c2620} .lcd{font-size:29px;letter-spacing:-1px} .lcs{font-size:18px;letter-spacing:-.6px} .lcu{font-size:21px;font-weight:700;fill:#1c2620}
+  .dl{font-size:19px;font-weight:800;fill:#cbd5e1;text-anchor:middle} .dl.on{fill:#ffb35c}
+  .cord{fill:none;stroke-width:4.5;stroke-linecap:round}
+  .end{fill:rgba(31,122,224,.14);stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4;cursor:pointer}
+  .probe{cursor:grab;touch-action:none;outline:none} .probe:focus-visible rect:last-child{stroke:var(--accent);stroke-width:3}
+  .sch svg{display:block;width:100%;max-width:300px;margin:0 auto;height:auto} .w{stroke:var(--ink);stroke-width:2.2;fill:none} .wb{fill:var(--card)} .wf{fill:var(--ink)} .lt{font-size:18px;font-weight:800;fill:var(--ink);text-anchor:middle}
+  h2{font-size:17px;margin:0;line-height:1.3}
+
+  .objs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px} .o6{grid-template-columns:repeat(3,minmax(0,1fr))} .o2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .obj{appearance:none;border:2px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:650;line-height:1.2;padding:5px 4px 7px;min-height:64px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .obj svg{width:100%;max-width:96px;height:auto} .obj:hover{border-color:var(--accent)}
+  .obj[aria-pressed="true"]{border-color:var(--accent);background:rgba(31,122,224,.13)}
+
+  .msg{background:var(--msg-bg);border:1px solid var(--msg-line);border-radius:12px;padding:8px 11px;font-size:16px;line-height:1.4}
+  .msg.bad{background:var(--bad-bg);border-color:var(--bad)} .msg.ok{background:var(--ok-bg);border-color:var(--ok)}
+  b.ok{color:var(--ok)}
+  .small{font-size:15px;color:var(--muted);margin:3px 0 0;line-height:1.4}
+  .th{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px}
+  .lnk{appearance:none;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:650;min-height:40px;padding:0 6px;margin:-8px 0;cursor:pointer}
+  .g{display:grid;align-items:center;gap:6px;border-top:1px solid var(--line);min-height:40px;font-size:17px;padding:3px 4px} .g3{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.9fr)} .cmp{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr);font-size:16px}
+  .gh{border-top:0;min-height:0;font-size:15px;font-weight:650;color:var(--muted)} .it{font-style:italic;font-family:Cambria,Georgia,"Times New Roman",serif;font-size:1.12em}
+  .g>span{min-width:0} .g input{font:inherit;font-size:17px;width:calc(100% - 48px);max-width:6em;min-height:40px;padding:4px 8px;border:1.5px solid var(--muted);border-radius:9px;background:var(--bg);color:var(--ink);vertical-align:middle;margin-right:6px}
+  #tab .msg{margin-top:7px} .q{font-weight:650;font-size:16px;margin:8px 0 6px}
+  .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25} .fr>span{padding:1px 5px} .fr>span+span{border-top:1.7px solid currentColor}
+  .task p{margin:2px 0 7px;font-size:16px;line-height:1.4} .task .msg{margin:0 0 7px}
+  .prog{display:flex;align-items:center;gap:9px;margin-bottom:4px;font-size:14.5px;color:var(--muted);font-weight:650}
+  .dots{display:flex;gap:4px} .dots i{width:18px;height:7px;border-radius:4px;background:var(--ghost)} .dots i.cur{background:var(--accent)} .dots i.done{background:var(--ok)}
+  .line{display:flex;flex-wrap:wrap;gap:7px} .opts{display:flex;flex-wrap:wrap;gap:8px} .opts:empty{display:none} .task .opts{margin-bottom:8px}
+  .opt{appearance:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border:2px solid var(--muted);border-radius:11px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:650;cursor:pointer}
+  .opt::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}
+  .opt:hover:not(:disabled){border-color:var(--accent)} .opt[aria-pressed="true"]{border-color:var(--accent);background:rgba(31,122,224,.13)} .opt[aria-pressed="true"]::before{border:5px solid var(--accent)}
+
+  .foot{font-size:14px;color:var(--muted);margin:7px 0 0;line-height:1.4} .dg{color:var(--bad)}
+  [hidden]{display:none!important}
+  @media (max-width:760px){
+    .stage{display:flex;flex-direction:column;align-items:stretch} .col{display:contents}
+    #panel{order:1} #fig{order:2} #msg{order:3} #ctl{order:4} #pick{order:5} #tab{order:6} #schBox{order:7}
+  }
+  @media (max-width:480px){
+    .wrap{padding:8px 6px} .top{flex-wrap:wrap;gap:4px 10px} h1{font-size:18px} .row .pause{min-width:0;padding:0 9px} .row .l{font-size:15.5px}
+    .objs{grid-template-columns:repeat(2,minmax(0,1fr))} .seg.big{flex:1} .seg.big button{flex:1;font-size:15px;padding:4px 6px;line-height:1.2}
+  }
+</style>
+<script data-goatcounter="https://helgovich.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- sc:start — значок SimCraft Labs (tools/scbar.py) -->
+<style>
+/* !important — бо застосунки мають власні стилі для всіх a, button і svg */
+.sc-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px!important;margin:0!important;border-bottom:1px solid rgba(127,127,127,.25)}
+.sc-home{display:inline-flex!important;align-items:center;gap:7px;color:inherit!important;background:transparent!important;text-decoration:none!important;padding:4px 8px 4px 4px!important;margin:0!important;border:0!important;border-radius:8px;font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;white-space:nowrap}
+.sc-home:hover,.sc-home:focus-visible{background:rgba(127,127,127,.15)!important}
+.sc-home svg{width:22px!important;height:22px!important;flex:none;margin:0!important}
+.sc-home svg rect{stroke:rgba(127,127,127,.55);stroke-width:1.5}
+.sc-theme{font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:inherit!important;background:transparent!important;border:1px solid rgba(127,127,127,.45)!important;border-radius:8px!important;padding:5px 10px!important;margin:0!important;width:auto!important;min-height:0!important;box-shadow:none!important;cursor:pointer}
+.sc-theme:hover{background:rgba(127,127,127,.15)!important}
+/* у шапці застосунку на вузькому екрані — лише логотип, без напису */
+/* sc-push: значок ліворуч, решта кнопок шапки — праворуч (у рядках justify-content:space-between) */
+.sc-push{margin-right:auto!important}
+@media(max-width:520px){.sc-in span{display:none!important}.sc-in{padding:4px!important}}
+@media print{.sc-bar,.sc-home{display:none!important}}
+</style>
+<!-- sc:end -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 data-i18n="title">Який опір?</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="controls">
+      <!-- sc:start --><a class="sc-home sc-in" href="https://simcraftlabs.github.io/" title="SimCraft Labs — усі матеріали"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16181d"/><path d="M6 19c3-8 6-8 9 0s6 8 9 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="11" r="2.6" fill="#fff"/></svg><span>SimCraft Labs</span></a><!-- sc:end --><div class="seg" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" aria-pressed="true">УКР</button>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn"></button>
+    </div>
+  </header>
+
+  <section class="card tools" id="modeBar">
+    <div class="seg big" role="group" id="modeSeg">
+      <button type="button" data-mode="av" data-i18n="mAv"></button>
+      <button type="button" data-mode="ohm" data-i18n="mOhm"></button>
+    </div>
+  </section>
+
+  <main class="stage">
+    <div class="col">
+      <div class="fig" id="fig"></div>
+      <div class="msg" id="msg" role="status"></div>
+      <section class="card" id="pick"></section>
+      <section class="card ctl" id="ctl"></section>
+    </div>
+    <div class="col">
+      <section class="card task" id="panel"></section>
+      <section class="card" id="tab"></section>
+      <section class="card sch" id="schBox"><h2 data-i18n="schema"></h2><svg id="sch" viewBox="0 0 300 166" role="img"></svg></section>
+    </div>
+  </main>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  };
+
+  /* =====================================================================
+     1. ТЕКСТИ
+     ===================================================================== */
+  const I18N = {
+    uk: {
+      title:'Який опір?', mAv:'Амперметр і вольтметр', mOhm:'Омметр',
+      subAv:'Виміряйте напругу й силу струму та обчисліть опір предмета.', subOhm:'Виміряйте опір предмета одним приладом.',
+      danger:'У розетці нічого не вимірюйте: це небезпечно для життя.',
+      footAv:'Спрощена модель: кожна батарейка завжди дає 1,5 В, а нагрівання не змінює опору предмета.',
+      footOhm:'Спрощена модель: опір самих щупів не враховано.',
+      toDark:'Темна тема', toLight:'Світла тема', pause:'Пауза', resume:'Далі',
+      u:{V:'В', A:'А', ohm:'Ом'}, A:'А',
+      O:{lead:'Грифель олівця', nicr:'Ніхромовий дріт', res:'Резистор', unk:'Невідома деталь', cu:'Мідний провід', rub:'Гумка', c1:'Провід 1', c2:'Провід 2'},
+      pick:'Предмет', cells:'Батарейки', close:'Замкнути ключ', open:'Розімкнути ключ', rec:'Записати', schema:'Схема кола', key:'ключ',
+      picAv:'Коло з батарейок, ключа, амперметра й предмета; вольтметр приєднано до кінців предмета', picOhm:'Омметр із двома щупами та предмет',
+      sOpen:'Ключ розімкнено, струму немає. Замкніть ключ.', sClosed:'Струм іде. Запишіть покази приладів.',
+      sLead:'Це графітовий грифель механічного олівця завтовшки 0,5 мм і завдовжки 6 см. <b>Удома не повторюйте:</b> справжній грифель від такого струму дуже нагріється.',
+      tabH:'Записи', tabE:'Замкніть ключ і натисніть «Записати». Опір обчислите самі.', Rl:'Опір, Ом', checkR:'Перевірити опір', clear:'Очистити',
+      nOpen:'Спершу замкніть ключ: без струму прилади показують 0.', nDup:'Такий запис уже є. Змініть кількість батарейок.', nNew:'Тепер обчисліть опір і впишіть його в таблицю.',
+      nEmpty:'Уведіть число.', nMul:'Напругу треба не множити на силу струму, а ділити.', nInv:'Навпаки: напругу ділимо на силу струму.', nBad:'Ні. Поділіть напругу на силу струму.', nOk:'Правильно:',
+      askH:'Чи змінився опір, коли змінилася напруга?', askO:['Так, змінився', 'Ні, той самий'], askBad:'Подивіться на стовпець R: числа однакові.',
+      askOk:'Так, опір той самий. У скільки разів більша напруга, у стільки разів більша й сила струму. Опір — властивість самого предмета.',
+      place:'Де предмет', wired:'у колі', apart:'окремо', touch:'Приєднати щупи', park:'Прибрати щупи', big:'завеликий', probeB:'Чорний щуп', probeR:'Червоний щуп', endA:'Кінець предмета',
+      oStart:'Торкніться щупами обох кінців предмета.', oOne:'Тепер торкніться другим щупом іншого кінця.', oWired:'Спершу від\'єднайте предмет від батарейки: вона збиває показ омметра.',
+      oR:'Опір — {r} Ом.', oSame:'Стільки ж ви обчислили за показами амперметра й вольтметра.',
+      oCu:'Опір мідного проводу такий малий, що прилад показує 0. Насправді він не нульовий.', oRub:'Опір гумки завеликий для цього приладу: вона майже не проводить струму.',
+      oC0:'Прилад показує 0: опір цього проводу дуже малий.', oCx:'Опір завеликий для приладу.',
+      cmpH:'Два способи', cmpO:'Предмет', cmpA:'А і V, Ом', cmpB:'Омметр, Ом', cmpE:'Тут з\'являться виміряні опори.', small:'≈ 0',
+      tasksH:'Завдання', tasksP:'Спершу спробуйте прилади самі. Потім перевірте себе.', tasksGo:'Почати завдання', task:'Завдання {n} з {m}', hint:'Підказка', next:'Далі', finish:'Завершити', exit:'Вийти', again:'Ще раз', check:'Перевірити',
+      doneH:'Усі завдання виконано', doneP:'Тепер ви вмієте дізнатися опір двома способами: обчислити за показами амперметра й вольтметра або виміряти омметром.',
+      doneAv:'Тепер ви вмієте обчислювати опір за показами амперметра й вольтметра.', doneOhm:'Тепер ви вмієте вимірювати опір омметром.',
+      T:{
+        1:{h:'Опір ніхромового дроту', p:'Виміряйте опір ніхромового дроту за однієї батарейки.', obj:'У цьому завданні вимірюємо ніхромовий дріт.', n:'У цьому завданні потрібна одна батарейка.',
+           hint:'Виберіть дріт і одну батарейку, замкніть ключ, запишіть покази. Потім поділіть напругу на силу струму.', ok:'Опір ніхромового дроту — 10 Ом.'},
+        2:{h:'Більше батарейок', p:'Додайте батарейки й виміряйте опір того самого дроту ще раз. Чи змінився опір?', obj:'У цьому завданні вимірюємо ніхромовий дріт.',
+           hint:'Виберіть дві або три батарейки, запишіть нові покази й знову обчисліть опір. Потім порівняйте два числа.', ok:'Опір дроту не змінився: 10 Ом.'},
+        3:{h:'Невідома деталь', p:'Який опір у невідомої деталі? Кількість батарейок виберіть самі.', obj:'У цьому завданні вимірюємо невідому деталь.',
+           hint:'Досить одного запису. З двома батарейками числа зручніші для обчислення.', ok:'Опір невідомої деталі — 15 Ом.'},
+        4:{h:'Перевірка омметром', p:'Виміряйте опір невідомої деталі омметром.',
+           hint:'Прилад має бути єдиним, хто створює струм у деталі. Чи немає поруч іншої батарейки?', ok:'Омметр показав 15 Ом. Те саме виходить і за показами амперметра й вольтметра:'},
+        5:{h:'Який провід розірваний?', p:'Один із двох проводів розірваний усередині, під ізоляцією. Зовні цього не видно. Знайдіть його омметром.',
+           hint:'Крізь розрив струм не йде. Яким тоді буде опір: дуже малим чи дуже великим?', first:'Спершу виміряйте провід омметром.', bad:'Ні. У цілого проводу опір дуже малий, а в розірваного — дуже великий.',
+           ok:'Правильно, розірваний {w}. Крізь розрив струм не йде, тому опір завеликий для приладу. А в цілого проводу опір майже 0.'}
+      }
+    },
+    en: {
+      title:'What is the resistance?', mAv:'Ammeter and voltmeter', mOhm:'Ohmmeter',
+      subAv:'Measure the voltage and the current and work out the resistance of the object.', subOhm:'Measure the resistance of the object with a single meter.',
+      danger:'Never measure anything in a mains socket: it can kill you.',
+      footAv:'A simplified model: each cell always gives 1.5 V, and heating does not change the resistance of the object.',
+      footOhm:'A simplified model: the resistance of the probes themselves is ignored.',
+      toDark:'Dark theme', toLight:'Light theme', pause:'Pause', resume:'Resume',
+      u:{V:'V', A:'A', ohm:'Ω'}, A:'A',
+      O:{lead:'Pencil lead', nicr:'Nichrome wire', res:'Resistor', unk:'Unknown part', cu:'Copper wire', rub:'Eraser', c1:'Wire 1', c2:'Wire 2'},
+      pick:'Object', cells:'Cells', close:'Close the switch', open:'Open the switch', rec:'Record', schema:'Circuit diagram', key:'switch',
+      picAv:'A circuit with cells, a switch, an ammeter and an object; the voltmeter is connected to the ends of the object', picOhm:'An ohmmeter with two probes and an object',
+      sOpen:'The switch is open and there is no current. Close the switch.', sClosed:'There is a current. Record the readings.',
+      sLead:'This is a graphite lead for a mechanical pencil, 0.5 mm thick and 6 cm long. <b>Do not repeat this at home:</b> a real lead gets very hot with such a current.',
+      tabH:'Records', tabE:'Close the switch and press “Record”. You will work out the resistance yourself.', Rl:'Resistance, Ω', checkR:'Check the resistance', clear:'Clear',
+      nOpen:'Close the switch first: without a current the meters show 0.', nDup:'You already have this record. Change the number of cells.', nNew:'Now work out the resistance and enter it in the table.',
+      nEmpty:'Enter a number.', nMul:'Do not multiply the voltage by the current: divide it.', nInv:'The other way round: divide the voltage by the current.', nBad:'No. Divide the voltage by the current.', nOk:'Correct:',
+      askH:'Did the resistance change when the voltage changed?', askO:['Yes, it changed', 'No, it is the same'], askBad:'Look at the R column: the numbers are the same.',
+      askOk:'Yes, the resistance is the same. The current grows by the same factor as the voltage. Resistance is a property of the object itself.',
+      place:'The object is', wired:'in a circuit', apart:'separate', touch:'Connect the probes', park:'Remove the probes', big:'too large', probeB:'Black probe', probeR:'Red probe', endA:'End of the object',
+      oStart:'Touch both ends of the object with the probes.', oOne:'Now touch the other end with the second probe.', oWired:'First disconnect the object from the battery: it spoils the reading of the ohmmeter.',
+      oR:'The resistance is {r} Ω.', oSame:'You worked out the same value from the ammeter and voltmeter readings.',
+      oCu:'The resistance of the copper wire is so small that the meter shows 0. It is not really zero.', oRub:'The resistance of the eraser is too large for this meter: it hardly conducts at all.',
+      oC0:'The meter shows 0: the resistance of this wire is very small.', oCx:'The resistance is too large for the meter.',
+      cmpH:'Two methods', cmpO:'Object', cmpA:'A and V, Ω', cmpB:'Ohmmeter, Ω', cmpE:'The resistances you measure will appear here.', small:'≈ 0',
+      tasksH:'Tasks', tasksP:'First try the meters yourself. Then check yourself.', tasksGo:'Start the tasks', task:'Task {n} of {m}', hint:'Hint', next:'Next', finish:'Finish', exit:'Exit', again:'Again', check:'Check',
+      doneH:'All tasks completed', doneP:'Now you know two ways to find a resistance: work it out from the ammeter and voltmeter readings or measure it with an ohmmeter.',
+      doneAv:'Now you can work out a resistance from the ammeter and voltmeter readings.', doneOhm:'Now you can measure a resistance with an ohmmeter.',
+      T:{
+        1:{h:'Resistance of the nichrome wire', p:'Measure the resistance of the nichrome wire with one cell.', obj:'In this task we measure the nichrome wire.', n:'This task needs one cell.',
+           hint:'Choose the wire and one cell, close the switch and record the readings. Then divide the voltage by the current.', ok:'The resistance of the nichrome wire is 10 Ω.'},
+        2:{h:'More cells', p:'Add cells and measure the resistance of the same wire again. Did the resistance change?', obj:'In this task we measure the nichrome wire.',
+           hint:'Choose two or three cells, record the new readings and work out the resistance again. Then compare the two numbers.', ok:'The resistance of the wire did not change: 10 Ω.'},
+        3:{h:'The unknown part', p:'What is the resistance of the unknown part? Choose the number of cells yourself.', obj:'In this task we measure the unknown part.',
+           hint:'One record is enough. With two cells the numbers are easier to divide.', ok:'The resistance of the unknown part is 15 Ω.'},
+        4:{h:'Check with the ohmmeter', p:'Measure the resistance of the unknown part with the ohmmeter.',
+           hint:'Only the meter itself should create a current in the part. Is there another battery nearby?', ok:'The ohmmeter shows 15 Ω. The ammeter and voltmeter readings give the same value:'},
+        5:{h:'Which wire is broken?', p:'One of the two wires is broken inside, under the insulation. You cannot see it from the outside. Find it with the ohmmeter.',
+           hint:'There is no current through a break. So will the resistance be very small or very large?', first:'Measure a wire with the ohmmeter first.', bad:'No. A good wire has a very small resistance and a broken one a very large resistance.',
+           ok:'Correct, {w} is broken. There is no current through the break, so the resistance is too large for the meter. The good wire has a resistance of almost 0.'}
+      }
+    }
+  };
+  let lang = 'uk';
+  const T = () => I18N[lang];
+  const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+  const dec = s => lang === 'uk' ? String(s).replace('.', ',') : String(s);
+  const parse = s => { s = String(s).replace(/\s/g, '').replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : NaN; };
+  const frac = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+
+  /* =====================================================================
+     2. ДАНІ Й СТАН
+     ===================================================================== */
+  const R = {lead:4, nicr:10, res:30, unk:15, cu:0, rub:Infinity};   // Ом; проводи завдання 5 — нижче
+  const AV = ['lead', 'nicr', 'res', 'unk'], OHM = [...AV, 'cu', 'rub'], TASK_MODE = {1:'av', 2:'av', 3:'av', 4:'ohm', 5:'ohm'};
+  const volt = n => n * 1.5, amp = (o, n) => +(n * 1.5 / R[o]).toFixed(4);     // усі значення точні, не більше трьох знаків
+  const st = {obj:'nicr', n:1, closed:false, paused:false, rec:{}, asked:{}, note:'', noteCls:'',
+              wired:true, pr:{b:null, r:null}, ohm:{}, broken:'c2'};
+  const resOf = o => o === 'c1' || o === 'c2' ? (o === st.broken ? Infinity : 0) : R[o];
+  const rows = o => st.rec[o] || (st.rec[o] = []);
+  let mode = 'av', LIST = [1, 2, 3, 4, 5], ti = -1, task = null, finished = false;
+  const doneSet = new Set();
+  const live = () => task && !task.done ? task.k : 0;
+
+  /* =====================================================================
+     3. МАЛЮНКИ
+     ===================================================================== */
+  const narrow = () => window.innerWidth < 620;
+  const screw = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#cbd5e1" stroke="#6b7280" stroke-width="1.4"/><path d="M${x - r * .55} ${y}h${r * 1.1}" stroke="#6b7280" stroke-width="1.3"/>`;
+  // предмет: центр (0; 0), кінці (±62; 0)
+  function item(o){
+    const wire = '<path d="M-62 0H62" stroke="#9ca3af" stroke-width="3.4"/>';
+    if (o === 'lead') return '<rect x="-62" y="-3.6" width="124" height="7.2" rx="2" fill="#4b5563"/><path d="M-60 -1.4H60" stroke="#a3acb8" stroke-width="1.6"/>';
+    if (o === 'nicr'){ let d = 'M-62 0H-44'; for (let i = 0; i < 8; i++) d += `c3 -19 11 -19 11 0c0 15 -5 15 -5 0`; return `<path d="${d}H62" fill="none" stroke="#7d7768" stroke-width="4.4" stroke-linejoin="round"/><path d="${d}H62" fill="none" stroke="#cfc9b8" stroke-width="1.5"/>`; }
+    if (o === 'res') return wire + '<path d="M-40 -9q0 -5 6 -5h12q4 0 6 3h32q2 -3 6 -3h12q6 0 6 5v18q0 5 -6 5h-12q-4 0 -6 -3h-32q-2 3 -6 3h-12q-6 0 -6 -5z" fill="#e2c794" stroke="#a88a55" stroke-width="1.3"/><path d="M-27 -14v28" stroke="#ec700c" stroke-width="6.5"/><path d="M-9 -11v22M5 -11v22" stroke="#262424" stroke-width="6"/><path d="M27 -14v28" stroke="#b08426" stroke-width="6"/>';
+    if (o === 'unk') return wire + '<rect x="-42" y="-21" width="84" height="42" rx="7" fill="#7c5cc4" stroke="#56389c" stroke-width="1.8"/><text x="0" y="11" text-anchor="middle" font-size="31" font-weight="800" fill="#fff">?</text>';
+    if (o === 'cu') return '<path d="M-62 0H62" stroke="#a8612f" stroke-width="9" stroke-linecap="round"/><path d="M-60 -1.6H60" stroke="#f2bd8c" stroke-width="2.6" stroke-linecap="round"/>';
+    if (o === 'rub') return '<rect x="-62" y="-17" width="124" height="34" rx="8" fill="#f4a3a3" stroke="#b86767" stroke-width="1.6"/><path d="M8 -17H54a8 8 0 0 1 8 8V9a8 8 0 0 1 -8 8H-4z" fill="#6b9bd1" stroke="#47719f" stroke-width="1.2"/>';
+    const c = o === 'c1' ? ['#2f9e62', '#1f7446'] : ['#d08b1d', '#93600f'];   // провід в ізоляції
+    return `<path d="M-62 0H62" stroke="#c9793f" stroke-width="5"/><rect x="-46" y="-10" width="92" height="20" rx="6" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><text x="0" y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${o[1]}</text>`;
+  }
+  // батарейки в одному ряду: «+» ліворуч
+  function battery(cx, cy, n){
+    const cw = 36, x0 = cx - cw * n / 2; let s = `<rect x="${cx - 62}" y="${cy - 17}" width="124" height="34" rx="7" fill="#4b5563"/><path d="M${cx - 56} ${cy}H${x0 + 1}M${x0 + cw * n} ${cy}H${cx + 56}" stroke="#cbd5e1" stroke-width="3.5"/>`;
+    for (let i = 0; i < n; i++){
+      const x = x0 + cw * i;
+      s += `<rect x="${x}" y="${cy - 5}" width="5" height="10" fill="#cbd5e1"/><rect x="${x + 4}" y="${cy - 11}" width="${cw - 4.5}" height="22" rx="3" fill="#1f2937"/><rect x="${x + 4}" y="${cy - 11}" width="18" height="22" rx="3" fill="#d97706"/><text x="${x + 13}" y="${cy + 5}" class="bs">+</text><text x="${x + 28.5}" y="${cy + 5}" class="bs">−</text>`;
+    }
+    return s + `<text x="${cx - 58}" y="${cy - 23}" class="pm pl">+</text><text x="${cx + 58}" y="${cy - 23}" class="pm mi">−</text>`;
+  }
+  // цифровий прилад: клеми (±40; 26)
+  const meterSvg = (x, y, k, id, letter, unit) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-58" y="-39" width="116" height="78" rx="11" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.6"/><rect x="-51" y="-32" width="102" height="39" rx="5" fill="#d7e2d0" stroke="#8b9a83"/><text x="21" y="-2" text-anchor="end" class="lcd" id="${id}"></text><text x="26" y="-2" class="lcu">${unit}</text><text x="0" y="31" text-anchor="middle" font-size="21" font-weight="800" fill="#1f2937">${letter}</text>${screw(-40, 26)}${screw(40, 26)}<text x="-24" y="31" class="pm" fill="#dc2626">+</text><text x="24" y="31" class="pm" fill="#1f2937">−</text></g>`;
+
+  /* --- коло --- */
+  const gAv = () => narrow() ? {W:360, xl:12, xr:348, bx:96, kx:256, ax:76, ox:262, hw:62, k:1} : {W:640, xl:36, xr:604, bx:180, kx:430, ax:150, ox:440, hw:78, k:1.14};
+  let flows = [];
+  function drawPic(){
+    const s = $('pic'); if (!s) return;
+    const t = T(), g = gAv(), yt = 60, yb = 262, a = 40 * g.k, H = 304, vy = 148, tv = vy + 26 * g.k, L = g.ox - g.hw, Rr = g.ox + g.hw;
+    s.setAttribute('viewBox', `0 0 ${g.W} ${H}`); s.setAttribute('aria-label', t.picAv);
+    const main = [                                       // за напрямком струму
+      ['#c0392b', `M${g.bx - 56} ${yt}H${g.xl + 14}Q${g.xl} ${yt} ${g.xl} ${yt + 14}V${yb - 14}Q${g.xl} ${yb} ${g.xl + 14} ${yb}H${g.ax - a}`],
+      ['#2563eb', `M${g.ax + a} ${yb}H${L}`],
+      ['var(--wk)', `M${Rr} ${yb}H${g.xr - 14}Q${g.xr} ${yb} ${g.xr} ${yb - 14}V${yt + 14}Q${g.xr} ${yt} ${g.xr - 14} ${yt}H${g.kx + 32}`],
+      ['var(--wk)', `M${g.kx - 32} ${yt}H${g.bx + 56}`]
+    ];
+    s.innerHTML = main.map(([c, d]) => `<path d="${d}" class="wire" style="stroke:${c}"/>`).join('') +
+      `<path d="M${g.ox - a} ${tv}C${g.ox - a} ${tv + 34} ${L} ${tv + 24} ${L} ${yb}" class="wire" style="stroke:#16a34a"/><path d="M${g.ox + a} ${tv}C${g.ox + a} ${tv + 34} ${Rr} ${tv + 24} ${Rr} ${yb}" class="wire" style="stroke:#7c3aed"/>` +
+      main.map(([, d]) => `<path d="${d}" class="flow"/>`).join('') +
+      battery(g.bx, yt, st.n) +
+      `<g id="swPic" class="swg"><rect x="${g.kx - 44}" y="${yt - 5}" width="88" height="17" rx="4" fill="#a87b4f" stroke="#7a5634"/><rect x="${g.kx - 37}" y="${yt - 17}" width="10" height="16" fill="#9ca3af"/><path d="M${g.kx + 25} ${yt - 1}v-17h4v8h6v-8h4v17z" fill="#9ca3af"/><g ${st.closed ? '' : `transform="rotate(-30 ${g.kx - 32} ${yt - 13})"`}><path d="M${g.kx - 32} ${yt - 13}h66" stroke="#b0b7c1" stroke-width="6" stroke-linecap="round"/><circle cx="${g.kx + 40}" cy="${yt - 13}" r="7" fill="#1f2937" stroke="#9ca3af" stroke-width="1.2"/></g>${screw(g.kx - 32, yt)}${screw(g.kx + 32, yt)}<rect x="${g.kx - 50}" y="4" width="100" height="78" fill="transparent"/></g>
+      <text x="${g.kx}" y="${yt + 28}" class="cap" text-anchor="middle">${t.key}</text>` +
+      meterSvg(g.ax, yb - 26 * g.k, g.k, 'rA', t.A, t.u.A) + meterSvg(g.ox, vy, g.k, 'rV', 'V', t.u.V) +
+      `<g transform="translate(${g.ox} ${yb}) scale(${g.hw / 62})">${item(st.obj)}</g>${screw(L, yb)}${screw(Rr, yb)}
+      <text x="${g.ox}" y="${yb + 38}" class="cap" text-anchor="middle">${t.O[st.obj]}</text>`;
+    flows = [...s.querySelectorAll('.flow')];
+    $('swPic').addEventListener('click', toggleKey);
+    $('rV').textContent = dec(st.closed ? volt(st.n) : 0); $('rA').textContent = dec(st.closed ? amp(st.obj, st.n) : 0);
+    $('rA').style.fontSize = $('rA').textContent.length > 4 ? '25px' : '';
+  }
+  function drawSch(){
+    const s = $('sch'); if (!s) return; const t = T(), n = st.n, w = 14, x0 = 90 - (n * w - 6) / 2 - 1;
+    let b = '', d = `M68 30H${x0}`;
+    for (let i = 0; i < n; i++){ const x = x0 + i * w; b += `<path d="M${x} 15V45" class="w"/><path d="M${x + 8} 22V38" class="w" style="stroke-width:5.5"/>`; d += `M${x + 8} 30H${i < n - 1 ? x + w : 112}`; }
+    s.setAttribute('aria-label', t.schema);
+    s.innerHTML = `<path d="M68 30H20V140H50M80 140H170M230 140H280V30H222M198 30H112${d}" class="w"/>${b}<text x="${x0 - 11}" y="23" class="pm mi">+</text><text x="${x0 + n * w + 5}" y="23" class="pm mi">−</text>
+      <path d="M198 30L${st.closed ? '222 30' : '220 16'}" class="w"/><circle cx="198" cy="30" r="3.2" class="wf"/><circle cx="222" cy="30" r="3.2" class="w wb"/>
+      <circle cx="65" cy="140" r="15" class="w wb"/><text x="65" y="146" class="lt">${t.A}</text>
+      <rect x="170" y="130" width="60" height="20" class="w wb"/>
+      <path d="M150 140V85H185M215 85H250V140" class="w"/><circle cx="150" cy="140" r="4" class="wf"/><circle cx="250" cy="140" r="4" class="wf"/><circle cx="200" cy="85" r="15" class="w wb"/><text x="200" y="91" class="lt">V</text>`;
+  }
+
+  /* --- омметр --- */
+  const gO = () => narrow() ? {W:360, H:334, mx:76, my:112, k:1, ox:254, oy:116, hw:62} : {W:640, H:334, mx:140, my:122, k:1.1, ox:430, oy:116, hw:80};
+  const ends = g => ({L:g.ox - g.hw, R:g.ox + g.hw});
+  const home = (g, p) => ({x:ends(g)[p === 'b' ? 'L' : 'R'], y:g.oy + 76});
+  const pos = {b:null, r:null}; let drag = null;
+  const target = (g, p) => { const e = st.pr[p]; return e ? {x:ends(g)[e], y:g.oy + (st.obj === 'rub' ? 12 : 3)} : home(g, p); };
+  const reading = () => {                                // null — щупи не торкаються обох кінців
+    if (!st.pr.b || !st.pr.r) return null;
+    return st.wired ? 'err' : resOf(st.obj);
+  };
+  function drawOhm(){
+    const s = $('opic'); if (!s) return;
+    const t = T(), g = gO(), e = ends(g), v = reading(), yB = 41, num = v !== null && v !== 'err' && v !== Infinity;
+    s.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`); s.setAttribute('aria-label', t.picOhm);
+    const lcd = v === null || v === 'err' ? '– – –' : v === Infinity ? t.big : dec(v.toFixed(1));
+    const lead = (sgn, c) => { const x = g.ox + sgn * 56, X = g.ox + sgn * g.hw; return st.wired ? `<path d="M${x} ${yB}H${X + sgn * 12}Q${X + sgn * 20} ${yB} ${X + sgn * 20} ${yB + 12}V${g.oy - 22}Q${X + sgn * 20} ${g.oy - 4} ${X} ${g.oy}" class="wire" style="stroke:${c}"/>` : `<path d="M${x} ${yB}H${X + sgn * 8}Q${X + sgn * 18} ${yB} ${X + sgn * 18} ${yB + 10}V${yB + 20}" class="wire" style="stroke:${c}"/><path d="M${X + sgn * 18} ${yB + 20}v9" stroke="#c9793f" stroke-width="3"/>`; };
+    const cable = st.obj === 'c1' || st.obj === 'c2';
+    s.innerHTML = `
+      <g transform="translate(${g.mx} ${g.my}) scale(${g.k})"><rect x="-66" y="-102" width="132" height="204" rx="15" fill="#f08019" stroke="#b85c0c" stroke-width="1.6"/><rect x="-57" y="-94" width="114" height="188" rx="9" fill="#374151"/>
+        <rect x="-50" y="-86" width="100" height="46" rx="5" fill="#d7e2d0" stroke="#8b9a83"/><text x="${num ? 23 : 0}" y="${v === Infinity ? -57 : -53}" text-anchor="${num ? 'end' : 'middle'}" class="${v === Infinity ? 'lcs' : 'lcd'}" id="rO">${lcd}</text>${num ? '<text x="28" y="-53" class="lcu">Ω</text>' : ''}
+        <circle cx="0" cy="14" r="33" fill="#1f2937" stroke="#6b7280" stroke-width="2"/><path d="M-22 14H22" stroke="#4b5563" stroke-width="13" stroke-linecap="round"/><path d="M11 14H23" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+        <text x="-44" y="-6" class="dl">V</text><text x="-44" y="44" class="dl">${t.A}</text><text x="45" y="21" class="dl on">Ω</text>
+        <circle cx="-22" cy="74" r="9" fill="#111827" stroke="#9ca3af" stroke-width="1.5"/><circle cx="22" cy="74" r="9" fill="#dc2626" stroke="#fca5a5" stroke-width="1.5"/></g>
+      ${cable ? '' : lead(-1, '#c0392b') + lead(1, 'var(--wk)') + battery(g.ox, yB, 1)}
+      <g transform="translate(${g.ox} ${g.oy}) scale(${g.hw / 62})">${item(st.obj)}</g>
+      ${st.wired ? screw(e.L, g.oy) + screw(e.R, g.oy) : ''}
+      ${['L', 'R'].map(k => `<circle cx="${e[k]}" cy="${g.oy}" r="${st.pr.b === k || st.pr.r === k ? 0 : 19}" class="end" data-end="${k}"/>`).join('')}
+      <path id="cb" class="cord" style="stroke:var(--wk)"/><path id="cr" class="cord" style="stroke:#dc2626"/>
+      ${['b', 'r'].map(p => `<g class="probe" id="p${p}" tabindex="0" role="button" aria-pressed="${!!st.pr[p]}" aria-label="${p === 'b' ? t.probeB : t.probeR}"><path d="M0 0V26" stroke="#9ca3af" stroke-width="4" stroke-linecap="round"/><path d="M-9 24h18l-3 9h-6z" fill="${p === 'b' ? '#111827' : '#b91c1c'}"/><rect x="-7" y="31" width="14" height="70" rx="6" fill="${p === 'b' ? '#1f2937' : '#dc2626'}" stroke="${p === 'b' ? '#94a3b8' : '#991b1b'}" stroke-width="1.2"/><rect x="-24" y="-6" width="48" height="112" fill="transparent"/></g>`).join('')}`;
+    s.querySelectorAll('.end').forEach(c => c.addEventListener('click', () => touchEnd(c.dataset.end)));
+    ['b', 'r'].forEach(p => {
+      const e = $('p' + p);
+      e.addEventListener('pointerdown', ev => { ev.preventDefault(); e.setPointerCapture(ev.pointerId); const q = at(ev); drag = {p, dx:pos[p].x - q.x, dy:pos[p].y - q.y, x0:q.x, y0:q.y, moved:false}; });
+      e.addEventListener('pointermove', ev => { if (!drag || drag.p !== p) return; const q = at(ev); if (Math.hypot(q.x - drag.x0, q.y - drag.y0) > 7) drag.moved = true; if (drag.moved){ pos[p] = {x:q.x + drag.dx, y:q.y + drag.dy}; } });
+      const up = ev => { if (!drag || drag.p !== p) return; const m = drag.moved; drag = null; if (!m) return tapProbe(p); drop(p); };
+      e.addEventListener('pointerup', up); e.addEventListener('pointercancel', () => { drag = null; });
+      e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); tapProbe(p); $('p' + p).focus(); } });
+    });
+    paintProbes(0);
+  }
+  const at = ev => { const s = $('opic'), r = s.getBoundingClientRect(), g = gO(); return {x:(ev.clientX - r.left) * g.W / r.width, y:(ev.clientY - r.top) * g.H / r.height}; };
+  function paintProbes(dt){
+    if (!$('pb')) return; const g = gO();
+    for (const p of ['b', 'r']){
+      const q = target(g, p);
+      if (!pos[p]) pos[p] = q;
+      else if (!(drag && drag.p === p && drag.moved)){ const f = calm ? 1 : 1 - Math.exp(-dt * 16); pos[p] = {x:pos[p].x + (q.x - pos[p].x) * f, y:pos[p].y + (q.y - pos[p].y) * f}; }
+      const a = p === 'b' ? 9 : -9, r = a * Math.PI / 180, {x, y} = pos[p], X = x - Math.sin(r) * 100, Y = y + Math.cos(r) * 100, jx = g.mx + (p === 'b' ? -22 : 22) * g.k, jy = g.my + 74 * g.k, low = p === 'b' ? 0 : 22;
+      $('p' + p).setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})`);
+      $('c' + p).setAttribute('d', `M${jx} ${jy}C${jx} ${Math.max(Y, 250) + 20 + low} ${(X - Math.sin(r) * 60).toFixed(1)} ${(Math.max(Y, 250) + 20 + low).toFixed(1)} ${X.toFixed(1)} ${Y.toFixed(1)}`);
+    }
+  }
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =====================================================================
+     4. ДІЇ
+     ===================================================================== */
+  function pickObj(o){
+    if (o === st.obj) return;
+    st.obj = o; st.closed = false; st.pr = {b:null, r:null}; note();
+    if (!AV.includes(o)) st.wired = false;               // мідний провід і гумку до батарейки не приєднуємо
+    draw();
+    const b = document.querySelector(`#pick [data-o="${o}"]`); if (b) b.focus({preventScroll:true});
+  }
+  const note = (s = '', c = '') => { st.note = s; st.noteCls = c; };
+  function toggleKey(){ st.closed = !st.closed; note(); draw(); }
+  function record(){
+    const t = T(), k = live(), X = k && t.T[k], o = st.obj;
+    if (k && o !== (k === 3 ? 'unk' : 'nicr')) note(X.obj, 'bad');
+    else if (k === 1 && st.n !== 1) note(X.n, 'bad');
+    else if (!st.closed) note(t.nOpen, 'bad');
+    else if (rows(o).some(r => r.n === st.n)) note(rows(o).find(r => r.n === st.n).ok ? t.nDup : t.nNew);
+    else { rows(o).push({n:st.n, val:'', ok:false}); note(t.nNew); drawTab(); const i = $('tab').querySelector('input[data-n="' + st.n + '"]'); if (i) i.focus({preventScroll:true}); $('tab').scrollIntoView({block:'nearest'}); return; }
+    drawTab();
+  }
+  function checkRow(r){
+    const t = T(), v = parse(r.val), U = volt(r.n), I = amp(st.obj, r.n), is = x => Math.abs(v - x) < 1e-3;
+    if (!isFinite(v)) note(t.nEmpty, 'bad');
+    else if (is(R[st.obj])){
+      r.ok = true; note(`${t.nOk} ${frac(`${dec(U)} ${t.u.V}`, `${dec(I)} ${t.u.A}`)} = ${R[st.obj]} ${t.u.ohm}.`, 'ok');
+      const k = live(); if ((k === 1 && r.n === 1 && st.obj === 'nicr') || (k === 3 && st.obj === 'unk')) win();
+    }
+    else note(is(+(U * I).toFixed(4)) || Math.abs(v - U * I) < .006 ? t.nMul : Math.abs(v - I / U) < .006 ? t.nInv : t.nBad, 'bad');
+    drawTab();
+    const i = $('tab').querySelector('input') || $('tab').querySelector('.opt'); if (i) i.focus({preventScroll:true});
+  }
+  function answer(i){
+    if (i === 0) note(T().askBad, 'bad');
+    else { st.asked[st.obj] = true; note(T().askOk, 'ok'); if (live() === 2 && st.obj === 'nicr') win(); }
+    drawTab();
+  }
+  /* щупи */
+  const other = p => p === 'b' ? 'r' : 'b';
+  function setProbe(p, e){ st.pr[p] = e; afterProbe(); }
+  function afterProbe(){
+    const v = reading();
+    if (v !== null && v !== 'err'){ st.ohm[st.obj] = true; }
+    drawOhm(); drawOhmSide();
+    if (live() === 4 && st.obj === 'unk' && v === 15) win();
+  }
+  function tapProbe(p){
+    if (st.pr[p]) return setProbe(p, null);
+    const w = p === 'b' ? 'L' : 'R', q = st.pr[other(p)];
+    setProbe(p, q === w ? (w === 'L' ? 'R' : 'L') : w);
+  }
+  function touchEnd(e){
+    const pref = e === 'L' ? 'b' : 'r', p = !st.pr[pref] ? pref : !st.pr[other(pref)] ? other(pref) : null;
+    if (p) setProbe(p, e);
+  }
+  function drop(p){
+    const g = gO(), e = ends(g), d = k => Math.hypot(pos[p].x - e[k], pos[p].y - g.oy), k = d('L') < d('R') ? 'L' : 'R';
+    setProbe(p, d(k) < 46 && st.pr[other(p)] !== k ? k : null);
+  }
+
+  /* =====================================================================
+     5. ПАНЕЛІ
+     ===================================================================== */
+  function drawPick(){
+    const t = T(), list = live() === 5 || (task && task.k === 5) ? ['c1', 'c2'] : mode === 'av' ? AV : OHM;
+    $('pick').innerHTML = `<div class="objs o${list.length}" role="group" aria-label="${t.pick}">${list.map(o => `<button type="button" class="obj" data-o="${o}" aria-pressed="${st.obj === o}"><svg viewBox="-66 -24 132 48" aria-hidden="true">${item(o)}</svg><span>${t.O[o]}</span></button>`).join('')}</div>`;
+    $('pick').querySelectorAll('.obj').forEach(b => b.addEventListener('click', () => pickObj(b.dataset.o)));
+  }
+  const PAUSE = '<svg viewBox="0 0 14 14" fill="currentColor"><rect x="2" y="1" width="3.6" height="12" rx="1"/><rect x="8.4" y="1" width="3.6" height="12" rx="1"/></svg>', PLAY = '<svg viewBox="0 0 14 14" fill="currentColor"><path d="M3 1l10 6-10 6z"/></svg>';
+  function drawCtl(){
+    const t = T();
+    if (mode === 'av'){
+      $('ctl').innerHTML = `<div class="row"><span class="l" id="lN">${t.cells}</span><div class="seg num" role="group" aria-labelledby="lN">${[1, 2, 3].map(n => `<button type="button" data-n="${n}" aria-pressed="${st.n === n}">${n}</button>`).join('')}</div>
+        <button type="button" class="btn pause" id="pause" aria-pressed="${st.paused}">${st.paused ? PLAY : PAUSE}<span>${st.paused ? t.resume : t.pause}</span></button></div>
+        <div class="row two"><button type="button" class="btn ${st.closed ? '' : 'main'}" id="keyB">${st.closed ? t.open : t.close}</button><button type="button" class="btn ${st.closed ? 'main' : ''}" id="recB">${t.rec}</button></div>`;
+      $('ctl').querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { st.n = +b.dataset.n; note(); draw(); $('ctl').querySelector(`[data-n="${st.n}"]`).focus({preventScroll:true}); }));
+      $('keyB').addEventListener('click', () => { toggleKey(); $('keyB').focus({preventScroll:true}); }); $('recB').addEventListener('click', record);
+      $('pause').addEventListener('click', () => { st.paused = !st.paused; drawCtl(); $('pause').focus({preventScroll:true}); });
+    } else {
+      const both = st.pr.b && st.pr.r, can = AV.includes(st.obj);
+      $('ctl').innerHTML = (can ? `<div class="row"><span class="l" id="lW">${t.place}</span><div class="seg num" role="group" aria-labelledby="lW"><button type="button" data-w="1" aria-pressed="${st.wired}">${t.wired}</button><button type="button" data-w="0" aria-pressed="${!st.wired}">${t.apart}</button></div></div>` : '') +
+        `<div class="row"><button type="button" class="btn ${both ? '' : 'main'}" id="touchB">${both ? t.park : t.touch}</button></div>`;
+      $('ctl').querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { st.wired = b.dataset.w === '1'; st.pr = {b:null, r:null}; afterProbe(); $('ctl').querySelector(`[data-w="${b.dataset.w}"]`).focus({preventScroll:true}); }));
+      $('touchB').addEventListener('click', () => { st.pr = both ? {b:null, r:null} : {b:'L', r:'R'}; afterProbe(); $('touchB').focus({preventScroll:true}); });
+    }
+  }
+  function drawMsg(){
+    const t = T(), m = $('msg'); let s, c = '';
+    if (mode === 'av') s = st.obj === 'lead' ? t.sLead : st.closed ? t.sClosed : t.sOpen;
+    else {
+      const v = reading(), o = st.obj;
+      if (v === null) s = st.pr.b || st.pr.r ? t.oOne : t.oStart;
+      else if (v === 'err'){ s = t.oWired; c = 'bad'; }
+      else { s = o === 'cu' ? t.oCu : o === 'rub' ? t.oRub : v === 0 ? t.oC0 : v === Infinity ? t.oCx : `<b>${fill(t.oR, {r:v})}</b>` + (solved(o) ? ' ' + t.oSame : ''); c = v === Infinity || v === 0 ? '' : 'ok'; }
+    }
+    m.className = 'msg ' + c; if (m.innerHTML !== s) m.innerHTML = s;
+  }
+  const solved = o => (st.rec[o] || []).some(r => r.ok);
+  function drawTab(){
+    const t = T(), rs = rows(st.obj), k = live(), it = s => `<span class="it">${s}</span>`;
+    const ask = rs.filter(r => r.ok).length > 1 && !st.asked[st.obj] && (!k || k === 2);
+    $('tab').innerHTML = `<div class="th"><h2>${t.tabH}: ${t.O[st.obj].toLowerCase()}</h2>${rs.length && !task ? `<button type="button" class="lnk" id="clr">${t.clear}</button>` : ''}</div>` +
+      (rs.length ? `<div class="g g3 gh"><span>${it('U')}, ${t.u.V}</span><span>${it('I')}, ${t.u.A}</span><span>${it('R')}, ${t.u.ohm}</span></div>` + rs.map((r, i) => `<div class="g g3"><span>${dec(volt(r.n))}</span><span>${dec(amp(st.obj, r.n))}</span><span>${r.ok ? `<b>${R[st.obj]}</b> <b class="ok">✓</b>` : `<input inputmode="decimal" autocomplete="off" data-n="${r.n}" data-i="${i}" aria-label="${t.Rl}"><button type="button" class="btn sq main" data-c="${i}" aria-label="${t.checkR}">✓</button>`}</span></div>`).join('') : `<p class="small">${t.tabE}</p>`) +
+      (st.note ? `<div class="msg ${st.noteCls}" role="status">${st.note}</div>` : '') +
+      (ask ? `<p class="q">${t.askH}</p><div class="opts">${t.askO.map((o, i) => `<button type="button" class="opt" data-a="${i}">${o}</button>`).join('')}</div>` : '');
+    $('tab').querySelectorAll('input').forEach(i => { const r = rs[+i.dataset.i]; i.value = r.val; i.addEventListener('input', () => { r.val = i.value; }); i.addEventListener('keydown', e => { if (e.key === 'Enter') checkRow(r); }); });
+    $('tab').querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => checkRow(rs[+b.dataset.c])));
+    $('tab').querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => answer(+b.dataset.a)));
+    if ($('clr')) $('clr').addEventListener('click', () => { st.rec[st.obj] = []; st.asked[st.obj] = false; note(); drawTab(); });
+  }
+  // порівняння двох способів
+  function drawCmp(){
+    const t = T(), list = OHM.filter(o => solved(o) || st.ohm[o]), val = o => R[o] === 0 ? t.small : R[o] === Infinity ? t.big : R[o];
+    $('tab').innerHTML = `<h2>${t.cmpH}</h2>` + (list.length ? `<div class="g g3 gh cmp"><span>${t.cmpO}</span><span>${t.cmpA}</span><span>${t.cmpB}</span></div>` + list.map(o => `<div class="g g3 cmp"><span>${t.O[o]}</span><span>${solved(o) ? `<b>${R[o]}</b>` : '—'}</span><span>${st.ohm[o] ? `<b>${val(o)}</b>` : '—'}</span></div>`).join('') : `<p class="small">${t.cmpE}</p>`);
+  }
+  function drawOhmSide(){ drawCtl(); drawMsg(); const five = task && task.k === 5; $('tab').hidden = !!five; if (!five) drawCmp(); }
+  function draw(){
+    drawPick();
+    if (mode === 'av'){ drawPic(); drawSch(); drawCtl(); drawMsg(); $('tab').hidden = false; drawTab(); }
+    else { drawOhm(); drawOhmSide(); }
+  }
+
+  /* =====================================================================
+     6. ЗАВДАННЯ
+     ===================================================================== */
+  function pickTasks(q){
+    if (q === null) return [1, 2, 3, 4, 5];
+    const out = []; q.split(',').forEach(p => { const r = p.match(/^(\d)(?:-(\d))?$/); if (r) for (let i = +r[1]; i <= +(r[2] || r[1]); i++) if (i >= 1 && i <= 5 && !out.includes(i)) out.push(i); });
+    return out;
+  }
+  function begin(){ ti = 0; finished = false; doneSet.clear(); st.rec = {}; st.asked = {}; st.ohm = {}; loadTask(); }
+  function loadTask(){
+    const k = LIST[ti], was = task && task.k; task = {k, msg:'', cls:'', done:false, pick:null}; note();
+    Object.assign(st, {closed:false, pr:{b:null, r:null}});
+    if (k === 1) Object.assign(st, {obj:'res', n:2});
+    if (k === 2){ if (!rows('nicr').some(r => r.n === 1 && r.ok)) st.rec.nicr = [{n:1, val:'10', ok:true}]; Object.assign(st, {obj:'nicr', n:1}); }
+    if (k === 3) st.obj = was ? st.obj : 'nicr';
+    if (k === 4) Object.assign(st, {obj:'unk', wired:true});
+    if (k === 5) Object.assign(st, {obj:'c1', wired:false, broken:Math.random() < .5 ? 'c1' : 'c2'});
+    mode = TASK_MODE[k]; render();
+  }
+  function stop(fin){ task = null; ti = -1; finished = fin; note(); if (!OHM.includes(st.obj)) Object.assign(st, {obj:'nicr', pr:{b:null, r:null}}); render(); }
+  const say = (m, c = '') => { task.msg = m; task.cls = c; drawPanel(); };
+  const okText = () => {
+    const t = T(), X = t.T[task.k], good = task.k === 5 ? fill(X.ok, {w:t.O[st.broken].toLowerCase()}) : X.ok;
+    return good + (task.k === 4 ? ` ${frac(`3 ${t.u.V}`, `${dec(.2)} ${t.u.A}`)} = 15 ${t.u.ohm}.` : '');
+  };
+  function win(){ task.done = true; doneSet.add(task.k); say(okText(), 'ok'); if (task.k === 2) drawTab(); $('panel').scrollIntoView({block:'nearest'}); }
+  function drawPanel(){
+    const box = $('panel'), t = T();
+    box.hidden = !LIST.length; document.querySelectorAll('#modeSeg button').forEach(b => { b.disabled = !!task; });
+    if (!LIST.length) return;
+    const mk = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
+    if (!task){
+      const ms = new Set(LIST.map(k => TASK_MODE[k]));
+      box.innerHTML = `<h2>${finished ? t.doneH : t.tasksH}</h2><p>${finished ? (ms.size > 1 ? t.doneP : ms.has('av') ? t.doneAv : t.doneOhm) : t.tasksP}</p><div class="line" id="tl"></div>`;
+      $('tl').append(mk(finished ? t.again : t.tasksGo, begin)); return;
+    }
+    const X = t.T[task.k];
+    box.innerHTML = `<div class="prog"><span>${fill(t.task, {n:ti + 1, m:LIST.length})}</span><span class="dots">${LIST.map((k, i) => `<i class="${doneSet.has(k) ? 'done' : i === ti ? 'cur' : ''}"></i>`).join('')}</span></div>
+      <h2>${X.h}</h2><p>${X.p}</p><div class="opts" id="body"></div>${task.msg ? `<div class="msg ${task.cls}" role="status">${task.msg}</div>` : ''}<div class="line" id="tl"></div>`;
+    if (task.k === 5) ['c1', 'c2'].forEach(o => {
+      const b = mk(t.O[o], () => { task.pick = o; if (!st.ohm.c1 && !st.ohm.c2) say(X.first, 'bad'); else if (o === st.broken) win(); else say(X.bad, 'bad'); });
+      b.className = 'opt'; b.disabled = task.done; b.setAttribute('aria-pressed', String(task.pick === o)); $('body').appendChild(b);
+    });
+    const tl = $('tl');
+    if (!task.done) tl.append(mk(t.hint, () => say(X.hint)), mk(t.exit, () => stop(false)));
+    else tl.append(mk(ti === LIST.length - 1 ? t.finish : t.next, () => { if (++ti >= LIST.length) stop(true); else loadTask(); }, 'main'));
+  }
+
+  /* =====================================================================
+     7. РЕЖИМИ, МОВА, ТЕМА, СТАРТ
+     ===================================================================== */
+  function render(){
+    const t = T(), av = mode === 'av';
+    document.documentElement.lang = lang; document.title = t.title;
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t[e.dataset.i18n]; });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    $('sub').textContent = av ? t.subAv : t.subOhm; $('foot').innerHTML = `<b class="dg">${t.danger}</b> ${av ? t.footAv : t.footOhm}`;
+    if (av && !AV.includes(st.obj)) st.obj = 'nicr';
+    $('fig').innerHTML = av ? '<svg id="pic" role="img"></svg>' : '<svg id="opic" role="group"></svg>';
+    $('schBox').hidden = !av; pos.b = pos.r = null; flows = [];
+    drawPanel(); draw(); themeIcon();
+  }
+  function themeIcon(){
+    const dark = document.documentElement.dataset.theme === 'dark', b = $('themeBtn');
+    b.innerHTML = dark ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+    b.title = T()[dark ? 'toLight' : 'toDark']; b.setAttribute('aria-label', b.title);
+  }
+  const setTheme = x => { document.documentElement.dataset.theme = x === 'dark' ? 'dark' : 'light'; };
+  $('themeBtn').addEventListener('click', () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(n); store.set('sc-theme', n); themeIcon(); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; store.set('ohm-lang', lang); note(); if (task) task.msg = task.done ? okText() : ''; render(); }));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { if (b.dataset.mode !== mode){ mode = b.dataset.mode; st.pr = {b:null, r:null}; note(); render(); } }));
+  let wasN = narrow();
+  window.addEventListener('resize', () => { if (narrow() !== wasN){ wasN = narrow(); pos.b = pos.r = null; if (mode === 'av') drawPic(); else drawOhm(); } });
+
+  let phase = 0, last = performance.now();
+  function loop(now){
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (mode === 'ohm') paintProbes(dt);
+    else if (!st.paused || !st.closed){
+      const I = st.closed ? amp(st.obj, st.n) : 0; phase += (calm ? 0 : I) * 170 * dt;
+      for (const f of flows){ f.style.strokeDashoffset = (-phase % 22.1).toFixed(2); f.style.opacity = I ? 1 : 0; }
+    } else for (const f of flows) f.style.opacity = 1;
+    requestAnimationFrame(loop);
+  }
+
+  const qs = new URLSearchParams(location.search), qm = qs.get('mode');
+  setTheme(qs.get('theme') || store.get('sc-theme') || 'light');
+  lang = I18N[qs.get('lang')] ? qs.get('lang') : (I18N[store.get('ohm-lang')] ? store.get('ohm-lang') : 'uk');
+  LIST = pickTasks(qs.get('tasks'));
+  if (qm === 'av' || qm === 'ohm'){ mode = qm; $('modeBar').hidden = true; LIST = LIST.filter(k => TASK_MODE[k] === qm); }
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
