@@ -790,7 +790,7 @@ window.SIMCRAFT = {
       ],
       open: "apps/physics/CIRCUIT-READING-8/CIRCUIT-READING-8.html",
       download: "archives/CIRCUIT-READING-8.zip",
-      size: "18 КБ",
+      size: "19 КБ",
       thumb: "assets/thumbs/circuit-reading-8.png",
       mobile: true,
       added: "2026-12-15"
